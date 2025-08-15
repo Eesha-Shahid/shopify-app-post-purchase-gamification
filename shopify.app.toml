@@ -3,7 +3,7 @@
 client_id = "cd5627407e700e18a7f2f0c0e114f4ba"
 name = "post-purchase-gamification"
 handle = "post-purchase-gamification"
-application_url = "https://jump-spain-customise-tests.trycloudflare.com"
+application_url = "https://swimming-statistical-jackets-magazine.trycloudflare.com"
 embedded = true
 
 [build]
@@ -26,7 +26,7 @@ api_version = "2025-07"
 scopes = "write_products"
 
 [auth]
-redirect_urls = ["https://jump-spain-customise-tests.trycloudflare.com/auth/callback", "https://jump-spain-customise-tests.trycloudflare.com/auth/shopify/callback", "https://jump-spain-customise-tests.trycloudflare.com/api/auth/callback"]
+redirect_urls = ["https://swimming-statistical-jackets-magazine.trycloudflare.com/auth/callback", "https://swimming-statistical-jackets-magazine.trycloudflare.com/auth/shopify/callback", "https://swimming-statistical-jackets-magazine.trycloudflare.com/api/auth/callback"]
 
 [pos]
 embedded = false

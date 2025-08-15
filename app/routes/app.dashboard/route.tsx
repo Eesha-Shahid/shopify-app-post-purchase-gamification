@@ -13,6 +13,7 @@ import {
 import { DateRangePicker } from "app/components/DateRangePicker";
 import { ArrowDiagonalIcon } from "@shopify/polaris-icons";
 import { useState } from "react";
+import WelcomeMessage from "app/components/dashboard/WelcomeMessage";
 
 // Dummy Data for Metric Cards
 export const loader = async () => {
@@ -107,71 +108,41 @@ export default function Dashboard() {
           </Layout.Section>
 
           {/* WELCOME SECTION */}
-          <Layout.Section>
-            <Box paddingBlockStart="2000">
-              <BlockStack gap="800" inlineAlign="center" align="center">
-                <Text variant="headingXl" as="h2" fontWeight="medium">
-                  Welcome Back!
-                </Text>
-
-                <BlockStack gap="400" inlineAlign="center">
-                  <Text variant="bodyLg" as="p">
-                    Keep the momentum going.
-                  </Text>
-                  <Text variant="bodyLg" as="p" alignment="center">
-                    Manage your ongoing gamification campaigns and continue
-                    turning post-purchase {<br />} moments into engaging
-                    experiences, helping you boost repeat orders, increase
-                    average {<br />} order value, and grow overall revenue.
-                  </Text>
-                </BlockStack>
-
-                <Button
-                  variant="primary"
-                  size="large"
-                  onClick={() => {
-                    alert("Button Clicked");
-                  }}
-                >
-                  Manage Gamification Campaign
-                </Button>
-              </BlockStack>
-            </Box>
-          </Layout.Section>
+          <WelcomeMessage
+            title="Welcome Back!"
+            subtitle="Keep the momentum going."
+            message={
+              <>
+                Manage your ongoing gamification campaigns and continue turning
+                post-purchase <br /> moments into engaging experiences, helping
+                you boost repeat orders, increase average <br /> order value,
+                and grow overall revenue.
+              </>
+            }
+            btnText="Manage Gamification Campaign"
+            onBtnClick={() => {
+              alert("Button Clicked");
+            }}
+          />
         </Layout>
       ) : (
         // IF USER IS NEW
         <Layout sectioned>
-          <Layout.Section>
-            <Box paddingBlockStart="2000">
-              <BlockStack gap="800" inlineAlign="center" align="center">
-                <Text variant="heading2xl" as="h2" fontWeight="medium">
-                  Welcome!
-                </Text>
-
-                <BlockStack gap="400" inlineAlign="center">
-                  <Text variant="bodyLg" as="p">
-                    New to Gamification Post Purchase?
-                  </Text>
-                  <Text variant="bodyLg" as="p" alignment="center">
-                    By gamifying post purchase, it encourages customers to spend
-                    more on your store to {<br />} win prizes. This increases
-                    revenue, average order value and lifetime customer value.
-                  </Text>
-                </BlockStack>
-
-                <Button
-                  variant="primary"
-                  size="large"
-                  onClick={() => {
-                    alert("Button Clicked");
-                  }}
-                >
-                  Create New Gamification Campaign
-                </Button>
-              </BlockStack>
-            </Box>
-          </Layout.Section>
+          <WelcomeMessage
+            title="Welcome!"
+            subtitle="New to Gamification Post Purchase?"
+            message={
+              <>
+                By gamifying post purchase, it encourages customers to spend
+                more on your store to <br /> win prizes. This increases revenue,
+                average order value and lifetime customer value.
+              </>
+            }
+            btnText="Create New Gamification Campaign"
+            onBtnClick={() => {
+              alert("Button Clicked");
+            }}
+          />
         </Layout>
       )}
     </Page>
