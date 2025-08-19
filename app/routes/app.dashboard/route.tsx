@@ -22,25 +22,25 @@ export const loader = async () => {
       {
         title: "Additional Revenue Generated From Gamification Post Purchase.",
         value: "SGD $1,708,780",
-        change: "",
+        change: null,
         changePositive: false,
       },
       {
         title: "Average Order Value",
         value: "SGD $108.28",
-        change: "31%",
+        change: 31,
         changePositive: true,
       },
       {
         title: "Returning Customer Rate",
         value: "45.73%0",
-        change: "88%",
+        change: 88,
         changePositive: true,
       },
       {
         title: "Average Customer Lifetime Value",
         value: "SGD $2078.53",
-        change: "31%",
+        change: 31,
         changePositive: true,
       },
     ],
@@ -71,7 +71,7 @@ export default function Dashboard() {
             <InlineStack gap="400" align="center">
               {metrics.map((m, i) => (
                 <Box key={i} maxWidth="300px">
-                  <Card>
+                  <Card padding="500">
                     <BlockStack gap="800" align="space-between">
                       <Text variant="headingLg" as="p" fontWeight="regular">
                         {m.title}
@@ -97,6 +97,7 @@ export default function Dashboard() {
                             tone="subdued"
                           >
                             {m.change}
+                            {m.change && "%"}
                           </Text>
                         </InlineStack>
                       </InlineStack>
