@@ -3,7 +3,7 @@
 client_id = "cd5627407e700e18a7f2f0c0e114f4ba"
 name = "post-purchase-gamification"
 handle = "post-purchase-gamification"
-application_url = "https://animals-mt-carol-composer.trycloudflare.com"
+application_url = "https://telephony-reaches-versus-kate.trycloudflare.com"
 embedded = true
 
 [build]
@@ -26,7 +26,7 @@ api_version = "2025-07"
 scopes = "write_products"
 
 [auth]
-redirect_urls = ["https://animals-mt-carol-composer.trycloudflare.com/auth/callback", "https://animals-mt-carol-composer.trycloudflare.com/auth/shopify/callback", "https://animals-mt-carol-composer.trycloudflare.com/api/auth/callback"]
+redirect_urls = ["https://telephony-reaches-versus-kate.trycloudflare.com/auth/callback", "https://telephony-reaches-versus-kate.trycloudflare.com/auth/shopify/callback", "https://telephony-reaches-versus-kate.trycloudflare.com/api/auth/callback"]
 
 [pos]
 embedded = false

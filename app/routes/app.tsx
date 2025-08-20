@@ -27,6 +27,11 @@ export default function App() {
         <Link to="/app/additional">Additional page</Link>
         <Link to="/app/dashboard">Dashboard</Link>
         <Link to="/app/orders">Orders & Prizes Won</Link>
+        <Link to="/app/games/flappy_bird">Flappy Bird</Link>
+        <Link to="/app/games/whack_a_mole">Whack a Mole</Link>
+        <Link to="/app/games/treasure_box">Treasure Box</Link>
+        <Link to="/app/games/scratch_card">Scratch Card</Link>
+        <Link to="/app/games/blind_box">Blind Box</Link>
       </NavMenu>
       <Outlet />
     </AppProvider>
