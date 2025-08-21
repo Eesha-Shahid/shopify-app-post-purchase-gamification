@@ -1,0 +1,339 @@
+import { useLocation, useRouteLoaderData } from "@remix-run/react";
+import { BlockStack } from "@shopify/polaris";
+import { ConnectedItems, CustomDropzone, CustomList, CustomTabs, CustomTextfield, FormSection, Typography } from "app/components";
+import { PRIZE_LABELS, PRIZE_VALUES, WINNING_PROBABILITY_LABELS, WINNING_PROBABILITY_VALUES } from "app/constants";
+import { PrizeType, WinningProbabilityMode, AcceptedFileType } from "app/constants/enums";
+import { ICouponPrize, IFreeProductPrize, IPrize, IProduct } from "app/models";
+import { capitalize, getFileUrl, ResponsePayload } from "app/utils";
+import { useState } from "react";
+
+export type VariantError = {
+  field: string
+  error: string
+  index: number
+}
+
+type PrizeListProps = {
+  prizes: IPrize[]
+  setPrizes: React.Dispatch<React.SetStateAction<IPrize[]>>;
+  isSubmitting: boolean;
+  error?: VariantError;
+}
+
+const PrizeList = (props: PrizeListProps) => {
+  const location = useLocation();
+
+  const routeId =
+    location.pathname.includes("/app/create-gamification-campaign")
+      ? "routes/app.create-gamification-campaign"
+      : "routes/app.gamification-campaign.$id";
+
+  const { data } = useRouteLoaderData(routeId) as ResponsePayload<{ products: IProduct[] }>;
+  const { products } = data;
+  const [ activeId, setActiveId ] = useState<number | null>(props.prizes && props.prizes.length > 0
+    ? props.prizes[0].id
+    : null);
+
+  const renderPrizeType = (item: IPrize) => (
+    <BlockStack gap={"400"}>
+      <CustomTabs
+        title="Prize Type"
+        options={Object.values(PrizeType).map((type, i) => ({
+          id: String(i + 1),
+          content: capitalize(type),
+          accessibilityLabel: capitalize(type),
+        }))}
+        currentValue={capitalize(PRIZE_LABELS[item.type])}
+        onChange={(type) =>
+          props.setPrizes((prev) =>
+            prev.map((prize) => {
+              if (prize.id !== item.id) return prize;
+              const value = PRIZE_VALUES[type as PrizeType].value;
+              return {
+                ...prize,
+                type: value,
+                ...(type === PrizeType.Coupon && { discountCode: "" }),
+                ...(type === PrizeType.FreeProduct && { products: [] }),
+              } as ICouponPrize | IFreeProductPrize;
+            })
+          )
+        }
+      />
+      {item.type === 1 ? (
+        <CustomTextfield
+          label=""
+          width={150}
+          currentValue={(item as ICouponPrize).discountCode}
+          onChange={(value) =>
+            props.setPrizes((prev) =>
+              prev.map((prize) => {
+                if (prize.id !== item.id) return prize;
+                return { ...prize, discountCode: value } as ICouponPrize;
+              }),
+            )
+          }
+        />
+      ) : item.type === 2 ? (
+        <ConnectedItems<IProduct>
+          resourceName={{
+            singular: "product",
+            plural: "products",
+          }}
+          items={products}
+          connectedItems={(item as IFreeProductPrize).products
+            .map(productId => products.find(p => p.id === productId))
+            .filter((p): p is IProduct => Boolean(p)) as IProduct[]
+          }
+          action={{
+            onRemove: (id: number) => {
+              props.setPrizes((prev) =>
+                prev.map((prize) => {
+                  if (prize.id !== item.id) return prize;
+                  return {
+                    ...prize,
+                    products: products.filter(product => product.id !== id).map(product => product.id)
+                  } as IFreeProductPrize;
+                })
+              )
+            },
+            onSave: (products: IProduct[]) => {
+              props.setPrizes((prev) =>
+                prev.map((prize) => {
+                  if (prize.id !== item.id) return prize;
+                  return {
+                    ...prize,
+                    products: products.map(product => product.id)
+                  } as IFreeProductPrize;
+                })
+              )
+            },
+          }}
+          isSubmitting={props.isSubmitting}
+        />
+      ) : null}
+      <Typography type='subtitle' text={PRIZE_VALUES[PRIZE_LABELS[item.type]].description} />
+    </BlockStack>
+  );
+
+  const renderWinningProbability = (item: IPrize) => (
+    <BlockStack gap={"400"}>
+      <CustomTabs
+        title="Winning Probability"
+        options={Object.values(WinningProbabilityMode).map((type, i) => ({
+          id: String(i + 1),
+          content: capitalize(type),
+          accessibilityLabel: capitalize(type),
+        }))}
+        currentValue={capitalize(
+          WINNING_PROBABILITY_LABELS[item.winningProbability.mode],
+        )}
+        onChange={(value) =>
+          props.setPrizes(prev =>
+            prev.map((prize) => {
+              if (prize.id !== item.id) return prize;
+              const numValue =
+                WINNING_PROBABILITY_VALUES[value as WinningProbabilityMode].value;
+              return {
+                ...prize,
+                winningProbability: {
+                  ...prize.winningProbability,
+                  mode: numValue,
+                  value: 0,
+                },
+              };
+            }),
+          )
+        }
+      />
+      <CustomTextfield
+        label=""
+        min={0}
+        width={150}
+        type="number"
+        currentValue={item.winningProbability.value ? String(item.winningProbability.value) : ""}
+        suffix={item.winningProbability.mode === 1 ? "%" : undefined}
+        subtitle={WINNING_PROBABILITY_VALUES[WINNING_PROBABILITY_LABELS[item.winningProbability.mode]].description}
+        onChange={(value) =>
+          props.setPrizes(prev =>
+            prev.map((prize) =>
+              prize.id === item.id
+                ? {
+                    ...prize,
+                    winningProbability: {
+                      ...prize.winningProbability,
+                      value: Number(value),
+                    },
+                  }
+                : prize,
+            ),
+          )
+        }
+      />
+    </BlockStack>
+  );
+
+  const generateActiveHeader = (id: number) => {
+    const item = props.prizes.find(
+      (ele) => ele.id === id,
+    ) as unknown as IPrize;
+    return (
+      <CustomTextfield
+        label="Prize Name"
+        currentValue={item.name}
+        error={
+          props.error && props.error.field === "title"
+            ? props.error.error
+            : undefined
+        }
+        onChange={(value) =>
+          props.setPrizes(prev =>
+            prev.map((prize) =>
+              prize.id === item.id
+                ? {
+                    ...prize,
+                    name: value,
+                  } as IPrize
+                : prize,
+            ),
+          )
+        }
+      />
+    );
+  };
+
+  const generateActiveItem = (id: number) => {
+    const item = props.prizes.find(
+      (ele) => ele.id === id,
+    ) as unknown as any;
+    return (
+      <BlockStack gap={'1200'}>
+        <CustomTextfield
+          label="Congratulatory Message (Optional)"
+          placeholder={
+            "Congratulations! You’ve won a free coupon code. Save it and use it on your next order to enjoy a surprise reward at checkout!"
+          }
+          multiline={4}
+          currentValue={item.message as string}
+          onChange={(value) =>
+            props.setPrizes(prev =>
+              prev.map((prize) =>
+                prize.id === item.id
+                  ? {
+                      ...prize,
+                      message: value,
+                    } as IPrize
+                  : prize,
+              ),
+            )
+          }
+        />
+        {renderPrizeType(item)}
+        {renderWinningProbability(item)}
+        <CustomDropzone
+          label="Image (Optional)"
+          title="Upload New"
+          subtitle="Accepts .jpg, .png"
+          acceptedTypes={[AcceptedFileType.JPEG, AcceptedFileType.PNG]}
+          onChange={(file) =>
+            props.setPrizes(prev =>
+              prev.map((prize) =>
+                prize.id === item.id
+                  ? {
+                      ...prize,
+                      imageFile: {
+                        id: null, 
+                        url: file as File
+                      },
+                    } as IPrize
+                  : prize,
+              ),
+            )
+          }
+          value={item.imageFile.url}
+        />
+      </BlockStack>
+    );
+  };
+
+  return (
+    <CustomList
+      includeDrag
+      includeIcon
+      title="Prizes And Probability"
+      activeId={{ value: activeId, onChange: (value) => setActiveId(value)}}
+      resourceName={{
+        singular: "prize and probability",
+        plural: "prizes and probability",
+      }}
+      error={
+        props.error?.error && !props.error.index
+          ? props.error?.error
+          : undefined
+      }
+      data={props.prizes.map((item) => {
+        const { value, mode } = item.winningProbability;
+        let suffix = "";
+        if (mode === 1) {
+          suffix = "%";
+        } else {
+          const ordinalSuffix = (n: number) => {
+            if (n % 100 >= 11 && n % 100 <= 13) return "th";
+            switch (n % 10) {
+              case 1: return "st";
+              case 2: return "nd";
+              case 3: return "rd";
+              default: return "th";
+            }
+          };
+          suffix = `${value ? ordinalSuffix(value) : ordinalSuffix(0)} Credit`;
+        }
+
+        return {
+          ...item,
+          title: item.name,
+          img: getFileUrl(item.imageFile),
+          status: `${value ?? 0}${suffix}`,
+        };
+      })}
+      onDataChange={(listData) => {
+        props.setPrizes((prev) => ({
+          ...prev,
+          prizes: listData as unknown as IPrize[]
+        }))
+      }}
+      onItemAppend={() => {
+        const newPrize: IPrize & { index: number } = {
+          id: props.prizes.length > 0
+            ? props.prizes[props.prizes.length-1].id + 1
+            : 0,
+          index: props.prizes.length + 1,
+          name: "",
+          type: 1,
+          discountCode: "",
+          message: "",
+          winningProbability: {
+            mode: 1,
+            value: 0,
+          },
+          imageFile: {
+            id: null, 
+            url: null
+          },
+        }
+        props.setPrizes(prev => [...prev, newPrize])
+        setActiveId(newPrize.id)
+      }}
+      onItemPop={(id) => {
+        props.setPrizes(prev => prev.filter(ele => ele.id !== id))
+        if (activeId === id) {
+          const remainingPrizes = props.prizes.filter(ele => ele.id !== id);
+          setActiveId(remainingPrizes.length > 0 ? remainingPrizes[0].id : null)
+        }
+      }}
+      renderActiveHeader={generateActiveHeader}
+      renderActiveItem={generateActiveItem}
+    />
+  )
+}
+
+export default PrizeList;
