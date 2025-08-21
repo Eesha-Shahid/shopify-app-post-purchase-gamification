@@ -64,8 +64,10 @@ const FlappyLeaderBoard: React.FC<FlappyLeaderBoardProps> = ({
         <div className="h-full flex flex-col">
           {/* Header */}
           <div className="text-center mb-3 md:mb-4 flex-shrink-0">
-            <h2 className="text-2xl md:text-3xl font-bold text-white mb-2 drop-shadow-lg">
-              🏆 LEADERBOARD 🏆
+            <h2 className="text-3xl md:text-4xl font-bold text-white mb-2 drop-shadow-lg">
+              <span className="text-3xl md:text-4xl">🏆</span>
+              <span className="text-3xl md:text-4xl"> LEADERBOARD </span>
+              <span className="text-3xl md:text-4xl">🏆</span>
             </h2>
             <div className="w-full h-1 bg-yellow-300 rounded-full"></div>
           </div>

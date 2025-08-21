@@ -60,7 +60,7 @@ export const GameMenu: React.FC<GameMenuProps> = ({
           <div className="flex-1 overflow-hidden flex flex-col p-4 md:p-6 pb-16 md:pb-20">
             {/* Header */}
             <div className="text-center mb-4 md:mb-6 flex-shrink-0">
-              <h1 className="text-3xl md:text-5xl font-medium text-white mb-2 md:mb-3">
+              <h1 className="!text-3xl md:!text-5xl font-medium text-white mb-2 md:mb-3">
                 {gameState === "menu" ? "Flappy Bird" : "Game Over"}
               </h1>
 

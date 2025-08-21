@@ -50,7 +50,7 @@ const Flappy: React.FC = () => {
   }, [jump, gameState, startBackgroundMusic]);
 
   return (
-    <div className="font-flappy flex items-center justify-center min-h-screen bg-gray-900 p-4">
+    <div className="flappy flex items-center justify-center min-h-screen bg-gray-900 p-4">
       <div
         className="relative border-4 border-gray-700 rounded-lg overflow-hidden cursor-pointer"
         style={{
@@ -84,7 +84,7 @@ const Flappy: React.FC = () => {
       </div>
 
       {/* Instructions */}
-      <div className="absolute bottom-4 text-white text-center">
+      <div className="absolute bottom-4 text-white text-center text-lg">
         <p>Click the game area or press SPACE to jump!</p>
       </div>
     </div>

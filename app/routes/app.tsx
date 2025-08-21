@@ -32,6 +32,9 @@ export default function App() {
         <Link to="/app/games/treasure_box">Treasure Box</Link>
         <Link to="/app/games/scratch_card">Scratch Card</Link>
         <Link to="/app/games/blind_box">Blind Box</Link>
+        <Link to="/app/games/3d_box">3D Box</Link>
+        <Link to="/app/games/3d_lane">3D Lane</Link>
+        <Link to="/app/games/claw">Claw Machine</Link>
       </NavMenu>
       <Outlet />
     </AppProvider>

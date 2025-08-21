@@ -8,11 +8,21 @@ import {
 
 import type { LinksFunction } from "@remix-run/node";
 import tailwind from "./tailwind.css?url";
-import polarisStyles from "@shopify/polaris/build/esm/styles.css?url";
+// import polarisStyles from "@shopify/polaris/build/esm/styles.css?url";
 
 export const links: LinksFunction = () => [
-  { rel: "stylesheet", href: polarisStyles },
   { rel: "stylesheet", href: tailwind },
+  // { rel: "stylesheet", href: polarisStyles },
+  // { rel: "preconnect", href: "https://fonts.googleapis.com" },
+  // {
+  //   rel: "preconnect",
+  //   href: "https://fonts.gstatic.com",
+  //   crossOrigin: "anonymous",
+  // },
+  // {
+  //   rel: "stylesheet",
+  //   href: "https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+TC:wght@400;700&display=swap",
+  // },
 ];
 
 export default function App() {

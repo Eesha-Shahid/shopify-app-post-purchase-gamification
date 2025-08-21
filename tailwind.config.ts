@@ -5,9 +5,7 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        flappy: ["FlappyFont", "sans-serif"],
-        whack: ["WhackFont", "sans-serif"],
-        scratch: ["ScratchFont", "sans-serif"],
+        flappy: ["WDXL Lubrifont TC", "sans-serif"],
       },
     },
   },
