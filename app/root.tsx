@@ -8,11 +8,11 @@ import {
 
 import type { LinksFunction } from "@remix-run/node";
 import tailwind from "./tailwind.css?url";
-// import polarisStyles from "@shopify/polaris/build/esm/styles.css?url";
+import polarisStyles from "@shopify/polaris/build/esm/styles.css?url";
 
 export const links: LinksFunction = () => [
   { rel: "stylesheet", href: tailwind },
-  // { rel: "stylesheet", href: polarisStyles },
+  { rel: "stylesheet", href: polarisStyles },
   // { rel: "preconnect", href: "https://fonts.googleapis.com" },
   // {
   //   rel: "preconnect",

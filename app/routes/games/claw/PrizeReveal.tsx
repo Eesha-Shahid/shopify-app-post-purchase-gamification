@@ -56,7 +56,9 @@ const PrizeReveal: React.FC = () => {
         className="bg-white rounded-2xl p-8 max-w-sm w-full mx-4 text-center relative"
         style={{ zIndex: 100000 }}
       >
-        <h2 className="text-2xl font-bold mb-6 text-gray-800">Prize Reveal!</h2>
+        <h2 className="!text-2xl !font-bold !mb-6 text-gray-800">
+          Prize Reveal!
+        </h2>
 
         <div className="relative mb-6">
           {animationStage === "opening" ? (
@@ -76,11 +78,11 @@ const PrizeReveal: React.FC = () => {
 
         {animationStage === "revealing" && (
           <div className="animate-fadeIn">
-            <h3 className="text-xl font-semibold mb-2 text-gray-800">
+            <h3 className="!text-xl !font-semibold !mb-2 text-gray-800">
               {currentPrize.name}
             </h3>
             <p
-              className={`text-sm font-medium mb-4 ${getRarityTextColor(currentPrize.rarity)}`}
+              className={`!text-sm !font-medium !mb-4 ${getRarityTextColor(currentPrize.rarity)}`}
             >
               {currentPrize.rarity.charAt(0).toUpperCase() +
                 currentPrize.rarity.slice(1)}

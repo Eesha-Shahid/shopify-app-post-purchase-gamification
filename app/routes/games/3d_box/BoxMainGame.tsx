@@ -364,10 +364,10 @@ const StartGameModal: React.FC = () => {
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div className="bg-white rounded-xl p-8 shadow-2xl max-w-md w-full mx-4">
         <div className="text-center">
-          <h1 className="text-3xl font-bold text-gray-700 mb-4">
+          <h1 className="!text-3xl !font-bold text-gray-700 !mb-4">
             Treasure Box Game
           </h1>
-          <p className="text-gray-600 mb-6">
+          <p className="text-gray-600 !mb-6 !text-lg">
             Click on the treasure box to open it! You have 3 chances to find the
             treasure.
           </p>
@@ -393,13 +393,13 @@ const WinModal: React.FC = () => {
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div className="bg-white rounded-xl p-8 shadow-2xl max-w-md w-full mx-4">
         <div className="text-center">
-          <h2 className="text-3xl font-bold text-yellow-600 mb-4">
+          <h2 className="!text-3xl !font-bold text-yellow-600 !mb-4">
             🎉 Congratulations! 🎉
           </h2>
-          <p className="text-xl text-gray-700 mb-4 font-semibold">
+          <p className="!text-xl text-gray-700 !mb-4 !font-semibold">
             You won the gold!
           </p>
-          <p className="text-gray-600 mb-6">
+          <p className="text-gray-600 !mb-6">
             {isLastChance
               ? "This was your last chance!"
               : `You have ${chances - 1} ${
@@ -440,8 +440,10 @@ const GameOverModal: React.FC = () => {
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div className="bg-white rounded-xl p-8 shadow-2xl max-w-md w-full mx-4">
         <div className="text-center">
-          <h2 className="text-3xl font-bold text-red-600 mb-4">Game Over!</h2>
-          <p className="text-gray-600 mb-6">
+          <h2 className="!text-3xl !font-bold text-red-600 !mb-4">
+            Game Over!
+          </h2>
+          <p className="text-gray-600 !mb-6">
             You've used all your chances! Better luck next time.
           </p>
           <button
@@ -463,12 +465,12 @@ const ChanceDisplay: React.FC = () => {
   return (
     <div className="absolute top-8 left-1/2 transform -translate-x-1/2 z-10">
       <div className="bg-white/90 backdrop-blur-sm rounded-lg px-6 py-3 shadow-lg">
-        <p className="text-xl font-semibold text-gray-800">
+        <p className="!text-xl !font-semibold text-gray-800">
           You have <span className="text-blue-600 font-bold">{chances} </span>
           chances left
         </p>
         {requiredShakes > 0 && (
-          <p className="text-sm text-gray-600 mt-1">
+          <p className="!text-sm text-gray-600 !mt-1">
             Shakes:{" "}
             <span className="font-medium">
               {shakeCount}/{requiredShakes}

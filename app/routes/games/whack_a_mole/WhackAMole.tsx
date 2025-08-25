@@ -65,14 +65,14 @@ const WhackAMole: React.FC = () => {
 
         {/* Score Display */}
         <div className="absolute top-4 left-4 bg-white/90 px-3 py-2 rounded-lg shadow-lg">
-          <p className="text-xl md:text-2xl font-bold whitespace-nowrap">
+          <p className="!text-xl md:!text-2xl font-bold whitespace-nowrap">
             Score: {score}
           </p>
         </div>
 
         {/* Lives Display */}
         <div className="absolute top-4 right-4 bg-white/90 px-3 py-2 rounded-lg shadow-lg flex items-center">
-          <span className="text-xl md:text-2xl font-bold mr-2 whitespace-nowrap">
+          <span className="!text-xl md:!text-2xl font-bold mr-2 whitespace-nowrap">
             Lives:
           </span>
           {[...Array(lives)].map((_, i) => (
@@ -87,14 +87,14 @@ const WhackAMole: React.FC = () => {
         {!gameStarted && (
           <div className="absolute inset-0 bg-black/80 flex items-center justify-center p-4">
             <div className="bg-white rounded-xl p-6 w-[90%] max-w-md">
-              <h1 className="text-3xl md:text-4xl font-bold mb-6 text-orange-800 text-center">
+              <h1 className="!text-3xl md:!text-4xl font-bold !mb-6 text-orange-800 text-center">
                 Whack-A-Mole
               </h1>
               <div className="mb-6">
-                <p className="text-xl mb-3 text-center text-gray-800 font-medium">
+                <p className="!text-xl !mb-3 text-center text-gray-800 font-medium">
                   🎮 How to Play:
                 </p>
-                <ul className="text-base md:text-lg space-y-2 text-gray-700 list-disc pl-6">
+                <ul className="!text-base md:!text-lg space-y-1 text-gray-700 list-disc pl-6">
                   <li>Click on the moles to whack them (+5 points)</li>
                   <li>Avoid hitting the enemy plants</li>
                   <li>You have 3 lives to start with</li>
@@ -117,10 +117,10 @@ const WhackAMole: React.FC = () => {
         {gameOver && (
           <div className="absolute inset-0 bg-black/80 flex items-center justify-center p-4">
             <div className="bg-white rounded-xl p-6 w-[90%] max-w-md text-center">
-              <h2 className="text-3xl md:text-4xl font-bold mb-4 text-gray-800">
+              <h2 className="!text-3xl md:!text-4xl font-bold !mb-4 text-gray-800">
                 Game Over!
               </h2>
-              <p className="text-2xl md:text-3xl mb-6 text-green-800 font-bold">
+              <p className="!text-2xl md:!text-3xl !mb-6 text-green-800 font-bold">
                 Final Score: {score}
               </p>
               <button

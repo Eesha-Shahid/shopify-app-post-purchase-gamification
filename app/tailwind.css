@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import url("https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+TC&display=swap");
+@import url("https://fonts.cdnfonts.com/css/wow-dino");
+@import url("https://fonts.cdnfonts.com/css/sf-espresso-shack");
 
 /* @layer base {
   * {
@@ -12,4 +14,12 @@
 
 .flappy {
   font-family: "WDXL Lubrifont TC", sans-serif;
+}
+
+.whack-font {
+  font-family: "Wow Dino", sans-serif;
+}
+
+.scratch-font {
+  font-family: "SF Espresso Shack", sans-serif;
 }

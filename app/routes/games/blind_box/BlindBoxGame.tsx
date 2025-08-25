@@ -20,8 +20,8 @@ function GameOverModal({
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-white rounded-lg p-8 max-w-sm w-full mx-4 text-center shadow-2xl">
-        <div className="mb-6">
-          <div className="text-3xl font-bold text-gray-800 mb-2">
+        <div className="!mb-6">
+          <div className="!text-3xl !font-bold text-gray-800 !mb-2">
             Game Over!
           </div>
           <div className="text-gray-600">Thanks for playing!</div>
@@ -323,20 +323,20 @@ export default function BlindBoxGame(): JSX.Element {
       <div className="relative z-10 flex flex-col h-full ">
         {/* Header Instructions */}
         <div className="flex-shrink-0 text-center py-4 px-4 ">
-          <h1 className="text-2xl md:text-3xl font-bold text-white mb-2">
+          <h1 className="!text-2xl md:!text-3xl !font-bold text-white !mb-2">
             Treasure Box Game
           </h1>
           {gamePhase === "initial" && (
-            <p className="text-lg text-white">
+            <p className="!text-lg text-white">
               You have{" "}
-              <span className="font-bold text-white">{remainingChances}</span>{" "}
+              <span className="!font-bold text-white">{remainingChances}</span>{" "}
               chances. Select a box to start!
             </p>
           )}
           {gamePhase === "prizeRevealed" && (
-            <p className="text-lg text-white">
+            <p className="!text-lg text-white">
               Chances left:{" "}
-              <span className="font-bold text-white">{remainingChances}</span>
+              <span className="!font-bold text-white">{remainingChances}</span>
             </p>
           )}
         </div>
@@ -357,13 +357,13 @@ export default function BlindBoxGame(): JSX.Element {
               >
                 <div className="text-center">
                   <div
-                    className={`text-xl font-bold mb-1 ${getPrizeColor(
+                    className={`!text-xl !font-bold !mb-1 ${getPrizeColor(
                       currentPrize,
                     )}`}
                   >
                     {PRIZE_DETAILS[currentPrize]?.name}
                   </div>
-                  <div className="text-xs text-gray-600">
+                  <div className="!text-xs text-gray-600">
                     {PRIZE_DETAILS[currentPrize]?.description}
                   </div>
                 </div>
@@ -389,15 +389,15 @@ export default function BlindBoxGame(): JSX.Element {
 
           {/* Prize Results - Shown after animation completes */}
           {gamePhase === "prizeRevealed" && currentPrize && (
-            <div className="absolute bottom-10 left-1/2 transform -translate-x-1/2 text-center space-y-4">
+            <div className="absolute bottom-10 left-1/2 transform -translate-x-1/2 text-center space-y-2">
               <div
-                className={`text-3xl md:text-4xl font-bold ${getPrizeColor(
+                className={`!text-3xl md:!text-4xl !font-bold ${getPrizeColor(
                   currentPrize,
                 )}`}
               >
                 {PRIZE_DETAILS[currentPrize]?.name}
               </div>
-              <div className="text-lg text-white bg-black bg-opacity-50 px-4 py-2 rounded-lg">
+              <div className="!text-lg text-white bg-black bg-opacity-50 px-4 py-2 rounded-lg">
                 {PRIZE_DETAILS[currentPrize]?.description}
               </div>
 
