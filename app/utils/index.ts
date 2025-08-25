@@ -1,6 +1,7 @@
 import { TABLE_LABELS } from "app/constants";
 import { AcceptedFileType, FilterKeys } from "app/constants/enums";
-import { CustomFile } from "app/models";
+import { CustomFile } from "app/definitions/types";
+import z, { ZodSafeParseResult } from "zod";
 
 export type ResponsePayload<T> = {
   data: T;
@@ -100,15 +101,7 @@ export const getFileUrl = (file: CustomFile | File | null | undefined): string |
     : (url as string);
 }
 
-export const toDateTime = (dateStr: string, timeStr: string): Date => {
-  const [year, month, day] = dateStr.split("-").map(Number);
-  const [hours, minutes] = timeStr.split(":").map(Number);
-
-  const date = new Date(Date.UTC(year, month - 1, day, hours, minutes, 0, 0));
-  return date;
-}
-
-export const formatDateString = (dateStr: string | null): Date => {
+export const parseDate = (dateStr: string | null): Date => {
   if (!dateStr) return new Date();
   const [year, month, day] = dateStr.split("-").map(Number);
   return new Date(year, month - 1, day);
@@ -128,16 +121,15 @@ export const parseDateTime = (date: Date): { dateStr: string; timeStr: string } 
   };
 };
 
-export const parseTime = (dateTimeStr: string): string => {
-  const date = new Date(dateTimeStr);
-  const options: Intl.DateTimeFormatOptions = {
-    hour: 'numeric',
-    minute: 'numeric',
-  };
-  return date.toLocaleDateString("en-GB", options);
+export const toDateTime = (dateStr: string, timeStr: string): Date => {
+  const [year, month, day] = dateStr.split("-").map(Number);
+  const [hours, minutes] = timeStr.split(":").map(Number);
+
+  const date = new Date(Date.UTC(year, month - 1, day, hours, minutes, 0, 0));
+  return date;
 }
 
-export const parseDate = (dateTimeStr: string): string => {
+export const formatDateString = (dateTimeStr: string): string => {
   const date = new Date(dateTimeStr);
   const options: Intl.DateTimeFormatOptions = {
     day: "numeric",
@@ -146,6 +138,14 @@ export const parseDate = (dateTimeStr: string): string => {
   };
   return date.toLocaleDateString("en-GB", options);
 }
+
+export const formatLocalDate = (date: Date): string =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+
+export const toLocalDate = (date: Date | string): Date => {
+  const d = typeof date === "string" ? new Date(date) : date;
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+};
 
 export const updateState = <T extends object>(
   prevState: T,
@@ -167,4 +167,36 @@ export const updateState = <T extends object>(
       [fieldName]: value,
     } as T;
   }
+}
+
+export type ErrorPayload = {
+  key: string;
+  error: string;
+  field?: string;
+  index?: number;
+}
+
+export const parseError = <T>(
+  validation: ZodSafeParseResult<z.infer<T>>
+): ErrorPayload => {
+  const issue = validation?.error?.issues[0];
+  if (!issue) return { key: "", error: "" };
+
+  const error = issue.message;
+  const key = issue.path[0].toString();
+
+  let field: string | undefined;
+  let index: number | undefined;
+
+  if (issue.path[0] === "prizes" && typeof issue.path[1] === "number") {
+    index = issue.path[1] as number;
+    field = issue.path[2] as string;
+  }
+
+  return { key, error, field, index };
+};
+
+export const extractPrismaError = (error: any) => {
+  const lines = error.split("\n").map((l: any) => l.trim());
+  return lines[lines.length - 1]; 
 }
