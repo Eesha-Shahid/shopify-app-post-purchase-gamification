@@ -24,12 +24,12 @@ export interface IBasePrize {
 
 export interface ICouponPrize extends IBasePrize {
   type: number;
-  discountCode: string;
+  discountCode: string | null;
 }
 
 export interface IFreeProductPrize extends IBasePrize {
   type: number;
-  products: number[];
+  products: number[] | null;
 }
 
 export interface ICustomPrize extends IBasePrize {
@@ -52,10 +52,10 @@ export interface IGamificationCampaign {
   status: number;
   start: string | null;
   end: string | null;
-  startDate: string | null;
-  startTime: string | null;
-  endDate: string | null;
-  endTime: string | null;
+  startDate: string;
+  startTime: string;
+  endDate: string;
+  endTime: string;
   gameType: number;
   gameCredit: number | null;
   prizes: IPrize[];

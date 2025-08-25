@@ -3,7 +3,7 @@
 client_id = "cd5627407e700e18a7f2f0c0e114f4ba"
 name = "post-purchase-gamification"
 handle = "post-purchase-gamification"
-application_url = "https://localhost:3458"
+application_url = "https://targeted-china-he-sms.trycloudflare.com"
 embedded = true
 
 [build]
@@ -23,10 +23,10 @@ api_version = "2025-07"
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "write_products"
+scopes = "read_files,read_products,write_app_proxy,write_files,write_products,write_themes"
 
 [auth]
-redirect_urls = ["https://localhost:3458/auth/callback", "https://localhost:3458/auth/shopify/callback", "https://localhost:3458/api/auth/callback"]
+redirect_urls = ["https://targeted-china-he-sms.trycloudflare.com/auth/callback", "https://targeted-china-he-sms.trycloudflare.com/auth/shopify/callback", "https://targeted-china-he-sms.trycloudflare.com/api/auth/callback"]
 
 [pos]
 embedded = false

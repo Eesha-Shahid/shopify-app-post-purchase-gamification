@@ -41,7 +41,8 @@
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-phone-number-input": "^3.4.12",
-    "vite-tsconfig-paths": "^5.0.1"
+    "vite-tsconfig-paths": "^5.0.1",
+    "zod": "^4.0.17"
   },
   "devDependencies": {
     "@remix-run/eslint-config": "^2.16.1",
