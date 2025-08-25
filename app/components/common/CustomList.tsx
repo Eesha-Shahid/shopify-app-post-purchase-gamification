@@ -44,41 +44,10 @@ import {
   XIcon 
 } from "@shopify/polaris-icons";
 
-import { CustomInlineError, CustomModal, FormSection } from "app/components";
+import { CustomInlineError, CustomModal } from "app/components";
 import { ToneValue } from "app/constants/enums";
 import { capitalize } from "app/utils";
-
-type ListItemAction = {
-  icon: IconSource;
-  label: string;
-  triggerClick: (e?: unknown) => void
-};
-
-export type CustomListData = {
-  id: number;
-  title: string;
-  img?: string;
-  colour?: string;
-  status?: string;
-}
-
-type CustomListProps = {
-  title: string;
-  error?: string;
-  includeDrag?: boolean;
-  includeIcon?: boolean;
-  resourceName: { singular: string; plural: string };
-  data: CustomListData[];
-  activeId: {
-    value: number | null,
-    onChange: (value: number | null) => void;
-  }
-  onDataChange: (listData: CustomListData[]) => void;
-  onItemAppend: () => void;
-  onItemPop: (id: number) => void;
-  renderActiveHeader: (id: number) => React.ReactNode;
-  renderActiveItem: (id: number) => React.ReactNode;
-}
+import { CustomListData, ListItemAction, CustomListProps } from "./types";
 
 const ActiveListItem = ({ 
   item, 
@@ -321,52 +290,55 @@ const CustomList = (props: CustomListProps) => {
     />
   )
 
-  const listMarkup = () => (
-    <BlockStack gap='300'>
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        onDragEnd={(event: { active: any; over: any; }) => {
-          const { active, over } = event;
-          if (active.id !== over.id) {
-            const oldIndex = props.data.findIndex((item) => item.id === active.id);
-            const newIndex = props.data.findIndex((item) => item.id === over.id);
-            const updatedItems = arrayMove(props.data, oldIndex, newIndex);
-            props.onDataChange(updatedItems);
-          }
-        }}
-        modifiers={[restrictToVerticalAxis, restrictToParentElement]}
-      >
-        <SortableContext items={props.data ?? []} strategy={verticalListSortingStrategy}>
-          <ResourceList
-            resourceName={props.resourceName}
-            items={props.data ?? []}
-            renderItem={(item: CustomListData, index: any, _id: any) => {
-              const indexNumber = props.data.findIndex(d => d.id === item.id)+1;
-              return (
-                <div key={item.id}>
-                  {indexNumber > 1 && <Divider/>}
-                  <ListItem
-                    item={item}
-                    index={indexNumber}
-                    includeDrag={props.includeDrag ?? false}
-                    includeIcon={props.includeIcon ?? false}
-                    activeId={{
-                      value: props.activeId.value,
-                      onChange: props.activeId.onChange
-                    }}
-                    handleChange={handleChange}
-                    renderActiveHeader={props.renderActiveHeader}
-                    renderActiveItem={props.renderActiveItem}
-                  />
-                </div>
-              )
-            }}>
-          </ResourceList>
-        </SortableContext>
-      </DndContext>
-    </BlockStack>
-  )
+  const listMarkup = () => {
+    if (!props.data || props.data.length === 0) return null;
+    return (
+      <BlockStack gap='300'>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={(event: { active: any; over: any; }) => {
+            const { active, over } = event;
+            if (active.id !== over.id) {
+              const oldIndex = props.data.findIndex((item) => item.id === active.id);
+              const newIndex = props.data.findIndex((item) => item.id === over.id);
+              const updatedItems = arrayMove(props.data, oldIndex, newIndex);
+              props.onDataChange(updatedItems);
+            }
+          }}
+          modifiers={[restrictToVerticalAxis, restrictToParentElement]}
+        >
+          <SortableContext items={props.data ?? []} strategy={verticalListSortingStrategy}>
+            <ResourceList
+              resourceName={props.resourceName}
+              items={props.data ?? []}
+              renderItem={(item: CustomListData, index: any, _id: any) => {
+                const indexNumber = props.data.findIndex(d => d.id === item.id)+1;
+                return (
+                  <div key={item.id}>
+                    {indexNumber > 1 && <Divider/>}
+                    <ListItem
+                      item={item}
+                      index={indexNumber}
+                      includeDrag={props.includeDrag ?? false}
+                      includeIcon={props.includeIcon ?? false}
+                      activeId={{
+                        value: props.activeId.value,
+                        onChange: props.activeId.onChange
+                      }}
+                      handleChange={handleChange}
+                      renderActiveHeader={props.renderActiveHeader}
+                      renderActiveItem={props.renderActiveItem}
+                    />
+                  </div>
+                )
+              }}>
+            </ResourceList>
+          </SortableContext>
+        </DndContext>
+      </BlockStack>
+    )
+  }
 
   const footerMarkup = () => (
     <>

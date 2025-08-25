@@ -13,6 +13,7 @@ import CustomSelect from "./CustomSelect";
 import FormSection from "./FormSection";
 import CustomDatepicker from "./CustomDatepicker";
 import CustomTimepicker from "./CustomTimepicker";
+import ErrorBanner from "./ErrorBanner";
 
 export {
   CustomFilters,
@@ -27,6 +28,7 @@ export {
   CustomSelect,
   CustomDatepicker,
   CustomTimepicker,
+  ErrorBanner,
   SortableList,
   Typography,
   FormSection

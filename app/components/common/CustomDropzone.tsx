@@ -7,16 +7,7 @@ import { EXTENSION_TO_MIME } from "app/constants";
 
 // Types
 import type { DropZoneFileType } from "@shopify/polaris/build/ts/src/components/DropZone";
-
-type CustomDropZoneProps = {
-  label?: string;
-  title?: string;
-  subtitle?: string;
-  value?: File | string;
-  acceptedTypes: AcceptedFileType[];
-  onChange?: (files: File[] | File | null) => void;
-  error?: string;
-};
+import { CustomDropZoneProps } from "./types";
 
 const CustomDropZone = ({
   label,

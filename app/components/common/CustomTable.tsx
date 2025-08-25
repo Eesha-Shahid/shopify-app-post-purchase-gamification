@@ -8,49 +8,13 @@ import {
   useIndexResourceState
 } from "@shopify/polaris";
 
-import { StatusType, ToneValue } from "app/constants/enums";
+import { ToneValue } from "app/constants/enums";
 import { useState } from "react";
 import { CustomFilters } from "app/components";
 import { getToneForLabel, capitalize } from "app/utils";
 import { useNavigate } from "@remix-run/react";
 import { redirect } from "react-router";
-
-export type TableData = {
-  id: number;
-  name: string;
-  status?: StatusType;
-  [key: string]: any;
-}
-
-type CustomTableProps = {
-  data: TableData[];
-  resourceName: {
-    singular: string;
-    plural: string;
-  },
-  columns?: {
-    title: string;
-    key: string;
-  }[];
-  renderers?: {
-    [key: string]: (value: any) => React.ReactNode
-  };
-  primaryRoute: string;
-  actions: {
-    primary: {
-      content: string;
-      accessibilityLabel: string;
-      onAction?: () => void;
-      url?: string;
-    },
-    cancel: { 
-      onAction: () => void;
-      disabled: boolean;
-      loading: boolean; 
-    };
-  };
-  includeFilters?: boolean;
-}
+import { CustomTableProps, TableData } from "./types";
 
 const CustomTable = (props: CustomTableProps) => {
   const navigate = useNavigate();

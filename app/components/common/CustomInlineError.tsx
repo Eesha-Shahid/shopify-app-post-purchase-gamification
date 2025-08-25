@@ -1,10 +1,7 @@
 import { ExceptionList } from "@shopify/polaris";
 import { AlertCircleIcon } from "@shopify/polaris-icons";
 import { ToneValue } from "app/constants/enums";
-
-interface CustomInlineErrorProps {
-  error?: string | null;
-}
+import { CustomInlineErrorProps } from "./types";
 
 const CustomInlineError = ({ error }: CustomInlineErrorProps) => {
   if (!error) return null;

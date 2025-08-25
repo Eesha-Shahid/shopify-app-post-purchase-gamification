@@ -17,38 +17,7 @@ import {
   EmptyState,
 } from "@shopify/polaris";
 import { ToneValue } from "app/constants/enums";
-
-type ConnectedItemsProps<T extends ItemProps> = {
-  resourceName: {
-    singular: string;
-    plural: string;
-  };
-  connectedItems: T[];
-  items: T[];
-  action: {
-    onRemove: (id: number) => void;
-    onSave: (items: T[]) => void;
-  };
-  isSubmitting: boolean;
-};
-
-type ConnectedItemsState<T extends ItemProps> = {
-  emptyPlaceholder: {
-    items: React.ReactNode | undefined;
-    connectedItems: React.ReactNode | undefined;
-  };
-  query: {
-    items: string,
-    connectedItems: string,
-    placeholder: string;
-  };
-  modalVisibility: boolean;
-  items: {
-    selected: T[];
-    filteredConnected: T[];
-    filtered: T[];
-  };
-};
+import { ConnectedItemsProps, ConnectedItemsState } from "./types";
 
 function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
   const [state, setState] = useState<ConnectedItemsState<ItemProps>>({
@@ -93,7 +62,7 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
 
   useEffect(() => {
     if (props.connectedItems) {
-      if (props.connectedItems.length === 0) {
+      if (props.connectedItems.length === 0 && props.showEmptyPlaceholder) {
         setState((prev) => ({
           ...prev,
           emptyPlaceholder: {
@@ -138,7 +107,7 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
                 }}
                 image="https://cdn.shopify.com/s/files/1/2376/3301/products/emptystate-files.png"
               >
-                <p>You can view the list of pages and connect.</p>
+                <p>You can view the list of {props.resourceName.plural} and connect.</p>
               </EmptyState>
           }
         }))
@@ -162,9 +131,13 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
       <SortableList
         resourceName={props.resourceName}
         emptyState={state.emptyPlaceholder.connectedItems}
-        content={{
-          headerTitle: `Connected ${capitalize(props.resourceName.plural)}`,
-        }}
+        {...(!props.labelHidden
+        ? {
+            content: {
+              headerTitle: `Connected ${capitalize(props.resourceName.plural)}`,
+            },
+          }
+        : {})}
         items={{
           value: state.items.filteredConnected,
           onChange: (items: ItemProps[]) =>
@@ -195,6 +168,7 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
         actions={{
           onRemove: (item: ItemProps) => props.action.onRemove(Number(item.id)),
         }}
+        error={props.error ?? undefined}
       />
       <Modal
         open={state.modalVisibility}

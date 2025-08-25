@@ -1,14 +1,6 @@
 import { BlockStack, Card, Text } from "@shopify/polaris";
-import { ResponsiveProp } from "@shopify/polaris/build/ts/src/utilities/css";
-import { SpaceScale } from "node_modules/@shopify/polaris-tokens/dist/types/src";
 import { Typography } from "app/components";
-
-type FormSectionProps = {
-  title?: string;
-  children: React.ReactNode;
-  gap?: ResponsiveProp<SpaceScale>;
-  padding?: ResponsiveProp<SpaceScale>
-}
+import { FormSectionProps } from "./types";
 
 const FormSection = (props: FormSectionProps) => (
   <BlockStack gap={props.gap ?? '500'}>

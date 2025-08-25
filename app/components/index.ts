@@ -14,6 +14,7 @@ import {
   FormSection,
   CustomDatepicker,
   CustomTimepicker,
+  ErrorBanner,
 } from "./common";
 import { DateScheduler, GamePreview, GamificationCampaignForm, PrizeList } from "./gamification-campaign";
 
@@ -34,6 +35,7 @@ export {
   FormSection,
   CustomDatepicker,
   CustomTimepicker,
+  ErrorBanner,
 
   // Gamification Campaign
   GamificationCampaignForm,

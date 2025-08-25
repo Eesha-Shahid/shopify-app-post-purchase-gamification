@@ -2,22 +2,7 @@ import { BlockStack, Box, Card, TextField } from "@shopify/polaris";
 import { CustomInlineError, Typography } from "app/components";
 import PhoneInput from "react-phone-number-input";
 import "react-phone-number-input/style.css";
-
-interface CustomTextfieldProps {
-  label: string;
-  type?: 'text' | 'email' | 'number' | 'integer' | 'password' | 'search' | 'tel' | 'url' | 'date' | 'datetime-local' | 'month' | 'time' | 'week' | 'currency';
-  autoComplete?: string;
-  currentValue: string;
-  onChange: (value: string) => void;
-  error?: string;
-  multiline?: number | undefined;
-  placeholder?: string;
-  prefix?: string;
-  suffix?: React.ReactNode;
-  width?: number;
-  subtitle?: string;
-  min?: number;
-}
+import { CustomTextfieldProps } from "./types";
 
 const CustomTextfield = ({
   label,
@@ -32,7 +17,8 @@ const CustomTextfield = ({
   placeholder,
   subtitle,
   width,
-  min
+  min,
+  max
 }: CustomTextfieldProps) => {
 
   const renderTextfield = () => {
@@ -64,50 +50,69 @@ const CustomTextfield = ({
     }
 
     return (
-        <TextField
-          id={label.toLowerCase()}
-          name={label.toLowerCase()}
-          min={min}
-          prefix={prefix}
-          suffix={suffix}
-          placeholder={placeholder}
-          type={type || "text"}
-          label={label}
-          size="medium"
-          value={currentValue}
-          onChange={(value) => onChange(value)}
-          autoComplete={autoComplete || "off"}
-          multiline={multiline || false}
-          error={error}
-          />
+      <TextField
+        id={label.toLowerCase()}
+        name={label.toLowerCase()}
+        min={min}
+        max={max}
+        prefix={prefix}
+        suffix={suffix}
+        placeholder={placeholder}
+        type={type || "text"}
+        label={label}
+        size="medium"
+        value={currentValue}
+        onChange={(value) => {
+          if (type === "number" && value !== "") {
+            let numeric = Number(value);
+            if (isNaN(numeric)) return;
+            
+            if (min !== undefined && numeric < min) {
+              numeric = min;
+            }
+            
+            if (max !== undefined && numeric > max) {
+              numeric = max;
+            }
+            onChange(String(numeric));
+          } else {
+            onChange(value);
+          }
+        }}
+        onFocus={(e) => {
+          e?.currentTarget.addEventListener("wheel", (ev) => ev.preventDefault(), { passive: false });
+        }}
+        autoComplete={autoComplete || "off"}
+        multiline={multiline || false}
+        error={error ? " " : undefined}
+      />
     );
   };
-
-  const renderStyledTextfield = () => {
-    return (
-      <>
-        
-      </>
-    )
-  }
 
   return (
     <>
       {width && subtitle
-        ? <BlockStack gap={'500'}>
-            <Box width={`${width}px`}>
-              {renderTextfield()}
-            </Box>
+        ? <BlockStack gap={'300'}>
+            <BlockStack gap={'100'}>
+              <Box width={`${width}px`}>
+                {renderTextfield()}
+              </Box>
+              <CustomInlineError error={error}/>
+            </BlockStack>
             {subtitle && <Typography type="subtitle" text={subtitle}/>}
         </BlockStack>
         : width 
-          ? <Box width={`${width}px`}>
-              <BlockStack gap={'500'}>
-              {renderTextfield()}
+          ? <BlockStack gap={'100'}>
+              <Box width={`${width}px`}>
+                {renderTextfield()}
+              </Box>
+              <CustomInlineError error={error}/>
+            </BlockStack>
+          : <BlockStack gap={'300'}>
+              <BlockStack gap={'100'}>
+                {renderTextfield()}
+                <CustomInlineError error={error}/>
               </BlockStack>
-            </Box>
-          : <BlockStack gap={'500'}>
-              {renderTextfield()}
               {subtitle && <Typography type="subtitle" text={subtitle}/>}
             </BlockStack>
       }
@@ -125,6 +130,9 @@ const CustomTextfield = ({
             outline-offset: 0.0625rem;
           }
           .Polaris-TextField__Spinner {
+            display: none;
+          }
+          .Polaris-Labelled__Error {
             display: none;
           }
         `}
