@@ -1,5 +1,5 @@
 import { IndexFiltersProps } from "@shopify/polaris";
-import { AcceptedFileType, GameType, PrizeType, StatusType, ToneValue, WinningProbabilityMode } from "./enums";
+import { AcceptedFileType, FileUploadType, GameType, PrizeType, StatusType, ToneValue, WinningProbabilityMode } from "./enums";
 
 export const SORT_OPTIONS = {
   NAME_ASC: 'name asc',
@@ -114,3 +114,11 @@ export const EXTENSION_TO_MIME: Record<string, AcceptedFileType> = {
   jpeg: AcceptedFileType.JPEG,
   png: AcceptedFileType.PNG,
 };
+
+export const FILE_TYPE_MAP: Record<FileUploadType, { resource: string, content: string, mime: string }> = {
+  [FileUploadType.Image]: {
+    mime: 'image/*',
+    resource: 'FILE',
+    content: 'IMAGE'
+  },
+} as const;
