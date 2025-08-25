@@ -1,5 +1,4 @@
 import {
-  Banner,
   BlockStack,
   FormLayout,
   Layout,
@@ -11,8 +10,8 @@ import {
   GAME_VALUES,
   STATUS_VALUES,
 } from "app/constants";
-import { GameType, StatusType, ToneValue } from "app/constants/enums";
-import { capitalize, updateState } from "app/utils";
+import { GameType, StatusType } from "app/constants/enums";
+import { capitalize, ErrorPayload, parseError, updateState } from "app/utils";
 import {
   CustomTextfield,
   CustomSelect,
@@ -20,36 +19,13 @@ import {
   DateScheduler,
   GamePreview,
   PrizeList,
+  Typography,
+  CustomInlineError,
+  ErrorBanner,
 } from "app/components";
-import { IGamificationCampaign } from "app/models";
 import { Form as RemixForm, } from "@remix-run/react";
-
-export interface GamificationCampaignFormState
-  extends Omit<IGamificationCampaign, "id" | "start" | "end"> {
-  setEndDate: boolean;
-}
-
-interface GamificationCampaignFormProps {
-  data: GamificationCampaignFormState;
-  setData: React.Dispatch<React.SetStateAction<GamificationCampaignFormState>>;
-  isSubmitting: boolean;
-  bannerState: {
-    content: string | null;
-    visibile: boolean;
-  };
-  setBannerState: React.Dispatch<
-    React.SetStateAction<{
-      content: string | null;
-      visibile: boolean;
-    }>
-  >;
-  primaryAction: {
-    content: string;
-    accessibilityLabel: string;
-    onAction: () => void;
-    loading: boolean;
-  }
-}
+import { useEffect, useState } from "react";
+import { GamificationCampaignFormProps } from "./types";
 
 const GamificationCampaignForm = ({
   data,
@@ -57,8 +33,11 @@ const GamificationCampaignForm = ({
   isSubmitting,
   bannerState,
   setBannerState,
-  primaryAction
+  actions,
+  validation
 }: GamificationCampaignFormProps) => {  
+  const [errorPayload, setErrorPayload] = useState<ErrorPayload | null>(null)
+
   const fields = [
     {
       type: "text",
@@ -127,6 +106,10 @@ const GamificationCampaignForm = ({
       case "number":
         content = (
           <CustomTextfield
+            error={errorPayload && errorPayload.key === field.key 
+              ? errorPayload.error 
+              : undefined
+            }
             label={field.label}
             type={field.type}
             prefix={"prefix" in field ? field.prefix : undefined}
@@ -153,6 +136,10 @@ const GamificationCampaignForm = ({
           <CustomSelect
             label={field.label}
             options={field.options}
+            error={errorPayload && errorPayload.key === field.key 
+              ? errorPayload.error 
+              : undefined
+            }
             currentValue={
               field.key === "gameType"
                 ? GAME_LABELS[data[field.key]]
@@ -191,6 +178,14 @@ const GamificationCampaignForm = ({
               }))
             }
             isSubmitting={isSubmitting}
+            error={errorPayload && errorPayload.index !== undefined && errorPayload.field && errorPayload.key === field.key 
+              ? { 
+                  ...errorPayload, 
+                  index: errorPayload.index as number,  
+                  field: errorPayload.field as string
+                }
+              : undefined
+            }
           />
         );
         break;
@@ -198,6 +193,10 @@ const GamificationCampaignForm = ({
       case "dateScheduler":
         content = (
           <DateScheduler
+            error={errorPayload && errorPayload.field && errorPayload.key === field.key 
+              ? { field: errorPayload.field, error: errorPayload.error} 
+              : undefined
+            }
             start={{
               date: {
                 value: data.startDate,
@@ -239,13 +238,34 @@ const GamificationCampaignForm = ({
     }
 
     return (
-      <FormSection
-        key={String(field.key)}
-        title={"title" in field ? field.title : undefined}
-        padding={field.type === "prizelist" ? "400" : undefined}
-      >
-        {content}
-      </FormSection>
+      <>
+       {field.type === 'prizelist'  
+        ? <BlockStack gap={'400'}>
+            <FormSection
+              key={String(field.key)}
+              title={"title" in field ? field.title : undefined}
+              padding={field.type === "prizelist" ? "400" : undefined}
+            >
+              {content}
+            </FormSection>
+            <CustomInlineError error={
+              errorPayload?.error 
+                && errorPayload.key === 'prizes'
+                && errorPayload.field === 'prizes' 
+                  ? errorPayload.error 
+                  : undefined
+              }
+            />
+            <Typography type='subtitle' text='*Percentage value must add up to exactly 100%.' />
+          </BlockStack>
+        : <FormSection
+            key={String(field.key)}
+            title={"title" in field ? field.title : undefined}
+          >
+            {content}
+          </FormSection>
+        }
+      </>
     );
   };
 
@@ -259,23 +279,39 @@ const GamificationCampaignForm = ({
     );
   };
 
+  useEffect(() => {
+    if (validation && !validation.success) {
+      let errorPayload = parseError(validation)
+      const { key, error, field, index } = errorPayload;
+      if (key === 'startDate' || key === 'startTime' || key === 'endDate' || key === 'endTime') {
+        errorPayload = {
+          index: index,
+          error: error,
+          field: key,
+          key: 'dateScheduler',
+        };
+      }
+      setErrorPayload(errorPayload)
+      setTimeout(() => setErrorPayload(null), 3000);
+    }
+  }, [validation])
+
   return (
     <RemixForm method="post">
       <FormLayout>
-        {bannerState.visibile && (
-          <Banner
-            title="Error"
-            onDismiss={() => setBannerState({ content: null, visibile: false })}
-            tone={ToneValue.Critical}
-          >
-            <p>{bannerState.content}</p>
-          </Banner>
-        )}
+        <ErrorBanner 
+          content={bannerState.content as string} 
+          visible={bannerState.visible} 
+          onDismiss={setBannerState}
+        />
         <Layout>
           <Layout.Section>{renderSection(1)}</Layout.Section>
           <Layout.Section variant="oneThird">{renderSection(2)}</Layout.Section>
         </Layout>
-        <PageActions primaryAction={primaryAction} />
+        <PageActions 
+          primaryAction={actions.primary} 
+          {...(actions.secondary ? { secondaryActions: actions.secondary } : {})}
+        />
       </FormLayout>
     </RemixForm>
   );

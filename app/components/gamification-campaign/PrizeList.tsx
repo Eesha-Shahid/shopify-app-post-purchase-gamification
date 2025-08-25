@@ -3,26 +3,13 @@ import { BlockStack } from "@shopify/polaris";
 import { ConnectedItems, CustomDropzone, CustomList, CustomTabs, CustomTextfield, FormSection, Typography } from "app/components";
 import { PRIZE_LABELS, PRIZE_VALUES, WINNING_PROBABILITY_LABELS, WINNING_PROBABILITY_VALUES } from "app/constants";
 import { PrizeType, WinningProbabilityMode, AcceptedFileType } from "app/constants/enums";
-import { ICouponPrize, IFreeProductPrize, IPrize, IProduct } from "app/models";
+import { ICouponPrize, IFreeProductPrize, IPrize, IProduct } from "app/definitions/types";
 import { capitalize, getFileUrl, ResponsePayload } from "app/utils";
-import { useState } from "react";
-
-export type VariantError = {
-  field: string
-  error: string
-  index: number
-}
-
-type PrizeListProps = {
-  prizes: IPrize[]
-  setPrizes: React.Dispatch<React.SetStateAction<IPrize[]>>;
-  isSubmitting: boolean;
-  error?: VariantError;
-}
+import { useEffect, useState } from "react";
+import { PrizeListProps } from "./types";
 
 const PrizeList = (props: PrizeListProps) => {
   const location = useLocation();
-
   const routeId =
     location.pathname.includes("/app/create-gamification-campaign")
       ? "routes/app.create-gamification-campaign"
@@ -33,6 +20,13 @@ const PrizeList = (props: PrizeListProps) => {
   const [ activeId, setActiveId ] = useState<number | null>(props.prizes && props.prizes.length > 0
     ? props.prizes[0].id
     : null);
+
+  useEffect(() => {
+    if (props.error && props.prizes.length > 0) {
+      const item = props.prizes[props.error.index]
+      setActiveId(item.id)
+    }
+  }, [props.error])
 
   const renderPrizeType = (item: IPrize) => (
     <BlockStack gap={"400"}>
@@ -63,7 +57,12 @@ const PrizeList = (props: PrizeListProps) => {
         <CustomTextfield
           label=""
           width={150}
-          currentValue={(item as ICouponPrize).discountCode}
+          currentValue={(item as ICouponPrize).discountCode ?? ''}
+          error={
+            props.error && props.error.field === "discountCode"  && item.id === props.prizes[props.error.index].id
+              ? props.error.error
+              : undefined
+          }
           onChange={(value) =>
             props.setPrizes((prev) =>
               prev.map((prize) => {
@@ -75,36 +74,45 @@ const PrizeList = (props: PrizeListProps) => {
         />
       ) : item.type === 2 ? (
         <ConnectedItems<IProduct>
+          labelHidden
           resourceName={{
             singular: "product",
             plural: "products",
           }}
           items={products}
-          connectedItems={(item as IFreeProductPrize).products
-            .map(productId => products.find(p => p.id === productId))
-            .filter((p): p is IProduct => Boolean(p)) as IProduct[]
+          error={
+            props.error && props.error.field === "products"  && item.id === props.prizes[props.error.index].id
+              ? props.error.error
+              : undefined
+          }
+          connectedItems={(item as IFreeProductPrize).products?.
+            map(productId => products.find(p => p.id === productId)).
+            filter((p): p is IProduct => Boolean(p)) as IProduct[]
           }
           action={{
             onRemove: (id: number) => {
               props.setPrizes((prev) =>
-                prev.map((prize) => {
-                  if (prize.id !== item.id) return prize;
-                  return {
-                    ...prize,
-                    products: products.filter(product => product.id !== id).map(product => product.id)
-                  } as IFreeProductPrize;
-                })
+                prev.map(prize => 
+                  prize.id === item.id 
+                    ? {
+                      ...prize,
+                      products: (item as IFreeProductPrize).products?.
+                        filter(productId => productId !== id)
+                    }
+                    : prize
+                )
               )
             },
             onSave: (products: IProduct[]) => {
               props.setPrizes((prev) =>
-                prev.map((prize) => {
-                  if (prize.id !== item.id) return prize;
-                  return {
-                    ...prize,
-                    products: products.map(product => product.id)
-                  } as IFreeProductPrize;
-                })
+                prev.map((prize) => 
+                  prize.id === item.id 
+                    ? {
+                      ...prize,
+                      products: products.map(product => product.id)
+                    } as IFreeProductPrize
+                    : prize
+                )
               )
             },
           }}
@@ -148,8 +156,14 @@ const PrizeList = (props: PrizeListProps) => {
       <CustomTextfield
         label=""
         min={0}
+        max={item.winningProbability.mode === 1 ? 100 : undefined}
         width={150}
         type="number"
+        error={
+          props.error && props.error.field === "winningProbability"  && item.id === props.prizes[props.error.index].id
+            ? props.error.error
+            : undefined
+        }
         currentValue={item.winningProbability.value ? String(item.winningProbability.value) : ""}
         suffix={item.winningProbability.mode === 1 ? "%" : undefined}
         subtitle={WINNING_PROBABILITY_VALUES[WINNING_PROBABILITY_LABELS[item.winningProbability.mode]].description}
@@ -175,13 +189,13 @@ const PrizeList = (props: PrizeListProps) => {
   const generateActiveHeader = (id: number) => {
     const item = props.prizes.find(
       (ele) => ele.id === id,
-    ) as unknown as IPrize;
+    ) as unknown as IPrize & { index: number };
     return (
       <CustomTextfield
         label="Prize Name"
         currentValue={item.name}
         error={
-          props.error && props.error.field === "title"
+          props.error && props.error.field === "name"  && item.id === props.prizes[props.error.index].id
             ? props.error.error
             : undefined
         }
@@ -207,6 +221,8 @@ const PrizeList = (props: PrizeListProps) => {
     ) as unknown as any;
     return (
       <BlockStack gap={'1200'}>
+        {renderPrizeType(item)}
+        {renderWinningProbability(item)}
         <CustomTextfield
           label="Congratulatory Message (Optional)"
           placeholder={
@@ -227,8 +243,6 @@ const PrizeList = (props: PrizeListProps) => {
             )
           }
         />
-        {renderPrizeType(item)}
-        {renderWinningProbability(item)}
         <CustomDropzone
           label="Image (Optional)"
           title="Upload New"
@@ -249,7 +263,7 @@ const PrizeList = (props: PrizeListProps) => {
               ),
             )
           }
-          value={item.imageFile.url}
+          value={item.imageFile ? item.imageFile.url : null}
         />
       </BlockStack>
     );
@@ -257,7 +271,6 @@ const PrizeList = (props: PrizeListProps) => {
 
   return (
     <CustomList
-      includeDrag
       includeIcon
       title="Prizes And Probability"
       activeId={{ value: activeId, onChange: (value) => setActiveId(value)}}
@@ -265,11 +278,6 @@ const PrizeList = (props: PrizeListProps) => {
         singular: "prize and probability",
         plural: "prizes and probability",
       }}
-      error={
-        props.error?.error && !props.error.index
-          ? props.error?.error
-          : undefined
-      }
       data={props.prizes.map((item) => {
         const { value, mode } = item.winningProbability;
         let suffix = "";
@@ -302,11 +310,10 @@ const PrizeList = (props: PrizeListProps) => {
         }))
       }}
       onItemAppend={() => {
-        const newPrize: IPrize & { index: number } = {
+        const newPrize: IPrize = {
           id: props.prizes.length > 0
             ? props.prizes[props.prizes.length-1].id + 1
             : 0,
-          index: props.prizes.length + 1,
           name: "",
           type: 1,
           discountCode: "",
@@ -325,10 +332,7 @@ const PrizeList = (props: PrizeListProps) => {
       }}
       onItemPop={(id) => {
         props.setPrizes(prev => prev.filter(ele => ele.id !== id))
-        if (activeId === id) {
-          const remainingPrizes = props.prizes.filter(ele => ele.id !== id);
-          setActiveId(remainingPrizes.length > 0 ? remainingPrizes[0].id : null)
-        }
+        if (activeId === id) setActiveId(null)
       }}
       renderActiveHeader={generateActiveHeader}
       renderActiveItem={generateActiveItem}
