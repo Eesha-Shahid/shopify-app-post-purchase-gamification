@@ -63,7 +63,7 @@ const FlappyLeaderBoard: React.FC<FlappyLeaderBoardProps> = ({
       <>
         <div className="h-full flex flex-col">
           {/* Header */}
-          <div className="text-center mb-3 md:mb-4 flex-shrink-0">
+          <div className="text-center mb-3 md:mb-2 flex-shrink-0">
             <h2 className="text-3xl md:text-4xl font-bold text-white mb-2 drop-shadow-lg">
               <span className="text-3xl md:text-4xl">🏆</span>
               <span className="text-3xl md:text-4xl"> LEADERBOARD </span>
@@ -73,7 +73,7 @@ const FlappyLeaderBoard: React.FC<FlappyLeaderBoardProps> = ({
           </div>
 
           {/* Leaderboard Table */}
-          <div className="bg-white/20 rounded-lg p-3 md:p-4 mb-2 md:mb-2 backdrop-blur-sm flex-1 min-h-0">
+          <div className="bg-white/20 rounded-lg p-3 md:p-2 mb-2 md:mb-2 backdrop-blur-sm flex-1">
             <div className="space-y-2 md:space-y-2 h-full overflow-y-auto md:overflow-visible">
               {leaderboardData.map((player, index) => (
                 <div

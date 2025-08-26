@@ -84,9 +84,11 @@ const Flappy: React.FC = () => {
       </div>
 
       {/* Instructions */}
-      <div className="absolute bottom-4 text-white text-center text-lg">
-        <p>Click the game area or press SPACE to jump!</p>
-      </div>
+      {gameState !== "gameOver" && (
+        <div className="absolute bottom-2 text-white text-center text-lg">
+          <p>Click the game area or press SPACE to jump!</p>
+        </div>
+      )}
     </div>
   );
 };

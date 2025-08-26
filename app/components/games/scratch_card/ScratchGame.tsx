@@ -36,13 +36,13 @@ const ScratchGame: React.FC = () => {
       <div className="max-w-2xl mx-auto">
         {/* Header */}
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-gray-100 mb-2 flex items-center justify-center gap-3">
+          <h1 className="!text-4xl !font-bold text-gray-100 !mb-2 flex items-center justify-center gap-3">
             {/* <Gift className="text-purple-600" /> */}
             Scratch & Win
           </h1>
-          <p className="text-gray-100 text-xl font-medium shadow-2xl">
+          <p className="text-gray-100 !text-xl !font-medium shadow-2xl">
             You have{" "}
-            <span className="font-bold text-2xl">{remainingChances}</span>{" "}
+            <span className="!font-bold !text-2xl">{remainingChances}</span>{" "}
             chances. Scratch the card to reveal your prize!
           </p>
         </div>
@@ -81,16 +81,16 @@ const ScratchGame: React.FC = () => {
             <div className="space-y-6">
               <div className="bg-white rounded-xl p-8 shadow-lg">
                 <Gift className="w-16 h-16 text-red-500 mx-auto mb-4" />
-                <h2 className="text-2xl font-bold text-gray-800 mb-4">
+                <h2 className="!text-2xl !font-bold text-gray-800 !mb-4">
                   Ready to Play?
                 </h2>
-                <p className="text-gray-600 mb-6">
+                <p className="text-gray-600 !mb-6">
                   Click the button below to get your scratch card!
                 </p>
                 <button
                   onClick={startNewGame}
                   disabled={remainingChances === 0}
-                  className="bg-red-500 hover:bg-red-600 disabled:bg-gray-400 text-white py-3 px-8 rounded-lg font-medium transition-colors cursor-pointer"
+                  className="bg-red-500 hover:bg-red-600 disabled:bg-gray-400 text-white py-3 px-8 rounded-lg !font-medium transition-colors cursor-pointer"
                 >
                   Get Scratch Card
                 </button>
@@ -107,7 +107,7 @@ const ScratchGame: React.FC = () => {
                   backgroundPosition: "center",
                 }}
               >
-                <h1 className="scratch-font text-8xl text-amber-400">
+                <h1 className="scratch-font !text-6xl text-amber-400 pb-2">
                   Scratch & Win!
                 </h1>
                 <ScratchCard />

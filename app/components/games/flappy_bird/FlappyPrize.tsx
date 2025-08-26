@@ -22,7 +22,7 @@ const FlappyPrize: React.FC<FlappyPrizeProps> = ({ onClose }) => {
       title: "1st Place",
       prize: "Golden Bird Trophy",
       description: "Exclusive golden bird skin + 1000 bonus points",
-      color: "from-yellow-400 to-yellow-600",
+      color: "from-yellow-500 to-yellow-600",
       textColor: "text-yellow-100",
     },
     {
@@ -55,7 +55,7 @@ const FlappyPrize: React.FC<FlappyPrizeProps> = ({ onClose }) => {
         <div className="flex-1 overflow-y-auto p-3 md:p-4">
           {/* Header */}
           <div className="text-center mb-3 md:mb-4 flex-shrink-0">
-            <h2 className="text-2xl md:text-2xl font-bold text-white mb-2 drop-shadow-lg">
+            <h2 className="!text-2xl md:!text-2xl !font-medium text-white mb-2 drop-shadow-lg">
               🎁 TOURNAMENT PRIZES 🎁
             </h2>
             <div className="w-full h-1 bg-yellow-300 rounded-full"></div>
@@ -94,7 +94,7 @@ const FlappyPrize: React.FC<FlappyPrizeProps> = ({ onClose }) => {
                     {/* Desktop: Horizontal Layout */}
                     <div className="hidden md:flex md:items-center md:justify-between">
                       <div className="flex-1 min-w-0 mr-3">
-                        <h3 className="text-lg font-medium text-white truncate">
+                        <h3 className="!text-lg !font-medium text-white truncate">
                           {prize.title}
                         </h3>
                         <div className="text-white font-medium text-sm">
@@ -115,7 +115,7 @@ const FlappyPrize: React.FC<FlappyPrizeProps> = ({ onClose }) => {
 
           {/* Instructions */}
           <div className="bg-white/20 rounded-lg p-2 md:p-3 mb-3 md:mb-4 backdrop-blur-sm flex-shrink-0">
-            <h4 className="text-white font-medium mb-2 text-center text-lg md:text-xl">
+            <h4 className="text-white font-medium mb-2 text-center !text-lg md:!text-xl">
               📋 How to Win:
             </h4>
             <div className="text-purple-100 text-sm md:text-[16px] space-y-1">

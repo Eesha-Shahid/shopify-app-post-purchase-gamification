@@ -79,7 +79,7 @@ const LaneGameUI: React.FC = () => {
         <div className="absolute inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center pointer-events-auto">
           <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full mx-4 text-center">
             {/* Game Over Title */}
-            <h1 className="text-4xl font-bold text-gray-800 mb-4">
+            <h1 className="!text-4xl !font-bold text-gray-800 !mb-4">
               Game Over!
             </h1>
 
@@ -145,16 +145,16 @@ const LaneGameUI: React.FC = () => {
       {!state.gameRunning && !state.gameOver && (
         <div className="absolute inset-0 bg-gradient-to-br from-blue-900 to-purple-900 flex items-center justify-center pointer-events-auto">
           <div className="text-center text-white">
-            <h1 className="text-6xl font-bold mb-4 bg-gradient-to-r from-yellow-400 to-orange-500 bg-clip-text text-transparent">
+            <h1 className="!text-6xl !font-bold !mb-4 bg-gradient-to-r from-yellow-400 to-orange-500 bg-clip-text text-transparent">
               3D Runner
             </h1>
-            <p className="text-xl mb-8 opacity-80">
+            <p className="!text-xl !mb-8 opacity-80">
               Get ready to run and collect gems!
             </p>
             {isMobile && (
-              <div className="mb-6 p-4 bg-white/10 rounded-lg backdrop-blur-sm">
-                <p className="text-lg mb-2">Touch Controls:</p>
-                <p className="text-sm opacity-90">
+              <div className="!mb-6 p-4 bg-white/10 rounded-lg backdrop-blur-sm">
+                <p className="!text-lg mb-2">Touch Controls:</p>
+                <p className="!text-sm opacity-90">
                   Swipe ← → to move lanes
                   <br />
                   Swipe ↑ or tap to jump
@@ -162,7 +162,7 @@ const LaneGameUI: React.FC = () => {
               </div>
             )}
             <div className="animate-pulse">
-              <p className="text-lg">Starting game...</p>
+              <p className="!text-lg">Starting game...</p>
             </div>
           </div>
         </div>

@@ -219,10 +219,10 @@ const TreasureBoxGame: React.FC = () => {
       >
         {/* Game Instructions */}
         <div className="text-center mb-8 bg-gray-600/40 px-5 py-2 rounded-lg">
-          <h1 className="text-2xl md:text-4xl font-bold text-white mb-4 drop-shadow-lg">
+          <h1 className="!text-2xl md:!text-4xl !font-bold text-white !mb-4 !drop-shadow-lg">
             Treasure Box Game
           </h1>
-          <p className="text-lg md:text-xl text-white drop-shadow-md">
+          <p className="!text-lg md:!text-xl text-white !drop-shadow-md">
             You have {state.chances} chances. Select to start.
           </p>
         </div>
@@ -239,7 +239,7 @@ const TreasureBoxGame: React.FC = () => {
         {showInstructions && (
           <div className="absolute inset-0 bg-black/80 flex items-center justify-center p-4 z-10">
             <div
-              className="bg-white rounded-lg py-2 px-4"
+              className="bg-white rounded-lg py-2 px-5"
               ref={(el) => {
                 if (el && showInstructions) {
                   gsap.fromTo(
@@ -278,19 +278,19 @@ const TreasureBoxGame: React.FC = () => {
                   </svg>
                 </button>
               </div>
-              <h3 className="text-2xl font-medium text-center">
+              <h3 className="!text-2xl !font-medium text-center !mt-1">
                 Prizes you can win!!
               </h3>
               <div className="mt-3">
                 {/* Prize boxes list */}
                 {Object.entries(prizeBoxesList).map(([box, text], index) => (
-                  <div key={index} className="flex items-center mb-2">
+                  <div key={index} className="flex items-center !mb-2">
                     <img
                       src={`/game_assets/treasure_box/box_${box}.png`}
                       alt={box}
                       className="w-30"
                     />
-                    <p className="font-bold text-lg">{text}</p>
+                    <p className="!font-bold !text-lg">{text}</p>
                   </div>
                 ))}
               </div>
@@ -338,7 +338,7 @@ const TreasureBoxGame: React.FC = () => {
               {/* Prize Result Display */}
               <div ref={prizeResultRef} className="text-center mb-8">
                 <h2
-                  className={`text-xl md:text-3xl lg:text-4xl font-bold mb-4 drop-shadow-lg ${
+                  className={`!text-xl md:!text-3xl lg:!text-4xl !font-bold !mb-4 !drop-shadow-lg ${
                     getPrizeInfo(
                       state.boxResults[state.selectedBox!] as PrizeType,
                     ).color
@@ -350,7 +350,7 @@ const TreasureBoxGame: React.FC = () => {
                     ).text
                   }
                 </h2>
-                <p className="text-white text-lg md:text-xl drop-shadow-md">
+                <p className="text-white !text-lg md:!text-xl !drop-shadow-md">
                   Chances left: {state.chances - 1}
                 </p>
               </div>
@@ -360,7 +360,7 @@ const TreasureBoxGame: React.FC = () => {
                 {state.chances > 1 ? (
                   <button
                     onClick={handlePlayAgain}
-                    className="px-8 py-3 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg shadow-lg cursor-pointer"
+                    className="px-8 py-3 bg-green-600 hover:bg-green-700 text-white !font-bold rounded-lg !shadow-lg cursor-pointer"
                     onMouseEnter={handleButtonMouseEnter}
                     onMouseLeave={handleButtonMouseLeave}
                   >
@@ -407,10 +407,10 @@ const TreasureBoxGame: React.FC = () => {
                 }
               }}
             >
-              <h2 className="text-3xl font-bold text-gray-800 mb-4">
+              <h2 className="!text-3xl !font-bold text-gray-800 !mb-4">
                 Game Over!
               </h2>
-              <p className="text-gray-600 text-xl mb-6">
+              <p className="text-gray-600 !text-xl !mb-6">
                 Thanks for playing! Would you like to start a new game?
               </p>
               <div className="space-y-3">

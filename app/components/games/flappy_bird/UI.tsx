@@ -35,7 +35,7 @@ export const GameMenu: React.FC<GameMenuProps> = ({
       <div className="absolute inset-0 bg-black/50 bg-opacity-50 flex items-center justify-center p-2 md:p-4">
         <div
           className="bg-gradient-to-b from-blue-400 to-blue-600 rounded-xl shadow-2xl border-4 border-yellow-300 w-full h-full max-h-full overflow-hidden
-                        md:w-auto md:h-auto md:max-w-4xl md:min-w-[750px] md:max-h-[600px]
+                        md:w-auto md:h-[550px] md:max-w-4xl md:min-w-[750px] md:max-h-[600px]
                         flex flex-col relative"
         >
           {/* Prize Icon - Top Right */}
@@ -65,7 +65,7 @@ export const GameMenu: React.FC<GameMenuProps> = ({
               </h1>
 
               {gameState === "gameOver" && (
-                <p className="text-2xl md:text-3xl text-green-300 mb-4">
+                <p className="!text-2xl md:!text-3xl text-green-300 mb-4">
                   Score: {score}
                 </p>
               )}

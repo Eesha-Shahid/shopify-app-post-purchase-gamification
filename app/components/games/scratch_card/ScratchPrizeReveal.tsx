@@ -28,14 +28,14 @@ const ScratchPrizeReveal: React.FC = () => {
 
           <div className="text-6xl mb-4">{currentPrize?.icon}</div>
 
-          <h2 className={`text-2xl font-bold mb-2 ${currentPrize?.color}`}>
+          <h2 className={`!text-2xl !font-bold !mb-2 ${currentPrize?.color}`}>
             {isWinner ? "Congratulations!" : "Oh no!"}
           </h2>
 
-          <p className="text-lg text-gray-700 mb-4">{currentPrize?.name}</p>
+          <p className="!text-lg text-gray-700 !mb-4">{currentPrize?.name}</p>
 
           {isWinner && (
-            <p className="text-sm text-green-600 font-medium">
+            <p className="!text-sm text-green-600 !font-medium">
               You won a prize! 🎉
             </p>
           )}
@@ -52,7 +52,7 @@ const ScratchPrizeReveal: React.FC = () => {
             </button>
           ) : (
             <div className="text-center">
-              <p className="text-gray-600 mb-4">No more chances left!</p>
+              <p className="text-gray-600 !mb-4">No more chances left!</p>
               <button
                 onClick={resetGame}
                 className="w-full bg-green-500 hover:bg-green-600 text-white py-3 px-6 rounded-lg font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer"
