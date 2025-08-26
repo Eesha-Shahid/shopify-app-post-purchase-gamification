@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { HttpError } from "app/utils/error";
-import { ActionFunction, LoaderFunction, LoaderFunctionArgs, redirect, unstable_createMemoryUploadHandler, unstable_parseMultipartFormData } from "@remix-run/node";
+import {
+  ActionFunction,
+  LoaderFunction,
+  LoaderFunctionArgs,
+  redirect,
+  unstable_createMemoryUploadHandler,
+  unstable_parseMultipartFormData,
+} from "@remix-run/node";
+
 import {
   useNavigate,
   useNavigation,
@@ -24,13 +32,26 @@ import {
   GamificationCampaignState,
 } from "app/components/gamification-campaign/types";
 
-import { ToneValue } from "app/constants/enums";
+import {
+  deleteGamificationCampaign,
+  getGamificationCampaignById,
+  getProductList,
+  updateGamificationCampaign,
+} from "app/api";
+
+import {
+  CustomFile,
+  ICouponPrize,
+  IGamificationCampaign,
+  IPrize,
+} from "app/definitions/types";
+
 import { Page, Divider } from "@shopify/polaris";
 import { TitleBar } from "@shopify/app-bridge-react";
-import { createGamificationCampaign, deleteGamificationCampaign, getGamificationCampaignById, getProductList, updateGamificationCampaign } from "app/api";
+import { ToneValue } from "app/constants/enums";
 import { CustomModal, GamificationCampaignForm } from "app/components";
 import { GamificationCampaignSchema } from "app/definitions/validators";
-import { CustomFile, ICouponPrize, IGamificationCampaign, IPrize } from "app/definitions/types";
+import { authenticate } from "app/api/shopify.server";
 
 export const loader: LoaderFunction = async ({
   params,
@@ -44,16 +65,15 @@ export const loader: LoaderFunction = async ({
       throw new HttpError("Missing or Invalid Campaign ID", 400);
     }
 
+    const { session } = await authenticate.admin(request);
+
     const [products, campaign] = await resolveAll([
       getProductList(request),
-      getGamificationCampaignById(numericId),
+      getGamificationCampaignById(numericId, session.shop),
     ]);
 
-    if (products.error)
-      throw new Error(products.error);
-
-    if (campaign.error)
-      throw new Error(campaign.error);
+    if (products.error) throw new Error(products.error);
+    if (campaign.error) throw new Error(campaign.error);
 
     return prepareSuccessResponse(
       { products: products.data, campaign: campaign.data },
@@ -69,7 +89,7 @@ export const loader: LoaderFunction = async ({
 
 export const action: ActionFunction = async ({
   request,
-  params
+  params,
 }: LoaderFunctionArgs) => {
   const { id } = params;
   const numericId = Number(id);
@@ -81,19 +101,22 @@ export const action: ActionFunction = async ({
     request,
     uploadHandler,
   );
-  
+
   try {
+    const { session } = await authenticate.admin(request);
     let response: ResponsePayload<IGamificationCampaign> | null = null;
-    switch(formData.get("formAction")) {
-      case 'delete':
+    switch (formData.get("formAction")) {
+      case "delete":
         if (!numericId || isNaN(numericId)) {
           throw new HttpError("Missing or Invalid Campaign ID", 400);
         }
-        const [ deleteResponse ] = await resolveAll([ deleteGamificationCampaign(request, numericId) ])
+        const [deleteResponse] = await resolveAll([
+          deleteGamificationCampaign(request, numericId, session.shop),
+        ]);
         response = deleteResponse;
         break;
 
-      case 'update':
+      case "update":
         let campaign: Record<string, any> = {};
         for (const [key, value] of formData.entries()) {
           if (key === "prizes") {
@@ -110,38 +133,63 @@ export const action: ActionFunction = async ({
             campaign[key] = value;
           }
         }
-    
-        const { startDate, endDate, startTime, endTime, setEndDate, createdAt, formAction, ...rest } = campaign
-    
-        const [ createResponse ] = await resolveAll([ updateGamificationCampaign(request, {
-          ...rest,
-          start: toDateTime(campaign.startDate, campaign.startTime),
-          end: campaign.setEndDate
-            ? toDateTime(campaign.endDate, campaign.endTime)
-            : null,
-          prizes: campaign.prizes.map(({ winningProbability, campaignId,  ...prize }: any, index: number) => ({
-              ...prize,
-              message: prize.message === "" ? undefined : prize.message as string,
-              discountCode: prize.type === 1 ? (prize as ICouponPrize).discountCode : null,
-              winningProbabilityMode: winningProbability.mode,
-              winningProbabilityValue: winningProbability.value,
-              imageFile: {
-                id: null,
-                url: formData.get(`imageFiles[${index}]`) as File
-              }
-            })
-          )} as unknown as Omit<IGamificationCampaign, 'startDate' | 'startTime' | 'endDate' | 'endTime' | 'prizes'> & {
-              prizes: (Omit<IPrize, 'winningProbability'> & { 
-                winningProbabilityMode: number; winningProbabilityValue: number})[]
-        })])
-        response = createResponse
+
+        const {
+          startDate,
+          endDate,
+          startTime,
+          endTime,
+          setEndDate,
+          createdAt,
+          formAction,
+          ...rest
+        } = campaign;
+
+        const [createResponse] = await resolveAll([
+          updateGamificationCampaign(request, session.shop, {
+            ...rest,
+            start: toDateTime(campaign.startDate, campaign.startTime),
+            end: campaign.setEndDate
+              ? toDateTime(campaign.endDate, campaign.endTime)
+              : null,
+            prizes: campaign.prizes.map(
+              (
+                { winningProbability, campaignId, ...prize }: any,
+                index: number,
+              ) => ({
+                ...prize,
+                message:
+                  prize.message === "" ? undefined : (prize.message as string),
+                discountCode:
+                  prize.type === 1
+                    ? (prize as ICouponPrize).discountCode
+                    : null,
+                winningProbabilityMode: winningProbability.mode,
+                winningProbabilityValue: winningProbability.value,
+                imageFile: {
+                  id: null,
+                  url: formData.get(`imageFiles[${index}]`) as File,
+                },
+              }),
+            ),
+          } as unknown as Omit<
+            IGamificationCampaign,
+            "startDate" | "startTime" | "endDate" | "endTime" | "prizes"
+          > & {
+            prizes: (Omit<IPrize, "winningProbability"> & {
+              winningProbabilityMode: number;
+              winningProbabilityValue: number;
+            })[];
+          }),
+        ]);
+        response = createResponse;
     }
 
     if (response?.error) {
-      throw new Error(response.error)
+      throw new Error(response.error);
     }
 
-    return redirect('/app/gamification-campaigns')
+    return redirect("/app/gamification-campaigns");
   } catch (error) {
     return prepareFailedResponse(
       error,
@@ -222,6 +270,7 @@ export default function GamificationCampaign() {
 
     if (!validation.success) {
       handleChange(validation, "validation");
+      return;
     }
 
     const formData = new FormData();
@@ -239,7 +288,9 @@ export default function GamificationCampaign() {
     }
 
     editedData?.prizes.forEach((prize, index) => {
-      const fileUrl = prize.imageFile ? (prize.imageFile as CustomFile).url : null;
+      const fileUrl = prize.imageFile
+        ? (prize.imageFile as CustomFile).url
+        : null;
       if (fileUrl) {
         formData.append(`imageFiles[${index}]`, fileUrl as Blob);
       }
@@ -351,7 +402,7 @@ export default function GamificationCampaign() {
         setBannerState={(value) => handleChange(value, "bannerState")}
         actions={{
           primary: actions.primary,
-          secondary: actions.secondary.footer
+          secondary: actions.secondary.footer,
         }}
         validation={state.validation}
       />

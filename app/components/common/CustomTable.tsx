@@ -12,12 +12,12 @@ import { ToneValue } from "app/constants/enums";
 import { useState } from "react";
 import { CustomFilters } from "app/components";
 import { getToneForLabel, capitalize } from "app/utils";
-import { useNavigate } from "@remix-run/react";
+// import { useNavigate } from "@remix-run/react";
 import { redirect } from "react-router";
 import { CustomTableProps, TableData } from "./types";
 
 const CustomTable = (props: CustomTableProps) => {
-  const navigate = useNavigate();
+  // const navigate = useNavigate();
   const [sortedData, setSortedData] = useState<TableData[]>();
   const {selectedResources, allResourcesSelected, handleSelectionChange} = 
     useIndexResourceState((sortedData && sortedData.map(item => ({ ...item }))) || []);
@@ -31,9 +31,6 @@ const CustomTable = (props: CustomTableProps) => {
     >
       <IndexTable.Cell>
         <Link
-          onClick={() => {
-            redirect(props.primaryRoute+id)
-          }}
           dataPrimaryLink
           url={props.primaryRoute+id}
           monochrome

@@ -15,8 +15,20 @@ import {
   CustomDatepicker,
   CustomTimepicker,
   ErrorBanner,
+  DateRangePicker,
+  SelectDropDown
 } from "./common";
-import { DateScheduler, GamePreview, GamificationCampaignForm, PrizeList } from "./gamification-campaign";
+import { WelcomeMessage } from "./dashboard";
+import { BlindBox, BoxMain, ClawGame, Flappy, Lane3D, ScratchGame, TreasureBoxGame, WhackAMole } from "./games";
+
+import {
+  DateScheduler,
+  GamePreview,
+  GamificationCampaignForm,
+  PrizeList,
+} from "./gamification-campaign";
+
+import { IndexTablePrizes } from "./orders_and_prizes";
 
 export {
   // Common
@@ -36,10 +48,28 @@ export {
   CustomDatepicker,
   CustomTimepicker,
   ErrorBanner,
+  DateRangePicker,
+  SelectDropDown,
+
+  // Dashboard
+  WelcomeMessage,
 
   // Gamification Campaign
   GamificationCampaignForm,
   DateScheduler,
   GamePreview,
-  PrizeList
+  PrizeList,
+
+  // Orders and Prizes
+  IndexTablePrizes,
+
+  // Games
+  BoxMain,
+  Lane3D,
+  BlindBox,
+  ClawGame,
+  Flappy,
+  ScratchGame,
+  TreasureBoxGame,
+  WhackAMole
 };

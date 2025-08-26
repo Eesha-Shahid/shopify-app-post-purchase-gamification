@@ -23,8 +23,13 @@ const PrizeList = (props: PrizeListProps) => {
 
   useEffect(() => {
     if (props.error && props.prizes.length > 0) {
-      const item = props.prizes[props.error.index]
-      setActiveId(item.id)
+      if (props.error.index < 0 ) {
+        setActiveId(null)
+      }
+      else {
+        const item = props.prizes[props.error.index]
+        setActiveId(item.id)
+      }
     }
   }, [props.error])
 

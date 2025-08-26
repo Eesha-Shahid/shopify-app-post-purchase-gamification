@@ -52,6 +52,7 @@ model IPrize {
 
 model GamificationCampaign {
   id         Int       @id @default(autoincrement())
+  shop       String
   name       String
   status     Int
   start      DateTime

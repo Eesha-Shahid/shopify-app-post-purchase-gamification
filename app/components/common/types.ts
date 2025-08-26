@@ -109,7 +109,7 @@ interface CustomDatepickerProps {
   onChange: (value: string) => void;
   disableDatesBefore?: boolean;
   disabled?: boolean;
-  error?: string;
+  error?: string | boolean;
 }
 
 interface CustomDropZoneProps {
@@ -138,7 +138,6 @@ interface CustomInlineErrorProps {
 
 interface CustomListProps {
   title: string;
-  error?: string;
   includeDrag?: boolean;
   includeIcon?: boolean;
   resourceName: { singular: string; plural: string };
@@ -253,7 +252,7 @@ interface CustomTimepickerProps {
   currentValue: string;
   onChange: (value: string) => void;
   disabled?: boolean;
-  error?: string;
+  error?: string | boolean;
 };
 
 

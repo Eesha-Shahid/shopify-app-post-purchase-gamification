@@ -98,6 +98,23 @@ const GamificationCampaignForm = ({
     },
   ] as const;
 
+  useEffect(() => {
+    if (validation && !validation.success) {
+      let errorPayload = parseError(validation)
+      const { key, error, index } = errorPayload;
+      if (key === 'startDate' || key === 'endDate') {
+        errorPayload = {
+          index: index,
+          error: error,
+          field: key,
+          key: 'dateScheduler',
+        };
+      }
+      setErrorPayload(errorPayload)
+      setTimeout(() => setErrorPayload(null), 3000);
+    }
+  }, [validation])
+
   const renderField = (field: (typeof fields)[number]) => {
     let content: React.ReactNode = null;
 
@@ -230,7 +247,7 @@ const GamificationCampaignForm = ({
         break;
 
       case "gamePreview":
-        content = <GamePreview />;
+        content = <GamePreview selectedGame={data.gameType} />;
         break;
 
       default:
@@ -274,27 +291,14 @@ const GamificationCampaignForm = ({
       <BlockStack gap="1000">
         {fields
           .filter((field) => field.section === sectionNumber)
-          .map((field) => renderField(field))}
+          .map((field, index) => (
+            <div key={index}>
+              {renderField(field)}
+            </div>
+          ))}
       </BlockStack>
     );
   };
-
-  useEffect(() => {
-    if (validation && !validation.success) {
-      let errorPayload = parseError(validation)
-      const { key, error, field, index } = errorPayload;
-      if (key === 'startDate' || key === 'startTime' || key === 'endDate' || key === 'endTime') {
-        errorPayload = {
-          index: index,
-          error: error,
-          field: key,
-          key: 'dateScheduler',
-        };
-      }
-      setErrorPayload(errorPayload)
-      setTimeout(() => setErrorPayload(null), 3000);
-    }
-  }, [validation])
 
   return (
     <RemixForm method="post">

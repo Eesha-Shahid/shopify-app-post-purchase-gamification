@@ -48,6 +48,7 @@ CREATE TABLE "public"."IPrize" (
 -- CreateTable
 CREATE TABLE "public"."GamificationCampaign" (
     "id" SERIAL NOT NULL,
+    "shop" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "status" INTEGER NOT NULL,
     "start" TIMESTAMP(3) NOT NULL,

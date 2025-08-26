@@ -35,6 +35,7 @@ import { GamificationCampaignForm } from "app/components";
 import { createGamificationCampaign, getProductList } from "app/api";
 import { GamificationCampaignSchema } from "app/definitions/validators";
 import z, { ZodSafeParseResult } from "zod";
+import { authenticate } from "app/api/shopify.server";
 
 export const loader: LoaderFunction = async ({
   request,
@@ -65,6 +66,7 @@ export const action: ActionFunction = async ({
       uploadHandler,
     );
   
+    const { session } = await authenticate.admin(request);
     let campaign: Record<string, any> = {};
     for (const [key, value] of formData.entries()) {
       if (key === "prizes") {
@@ -84,7 +86,7 @@ export const action: ActionFunction = async ({
 
     const { id, startDate, endDate, startTime, endTime, setEndDate, ...rest } = campaign
     
-    const [ response ] = await resolveAll([ createGamificationCampaign(request, {
+    const [ response ] = await resolveAll([ createGamificationCampaign(request, session.shop, {
       ...rest,
       start: toDateTime(campaign.startDate, campaign.startTime),
       end: campaign.setEndDate

@@ -1,6 +1,8 @@
+import { LoaderFunctionArgs } from "@remix-run/node";
 import { useLoaderData, useNavigate } from "@remix-run/react";
 import { Page } from "@shopify/polaris";
 import { getGamificationCampaigns } from "app/api";
+import { authenticate } from "app/api/shopify.server";
 import { CustomTable } from "app/components";
 import { GAME_LABELS, STATUS_LABELS } from "app/constants";
 import { IGamificationCampaign } from "app/definitions/types";
@@ -13,9 +15,10 @@ import {
   ResponsePayload,
 } from "app/utils";
 
-export const loader = async () => {
+export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
-    const [ campaigns ] = await resolveAll([ getGamificationCampaigns() ])
+    const { session } = await authenticate.admin(request);
+    const [ campaigns ] = await resolveAll([ getGamificationCampaigns(session.shop) ])
     return prepareSuccessResponse(
       { campaigns: campaigns.data },
       "Gamification Data Fetched Successfully",

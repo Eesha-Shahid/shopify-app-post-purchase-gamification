@@ -44,7 +44,7 @@ import {
   XIcon 
 } from "@shopify/polaris-icons";
 
-import { CustomInlineError, CustomModal } from "app/components";
+import { CustomModal } from "app/components";
 import { ToneValue } from "app/constants/enums";
 import { capitalize } from "app/utils";
 import { CustomListData, ListItemAction, CustomListProps } from "./types";
@@ -114,11 +114,19 @@ const InactiveListItem = ({
         </Text>
         {includeIcon 
           ? item.img 
-            ? <Thumbnail
-                size='small'
-                alt={item.title}
-                source={item.img as string}
-              />
+            ? <div style={{ 
+                padding: '4px', 
+                border: '2px solid #D9D9D9', 
+                borderRadius: '10px',
+              }}>
+                <img
+                  // size='small'
+                  alt={item.title}
+                  height={40}
+                  width={40}
+                  src={item.img as string}
+                />
+              </div>
             : item.colour 
               ? <div
                   style={{
@@ -130,11 +138,27 @@ const InactiveListItem = ({
                     border: '1px solid #ccc',
                   }}
                 />
-              : <Thumbnail 
-                  size='small' 
-                  alt={item.title}
-                  source={'https://static.thenounproject.com/png/1211233-200.png'} 
-                />
+              : <div style={{ 
+                  padding: '4px', 
+                  border: '2px solid #D9D9D9', 
+                  borderRadius: '10px',
+                  marginLeft: '-2px'
+                }}>
+                  <div style={{ opacity: '40%' }}>
+                    <Thumbnail 
+                      size='small' 
+                      alt={item.title}                
+                      source={"/image-placeholder.png"} 
+                    />
+                  </div>
+                  <style>
+                    {`
+                    .Polaris-Thumbnail::after {
+                      box-shadow: none;
+                    }
+                    `}
+                  </style>
+                </div>
           : null}
         {item.title.trim() === '' 
           ? <Text variant='bodyMd'as="h3" tone='disabled'>No Name</Text>
@@ -364,7 +388,6 @@ const CustomList = (props: CustomListProps) => {
       <BlockStack gap={'200'}>
         {listMarkup()}
         {footerMarkup()}
-        <CustomInlineError error={props.error}/>
       </BlockStack>
     </>
   )
