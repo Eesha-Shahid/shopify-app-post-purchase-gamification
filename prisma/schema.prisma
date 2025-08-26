@@ -25,3 +25,40 @@ model Session {
   collaborator  Boolean?  @default(false)
   emailVerified Boolean?  @default(false)
 }
+
+model File {
+  id        String   @id
+  url       String
+  prize     IPrize?  @relation("Prize")
+  createdAt DateTime @default(now())
+}
+
+model IPrize {
+  id                      Int      @id @default(autoincrement())
+  name                    String
+  message                 String?
+  type                    Int
+  winningProbabilityMode  Int
+  winningProbabilityValue Int
+  imageFileId             String?  @unique
+  imageFile               File?    @relation("Prize", fields: [imageFileId], references: [id])
+  discountCode            String?
+  products                BigInt[]
+  createdAt               DateTime @default(now())
+
+  campaignId Int
+  campaign   GamificationCampaign? @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+}
+
+model GamificationCampaign {
+  id         Int       @id @default(autoincrement())
+  shop       String
+  name       String
+  status     Int
+  start      DateTime
+  end        DateTime?
+  gameType   Int
+  gameCredit Int
+  prizes     IPrize[]
+  createdAt  DateTime  @default(now())
+}

@@ -23,7 +23,7 @@ api_version = "2025-07"
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "write_products"
+scopes = "read_files,read_products,write_app_proxy,write_files,write_products,write_themes"
 
 [auth]
 redirect_urls = ["https://header-thumbs-hero-nr.trycloudflare.com/auth/callback", "https://header-thumbs-hero-nr.trycloudflare.com/auth/shopify/callback", "https://header-thumbs-hero-nr.trycloudflare.com/api/auth/callback"]

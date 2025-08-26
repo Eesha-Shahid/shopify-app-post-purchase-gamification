@@ -1,6 +1,6 @@
 import { Box, InlineStack, Layout, Page, Text } from "@shopify/polaris";
 import IndexTablePrizes from "app/components/orders_and_prizes/IndexTablePrizes";
-import SelectDropDown from "app/components/SelectDropDown";
+import { SelectDropDown } from "app/components";
 
 export default function OrdersAndPrizesWon() {
   return (

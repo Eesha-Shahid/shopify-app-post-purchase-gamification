@@ -1,76 +1,78 @@
 import { useEffect, useRef, useState } from "react";
 import { Card, DatePicker, Icon, Popover, TextField } from "@shopify/polaris";
 import { CalendarIcon } from '@shopify/polaris-icons';
-
-type CustomDatepickerProps = {
-  label?: string;
-  currentValue: Date;
-  onChange: (value: string) => void;
-  disableDatesBefore?: boolean;
-  disabled?: boolean;
-}
+import { CustomDatepickerProps } from "./types";
+import { toLocalDate, formatLocalDate } from "app/utils";
 
 const CustomDatepicker = (props: CustomDatepickerProps) => {
   const datePickerRef = useRef(null);
   const [visible, setVisible] = useState<boolean>(false);
-  const [{ month, year }, setDate] = useState({
-    month: props.currentValue.getMonth(),
-    year: props.currentValue.getFullYear(),
+  const [currentDate, setCurrentDate] = useState<Date>(toLocalDate(props.currentValue));
+
+  const [{ month, year }, setMonthYear] = useState({
+    month: currentDate.getMonth(),
+    year: currentDate.getFullYear(),
   });
 
   useEffect(() => {
     if (props.currentValue) {
-      setDate({
-        month: props.currentValue.getMonth(),
-        year: props.currentValue.getFullYear(),
-      });
+      const localDate = toLocalDate(props.currentValue);
+      setCurrentDate(localDate);
+      setMonthYear({ month: localDate.getMonth(), year: localDate.getFullYear() });
     }
   }, [props.currentValue]);
-  
+
   return (
     <Popover
-        active={visible}
-        autofocusTarget="none"
-        preferredAlignment="left"
-        fullWidth
-        preferInputActivator={false}
-        preferredPosition="below"
-        preventCloseOnChildOverlayClick
-        onClose={() => setVisible(false)}
-        activator={
-          <TextField
-            disabled={props.disabled}
-            role="combobox"
-            label={props.label}
-            prefix={<Icon source={CalendarIcon} />}
-            value={props.currentValue.toISOString().slice(0, 10) }
-            onFocus={() => setVisible(true)}
-            onChange={(value: string) => props.onChange(value)}
-            autoComplete="off"
+      active={visible}
+      autofocusTarget="none"
+      preferredAlignment="left"
+      fullWidth
+      preferInputActivator={false}
+      preferredPosition="below"
+      preventCloseOnChildOverlayClick
+      onClose={() => setVisible(false)}
+      activator={
+        <TextField
+          error={props.error}
+          disabled={props.disabled}
+          role="combobox"
+          label={props.label}
+          prefix={<Icon source={CalendarIcon} />}
+          value={formatLocalDate(currentDate)}
+          onFocus={() => setVisible(true)}
+          onChange={(value: string) => {
+            const newDate = toLocalDate(value);
+            setCurrentDate(newDate);
+            props.onChange(value);
+          }}
+          autoComplete="off"
+        />
+      }
+    >
+      <div ref={datePickerRef}>
+        <Card>
+          <DatePicker
+            disableDatesBefore={props.disableDatesBefore ? toLocalDate(new Date()) : undefined}
+            month={month}
+            year={year}
+            selected={currentDate}
+            onMonthChange={(month: number, year: number) => {
+              setMonthYear({ month, year });
+            }}
+            onChange={(range: { start: Date; end: Date }) => {
+              setVisible(false);
+              if (range?.end) {
+                const localEnd = toLocalDate(range.end);
+                setCurrentDate(localEnd);
+                props.onChange(formatLocalDate(localEnd));
+              }
+            }}
           />
-        }
-      >
-        <div ref={datePickerRef}>
-          <Card>
-            <DatePicker
-              disableDatesBefore={props.disableDatesBefore ? new Date() : undefined}
-              month={month}
-              year={year}
-              selected={props.currentValue}
-              onMonthChange={(month: number, year: number) => {
-                setDate({ month, year });
-              }}
-              onChange={(range: { start: Date; end: Date }) => {
-                setVisible(false)
-                if (range?.end) {
-                  props.onChange(range.end.toISOString().split("T")[0]);
-                }
-              }}
-            />
-          </Card>
-        </div>
-      </Popover>
-  )
-}
+        </Card>
+      </div>
+    </Popover>
+  );
+};
 
 export default CustomDatepicker;

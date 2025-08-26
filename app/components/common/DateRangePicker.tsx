@@ -153,7 +153,6 @@ export const DateRangePicker = () => {
     setInputValues((prevState) => {
       return { ...prevState, since: value };
     });
-    console.log("handleStartInputValueChange, validDate", value);
     if (isValidDate(value)) {
       const newSince = parseYearMonthDayDateString(value);
       setActiveDateRange((prevState) => {

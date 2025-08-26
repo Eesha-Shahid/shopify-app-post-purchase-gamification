@@ -1,4 +1,14 @@
-import { LoaderFunction, LoaderFunctionArgs } from "@remix-run/node";
+import { useCallback, useEffect, useState } from "react";
+import { HttpError } from "app/utils/error";
+import {
+  ActionFunction,
+  LoaderFunction,
+  LoaderFunctionArgs,
+  redirect,
+  unstable_createMemoryUploadHandler,
+  unstable_parseMultipartFormData,
+} from "@remix-run/node";
+
 import {
   useNavigate,
   useNavigation,
@@ -6,81 +16,184 @@ import {
   useActionData,
   useLoaderData,
 } from "@remix-run/react";
-import { TitleBar } from "@shopify/app-bridge-react";
-import { Page, Divider } from "@shopify/polaris";
-import { CustomModal, GamificationCampaignForm } from "app/components";
-import { GamificationCampaignFormState } from "app/components/gamification-campaign/GamificationCampaignForm";
-import { ToneValue } from "app/constants/enums";
-import { IGamificationCampaign, IProduct } from "app/models";
+
 import {
   prepareSuccessResponse,
   prepareFailedResponse,
   ResponsePayload,
   parseDateTime,
+  resolveAll,
+  toDateTime,
+  capitalize,
 } from "app/utils";
-import { HttpError } from "app/utils/error";
-import { useEffect, useState } from "react";
 
-export const loader: LoaderFunction = async ({ params }: LoaderFunctionArgs) => {
+import {
+  GamificationCampaignFormState,
+  GamificationCampaignState,
+} from "app/components/gamification-campaign/types";
+
+import {
+  deleteGamificationCampaign,
+  getGamificationCampaignById,
+  getProductList,
+  updateGamificationCampaign,
+} from "app/api";
+
+import {
+  CustomFile,
+  ICouponPrize,
+  IGamificationCampaign,
+  IPrize,
+} from "app/definitions/types";
+
+import { Page, Divider } from "@shopify/polaris";
+import { TitleBar } from "@shopify/app-bridge-react";
+import { ToneValue } from "app/constants/enums";
+import { CustomModal, GamificationCampaignForm } from "app/components";
+import { GamificationCampaignSchema } from "app/definitions/validators";
+import { authenticate } from "app/api/shopify.server";
+
+export const loader: LoaderFunction = async ({
+  params,
+  request,
+}: LoaderFunctionArgs) => {
   try {
     const { id } = params;
     const numericId = Number(id);
 
     if (!id || isNaN(numericId)) {
-      throw new HttpError("Missing or invalid campaign ID", 400);
+      throw new HttpError("Missing or Invalid Campaign ID", 400);
     }
-    
-    const products: IProduct[] = [
-      {
-        id: 1,
-        title: "Product 1",
-        url: null,
-      },
-      {
-        id: 2,
-        title: "Product 2",
-        url: null,
-      },
-    ];
 
-    const campaign: Omit<IGamificationCampaign, 
-      'start' | 'end' | 'startDate' | 'startTime' | 'endDate' | 'endTime'> & {
-      start: string; end: string
-    } = {
-      id: 1,
-      name: 'Campaign 1',
-      status: 1,
-      start: "2025-08-21T12:55:00.000Z",
-      end: "2025-08-21T14:35:00.000Z",
-      gameType: 1,
-      gameCredit: 100,
-      prizes: [
-        {
-        id: 1,
-        name: "Prize 1",
-        type: 1,
-        discountCode: "10",
-        message: undefined,
-        winningProbability: {
-          mode: 2,
-          value: 20,
-        },
-        imageFile: {
-          id: null, 
-          url: null
-        },
-      },
-      ]
-    }
+    const { session } = await authenticate.admin(request);
+
+    const [products, campaign] = await resolveAll([
+      getProductList(request),
+      getGamificationCampaignById(numericId, session.shop),
+    ]);
+
+    if (products.error) throw new Error(products.error);
+    if (campaign.error) throw new Error(campaign.error);
 
     return prepareSuccessResponse(
-      { products, campaign },
+      { products: products.data, campaign: campaign.data },
       "Gamification Campaign Data Fetched Successfully",
     );
   } catch (error) {
     return prepareFailedResponse(
       error,
       "Failed to Fetch Gamification Campaign Data",
+    );
+  }
+};
+
+export const action: ActionFunction = async ({
+  request,
+  params,
+}: LoaderFunctionArgs) => {
+  const { id } = params;
+  const numericId = Number(id);
+
+  const uploadHandler = unstable_createMemoryUploadHandler({
+    maxPartSize: 20 * 1024 * 1024,
+  });
+  const formData = await unstable_parseMultipartFormData(
+    request,
+    uploadHandler,
+  );
+
+  try {
+    const { session } = await authenticate.admin(request);
+    let response: ResponsePayload<IGamificationCampaign> | null = null;
+    switch (formData.get("formAction")) {
+      case "delete":
+        if (!numericId || isNaN(numericId)) {
+          throw new HttpError("Missing or Invalid Campaign ID", 400);
+        }
+        const [deleteResponse] = await resolveAll([
+          deleteGamificationCampaign(request, numericId, session.shop),
+        ]);
+        response = deleteResponse;
+        break;
+
+      case "update":
+        let campaign: Record<string, any> = {};
+        for (const [key, value] of formData.entries()) {
+          if (key === "prizes") {
+            campaign[key] = JSON.parse(value as string);
+          } else if (["id", "status", "gameType", "gameCredit"].includes(key)) {
+            campaign[key] = Number(value);
+          } else if (key === "setEndDate") {
+            campaign[key] = value === "true";
+          } else if (
+            ["startDate", "startTime", "endDate", "endTime"].includes(key)
+          ) {
+            campaign[key] = value === "null" ? null : value;
+          } else {
+            campaign[key] = value;
+          }
+        }
+
+        const {
+          startDate,
+          endDate,
+          startTime,
+          endTime,
+          setEndDate,
+          createdAt,
+          formAction,
+          ...rest
+        } = campaign;
+
+        const [createResponse] = await resolveAll([
+          updateGamificationCampaign(request, session.shop, {
+            ...rest,
+            start: toDateTime(campaign.startDate, campaign.startTime),
+            end: campaign.setEndDate
+              ? toDateTime(campaign.endDate, campaign.endTime)
+              : null,
+            prizes: campaign.prizes.map(
+              (
+                { winningProbability, campaignId, ...prize }: any,
+                index: number,
+              ) => ({
+                ...prize,
+                message:
+                  prize.message === "" ? undefined : (prize.message as string),
+                discountCode:
+                  prize.type === 1
+                    ? (prize as ICouponPrize).discountCode
+                    : null,
+                winningProbabilityMode: winningProbability.mode,
+                winningProbabilityValue: winningProbability.value,
+                imageFile: {
+                  id: null,
+                  url: formData.get(`imageFiles[${index}]`) as File,
+                },
+              }),
+            ),
+          } as unknown as Omit<
+            IGamificationCampaign,
+            "startDate" | "startTime" | "endDate" | "endTime" | "prizes"
+          > & {
+            prizes: (Omit<IPrize, "winningProbability"> & {
+              winningProbabilityMode: number;
+              winningProbabilityValue: number;
+            })[];
+          }),
+        ]);
+        response = createResponse;
+    }
+
+    if (response?.error) {
+      throw new Error(response.error);
+    }
+
+    return redirect("/app/gamification-campaigns");
+  } catch (error) {
+    return prepareFailedResponse(
+      error,
+      `Failed to ${capitalize(formData.get("formAction") as string)} Gamification Campaign`,
     );
   }
 };
@@ -93,58 +206,95 @@ export default function GamificationCampaign() {
   const actionData = useActionData<ResponsePayload<undefined>>();
 
   const { data } =
-      useLoaderData<ResponsePayload<{ campaign: IGamificationCampaign }>>();
-    const { campaign } = data;
+    useLoaderData<ResponsePayload<{ campaign: IGamificationCampaign }>>();
+  const { campaign } = data;
 
-  const props = {
-    error: {
-      field: "",
-      error: "",
-      index: 0,
+  const [state, setState] = useState<GamificationCampaignState>({
+    validation: null,
+    modalVisibility: false,
+    bannerState: {
+      content: null,
+      visible: false,
     },
-  };
+  });
 
   const [editedData, setEditedData] =
     useState<GamificationCampaignFormState | null>(
       campaign
-      ? {
-          ...(campaign as IGamificationCampaign),
-          startDate: campaign && campaign.start
-            ? parseDateTime(new Date(campaign.start)).dateStr
-            : parseDateTime(new Date()).dateStr,
-          startTime: campaign && campaign.start
-            ? parseDateTime(new Date(campaign.start)).timeStr
-            : parseDateTime(new Date()).timeStr,
-          endDate: campaign && campaign.end
-            ? parseDateTime(new Date(campaign.end)).dateStr
-            : parseDateTime(new Date()).dateStr,
-          endTime: campaign && campaign.end
-            ? parseDateTime(new Date(campaign.end)).timeStr
-            : parseDateTime(new Date()).timeStr,
-          setEndDate: campaign.end ?? false
-        } as GamificationCampaignFormState
-      : null
+        ? ({
+            ...(campaign as IGamificationCampaign),
+            startDate:
+              campaign && campaign.start
+                ? parseDateTime(new Date(campaign.start)).dateStr
+                : parseDateTime(new Date()).dateStr,
+            startTime:
+              campaign && campaign.start
+                ? parseDateTime(new Date(campaign.start)).timeStr
+                : parseDateTime(new Date()).timeStr,
+            endDate:
+              campaign && campaign.end
+                ? parseDateTime(new Date(campaign.end)).dateStr
+                : parseDateTime(new Date()).dateStr,
+            endTime:
+              campaign && campaign.end
+                ? parseDateTime(new Date(campaign.end)).timeStr
+                : parseDateTime(new Date()).timeStr,
+            setEndDate: campaign.end ?? false,
+          } as GamificationCampaignFormState)
+        : null,
     );
 
-  const [confirmationModal, setConfirmationModal] = useState<boolean>(false);
-
-  const [bannerState, setBannerState] = useState<{
-    content: string | null;
-    visibile: boolean;
-  }>({
-    content: null,
-    visibile: false,
-  });
-
-  const [errorState, setErrorState] = useState<{
-    name: string | null;
-  }>({
-    name: null,
-  });
+  const handleChange = useCallback(
+    (value: unknown, fieldName: keyof GamificationCampaignState | string) => {
+      if (fieldName.includes(".")) {
+        const [parent, child] = fieldName.split(".") as [
+          keyof GamificationCampaignState,
+          string,
+        ];
+        setState((prev) => ({
+          ...prev,
+          [parent]: {
+            ...(prev[parent] as any),
+            [child]: value,
+          },
+        }));
+      } else {
+        setState((prev) => ({ ...prev, [fieldName]: value }));
+      }
+    },
+    [],
+  );
 
   const handleSubmit = () => {
+    const validation = GamificationCampaignSchema.safeParse(editedData);
+
+    if (!validation.success) {
+      handleChange(validation, "validation");
+      return;
+    }
+
     const formData = new FormData();
     formData.append("formAction", "update");
+    for (const [key, value] of Object.entries(
+      editedData as GamificationCampaignFormState,
+    )) {
+      if (value instanceof File) {
+        formData.append(key, (value as any).url as string);
+      } else if (Array.isArray(value) && typeof value[0] === "object") {
+        formData.append(key, JSON.stringify(value));
+      } else {
+        formData.append(key, value);
+      }
+    }
+
+    editedData?.prizes.forEach((prize, index) => {
+      const fileUrl = prize.imageFile
+        ? (prize.imageFile as CustomFile).url
+        : null;
+      if (fileUrl) {
+        formData.append(`imageFiles[${index}]`, fileUrl as Blob);
+      }
+    });
     submit(formData, { method: "post", encType: "multipart/form-data" });
   };
 
@@ -154,16 +304,24 @@ export default function GamificationCampaign() {
     submit(formData, { method: "post", encType: "multipart/form-data" });
   };
 
-  const handleErrorChange = (value: unknown, fieldName: string) => {
-    setErrorState((prev) => ({ ...prev, [fieldName]: value }));
-  };
-
   useEffect(() => {
     if (actionData?.error) {
-      setBannerState({ content: actionData.error, visibile: true });
+      handleChange(
+        {
+          content: actionData.error as string,
+          visible: true,
+        },
+        "bannerState",
+      );
 
       const timeout = setTimeout(() => {
-        setBannerState({ content: null, visibile: false });
+        handleChange(
+          {
+            content: actionData.error as string,
+            visible: true,
+          },
+          "bannerState",
+        );
       }, 3000);
 
       return () => clearTimeout(timeout);
@@ -195,7 +353,7 @@ export default function GamificationCampaign() {
           content: "Delete Gamification Campaign",
           destructive: true,
           accessibilityLabel: "Delete action label",
-          onAction: () => setConfirmationModal(true),
+          onAction: () => handleChange(true, "modalVisibility"),
           loading: isSubmitting,
         },
       ],
@@ -207,7 +365,7 @@ export default function GamificationCampaign() {
   return (
     <Page
       fullWidth
-      title="Create New Gamification Campaign"
+      title="Edit Gamification Campaign"
       backAction={actions.back}
       primaryAction={actions.primary}
       secondaryActions={actions.secondary.header}
@@ -220,8 +378,8 @@ export default function GamificationCampaign() {
             "Are you sure you want to delete this campaign? This action cannot be undone.",
         }}
         modal={{
-          open: confirmationModal,
-          setModal: setConfirmationModal,
+          open: state.modalVisibility,
+          setModal: (value) => handleChange(value, "modalVisibility"),
         }}
         actions={{
           primary: {
@@ -234,11 +392,19 @@ export default function GamificationCampaign() {
       <TitleBar title={editedData?.name} />
       <GamificationCampaignForm
         data={editedData ?? []}
-        setData={setEditedData as React.Dispatch<React.SetStateAction<GamificationCampaignFormState>>}
+        setData={
+          setEditedData as React.Dispatch<
+            React.SetStateAction<GamificationCampaignFormState>
+          >
+        }
         isSubmitting={isSubmitting}
-        bannerState={bannerState}
-        setBannerState={setBannerState}
-        primaryAction={actions.primary}
+        bannerState={state.bannerState}
+        setBannerState={(value) => handleChange(value, "bannerState")}
+        actions={{
+          primary: actions.primary,
+          secondary: actions.secondary.footer,
+        }}
+        validation={state.validation}
       />
     </Page>
   );

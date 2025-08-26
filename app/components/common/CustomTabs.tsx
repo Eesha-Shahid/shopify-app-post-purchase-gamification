@@ -1,14 +1,7 @@
 import type { TabProps } from "@shopify/polaris";
 import { BlockStack, Tabs, Text } from "@shopify/polaris";
 import React from "react";
-
-interface CustomTabsProps {
-  title?: string;
-  options: TabProps[];
-  currentValue: string | number;
-  onChange: (value: string | number) => void;
-  children?: React.ReactNode;
-}
+import { CustomTabsProps } from "./types";
 
 const CustomTabs = ({
   title,

@@ -1,6 +1,7 @@
 import { TABLE_LABELS } from "app/constants";
 import { AcceptedFileType, FilterKeys } from "app/constants/enums";
-import { CustomFile } from "app/models";
+import { CustomFile } from "app/definitions/types";
+import z, { ZodSafeParseResult } from "zod";
 
 export type ResponsePayload<T> = {
   data: T;
@@ -12,32 +13,42 @@ export type ResponsePayload<T> = {
 export const prepareSuccessResponse = <T>(
   data: T,
   message: string | null = "OK",
-  status: number = 200
+  status: number = 200,
 ) => {
-  return Response.json(
-    { message, data },
-    { status }
-  );
+  return Response.json({ message, data }, { status });
 };
 
-export const resolveAll = async(promises: Promise<Response>[]) => {
+export const resolveAll = async (promises: Promise<Response>[]) => {
   const responses = await Promise.all(promises);
-  return await Promise.all(responses.map(r => r.json()));
-}
+  return await Promise.all(responses.map((r) => r.json()));
+};
 
-export const prepareFailedResponse = (error: unknown, message: string | null, status: number = 500) => {
+export const prepareFailedResponse = (
+  error: unknown,
+  message: string | null,
+  status: number = 500,
+) => {
   const errorMessage = error instanceof Error ? error.message : String(error);
-  return Response.json({ message: message ?? getStatusText(status), error: errorMessage }, { status });
+  return Response.json(
+    { message: message ?? getStatusText(status), error: errorMessage },
+    { status },
+  );
 };
 
 const getStatusText = (status: number): string => {
   switch (status) {
-    case 400: return "Bad Request";
-    case 401: return "Unauthorized";
-    case 403: return "Forbidden";
-    case 404: return "Not Found";
-    case 500: return "Internal Server Error";
-    default: return "Error";
+    case 400:
+      return "Bad Request";
+    case 401:
+      return "Unauthorized";
+    case 403:
+      return "Forbidden";
+    case 404:
+      return "Not Found";
+    case 500:
+      return "Internal Server Error";
+    default:
+      return "Error";
   }
 };
 
@@ -45,14 +56,11 @@ export const capitalize = (s: string) =>
   s
     ? s
         .split(" ")
-        .map(word =>
+        .map((word) =>
           word
             .split("-")
-            .map(
-              part =>
-                part.charAt(0).toUpperCase() + part.slice(1)
-            )
-            .join("-")
+            .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+            .join("-"),
         )
         .join(" ")
     : "";
@@ -61,7 +69,10 @@ export const isEmpty = (value: string | string[]): boolean => {
   return Array.isArray(value) ? value.length === 0 : !value;
 };
 
-export const disambiguateLabel = (key: string, value: string | [number, number]): string => {
+export const disambiguateLabel = (
+  key: string,
+  value: string | [number, number],
+): string => {
   switch (key) {
     case FilterKeys.NAME:
       return `Name is ${value}`;
@@ -73,13 +84,23 @@ export const disambiguateLabel = (key: string, value: string | [number, number])
 };
 
 export const getToneForLabel = (label: string): string => {
-  const found = Object.values(TABLE_LABELS).find(option => option.label === label);
-  return found?.tone ?? 'info';
+  const found = Object.values(TABLE_LABELS).find(
+    (option) => option.label === label,
+  );
+  return found?.tone ?? "info";
 };
 
-export const isFileFormatValid = (acceptedTypes: AcceptedFileType[], file: File): boolean => {
+export const isFileFormatValid = (
+  acceptedTypes: AcceptedFileType[],
+  file: File,
+): boolean => {
   const name = file.name.toLowerCase();
-  const invalidImage = (acceptedTypes.includes(AcceptedFileType.JPEG) || acceptedTypes.includes(AcceptedFileType.PNG)) && (!name.endsWith('.jpg') && !name.endsWith('.jpeg') && !name.endsWith('.png'))
+  const invalidImage =
+    (acceptedTypes.includes(AcceptedFileType.JPEG) ||
+      acceptedTypes.includes(AcceptedFileType.PNG)) &&
+    !name.endsWith(".jpg") &&
+    !name.endsWith(".jpeg") &&
+    !name.endsWith(".png");
 
   if (invalidImage) {
     return false;
@@ -88,7 +109,9 @@ export const isFileFormatValid = (acceptedTypes: AcceptedFileType[], file: File)
   return true;
 };
 
-export const getFileUrl = (file: CustomFile | File | null | undefined): string | undefined => {
+export const getFileUrl = (
+  file: CustomFile | File | null | undefined,
+): string | undefined => {
   if (!file) return undefined;
 
   const url = (file as CustomFile)?.url;
@@ -98,23 +121,17 @@ export const getFileUrl = (file: CustomFile | File | null | undefined): string |
   return url instanceof File
     ? window.URL.createObjectURL(url)
     : (url as string);
-}
+};
 
-export const toDateTime = (dateStr: string, timeStr: string): Date => {
-  const [year, month, day] = dateStr.split("-").map(Number);
-  const [hours, minutes] = timeStr.split(":").map(Number);
-
-  const date = new Date(Date.UTC(year, month - 1, day, hours, minutes, 0, 0));
-  return date;
-}
-
-export const formatDateString = (dateStr: string | null): Date => {
+export const parseDate = (dateStr: string | null): Date => {
   if (!dateStr) return new Date();
   const [year, month, day] = dateStr.split("-").map(Number);
   return new Date(year, month - 1, day);
-}
+};
 
-export const parseDateTime = (date: Date): { dateStr: string; timeStr: string } => {
+export const parseDateTime = (
+  date: Date,
+): { dateStr: string; timeStr: string } => {
   const year = date.getUTCFullYear();
   const month = String(date.getUTCMonth() + 1).padStart(2, "0");
   const day = String(date.getUTCDate()).padStart(2, "0");
@@ -128,16 +145,15 @@ export const parseDateTime = (date: Date): { dateStr: string; timeStr: string } 
   };
 };
 
-export const parseTime = (dateTimeStr: string): string => {
-  const date = new Date(dateTimeStr);
-  const options: Intl.DateTimeFormatOptions = {
-    hour: 'numeric',
-    minute: 'numeric',
-  };
-  return date.toLocaleDateString("en-GB", options);
-}
+export const toDateTime = (dateStr: string, timeStr: string): Date => {
+  const [year, month, day] = dateStr.split("-").map(Number);
+  const [hours, minutes] = timeStr.split(":").map(Number);
 
-export const parseDate = (dateTimeStr: string): string => {
+  const date = new Date(Date.UTC(year, month - 1, day, hours, minutes, 0, 0));
+  return date;
+};
+
+export const formatDateString = (dateTimeStr: string): string => {
   const date = new Date(dateTimeStr);
   const options: Intl.DateTimeFormatOptions = {
     day: "numeric",
@@ -145,12 +161,20 @@ export const parseDate = (dateTimeStr: string): string => {
     year: "numeric",
   };
   return date.toLocaleDateString("en-GB", options);
-}
+};
+
+export const formatLocalDate = (date: Date): string =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+export const toLocalDate = (date: Date | string): Date => {
+  const d = typeof date === "string" ? new Date(date) : date;
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+};
 
 export const updateState = <T extends object>(
   prevState: T,
   fieldName: string,
-  value: unknown
+  value: unknown,
 ): T => {
   if (fieldName.includes(".")) {
     const [parent, child] = fieldName.split(".") as [keyof T, string];
@@ -167,4 +191,60 @@ export const updateState = <T extends object>(
       [fieldName]: value,
     } as T;
   }
-}
+};
+
+export type ErrorPayload = {
+  key: string;
+  error: string;
+  field?: string;
+  index?: number;
+};
+
+export const parseError = <T>(
+  validation: ZodSafeParseResult<z.infer<T>>,
+): ErrorPayload => {
+  const issue = validation?.error?.issues[0];
+  if (!issue) return { key: "", error: "" };
+
+  const error = issue.message;
+  const key = issue.path[0].toString();
+
+  let field: string | undefined;
+  let index: number | undefined;
+
+  if (issue.path[0] === "prizes" && typeof issue.path[1] === "number") {
+    index = issue.path[1] as number;
+    field = issue.path[2] as string;
+  }
+
+  return { key, error, field, index };
+};
+
+export const extractPrismaError = (error: any) => {
+  const lines = error.split("\n").map((l: any) => l.trim());
+  return lines[lines.length - 1];
+};
+
+export const areOverlappingDates = (
+  currentStart: Date,
+  currentEnd: Date | undefined,
+  existingStart: Date,
+  existingEnd: Date | undefined,
+): boolean => {
+  const newStart = currentStart.getTime();
+  const newEnd = currentEnd?.getTime();
+  const oldStart = existingStart.getTime();
+  const oldEnd = existingEnd?.getTime();
+
+  if (oldEnd === undefined) {
+    return newEnd !== undefined
+      ? newStart <= oldStart && oldStart <= newEnd
+      : newStart === oldStart;
+  }
+
+  if (newEnd === undefined) {
+    return oldStart <= newStart && newStart <= oldEnd;
+  }
+
+  return newStart <= oldEnd && oldStart <= newEnd;
+};

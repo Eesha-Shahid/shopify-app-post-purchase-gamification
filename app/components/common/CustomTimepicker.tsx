@@ -1,23 +1,17 @@
 import { Icon, TextField } from "@shopify/polaris";
 import { ClockIcon } from "@shopify/polaris-icons";
-import { parseDateTime } from "app/utils";
-
-type CustomTimepickerProps = {
-  label?: string;
-  currentValue: string | null;
-  onChange: (value: string) => void;
-  disabled?: boolean;
-};
+import { CustomTimepickerProps } from "./types";
 
 const CustomTimepicker = (props: CustomTimepickerProps) => {
   return (
     <>
       <TextField
+        error={props.error}
         disabled={props.disabled}
         type="time"
         label={props.label}
         prefix={<Icon source={ClockIcon} />}
-        value={props.currentValue ?? parseDateTime(new Date()).timeStr}
+        value={props.currentValue}
         onChange={props.onChange}
         autoComplete=""
       />

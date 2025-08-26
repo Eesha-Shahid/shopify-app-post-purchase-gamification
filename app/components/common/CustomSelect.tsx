@@ -1,20 +1,6 @@
 import { BlockStack, Card, Select } from "@shopify/polaris";
 import { Typography } from 'app/components';
-
-type CustomSelectProps = {
-  label?: string
-  options: {
-    value: string;
-    label: string;
-    disabled?: boolean;
-    prefix?: React.ReactNode;
-  }[];
-  currentValue: string;
-  onChange: (value: string) => void;
-  insideCard?: boolean;
-  subtitle?: string;
-  error?: string;
-}
+import { CustomSelectProps } from "./types";
 
 const CustomSelect = (props: CustomSelectProps) => {
 

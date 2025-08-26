@@ -1,10 +1,5 @@
 import { Text } from '@shopify/polaris';
-
-type TypographyProps = {
-  type: 'title' | 'subtitle';
-  size?: 'lg' | 'md' | 'sm' | 'xs'
-  text: string;
-}
+import { TypographyProps } from './types';
 
 const Typography = (props: TypographyProps) => {
   return (

@@ -34,76 +34,10 @@ import {
   arrayMove
 } from '@dnd-kit/sortable';
 import { restrictToVerticalAxis, restrictToParentElement } from '@dnd-kit/modifiers';
-import { useNavigate } from '@remix-run/react';
 import { capitalize, getToneForLabel } from 'app/utils';
-import type { StatusType, ToneValue } from 'app/constants/enums';
-
-type ListItemAction = {
-  icon: IconSource;
-  label: string;
-  onClick: (item: ItemProps) => void
-};
-
-type SortableListItem = ItemProps & { 
-  draggable?: boolean;
-  actions?: ListItemAction[];
-  index: number; 
-  selected?: boolean;
-  onSelect?: () => void;
-  onDeSelect?: () => void;
-  renderBody?: (item: ItemProps) => React.ReactNode;
-};
-
-export type ItemProps = {
-  id: number | string;
-  title: string;
-  url: string | null;
-  color?: string;
-  status?: StatusType | string;
-  disabled?: boolean;
-}
-
-type SortableListProps = {
-  resourceName: {
-    singular: string;
-    plural: string;
-  }
-
-  emptyState?: React.ReactNode;
-
-  content: {
-    headerTitle?: string;
-    body?: (item: ItemProps) => React.ReactNode;
-    footer?: React.ReactNode;
-  }
-  
-  items: {
-    value: ItemProps[] | null;
-    onChange: (items: ItemProps[]) => void;
-  };
-  draggable?: boolean;
-
-  query?: {
-    value: string;
-    onChange: (value: string) => void;
-    placeholder: string;
-  }
-
-  primaryAction?: {
-    label: string;
-    onAction: () => void;
-  }
-
-  selectedItem?: {
-    value: ItemProps | undefined;
-    onChange: (item: ItemProps | null) => void;
-  }
-
-  actions?: {
-    onEdit?: (item: ItemProps | null) => void;
-    onRemove?: (item: ItemProps) => void;
-  }
-}
+import type { ToneValue } from 'app/constants/enums';
+import CustomInlineError from './CustomInlineError';
+import { SortableListItem, SortableListItemAction, SortableListProps } from './types';
 
 const Item = ({ id, title, url, color, status, draggable, actions, index, onSelect, selected, renderBody }: SortableListItem) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -216,13 +150,14 @@ const SortableList = ({
   content, 
   items, 
   draggable = false, 
+  withinCard = false,
   query,
   primaryAction,
   actions, 
   selectedItem,
-  resourceName
+  resourceName,
+  error
 }: SortableListProps) => {
-  const navigate = useNavigate();
   
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -242,88 +177,97 @@ const SortableList = ({
     }
   };
 
-  const renderedActions: ListItemAction[] = [
+  const renderedActions: SortableListItemAction[] = [
     actions?.onEdit && { icon: EditIcon, label: 'Edit', onClick: actions.onEdit },
     actions?.onRemove && { icon: XIcon, label: 'Remove', onClick: actions.onRemove }
-  ].filter(Boolean) as ListItemAction[];
+  ].filter(Boolean) as SortableListItemAction[];
+
+  const renderList = () => (
+    <BlockStack gap='300'>
+      {content && content.headerTitle && (
+        <Box paddingBlockStart='300' paddingInlineStart='300' zIndex='100'>
+          <Text as="h2" variant="headingMd" fontWeight="medium">
+            {content.headerTitle}
+          </Text>
+        </Box>
+      )}
+
+      {query && (
+        <Box paddingInline={`${withinCard ? "500" : '0'}`}>
+          <InlineStack align="space-between" blockAlign="center" gap="400" wrap={false}>
+            <Box width="100%">
+              <TextField
+                label="Search"
+                labelHidden
+                placeholder={query.placeholder ?? 'Search'}
+                value={query.value}
+                onChange={query.onChange}
+                autoComplete="off"
+              />
+            </Box>
+            {primaryAction && (
+              <Button variant="secondary" onClick={primaryAction.onAction}>
+                {primaryAction.label}
+              </Button>
+            )}
+          </InlineStack>
+        </Box>
+      )}
+
+      {items.value && items.value.length > 0 
+        ? <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+            modifiers={[restrictToVerticalAxis, restrictToParentElement]}
+          >
+            <SortableContext items={items.value ?? []} strategy={verticalListSortingStrategy}>
+              <ResourceList
+                resourceName={resourceName}
+                items={items.value ?? []}
+                renderItem={(item, index, _id) => (
+                  <React.Fragment key={item.id}>
+                    <Item
+                      {...item}
+                      index={_id}
+                      draggable={draggable}
+                      actions={renderedActions}
+                      selected={selectedItem && selectedItem.value?.id === item.id}
+                      renderBody={content && content.body}
+                      onDeSelect={() => {
+                        selectedItem?.onChange?.(null);
+                        actions?.onEdit?.(null);
+                      }}
+                      onSelect={() => {
+                        selectedItem?.onChange?.(item);
+                        actions?.onEdit?.(item);
+                      }}
+                    />
+                  </React.Fragment>
+                )}
+              />
+            </SortableContext>
+          </DndContext>
+        : emptyState 
+      }
+      {items.value && items.value.length > 0 && <Divider/>}
+      <CustomInlineError error={error}/>
+      {content && content.footer &&
+        <Box paddingInline='300' paddingBlock={'300'}>
+          {content.footer}
+        </Box>
+      }
+    </BlockStack>
+  )
 
   return (
-    <Card padding="300" roundedAbove="sm">
-      <BlockStack gap='300'>
-        {content.headerTitle && (
-          <Box paddingBlockStart='300' paddingInlineStart='300' zIndex='100'>
-            <Text as="h2" variant="headingMd" fontWeight="medium">
-              {content.headerTitle}
-            </Text>
-          </Box>
-        )}
-
-        {query && (
-          <Box paddingInline="500">
-            <InlineStack align="space-between" blockAlign="center" gap="400" wrap={false}>
-              <Box width="100%">
-                <TextField
-                  label="Search"
-                  labelHidden
-                  placeholder={query.placeholder ?? 'Search'}
-                  value={query.value}
-                  onChange={query.onChange}
-                  autoComplete="off"
-                />
-              </Box>
-              {primaryAction && (
-                <Button variant="secondary" onClick={primaryAction.onAction}>
-                  {primaryAction.label}
-                </Button>
-              )}
-            </InlineStack>
-          </Box>
-        )}
-
-        {items.value && items.value.length > 0 
-          ? <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={handleDragEnd}
-              modifiers={[restrictToVerticalAxis, restrictToParentElement]}
-            >
-              <SortableContext items={items.value ?? []} strategy={verticalListSortingStrategy}>
-                <ResourceList
-                  resourceName={resourceName}
-                  items={items.value ?? []}
-                  renderItem={(item, index, _id) => (
-                    <React.Fragment key={item.id}>
-                      <Item
-                        {...item}
-                        index={_id}
-                        draggable={draggable}
-                        actions={renderedActions}
-                        selected={selectedItem && selectedItem.value?.id === item.id}
-                        renderBody={content.body}
-                        onDeSelect={() => {
-                          selectedItem?.onChange?.(null);
-                          actions?.onEdit?.(null);
-                        }}
-                        onSelect={() => {
-                          selectedItem?.onChange?.(item);
-                          actions?.onEdit?.(item);
-                        }}
-                      />
-                    </React.Fragment>
-                  )}
-                />
-              </SortableContext>
-            </DndContext>
-          : emptyState 
-        }
-        {items.value && items.value.length > 0 && <Divider/>}
-        {content.footer &&
-          <Box paddingInline='300' paddingBlock={'300'}>
-            {content.footer}
-          </Box>
-        }
-      </BlockStack>
-    </Card>
+    <> {withinCard  
+        ? <Card padding="300" roundedAbove="sm">
+            {renderList()}
+          </Card>
+        : renderList()
+      }
+    </>
   );
 };
 

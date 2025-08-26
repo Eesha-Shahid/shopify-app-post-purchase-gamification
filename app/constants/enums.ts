@@ -1,3 +1,7 @@
+export enum PrismaErrorType {
+  ValidationError = 'PrismaClientValidationError'
+}
+
 export enum FilterKeys {
   NAME = 'name',
   STATUS = 'status'
@@ -53,4 +57,11 @@ export enum AcceptedFileType {
 
 export enum FileUploadType {
   Image = 'Image',
+}
+
+export enum FileUploadStatus {
+  FAILED = 'FAILED',
+  PROCESSING = 'PROCESSING',
+  READY = 'READY',
+  UPLOADED = 'UPLOADED'
 }

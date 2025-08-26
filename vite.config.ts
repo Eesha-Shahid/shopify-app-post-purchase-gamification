@@ -64,6 +64,9 @@ export default defineConfig({
     }),
     tsconfigPaths(),
   ],
+  css: {
+    postcss: "./postcss.config.js", // Explicitly configure PostCSS
+  },
   build: {
     assetsInlineLimit: 0,
   },

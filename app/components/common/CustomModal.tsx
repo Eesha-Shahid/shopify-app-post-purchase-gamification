@@ -1,30 +1,8 @@
 import { Modal, TitleBar } from "@shopify/app-bridge-react";
 import { Box, BlockStack, InlineStack, Button, Text, Divider } from "@shopify/polaris";
-import type { ToneValue } from "app/constants/enums";
+import { CustomModalProps } from "./types";
 
-const CustomModal = ({ content, modal, children, actions }: { 
-  content: {
-    title: string,
-    subtitle?: string,
-  }
-  modal: {
-    open: boolean;
-    setModal: (value: boolean) => void;
-  }
-  children?: React.ReactNode;
-  actions?: {
-    primary: {
-      content: string;
-      onAction: () => void;
-      tone?: ToneValue.Critical | ToneValue.Success;
-      loading?: boolean;
-    },
-    secondary?: {
-      content?: string;
-      onAction?: () => void;
-    }
-  }
-}) => {
+const CustomModal = ({ content, modal, children, actions }: CustomModalProps) => {
   const renderButtons = () => {
     if (!actions) return null;
     return (

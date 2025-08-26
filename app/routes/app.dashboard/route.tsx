@@ -10,10 +10,10 @@ import {
   Page,
   Text,
 } from "@shopify/polaris";
-import { DateRangePicker } from "app/components/DateRangePicker";
+import { DateRangePicker } from "app/components";
 import { ArrowDiagonalIcon } from "@shopify/polaris-icons";
 import { useState } from "react";
-import WelcomeMessage from "app/components/dashboard/WelcomeMessage";
+import { WelcomeMessage } from "app/components";
 
 // Dummy Data for Metric Cards
 export const loader = async () => {
