@@ -6,6 +6,7 @@ import { NavMenu } from "@shopify/app-bridge-react";
 import polarisStyles from "@shopify/polaris/build/esm/styles.css?url";
 
 import { authenticate } from "../shopify.server";
+import AnnouncementBar from "app/components/AnnouncementBar";
 
 export const links = () => [{ rel: "stylesheet", href: polarisStyles }];
 
@@ -37,6 +38,10 @@ export default function App() {
         <Link to="/app/games/3d_lane">3D Lane</Link>
         <Link to="/app/games/claw">Claw Machine</Link>
       </NavMenu>
+
+      {/* STATIC ANNOUNCEMENT BAR */}
+      <AnnouncementBar />
+
       <Outlet />
     </AppProvider>
   );
