@@ -1,16 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useGameContext } from "./GameContext";
-import { useTreasureLogic, PrizeType } from "./TreasureBoxLogic";
+import { useTreasureLogic } from "./TreasureBoxLogic";
 import { gsap } from "gsap";
 import { FaBox } from "react-icons/fa";
+import { TreasureBoxGameProps } from "./types";
 
-interface PrizeBoxesList {
-  [key: string]: string;
-}
-
-const TreasureBoxGame: React.FC = () => {
+const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({ prizes, playCount }) => {
   const { state, dispatch } = useGameContext();
-  const { generateRandomPrize, getPrizeInfo } = useTreasureLogic();
+  const { generatePrize, getPrizeInfo } = useTreasureLogic(prizes, playCount);
 
   //* Refs for GSAP animations
   const boxesContainerRef = useRef<HTMLDivElement | null>(null);
@@ -20,13 +17,6 @@ const TreasureBoxGame: React.FC = () => {
 
   //* State for instruction modal
   const [showInstructions, setShowInstructions] = useState<boolean>(false);
-
-  const prizeBoxesList: PrizeBoxesList = {
-    empty: "No Prize",
-    prize1: "Small Prize",
-    prize2: "Medium Prize",
-    prize3: "Large Prize",
-  };
 
   //* GSAP Animation Effects
   useEffect(() => {
@@ -133,7 +123,7 @@ const TreasureBoxGame: React.FC = () => {
   const handleBoxClick = (boxIndex: number): void => {
     if (state.gamePhase !== "initial") return;
 
-    const result = generateRandomPrize();
+    const prize = generatePrize();
 
     // Add click animation before state change
     const clickedBox = boxesContainerRef.current?.children[
@@ -147,11 +137,11 @@ const TreasureBoxGame: React.FC = () => {
         repeat: 1,
         ease: "power2.inOut",
         onComplete: () => {
-          dispatch({ type: "SELECT_BOX", boxIndex, result });
+          dispatch({ type: "SELECT_BOX", boxIndex, result: prize });
         },
       });
     } else {
-      dispatch({ type: "SELECT_BOX", boxIndex, result });
+      dispatch({ type: "SELECT_BOX", boxIndex, result: prize });
     }
   };
 
@@ -283,16 +273,20 @@ const TreasureBoxGame: React.FC = () => {
               </h3>
               <div className="mt-3">
                 {/* Prize boxes list */}
-                {Object.entries(prizeBoxesList).map(([box, text], index) => (
-                  <div key={index} className="flex items-center !mb-2">
-                    <img
-                      src={`/game_assets/treasure_box/box_${box}.png`}
-                      alt={box}
-                      className="w-30"
-                    />
-                    <p className="!font-bold !text-lg">{text}</p>
-                  </div>
-                ))}
+                {prizes.map((prize, index) => {
+                  const { text, imageUrl } = getPrizeInfo(prize);
+
+                  return (
+                    <div key={index} className="flex items-center gap-3">
+                      <img
+                        src={imageUrl}
+                        alt={text}
+                        className="w-16 h-16 object-contain"
+                      />
+                      <p className="!font-bold !text-lg">{text}</p>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -326,30 +320,24 @@ const TreasureBoxGame: React.FC = () => {
             // Box selected state: Show enlarged selected box with GSAP animation
             <div className="flex flex-col items-center justify-center">
               <div ref={selectedBoxRef} className="mb-8">
-                <img
-                  src={`/game_assets/treasure_box/box_${
-                    state.boxResults[state.selectedBox!]
-                  }.png`}
-                  alt="Opened Treasure Box"
-                  className="w-40 h-40 md:w-64 md:h-64 lg:w-80 lg:h-80 object-contain drop-shadow-2xl"
+                {state.selectedBox !== null && state.boxResults[state.selectedBox] && (
+                  <img
+                    src={getPrizeInfo(state.boxResults[state.selectedBox]!).imageUrl}
+                    alt={getPrizeInfo(state.boxResults[state.selectedBox]!).text}
+                    className="w-40 h-40 md:w-64 md:h-64 lg:w-80 lg:h-80 object-contain drop-shadow-2xl"
                 />
+                )}
               </div>
 
               {/* Prize Result Display */}
               <div ref={prizeResultRef} className="text-center mb-8">
-                <h2
-                  className={`!text-xl md:!text-3xl lg:!text-4xl !font-bold !mb-4 !drop-shadow-lg ${
-                    getPrizeInfo(
-                      state.boxResults[state.selectedBox!] as PrizeType,
-                    ).color
-                  }`}
-                >
-                  {
-                    getPrizeInfo(
-                      state.boxResults[state.selectedBox!] as PrizeType,
-                    ).text
-                  }
-                </h2>
+                {state.selectedBox !== null && state.boxResults[state.selectedBox] && (
+                  <h2
+                    className={`!text-xl md:!text-3xl lg:!text-4xl !font-bold !mb-4 !drop-shadow-lg`}
+                  >
+                    {getPrizeInfo(state.boxResults[state.selectedBox]!).text}
+                  </h2>
+                )}
                 <p className="text-white !text-lg md:!text-xl !drop-shadow-md">
                   Chances left: {state.chances - 1}
                 </p>

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { gsap } from "gsap";
-import { useBlindBox, PrizeType } from "./BlindBoxContext";
+import { useBlindBox } from "./BlindBoxContext";
 
 // This component handles all the game animations and logic
 export default function BlindBoxLogic(): JSX.Element {
@@ -127,34 +127,6 @@ export default function BlindBoxLogic(): JSX.Element {
     }
   };
 
-  // Function to get prize color based on type
-  const getPrizeColor = (prizeType: PrizeType): string => {
-    switch (prizeType) {
-      case "large":
-        return "text-yellow-400";
-      case "medium":
-        return "text-blue-400";
-      case "small":
-        return "text-green-400";
-      default:
-        return "text-gray-400";
-    }
-  };
-
-  // Function to get prize background color
-  const getPrizeBgColor = (prizeType: PrizeType): string => {
-    switch (prizeType) {
-      case "large":
-        return "bg-yellow-100 border-yellow-300";
-      case "medium":
-        return "bg-blue-100 border-blue-300";
-      case "small":
-        return "bg-green-100 border-green-300";
-      default:
-        return "bg-gray-100 border-gray-300";
-    }
-  };
-
   return (
     <div ref={containerRef} className="relative w-full h-full">
       {/* Prize Display - Initially hidden, shown during animation */}
@@ -162,22 +134,19 @@ export default function BlindBoxLogic(): JSX.Element {
         <div
           ref={prizeRef}
           className={`absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 
-                     opacity-0 scale-75 z-10 p-6 rounded-lg border-2 shadow-lg
-                     ${getPrizeBgColor(currentPrize)}`}
+                     opacity-0 scale-75 z-10 p-6 rounded-lg border-2 shadow-lg`}
           style={{
             marginTop: selectedBoxIndex >= 0 ? "50px" : "0px", // Offset below the lifted box
           }}
         >
           <div className="text-center">
             <div
-              className={`text-2xl font-bold mb-2 ${getPrizeColor(
-                currentPrize,
-              )}`}
+              className={`text-2xl font-bold mb-2`}
             >
-              {PRIZE_DETAILS[currentPrize]?.name}
+              {PRIZE_DETAILS[currentPrize.id]?.name}
             </div>
             <div className="text-sm text-gray-600">
-              {PRIZE_DETAILS[currentPrize]?.description}
+              {PRIZE_DETAILS[currentPrize.id]?.description}
             </div>
           </div>
         </div>

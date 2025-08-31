@@ -11,7 +11,42 @@ const BoxMain: FC = () => {
         backgroundSize: "cover",
       }}
     >
-      <Box3DProvider>
+      <Box3DProvider
+        playCount={0}
+        prizes={[
+          {
+            id: 1,
+            name: 'Coupon Prize',
+            type: 1,
+            discountCode: 'prize1',
+            winningProbability: {
+              mode: 1,
+              value: 30
+            },
+            imageFile: null
+          },
+          {
+            id: 2,
+            name: 'Empty Prize',
+            type: 4,
+            winningProbability: {
+              mode: 1,
+              value: 50
+            },
+            imageFile: null
+          },
+          {
+            id: 3,
+            name: 'Prize 3',
+            type: 3,
+            winningProbability: {
+              mode: 1,
+              value: 20
+            },
+            imageFile: null
+          }
+        ]}
+      >
         <BoxMainGame />
       </Box3DProvider>
     </div>

@@ -1,14 +1,8 @@
 import React, { useState, useRef, useEffect } from "react";
 import { gsap } from "gsap";
-import { useBlindBox, PrizeType } from "./BlindBoxContext";
+import { useBlindBox } from "./BlindBoxContext";
 import { X, RotateCcw } from "lucide-react";
-
-// Modal component for game over state
-interface GameOverModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onPlayAgain: () => void;
-}
+import { GameOverModalProps, TreasureBoxProps } from "./types";
 
 function GameOverModal({
   isOpen,
@@ -49,15 +43,6 @@ function GameOverModal({
       </div>
     </div>
   );
-}
-
-// Individual treasure box component
-interface TreasureBoxProps {
-  index: number;
-  isSelected: boolean;
-  onClick: (index: number) => void;
-  disabled: boolean;
-  boxRef: (el: HTMLDivElement | null) => void;
 }
 
 function TreasureBox({
@@ -277,33 +262,6 @@ export default function BlindBoxGame(): JSX.Element {
     setShowGameOverModal(false);
   };
 
-  // Get prize styling
-  const getPrizeColor = (prizeType: PrizeType): string => {
-    switch (prizeType) {
-      case "large":
-        return "text-yellow-400";
-      case "medium":
-        return "text-blue-400";
-      case "small":
-        return "text-green-400";
-      default:
-        return "text-gray-400";
-    }
-  };
-
-  const getPrizeBgColor = (prizeType: PrizeType): string => {
-    switch (prizeType) {
-      case "large":
-        return "bg-yellow-100 border-yellow-300";
-      case "medium":
-        return "bg-blue-100 border-blue-300";
-      case "small":
-        return "bg-green-100 border-green-300";
-      default:
-        return "bg-gray-100 border-gray-300";
-    }
-  };
-
   return (
     <div
       ref={containerRef}
@@ -348,25 +306,18 @@ export default function BlindBoxGame(): JSX.Element {
             (gamePhase === "boxSelected" || gamePhase === "prizeRevealed") && (
               <div
                 ref={prizeRef}
-                className={`absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 
-                         opacity-0 scale-75 z-5 p-4 rounded-lg border-2 shadow-lg
-                         ${getPrizeBgColor(currentPrize)}`}
+                className='absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 
+                         opacity-0 scale-75 z-5 p-4 rounded-lg border-2 shadow-lg'
                 style={{
                   marginTop: "80px", // Position it below where the box will lift
                 }}
               >
-                <div className="text-center">
-                  <div
-                    className={`!text-xl !font-bold !mb-1 ${getPrizeColor(
-                      currentPrize,
-                    )}`}
-                  >
-                    {PRIZE_DETAILS[currentPrize]?.name}
+                {currentPrize && (
+                  <div className="text-center">
+                    <div className="text-xl font-bold">{PRIZE_DETAILS[currentPrize.id]?.name}</div>
+                    <div className="text-sm text-gray-600">{PRIZE_DETAILS[currentPrize.id]?.description}</div>
                   </div>
-                  <div className="!text-xs text-gray-600">
-                    {PRIZE_DETAILS[currentPrize]?.description}
-                  </div>
-                </div>
+                )}
               </div>
             )}
 
@@ -391,14 +342,12 @@ export default function BlindBoxGame(): JSX.Element {
           {gamePhase === "prizeRevealed" && currentPrize && (
             <div className="absolute bottom-10 left-1/2 transform -translate-x-1/2 text-center space-y-2">
               <div
-                className={`!text-3xl md:!text-4xl !font-bold ${getPrizeColor(
-                  currentPrize,
-                )}`}
+                className="!text-3xl md:!text-4xl !font-bold"
               >
-                {PRIZE_DETAILS[currentPrize]?.name}
+                {PRIZE_DETAILS[currentPrize.id]?.name}
               </div>
               <div className="!text-lg text-white bg-black bg-opacity-50 px-4 py-2 rounded-lg">
-                {PRIZE_DETAILS[currentPrize]?.description}
+                {PRIZE_DETAILS[currentPrize.id]?.description}
               </div>
 
               {/* Action Buttons */}

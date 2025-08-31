@@ -195,6 +195,7 @@ const PrizeList = (props: PrizeListProps) => {
     const item = props.prizes.find(
       (ele) => ele.id === id,
     ) as unknown as IPrize & { index: number };
+
     return (
       <CustomTextfield
         label="Prize Name"

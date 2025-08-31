@@ -60,7 +60,7 @@ const GamificationCampaignForm = ({
       title: "Game Credit System",
       type: "number",
       label: "Every $XX Spend = 1 Game Credit",
-      key: "gameCredit",
+      key: "creditPerAmount",
       prefix: "$",
       section: 1,
     },
@@ -187,6 +187,8 @@ const GamificationCampaignForm = ({
       case "prizelist":
         content = (
           <PrizeList
+            gameType={data.gameType}
+            playCount={data.playCount}
             prizes={data.prizes}
             setPrizes={(updater) =>
               setData((prev) => ({
@@ -247,7 +249,12 @@ const GamificationCampaignForm = ({
         break;
 
       case "gamePreview":
-        content = <GamePreview selectedGame={data.gameType} />;
+        content = 
+          <GamePreview 
+            playCount={data.playCount}
+            selectedGame={data.gameType} 
+            prizes={data.prizes} 
+          />;
         break;
 
       default:

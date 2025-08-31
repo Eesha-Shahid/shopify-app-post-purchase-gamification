@@ -1,76 +1,19 @@
-import React, { createContext, useContext, useReducer, ReactNode } from "react";
-
-export type PrizeType = "empty" | "small" | "medium" | "large";
-export type GamePhase =
-  | "initial"
-  | "boxSelected"
-  | "prizeRevealed"
-  | "gameOver";
-
-interface PrizeWeights {
-  empty: number;
-  small: number;
-  medium: number;
-  large: number;
-}
-
-interface PrizeDetail {
-  name: string;
-  description: string;
-}
-
-interface PrizeDetails {
-  empty: PrizeDetail;
-  small: PrizeDetail;
-  medium: PrizeDetail;
-  large: PrizeDetail;
-}
-
-export interface GameState {
-  totalChances: number;
-  remainingChances: number;
-  currentPrize: PrizeType | null;
-  gamePhase: GamePhase;
-  selectedBoxIndex: number;
-  isAnimating: boolean;
-}
-
-export type GameAction =
-  | { type: "SELECT_BOX"; payload: number }
-  | { type: "REVEAL_PRIZE"; payload: PrizeType }
-  | { type: "PLAY_AGAIN" }
-  | { type: "RESET_GAME" }
-  | { type: "SET_ANIMATING"; payload: boolean }
-  | { type: "GAME_OVER" };
-
-export interface BlindBoxContextType extends GameState {
-  PRIZE_DETAILS: PrizeDetails;
-  selectBox: (boxIndex: number) => void;
-  playAgain: () => void;
-  resetGame: () => void;
-  setAnimating: (isAnimating: boolean) => void;
-}
-
-// Prize types with their weights (higher weight = higher chance)
-const PRIZE_WEIGHTS: PrizeWeights = {
-  empty: 40, // 40% chance
-  small: 30, // 30% chance
-  medium: 20, // 20% chance
-  large: 10, // 10% chance
-};
-
-const PRIZE_DETAILS: PrizeDetails = {
-  empty: { name: "Empty", description: "Better luck next time!" },
-  small: { name: "Small Prize", description: "You won a small reward!" },
-  medium: {
-    name: "Medium Prize",
-    description: "Nice! You got a medium prize!",
-  },
-  large: {
-    name: "Large Prize",
-    description: "Jackpot! You won the grand prize!",
-  },
-};
+import React, {
+  createContext,
+  useContext,
+  useReducer,
+  ReactNode,
+  useMemo,
+} from "react";
+import { PRIZE_LABELS } from "app/constants";
+import { INoPrize, IPrize } from "app/definitions/types";
+import {
+  BlindBoxContextType,
+  BlindBoxProviderProps,
+  GameAction,
+  GameState,
+  PrizeDetail,
+} from "./types";
 
 // Initial game state
 const initialState: GameState = {
@@ -81,16 +24,6 @@ const initialState: GameState = {
   selectedBoxIndex: -1,
   isAnimating: false,
 };
-
-// Action types
-const ACTIONS = {
-  SELECT_BOX: "SELECT_BOX",
-  REVEAL_PRIZE: "REVEAL_PRIZE",
-  PLAY_AGAIN: "PLAY_AGAIN",
-  RESET_GAME: "RESET_GAME",
-  SET_ANIMATING: "SET_ANIMATING",
-  GAME_OVER: "GAME_OVER",
-} as const;
 
 // Reducer function to manage state changes
 function gameReducer(state: GameState, action: GameAction): GameState {
@@ -122,9 +55,7 @@ function gameReducer(state: GameState, action: GameAction): GameState {
       };
 
     case "RESET_GAME":
-      return {
-        ...initialState,
-      };
+      return initialState;
 
     case "SET_ANIMATING":
       return {
@@ -148,37 +79,49 @@ const BlindBoxContext = createContext<BlindBoxContextType | undefined>(
   undefined,
 );
 
-interface BlindBoxProviderProps {
-  children: ReactNode;
-}
-
-// Context provider component
 export function BlindBoxProvider({
   children,
+  prizes,
+  playCount,
 }: BlindBoxProviderProps): JSX.Element {
   const [state, dispatch] = useReducer(gameReducer, initialState);
 
   // Function to generate random prize based on weighted probability
-  const generateRandomPrize = (): PrizeType => {
-    const prizes = Object.keys(PRIZE_WEIGHTS) as PrizeType[];
-    const weights = Object.values(PRIZE_WEIGHTS);
+  const generateRandomPrize = (): IPrize => {
+    // Exact-match prize (mode = 2)
+    const match = prizes.find(
+      (p) =>
+        p.winningProbability.mode === 2 &&
+        p.winningProbability.value === playCount,
+    );
+    if (match) return match;
 
-    // Calculate total weight
-    const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
+    // Weighted probability (mode = 1)
+    const weightedPrizes = prizes.filter(
+      (p) => p.winningProbability.mode === 1 && p.winningProbability.value,
+    );
+    if (weightedPrizes.length > 0) {
+      const totalWeight = weightedPrizes.reduce(
+        (sum, p) => sum + (p.winningProbability.value ?? 0),
+        0,
+      );
+      let random = Math.random() * totalWeight;
 
-    // Generate random number between 0 and totalWeight
-    let random = Math.random() * totalWeight;
-
-    // Find which prize the random number falls into
-    for (let i = 0; i < prizes.length; i++) {
-      random -= weights[i];
-      if (random <= 0) {
-        return prizes[i];
+      for (const prize of weightedPrizes) {
+        random -= prize.winningProbability.value ?? 0;
+        if (random <= 0) return prize;
       }
     }
 
-    // Fallback to empty (shouldn't reach here)
-    return "empty";
+    // Fallback: no prize
+    return {
+      id: -1,
+      name: "No Prize",
+      type: 4,
+      message: "Better luck next time!",
+      winningProbability: { mode: 1, value: 0 },
+      imageFile: null,
+    } as INoPrize;
   };
 
   // Game action functions
@@ -209,6 +152,22 @@ export function BlindBoxProvider({
   const setAnimating = (isAnimating: boolean): void => {
     dispatch({ type: "SET_ANIMATING", payload: isAnimating });
   };
+
+  // Build prize details once per prizes array
+  const PRIZE_DETAILS = useMemo(
+    () =>
+      prizes.reduce<Record<number, PrizeDetail>>((acc, prize) => {
+        acc[prize.id] = {
+          name: prize.name,
+          description:
+            prize.message && prize.message.trim() !== ""
+              ? prize.message
+              : `You won a ${PRIZE_LABELS[prize.type]}`,
+        };
+        return acc;
+      }, {}),
+    [prizes],
+  );
 
   // Context value object
   const contextValue: BlindBoxContextType = {

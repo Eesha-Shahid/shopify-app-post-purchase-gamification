@@ -1,67 +1,81 @@
+import { PRIZE_LABELS } from "app/constants";
+import { INoPrize, IPrize } from "app/definitions/types";
 import React, { createContext, useContext, useState, ReactNode } from "react";
-
-export interface Prize {
-  name: string;
-  icon: string;
-  probability: number;
-  color: string;
-}
-
-export type GameState = "ready" | "scratching" | "revealed" | "gameover";
-
-export interface ScratchGameContextType {
-  remainingChances: number;
-  currentPrize: Prize | null;
-  isScratchedEnough: boolean;
-  gameState: GameState;
-  scratchPercentage: number;
-  setScratchPercentage: (percentage: number) => void;
-  startNewGame: () => void;
-  finishScratch: () => void;
-  resetGame: () => void;
-  soundEnabled: boolean;
-  toggleSound: () => void;
-}
+import { GameState, PrizeDisplay, ScratchGameContextType } from "./types";
 
 //* Prize Logic
-export const prizes: Prize[] = [
-  {
-    name: "Gift Card $50",
-    icon: "🎁",
-    probability: 0.2,
-    color: "text-green-500",
-  },
-  { name: "Smartwatch", icon: "⌚", probability: 0.1, color: "text-green-500" },
-  {
-    name: "Chocolate Box",
-    icon: "🍫",
-    probability: 0.25,
-    color: "text-green-600",
-  },
-  {
-    name: "Sticker Pack",
-    icon: "🏷️",
-    probability: 0.3,
-    color: "text-green-500",
-  },
-  {
-    name: "Better Luck Next Time",
-    icon: "🙏",
-    probability: 0.15,
-    color: "text-gray-500",
-  },
-];
+const mapPrizeToDisplay = (prize: IPrize): PrizeDisplay => {
+  let icon = "";
+  let defaultName = prize.name;
 
-//* Function to generate a random prize
-export const getRandomPrize = (): Prize => {
-  const total = prizes.reduce((sum, p) => sum + p.probability, 0);
-  const rand = Math.random() * total;
-  let cumulative = 0;
-  for (const prize of prizes) {
-    cumulative += prize.probability;
-    if (rand < cumulative) return prize;
+  switch (prize.type) {
+    case 1:
+      icon = "💸";
+      break;
+    case 2:
+      icon = "🎁";
+      break;
+    case 3:
+      icon = "🎉";
+      break;
+    case 4:
+      icon = "🙏";
+      defaultName = "Better Luck Next Time";
+      break;
   }
-  return prizes[0];
+
+  const message =
+    prize.message && prize.message.trim() !== ""
+      ? prize.message
+      : prize.type === 4
+      ? "Better Luck Next Time"
+      : `You won a ${PRIZE_LABELS[prize.type]}!`;
+
+  return {
+    icon,
+    name: defaultName,
+    message,
+  };
+};
+
+//* Prize selection logic
+const getRandomPrize = (prizes: IPrize[], playCount: number): PrizeDisplay => {
+  // 1. Check credit count mode
+  const creditPrize = prizes.find(
+    (p) =>
+      p.winningProbability.mode === 2 &&
+      p.winningProbability.value === playCount
+  );
+  if (creditPrize) return mapPrizeToDisplay(creditPrize);
+
+  // 2. Weighted random among percentage mode
+  const percentagePrizes = prizes.filter(
+    (p) => p.winningProbability.mode === 1 && p.winningProbability.value
+  );
+
+  if (percentagePrizes.length > 0) {
+    const totalWeight = percentagePrizes.reduce(
+      (sum, p) => sum + (p.winningProbability.value ?? 0),
+      0
+    );
+    let random = Math.random() * totalWeight;
+
+    for (const prize of percentagePrizes) {
+      random -= prize.winningProbability.value ?? 0;
+      if (random <= 0) return mapPrizeToDisplay(prize);
+    }
+  }
+
+  // 3. Fallback → NoPrize
+  const noPrize: INoPrize = {
+    id: -1,
+    type: 4,
+    name: "No Prize",
+    message: "",
+    winningProbability: { mode: 1, value: 0 },
+    imageFile: null,
+  };
+  return mapPrizeToDisplay(noPrize);
 };
 
 //* Context for Scratch Game
@@ -71,14 +85,16 @@ export const ScratchGameContext = createContext<
 
 interface ScratchGameProviderProps {
   children: ReactNode;
+  prizes: IPrize[];
+  playCount: number;
 }
 
 export const ScratchGameProvider: React.FC<ScratchGameProviderProps> = ({
-  children,
+  children, prizes, playCount
 }) => {
   // Initial Game States
   const [remainingChances, setRemainingChances] = useState<number>(3);
-  const [currentPrize, setCurrentPrize] = useState<Prize | null>(null);
+  const [currentPrize, setCurrentPrize] = useState<PrizeDisplay | null>(null);
   const [isScratchedEnough, setIsScratchedEnough] = useState<boolean>(false);
   const [gameState, setGameState] = useState<GameState>("ready");
   const [scratchPercentage, setScratchPercentage] = useState<number>(0);
@@ -86,7 +102,8 @@ export const ScratchGameProvider: React.FC<ScratchGameProviderProps> = ({
 
   const startNewGame = (): void => {
     if (remainingChances > 0) {
-      setCurrentPrize(getRandomPrize());
+      const prize = getRandomPrize(prizes, playCount);
+      setCurrentPrize(prize);
       setIsScratchedEnough(false);
       setGameState("scratching");
       setScratchPercentage(0);
@@ -124,7 +141,7 @@ export const ScratchGameProvider: React.FC<ScratchGameProviderProps> = ({
     soundEnabled,
     toggleSound,
   };
-
+  
   return (
     <ScratchGameContext.Provider value={value}>
       {children}

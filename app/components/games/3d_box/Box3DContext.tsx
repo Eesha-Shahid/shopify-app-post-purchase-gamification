@@ -1,3 +1,4 @@
+import { INoPrize, IPrize } from "app/definitions/types";
 import { createContext, useContext, useState, ReactNode, FC } from "react";
 
 export interface Box3DContextType {
@@ -11,6 +12,10 @@ export interface Box3DContextType {
   shakeCount: number;
   requiredShakes: number;
   isShaking: boolean;
+
+  // Prize States
+  currentPrize: IPrize | null;
+  prizeOutcomes: IPrize[];
 
   // Gold Brick States
   showGoldBrick: boolean;
@@ -33,9 +38,13 @@ const Box3DContext = createContext<Box3DContextType | undefined>(undefined);
 
 interface Box3DProviderProps {
   children: ReactNode;
+  prizes: IPrize[];
+  playCount: number;
 }
 
-export const Box3DProvider: FC<Box3DProviderProps> = ({ children }) => {
+export const Box3DProvider: FC<Box3DProviderProps> = ({ 
+  children, prizes, playCount
+}) => {
   //* Game's initial states
   const [chances, setChances] = useState<number>(3);
   const [gameStarted, setGameStarted] = useState<boolean>(false);
@@ -47,47 +56,60 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({ children }) => {
   const [requiredShakes, setRequiredShakes] = useState<number>(0);
   const [isShaking, setIsShaking] = useState<boolean>(false);
 
+  //* Prize states
+  const [currentPrize, setCurrentPrize] = useState<IPrize | null>(null);
+  const [prizeOutcomes, setPrizeOutcomes] = useState<IPrize[]>([]);
+
   //* Gold brick states
   const [showGoldBrick, setShowGoldBrick] = useState<boolean>(false);
   const [showWinModal, setShowWinModal] = useState<boolean>(false);
   const [goldBrickPositions, setGoldBrickPositions] = useState<boolean[]>([]);
 
-  //* Probability for gold brick to appear
-  const generateGoldBrickProbability = () => {
-    // Generate probability for each of the 3 chances
-    let positions = [];
+  // --- Prize generation logic ---
+  const generatePrize = (): IPrize => {
+    // 1. Credit count rule (mode = 2)
+    const match = prizes.find(
+      (p) =>
+        p.winningProbability.mode === 2 &&
+        p.winningProbability.value === playCount
+    );
+    if (match) return match;
 
-    // Ensure at least some variation in outcomes
-    // TEMPORARY: Higher probability for testing - 80% chance of at least one gold
-    // 20% chance all empty, 50% chance one gold, 25% chance two gold, 5% chance three gold
-    const outcomeRoll = Math.random();
+    // 2. Weighted random (mode = 1)
+    const weightedPrizes = prizes.filter(
+      (p) => p.winningProbability.mode === 1 && p.winningProbability.value
+    );
 
-    if (outcomeRoll < 0.2) {
-      // All empty
-      positions = [false, false, false];
-    } else if (outcomeRoll < 0.7) {
-      // One gold brick - random position
-      positions = [false, false, false];
-      const randomIndex = Math.floor(Math.random() * 3);
-      positions[randomIndex] = true;
-    } else if (outcomeRoll < 0.95) {
-      // Two gold bricks - random positions
-      positions = [false, false, false];
-      const firstIndex = Math.floor(Math.random() * 3);
-      let secondIndex = Math.floor(Math.random() * 3);
-      while (secondIndex === firstIndex) {
-        secondIndex = Math.floor(Math.random() * 3);
+    if (weightedPrizes.length > 0) {
+      const totalWeight = weightedPrizes.reduce(
+        (sum, p) => sum + (p.winningProbability.value ?? 0),
+        0
+      );
+      let random = Math.random() * totalWeight;
+
+      for (const prize of weightedPrizes) {
+        random -= prize.winningProbability.value ?? 0;
+        if (random <= 0) return prize;
       }
-      positions[firstIndex] = true;
-      positions[secondIndex] = true;
-    } else {
-      // All three gold bricks (very rare)
-      positions = [true, true, true];
     }
 
-    setGoldBrickPositions(positions);
-    console.log("Gold brick positions generated:", positions);
-    return positions;
+    // 3. Fallback: NoPrize
+    return {
+      id: -1,
+      name: "No Prize",
+      type: 4,
+      winningProbability: { mode: 1, value: 0 },
+      imageFile: null,
+    } as INoPrize;
+  };
+
+  const generatePrizeOutcomes = (): IPrize[] => {
+    const outcomes: IPrize[] = [];
+    for (let i = 0; i < 3; i++) {
+      outcomes.push(generatePrize());
+    }
+    setPrizeOutcomes(outcomes);
+    return outcomes;
   };
 
   //* Box click function
@@ -131,17 +153,11 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({ children }) => {
 
           // Check if this attempt should have a gold brick
           const currentAttempt = 3 - chances;
-          const hasGoldBrick = goldBrickPositions[currentAttempt];
+          const prize = prizeOutcomes[currentAttempt];
+          setCurrentPrize(prize);
 
-          console.log(
-            `Attempt ${
-              currentAttempt + 1
-            } (index ${currentAttempt}), Has gold brick:`,
-            hasGoldBrick,
-          );
-          console.log("Current goldBrickPositions array:", goldBrickPositions);
-
-          if (hasGoldBrick) {
+          // If we got some prize
+          if (prize.type !== 4) {
             // Show gold brick after a delay to let box open
             setTimeout(() => {
               setShowGoldBrick(true);
@@ -202,8 +218,8 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({ children }) => {
   //* Start game function
   const startGame = (): void => {
     setGameStarted(true);
-    const positions = generateGoldBrickProbability(); // Generate and get probabilities when game starts
-    console.log("Game started with positions:", positions);
+    const outcomes = generatePrizeOutcomes();
+    console.log("Game started with prize outcomes:", outcomes);
   };
 
   //* Reset game function
@@ -215,6 +231,8 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({ children }) => {
     setShakeCount(0);
     setRequiredShakes(0);
     setIsShaking(false);
+    setCurrentPrize(null);
+    setPrizeOutcomes([]);
     setShowGoldBrick(false);
     setShowWinModal(false);
     setGoldBrickPositions([]);
@@ -230,6 +248,8 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({ children }) => {
     shakeCount,
     requiredShakes,
     isShaking,
+    currentPrize,
+    prizeOutcomes,
     showGoldBrick,
     showWinModal,
     goldBrickPositions,

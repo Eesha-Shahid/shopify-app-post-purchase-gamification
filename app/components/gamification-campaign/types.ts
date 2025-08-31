@@ -22,7 +22,7 @@ type FieldError = {
 
 /* ---------- Form State ---------- */
 interface GamificationCampaignFormState
-  extends Omit<IGamificationCampaign, "id" | "start" | "end"> {
+  extends Omit<IGamificationCampaign, "id" | "start" | "end" | "ordersAndPrizes"> {
   setEndDate: boolean;
 }
 
@@ -49,6 +49,8 @@ interface GamificationCampaignFormProps {
 }
 
 interface PrizeListProps {
+  gameType: number;
+  playCount: number;
   prizes: IPrize[];
   setPrizes: React.Dispatch<React.SetStateAction<IPrize[]>>;
   isSubmitting: boolean;
@@ -76,6 +78,12 @@ interface DateSchedulerProps {
   error?: FieldError;
 }
 
+interface GamePreviewProps {
+  selectedGame?: number;
+  prizes: IPrize[];
+  playCount: number;
+}
+
 /* ---------- Exports ---------- */
 export type {
   // Props
@@ -86,5 +94,6 @@ export type {
 
   // States
   GamificationCampaignFormState,
-  GamificationCampaignState
+  GamificationCampaignState,
+  GamePreviewProps
 };

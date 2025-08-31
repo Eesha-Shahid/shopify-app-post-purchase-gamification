@@ -1,14 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { useScratchGame } from "./ScratchGameContext";
-
-interface ScratchOverlayProps {
-  onScratchUpdate: (percentage: number) => void;
-}
-
-interface AudioHook {
-  playSound: () => void;
-  stopSound: () => void;
-}
+import { AudioHook, ScratchOverlayProps } from "./types";
 
 const ScratchOverlay: React.FC<ScratchOverlayProps> = ({ onScratchUpdate }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);

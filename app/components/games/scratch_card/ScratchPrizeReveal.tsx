@@ -1,6 +1,5 @@
 import React from "react";
 import { useScratchGame } from "./ScratchGameContext";
-import { Frown, Gift, RotateCcw, Trophy } from "lucide-react";
 
 const ScratchPrizeReveal: React.FC = () => {
   const {
@@ -15,53 +14,51 @@ const ScratchPrizeReveal: React.FC = () => {
   if (!isScratchedEnough || gameState !== "revealed") return null;
 
   const isWinner = currentPrize?.name !== "Better Luck Next Time";
+  const isLastChance = remainingChances === 1;
 
   return (
-    <div className="fixed inset-0 bg-black/75 flex items-center justify-center z-50 p-4">
+    <div className="absolute top-0 left-0 right-0 bottom-0 bg-black/75 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-2xl p-8 max-w-md w-full text-center shadow-2xl">
         <div className="mb-6">
-          {isWinner ? (
-            <Trophy className="w-16 h-16 text-green-500 mx-auto mb-4" />
-          ) : (
-            <Frown className="w-16 h-16 text-gray-500 mx-auto mb-4" />
-          )}
-
-          <div className="text-6xl mb-4">{currentPrize?.icon}</div>
-
-          <h2 className={`!text-2xl !font-bold !mb-2 ${currentPrize?.color}`}>
-            {isWinner ? "Congratulations!" : "Oh no!"}
+          <h2 className="!text-3xl !font-bold text-yellow-600 !mb-4">
+            {isWinner ? 'Congratulations! 🎉' : 'Oh no! ☹️'}
           </h2>
 
-          <p className="!text-lg text-gray-700 !mb-4">{currentPrize?.name}</p>
-
+          <div className="text-6xl mb-4">{currentPrize?.icon}</div>
           {isWinner && (
-            <p className="!text-sm text-green-600 !font-medium">
-              You won a prize! 🎉
-            </p>
+            <p className="!text-lg text-gray-700 !mb-4">{currentPrize?.name}</p>
           )}
+          <p className="!text-xl text-gray-700 !mb-4 !font-semibold">
+            {currentPrize?.message}
+          </p>
         </div>
 
-        <div className="space-y-3">
-          {remainingChances > 0 ? (
+        <p className="text-gray-600 !mb-6">
+          {isLastChance
+            ? "This was your last chance!"
+            : `You have ${remainingChances - 1} ${
+                remainingChances - 1 === 1 ? "chance" : "chances"
+              } remaining.`}
+        </p>
+        <div className="flex gap-4 justify-center">
+          {!isLastChance && (
             <button
               onClick={startNewGame}
-              className="w-full bg-green-500 hover:bg-green-600 text-white py-3 px-6 rounded-lg font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              className="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-200 cursor-pointer"
             >
-              <Gift className="w-5 h-5" />
-              Try Again ({remainingChances} left)
+              Continue
             </button>
-          ) : (
-            <div className="text-center">
-              <p className="text-gray-600 !mb-4">No more chances left!</p>
-              <button
-                onClick={resetGame}
-                className="w-full bg-green-500 hover:bg-green-600 text-white py-3 px-6 rounded-lg font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <RotateCcw className="w-5 h-5" />
-                Start Over
-              </button>
-            </div>
           )}
+          <button
+            onClick={resetGame}
+            className={`font-semibold py-2 px-6 rounded-lg transition-colors duration-200 cursor-pointer ${
+              isLastChance
+                ? "bg-blue-600 hover:bg-blue-700 text-white"
+                : "bg-gray-600 hover:bg-gray-700 text-white"
+            }`}
+          >
+            {isLastChance ? "Play Again" : "Quit"}
+          </button>
         </div>
       </div>
     </div>

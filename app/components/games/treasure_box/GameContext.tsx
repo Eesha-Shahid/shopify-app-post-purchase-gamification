@@ -1,39 +1,5 @@
 import React, { createContext, useContext, useReducer, ReactNode } from "react";
-import { PrizeType } from "./TreasureBoxLogic";
-
-export type GamePhase = "initial" | "boxSelected" | "gameOver";
-
-export interface GameState {
-  chances: number;
-  gamePhase: GamePhase;
-  selectedBox: number | null;
-  boxResults: (PrizeType | null)[];
-  showModal: boolean;
-}
-
-export type GameAction =
-  | {
-      type: "SELECT_BOX";
-      boxIndex: number;
-      result: PrizeType;
-    }
-  | {
-      type: "PLAY_AGAIN";
-    }
-  | {
-      type: "CLOSE_GAME";
-    }
-  | {
-      type: "RESTART_GAME";
-    }
-  | {
-      type: "CLOSE_MODAL";
-    };
-
-export interface GameContextType {
-  state: GameState;
-  dispatch: React.Dispatch<GameAction>;
-}
+import { GameAction, GameContextType, GameProviderProps, GameState } from "./types";
 
 export const GameContext = createContext<GameContextType | undefined>(
   undefined,
@@ -87,13 +53,11 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
   }
 };
 
-interface GameProviderProps {
-  children: ReactNode;
-}
-
 //* Context Provider Component
 export const GameProvider: React.FC<GameProviderProps> = ({ children }) => {
   const [state, dispatch] = useReducer(gameReducer, initialState);
+
+  console.log({ value: state, dispatch })
 
   return (
     <GameContext.Provider value={{ state, dispatch }}>

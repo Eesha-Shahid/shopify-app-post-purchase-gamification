@@ -1,71 +1,60 @@
-export type PrizeType = "empty" | "prize1" | "prize2" | "prize3";
+import { IPrize } from "app/definitions/types";
+import { getFileUrl } from "app/utils";
+import { PrizeInfo, TreasureLogicReturn } from "./types";
 
-interface PrizeWeights {
-  empty: number;
-  prize1: number;
-  prize2: number;
-  prize3: number;
-}
+export const useTreasureLogic = (
+  prizes: IPrize[],
+  playCount: number,
+): TreasureLogicReturn => {
 
-interface PrizeInfo {
-  text: string;
-  color: string;
-}
+  const generatePrize = (): IPrize => {
+    // Check game credit count (mode = 2)
+    const match = prizes.find(
+      (p) =>
+        p.winningProbability.mode === 2 &&
+        p.winningProbability.value === playCount,
+    );
+    if (match) return match;
 
-interface PrizeInfoMap {
-  empty: PrizeInfo;
-  prize1: PrizeInfo;
-  prize2: PrizeInfo;
-  prize3: PrizeInfo;
-}
+    // Weighted probability (mode = 1)
+    const weightedPrizes = prizes.filter(
+      (p) => p.winningProbability.mode === 1 && p.winningProbability.value,
+    );
 
-export interface TreasureLogicReturn {
-  generateRandomPrize: () => PrizeType;
-  getPrizeInfo: (result: PrizeType) => PrizeInfo;
-  prizeWeights: PrizeWeights;
-}
-
-export const useTreasureLogic = (): TreasureLogicReturn => {
-  //* Weighted probability system for prizes
-  //* Higher weight = higher chance of getting that prize
-  const prizeWeights: PrizeWeights = {
-    empty: 40, // 40% chance
-    prize1: 30, // 30% chance (small prize)
-    prize2: 20, // 20% chance (medium prize)
-    prize3: 10, // 10% chance (large prize)
-  };
-
-  //* Generate random prize based on weighted probability
-  const generateRandomPrize = (): PrizeType => {
-    const totalWeight = Object.values(prizeWeights).reduce(
-      (sum, weight) => sum + weight,
+    const totalWeight = weightedPrizes.reduce(
+      (sum, p) => sum + (p.winningProbability.value || 0),
       0,
     );
-    let random = Math.random() * totalWeight;
 
-    for (const [prize, weight] of Object.entries(prizeWeights)) {
-      random -= weight;
-      if (random <= 0) {
-        return prize as PrizeType;
-      }
+    let random = Math.random() * totalWeight;
+    for (const prize of weightedPrizes) {
+      random -= prize.winningProbability.value || 0;
+      if (random <= 0) return prize;
     }
-    return "empty"; // fallback
+
+    return (
+      prizes.find((p) => p.type === 4) ||
+      prizes[0] // fallback to first prize
+    );
   };
 
   //* Get prize display information
-  const getPrizeInfo = (result: PrizeType): PrizeInfo => {
-    const prizeInfo: PrizeInfoMap = {
-      empty: { text: "Better luck next time!", color: "text-gray-200" },
-      prize1: { text: "Small Prize Won!", color: "text-green-400" },
-      prize2: { text: "Medium Prize Won!", color: "text-orange-300" },
-      prize3: { text: "Large Prize Won!", color: "text-amber-500" },
+  const getPrizeInfo = (prize: IPrize): PrizeInfo => {
+    const imageUrl =
+      getFileUrl(prize.imageFile) ??
+      (prize.type === 4
+        ? "/game_assets/treasure_box/box_empty.png"
+        : "/game_assets/treasure_box/box_prize1.png");
+
+    return {
+      prize,
+      text: prize.message || prize.name,
+      imageUrl,
     };
-    return prizeInfo[result] || prizeInfo["empty"];
   };
 
   return {
-    generateRandomPrize,
+    generatePrize,
     getPrizeInfo,
-    prizeWeights,
   };
 };

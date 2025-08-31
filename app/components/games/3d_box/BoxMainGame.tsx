@@ -6,6 +6,8 @@ import * as THREE from "three";
 import { Play, RotateCcw } from "lucide-react";
 import gsap from "gsap";
 import { Group } from "three";
+import { IPrize } from "app/definitions/types";
+import { PRIZE_LABELS } from "app/constants";
 
 interface GLTFResult {
   scene: THREE.Group;
@@ -361,7 +363,7 @@ const Scene3D: React.FC = () => {
 const StartGameModal: React.FC = () => {
   const { startGame } = useBox3D();
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+    <div className="absolute top-0 bottom-0 left-0 right-0 bg-black/50 flex items-center justify-center z-50">
       <div className="bg-white rounded-xl p-8 shadow-2xl max-w-md w-full mx-4">
         <div className="text-center">
           <h1 className="!text-3xl !font-bold text-gray-700 !mb-4">
@@ -386,18 +388,21 @@ const StartGameModal: React.FC = () => {
 
 //* Win Modal Component
 const WinModal: React.FC = () => {
-  const { chances, continueGame, quitGame } = useBox3D();
+  const { chances, continueGame, quitGame, currentPrize } = useBox3D();
   const isLastChance = chances === 1;
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+    <div className="absolute top-0 left-0 right-0 bottom-0 bg-black/50 flex items-center justify-center z-50">
       <div className="bg-white rounded-xl p-8 shadow-2xl max-w-md w-full mx-4">
         <div className="text-center">
           <h2 className="!text-3xl !font-bold text-yellow-600 !mb-4">
             🎉 Congratulations! 🎉
           </h2>
           <p className="!text-xl text-gray-700 !mb-4 !font-semibold">
-            You won the gold!
+            {currentPrize?.message && currentPrize.message.trim() !== "" 
+              ? currentPrize.message
+              : `You won a ${PRIZE_LABELS[currentPrize!?.type]}!`
+            }
           </p>
           <p className="text-gray-600 !mb-6">
             {isLastChance
@@ -437,7 +442,7 @@ const GameOverModal: React.FC = () => {
   const { resetGame } = useBox3D();
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+    <div className="absolute top-0 left-0 right-0 bottom-0 bg-black/50 flex items-center justify-center z-50">
       <div className="bg-white rounded-xl p-8 shadow-2xl max-w-md w-full mx-4">
         <div className="text-center">
           <h2 className="!text-3xl !font-bold text-red-600 !mb-4">
@@ -483,9 +488,16 @@ const ChanceDisplay: React.FC = () => {
 };
 
 const BoxMainGame: React.FC = () => {
-  const { gameStarted, gameOver, showWinModal } = useBox3D();
+  const { chances, gameStarted, gameOver, showWinModal } = useBox3D();
   return (
     <div className="relative w-full h-screen overflow-hidden">
+      <div
+        style={{
+          background: chances === 3 || showWinModal || gameOver ? "rgba(0,0,0,0.5)" : "transparent",
+          borderRadius: "0.5rem",
+          height: "100%",
+        }}
+      >
       <Scene3D />
 
       {/* Chances Display */}
@@ -508,6 +520,7 @@ const BoxMainGame: React.FC = () => {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

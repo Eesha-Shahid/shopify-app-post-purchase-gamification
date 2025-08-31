@@ -1,10 +1,11 @@
 import React from "react";
 import { BlindBoxProvider } from "./BlindBoxContext";
 import BlindBoxGame from "./BlindBoxGame";
+import { BlindBoxProps } from "./types";
 
-const BlindBox = () => {
+const BlindBox:React.FC<BlindBoxProps> = ({ prizes, playCount }) => {
   return (
-    <BlindBoxProvider>
+    <BlindBoxProvider prizes={prizes} playCount={playCount}>
       <div className="">
         {/* Main Game Interface */}
         <BlindBoxGame />
