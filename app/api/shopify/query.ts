@@ -42,3 +42,30 @@ export const GET_FILE = (fileID: string) => `
     }
   }
 `;
+
+export const GET_ORDER = (orderID: number) => `#graphql
+  query {
+    order(id: "gid://shopify/Order/${orderID}") {
+      id
+      name
+      app {
+        id
+      }
+      customer {
+        id
+        displayName
+      }
+      billingAddress {
+        name
+      }
+      shippingAddress {
+        name
+      }
+      totalPriceSet {
+        presentmentMoney {
+          amount
+        }
+      }
+    }
+  }
+`;

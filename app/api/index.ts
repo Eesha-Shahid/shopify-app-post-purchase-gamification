@@ -1,5 +1,21 @@
 import { deleteFiles, uploadFile } from "./file.server";
-import { createGamificationCampaign, deleteGamificationCampaign, getGamificationCampaignById, getGamificationCampaigns, updateGamificationCampaign } from "./gamification-campaign";
+
+import {
+  createGamificationCampaign,
+  deleteGamificationCampaign,
+  getActiveGamificationCampaign,
+  getGamificationCampaignById,
+  getGamificationCampaigns,
+  updateGamificationCampaign,
+} from "./gamification-campaign";
+
+import {
+  createOrderAndPrize,
+  getOrdersAndPrizesByCampaignID,
+  updateOrderAndPrize,
+} from "./order-and-prize";
+import { getOrderByID } from "./order.server";
+
 import { getProductList } from "./product.server";
 
 export {
@@ -9,11 +25,20 @@ export {
   // Gamification Campaign
   getGamificationCampaigns,
   getGamificationCampaignById,
+  getActiveGamificationCampaign,
   createGamificationCampaign,
   updateGamificationCampaign,
   deleteGamificationCampaign,
 
+  // Orders And Prizes
+  createOrderAndPrize,
+  getOrdersAndPrizesByCampaignID,
+  updateOrderAndPrize,
+
   // File
   uploadFile,
-  deleteFiles
-}
+  deleteFiles,
+
+  // Order
+  getOrderByID
+};

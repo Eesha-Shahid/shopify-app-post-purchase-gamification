@@ -29,36 +29,55 @@ model Session {
 model File {
   id        String   @id
   url       String
-  prize     IPrize?  @relation("Prize")
+  prize     Prize?   @relation("Prize")
   createdAt DateTime @default(now())
 }
 
-model IPrize {
+model Prize {
   id                      Int      @id @default(autoincrement())
   name                    String
   message                 String?
   type                    Int
   winningProbabilityMode  Int
   winningProbabilityValue Int
-  imageFileId             String?  @unique
-  imageFile               File?    @relation("Prize", fields: [imageFileId], references: [id])
+  imageFileID             String?  @unique
+  imageFile               File?    @relation("Prize", fields: [imageFileID], references: [id])
   discountCode            String?
   products                BigInt[]
   createdAt               DateTime @default(now())
 
-  campaignId Int
-  campaign   GamificationCampaign? @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  campaignID Int
+  campaign   GamificationCampaign? @relation(fields: [campaignID], references: [id], onDelete: Cascade)
+
+  orderAndPrizeID Int?
+  orderAndPrize   OrderAndPrize? @relation(fields: [orderAndPrizeID], references: [id])
 }
 
 model GamificationCampaign {
-  id         Int       @id @default(autoincrement())
-  shop       String
-  name       String
-  status     Int
-  start      DateTime
-  end        DateTime?
-  gameType   Int
-  gameCredit Int
-  prizes     IPrize[]
-  createdAt  DateTime  @default(now())
+  id              Int       @id @default(autoincrement())
+  shop            String
+  name            String
+  status          Int
+  start           DateTime
+  end             DateTime?
+  gameType        Int
+  creditPerAmount Int
+  playCount       Int       @default(0)
+  createdAt       DateTime  @default(now())
+
+  prizes          Prize[]
+  ordersAndPrizes OrderAndPrize[]
+}
+
+model OrderAndPrize {
+  id              Int      @id @default(autoincrement())
+  orderID         BigInt
+  remainingCredit Int
+  link            String
+  createdAt       DateTime @default(now())
+
+  prizes Prize[]
+
+  campaignID Int
+  campaign   GamificationCampaign? @relation(fields: [campaignID], references: [id], onDelete: Cascade)
 }

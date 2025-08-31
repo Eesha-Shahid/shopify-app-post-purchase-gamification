@@ -1,6 +1,6 @@
 import { TABLE_LABELS } from "app/constants";
 import { AcceptedFileType, FilterKeys } from "app/constants/enums";
-import { CustomFile } from "app/definitions/types";
+import { CustomFile, IGamificationCampaign } from "app/definitions/types";
 import z, { ZodSafeParseResult } from "zod";
 
 export type ResponsePayload<T> = {
@@ -226,25 +226,41 @@ export const extractPrismaError = (error: any) => {
 };
 
 export const areOverlappingDates = (
-  currentStart: Date,
-  currentEnd: Date | undefined,
-  existingStart: Date,
-  existingEnd: Date | undefined,
+  currentStart: string,
+  currentEnd: string | undefined,
+  existingStart: string,
+  existingEnd: string | undefined,
 ): boolean => {
-  const newStart = currentStart.getTime();
-  const newEnd = currentEnd?.getTime();
-  const oldStart = existingStart.getTime();
-  const oldEnd = existingEnd?.getTime();
-
-  if (oldEnd === undefined) {
-    return newEnd !== undefined
-      ? newStart <= oldStart && oldStart <= newEnd
-      : newStart === oldStart;
-  }
-
-  if (newEnd === undefined) {
-    return oldStart <= newStart && newStart <= oldEnd;
-  }
+  const newStart = new Date(currentStart).getTime();
+  const newEnd = currentEnd ? new Date(currentEnd).getTime() : Number.POSITIVE_INFINITY;
+  const oldStart = new Date(existingStart).getTime();
+  const oldEnd = existingEnd ? new Date(existingEnd).getTime() : Number.POSITIVE_INFINITY;
 
   return newStart <= oldEnd && oldStart <= newEnd;
 };
+
+export const calculateCampaignStatus = (
+  status: number,
+  start: string,
+  end: string | null
+): number => {
+  if (status === 2) return status;
+
+  const now = new Date();
+  const startDate =  new Date(start);
+  const endDate = end ? new Date(end) : null;
+
+  if (now < startDate) {
+    return 3;
+  }
+
+  if (now >= startDate) {
+    if (endDate) {
+      if (now <= endDate) return 1;
+      return 4;
+    }
+    return 1;
+  }
+
+  return status;
+}

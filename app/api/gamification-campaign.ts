@@ -5,6 +5,7 @@ import {
   prepareFailedResponse,
   prepareSuccessResponse,
   resolveAll,
+  calculateCampaignStatus,
 } from "app/utils";
 import {
   CustomFile,
@@ -19,10 +20,20 @@ import db from "./db.server";
 const getGamificationCampaigns = async (shop: string): Promise<Response> => {
   try {
     if (!shop) throw new HttpError("Missing Shop Name", 400);
-    const data = await db.gamificationCampaign.findMany({
+    const campaigns = await db.gamificationCampaign.findMany({
       where: { shop: shop },
-      orderBy: { createdAt: "desc" },
     });
+
+    const data = campaigns
+      .map(campaign => ({
+        ...campaign,
+        status: calculateCampaignStatus(
+          campaign.status, 
+          campaign.start as unknown as string, 
+          campaign.end as unknown as string
+        ),
+    }));
+
     return prepareSuccessResponse(
       data,
       "Gamification Campaigns Fetched Successfully",
@@ -44,7 +55,7 @@ const getGamificationCampaignById = async (
   try {
     if (!campaignID) throw new HttpError("Missing Campaign ID", 400);
     if (!shop) throw new HttpError("Missing Shop Name", 400);
-    const campaign = await db.gamificationCampaign.findUnique({
+    let campaign = await db.gamificationCampaign.findUnique({
       where: { id: campaignID, shop: shop },
       include: {
         prizes: {
@@ -55,8 +66,15 @@ const getGamificationCampaignById = async (
       },
     });
 
-    const data = {
+    if (!campaign) throw new Error("Gamification Campaign Not Found");
+
+    let data = {
       ...campaign,
+      status: calculateCampaignStatus(
+        campaign.status, 
+        campaign.start as unknown as string, 
+        campaign.end as unknown as string
+      ),
       prizes: campaign?.prizes.map((prize) => ({
         ...prize,
         products: (prize.products ?? []).map((productID) => Number(productID)),
@@ -82,6 +100,29 @@ const getGamificationCampaignById = async (
   }
 };
 
+const getActiveGamificationCampaign = async(shop: string) => {
+  try {
+    const [ campaigns ] = await resolveAll([ getGamificationCampaigns(shop) ])
+    if (campaigns.error) throw new Error(campaigns.error)
+
+    const activeCampaign = (campaigns.data as IGamificationCampaign[])
+      .filter(campaign => calculateCampaignStatus(campaign.status, campaign.start as string, campaign.end) === 1)
+
+    return prepareSuccessResponse(
+      activeCampaign.length === 0 ? null : activeCampaign[0],
+      "Current Gamification Campaign Fetched Successfully",
+    );
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return prepareFailedResponse(error.message, null, error.status);
+    }
+    return prepareFailedResponse(
+      error,
+      "Failed to Fetch Current Gamification Campaign",
+    );
+  }
+}
+
 const createGamificationCampaign = async (
   request: Request,
   shop: string,
@@ -101,27 +142,21 @@ const createGamificationCampaign = async (
     ]);
     if (existingCampaigns.error) throw new Error(existingCampaigns.error);
 
-    (existingCampaigns.data as IGamificationCampaign[]).forEach(
-      (existingCampaign: IGamificationCampaign) => {
-        if (
-          areOverlappingDates(
-            new Date(campaign.start!),
-            campaign.end ? new Date(campaign.end) : undefined,
-            new Date(existingCampaign.start!),
-            existingCampaign.end ? new Date(existingCampaign.end) : undefined,
-          )
-        ) {
-          const conflictingStart = parseDateTime(new Date(existingCampaign.start as string));
-          const conflictingEnd = parseDateTime(new Date(existingCampaign.end as string));
-          throw new HttpError(
-            `The selected campaign period conflicts with another campaign (${conflictingStart.dateStr} ${conflictingStart.timeStr} ${
-              conflictingEnd ? ` - ${conflictingEnd.dateStr} ${conflictingEnd.timeStr}` : ""
-            }).`,
-            400,
-          );
-        }
-      },
-    );
+    (existingCampaigns.data as IGamificationCampaign[]).forEach((existingCampaign: IGamificationCampaign) => {
+      if (areOverlappingDates(
+        campaign.start!,
+        campaign.end as string,
+        existingCampaign.start!,
+        existingCampaign.end as string,
+      )) {
+        const conflictingStart = parseDateTime(new Date(existingCampaign.start as string));
+        const conflictingEnd = parseDateTime(new Date(existingCampaign.end as string));
+        throw new HttpError(
+          `The selected campaign period conflicts with another campaign (${conflictingStart.dateStr} ${conflictingStart.timeStr} ${
+            conflictingEnd ? ` - ${conflictingEnd.dateStr} ${conflictingEnd.timeStr}` : ""
+          }).`,
+          400,
+      )}});
 
     const processedPrizes = await Promise.all(
       campaign.prizes.map(async (prize) => {
@@ -158,8 +193,9 @@ const createGamificationCampaign = async (
         end: campaign.end as string | null,
         gameType: campaign.gameType,
         status: campaign.status,
-        gameCredit: campaign.gameCredit as number,
+        creditPerAmount: campaign.creditPerAmount as number,
         prizes: { create: processedPrizes },
+        ordersAndPrizes: { create: [] },
       },
     });
 
@@ -204,26 +240,22 @@ const updateGamificationCampaign = async (
     if (existingCampaigns.error) throw new Error(existingCampaigns.error);
 
     (existingCampaigns.data as IGamificationCampaign[])
-    .filter((existingCampaign) => existingCampaign.id !== campaign.id)
-    .forEach((existingCampaign: IGamificationCampaign) => {
-      if (
-        areOverlappingDates(
-          new Date(campaign.start!),
-          campaign.end ? new Date(campaign.end) : undefined,
-          new Date(existingCampaign.start!),
-          existingCampaign.end ? new Date(existingCampaign.end) : undefined,
-        )
-      ) {
-          const conflictingStart = parseDateTime(new Date(existingCampaign.start as string));
-          const conflictingEnd = parseDateTime(new Date(existingCampaign.end as string));
-          throw new HttpError(
-            `The selected campaign period conflicts with another campaign (${conflictingStart.dateStr} ${conflictingStart.timeStr} ${
-              conflictingEnd ? ` - ${conflictingEnd.dateStr} ${conflictingEnd.timeStr}` : ""
-            }).`,
-            400,
-          );
-        }
-    });
+      .filter((existingCampaign) => existingCampaign.id !== campaign.id)
+      .forEach((existingCampaign: IGamificationCampaign) => {
+        if (areOverlappingDates(
+          campaign.start!,
+          campaign.end as string,
+          existingCampaign.start!,
+          existingCampaign.end as string,
+        )) {
+        const conflictingStart = parseDateTime(new Date(existingCampaign.start as string));
+        const conflictingEnd = parseDateTime(new Date(existingCampaign.end as string));
+        throw new HttpError(
+          `The selected campaign period conflicts with another campaign (${conflictingStart.dateStr} ${conflictingStart.timeStr} ${
+            conflictingEnd ? ` - ${conflictingEnd.dateStr} ${conflictingEnd.timeStr}` : ""
+          }).`,
+          400,
+      )}});
 
     const [existingCampaign] = await resolveAll([
       getGamificationCampaignById(campaign.id, shop),
@@ -263,28 +295,28 @@ const updateGamificationCampaign = async (
 
         return {
           ...prize,
-          imageFileId: uploadedImg?.id ?? prize.imageFile?.id ?? null,
+          imageFileID: uploadedImg?.id ?? prize.imageFile?.id ?? null,
         };
       }),
     );
 
     const toCreate = processedPrizes
       .filter((prize) => !prize.id || !previousIds.has(prize.id))
-      .map(({ id, imageFileId, ...rest }) => ({
+      .map(({ id, imageFileID, ...rest }) => ({
         ...rest,
-        imageFile: imageFileId ? { connect: { id: imageFileId } } : undefined,
+        imageFile: imageFileID ? { connect: { id: imageFileID } } : undefined,
       }));
 
     const toUpdate = processedPrizes
       .filter((prize) => prize.id && previousIds.has(prize.id))
       .map((prize) => {
-        const { id, imageFileId, ...rest } = prize;
+        const { id, imageFileID, ...rest } = prize;
         return {
           where: { id: id! },
           data: {
             ...rest,
-            imageFile: imageFileId
-              ? { connect: { id: imageFileId } }
+            imageFile: imageFileID
+              ? { connect: { id: imageFileID } }
               : { disconnect: true },
           },
         };
@@ -305,7 +337,10 @@ const updateGamificationCampaign = async (
         end: campaign.end as string | null,
         gameType: campaign.gameType,
         status: campaign.status,
-        gameCredit: campaign.gameCredit as number,
+        ordersAndPrizes: {
+          connect: campaign.ordersAndPrizes.map(item => ({ id: item.id }))
+        },
+        creditPerAmount: campaign.creditPerAmount as number,
         prizes: {
           delete: toDelete,
           create: toCreate,
@@ -380,6 +415,7 @@ const deleteGamificationCampaign = async (
 export {
   getGamificationCampaigns,
   getGamificationCampaignById,
+  getActiveGamificationCampaign,
   createGamificationCampaign,
   updateGamificationCampaign,
   deleteGamificationCampaign,

@@ -16,7 +16,7 @@ import {
   CustomTimepicker,
   ErrorBanner,
   DateRangePicker,
-  SelectDropDown
+  InlineBanner,
 } from "./common";
 import { WelcomeMessage } from "./dashboard";
 import { BlindBox, BoxMain, ClawGame, Flappy, Lane3D, ScratchGame, TreasureBoxGame, WhackAMole } from "./games";
@@ -49,7 +49,7 @@ export {
   CustomTimepicker,
   ErrorBanner,
   DateRangePicker,
-  SelectDropDown,
+  InlineBanner,
 
   // Dashboard
   WelcomeMessage,

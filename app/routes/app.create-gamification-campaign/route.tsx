@@ -71,7 +71,7 @@ export const action: ActionFunction = async ({
     for (const [key, value] of formData.entries()) {
       if (key === "prizes") {
         campaign[key] = JSON.parse(value as string);
-      } else if (["status", "gameType", "gameCredit"].includes(key)) {
+      } else if (["status", "gameType", "creditPerAmount"].includes(key)) {
         campaign[key] = Number(value);
       } else if (key === "setEndDate") {
         campaign[key] = value === "true";
@@ -141,12 +141,13 @@ export default function CreateGammifcationCampaign() {
     name: "",
     status: 1,
     gameType: 1,
-    gameCredit: null,
+    creditPerAmount: null,
     startDate: parseDateTime(new Date()).dateStr,
     startTime: parseDateTime(new Date()).timeStr,
     endDate: parseDateTime(new Date()).dateStr,
     endTime: parseDateTime(new Date()).timeStr,
     setEndDate: false,
+    playCount: 0,
     prizes: [
       {
         id: 1,

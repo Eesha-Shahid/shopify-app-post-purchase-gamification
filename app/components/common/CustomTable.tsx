@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { 
   Badge, 
   Card, 
@@ -7,52 +9,58 @@ import {
   useBreakpoints, 
   useIndexResourceState
 } from "@shopify/polaris";
-
 import { ToneValue } from "app/constants/enums";
-import { useState } from "react";
 import { CustomFilters } from "app/components";
 import { getToneForLabel, capitalize } from "app/utils";
-// import { useNavigate } from "@remix-run/react";
-import { redirect } from "react-router";
 import { CustomTableProps, TableData } from "./types";
 
 const CustomTable = (props: CustomTableProps) => {
-  // const navigate = useNavigate();
   const [sortedData, setSortedData] = useState<TableData[]>();
   const {selectedResources, allResourcesSelected, handleSelectionChange} = 
     useIndexResourceState((sortedData && sortedData.map(item => ({ ...item }))) || []);
 
-   const rowMarkup = sortedData && sortedData?.map(({ id, name, status, ...rest }, index) => (
-    <IndexTable.Row
-      id={String(id)}
-      key={id}
-      selected={selectedResources.includes(String(id))}
-      position={index}
-    >
-      <IndexTable.Cell>
-        <Link
-          dataPrimaryLink
-          url={props.primaryRoute+id}
-          monochrome
-          removeUnderline
-          accessibilityLabel={`View ${name} details`}
-        >
-          <Text variant="bodyMd" fontWeight="bold" as="span">{name}</Text>
-        </Link>
-      </IndexTable.Cell>
-      {status && <IndexTable.Cell><Badge tone={getToneForLabel(status as string) as `${ToneValue}` ?? 'info'}>{capitalize(status as string)}</Badge></IndexTable.Cell>}
-      {props.columns?.map(({ key }) => {
-        const value = rest[key];
-        const renderer = props.renderers?.[key];
-
-        return (
-          <IndexTable.Cell key={key}>
-            {renderer ? renderer(value) : value ?? '-'}
+   const rowMarkup = sortedData && sortedData?.map(({ id, name, status, disabled, ...rest }, index) => {
+    const tone = disabled ? 'disabled' : 'base'
+    return (
+      <IndexTable.Row
+        id={String(id)}
+        key={id}
+        selected={selectedResources.includes(String(id))}
+        position={index}
+      >
+        <IndexTable.Cell>
+          <Link
+            key={id}
+            dataPrimaryLink
+            url={`${props.primaryRoute}/${id}`}
+            monochrome
+            removeUnderline
+            accessibilityLabel={`View ${name} details`}
+          >
+            <Text tone={tone} variant="bodyMd" fontWeight="bold" as="span">{name}</Text>
+          </Link>
+        </IndexTable.Cell>
+        {status && 
+          <IndexTable.Cell>
+            <Badge tone={disabled 
+              ? 'read-only' 
+              : getToneForLabel(status as string) as `${ToneValue}` ?? 'info'}>{capitalize(status as string)}
+            </Badge>
           </IndexTable.Cell>
-        );
-      })}
-    </IndexTable.Row>
-  ))
+        }
+        {props.columns?.map(({ key }) => {
+          const value = rest[key];
+          const renderer = props.renderers?.[key];
+
+          return (
+            <IndexTable.Cell key={key}>
+             <Text as='span' tone={tone}>{renderer ? renderer(value) : value ?? '-'}</Text>
+            </IndexTable.Cell>
+          );
+        })}
+      </IndexTable.Row>
+    )
+   })
 
   return (
       <Card>
@@ -74,9 +82,11 @@ const CustomTable = (props: CustomTableProps) => {
             ...(sortedData && sortedData[0]?.status ? [{ title: 'Status' }] : []),
             ...(props.columns ? props.columns.map(col => ({ title: col.title })) : [])
           ]}
-          pagination={{
-            label: `${sortedData?.length} of ${sortedData?.length} ${props.resourceName.plural}` ,
-          }}
+          {...(props.includePagination && {
+            pagination: {
+              label: `${sortedData?.length} of ${sortedData?.length} ${props.resourceName.plural}`,
+            },
+          })}
         >
           {rowMarkup}
         </IndexTable>

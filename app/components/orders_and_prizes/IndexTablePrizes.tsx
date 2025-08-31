@@ -12,46 +12,14 @@ import {
   useBreakpoints,
 } from "@shopify/polaris";
 import type { IndexFiltersProps } from "@shopify/polaris";
+import { IOrderAndPrize } from "app/definitions/types";
 import React, { FC, useState, useCallback } from "react";
 
-type Order = {
-  id: string;
-  order: string;
-  customer: string;
-  amountSpent: string;
-  prizeWon: string;
-  remainingCredit: number;
-};
+interface IndexTablePrizesProps {
+  orders: (IOrderAndPrize & { customerName: string })[];
+}
 
-const IndexTablePrizes: FC = () => {
-  const orders: Order[] = [
-    {
-      id: "2030",
-      order: "#2030",
-      customer: "Customer Name 3",
-      amountSpent: "$183.70",
-      prizeWon: "Prize 1",
-      remainingCredit: 0,
-    },
-    {
-      id: "2028",
-      order: "#2028",
-      customer: "Customer Name 2",
-      amountSpent: "$352.00",
-      prizeWon: "Prize 1, Prize 3",
-      remainingCredit: 1,
-    },
-    {
-      id: "2025",
-      order: "#2025",
-      customer: "Customer Name 1",
-      amountSpent: "$310.50",
-      prizeWon: "Prize 2, Prize 3, ...",
-      remainingCredit: 0,
-    },
-  ];
-
-  // Sort options relevant to your data
+const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
   const sortOptions: IndexFiltersProps["sortOptions"] = [
     { label: "Order", value: "order asc", directionLabel: "Ascending" },
     { label: "Order", value: "order desc", directionLabel: "Descending" },
@@ -250,33 +218,43 @@ const IndexTablePrizes: FC = () => {
   };
 
   const { selectedResources, allResourcesSelected, handleSelectionChange } =
-    useIndexResourceState(orders);
+    useIndexResourceState((orders && orders.map(item => ({ ...item }))) || []);
 
   const rowMarkup = orders.map(
     (
-      { id, order, customer, amountSpent, prizeWon, remainingCredit },
+      { id, link, order, prizes, remainingCredit },
       index,
     ) => (
       <IndexTable.Row
-        id={id}
+        id={id.toString()}
         key={id}
-        selected={selectedResources.includes(id)}
+        selected={selectedResources.includes(id.toString())}
         position={index}
       >
         <IndexTable.Cell>
           <Text variant="bodyMd" fontWeight="bold" as="span">
-            {order}
+            #{order.orderNumber}
           </Text>
         </IndexTable.Cell>
-        <IndexTable.Cell>{customer}</IndexTable.Cell>
+        <IndexTable.Cell>{order.customerName}</IndexTable.Cell>
         <IndexTable.Cell>
-          <Text as="span" alignment="end" numeric>
-            {amountSpent}
+          <Text as="span">
+            ${order.amountSpent}
           </Text>
         </IndexTable.Cell>
-        <IndexTable.Cell>{prizeWon}</IndexTable.Cell>
         <IndexTable.Cell>
-          <Text as="span">{remainingCredit} Credit</Text>
+          {Array.isArray(prizes) && prizes.length > 0 ? (() => {
+            const text = prizes.join(", ");
+            const maxLength = 30
+            return text.length > maxLength
+              ? text.slice(0, maxLength) + "..."
+              : text;
+          })() : "None"}
+        </IndexTable.Cell>
+        <IndexTable.Cell>
+          <Text as="span">
+            {remainingCredit} {remainingCredit === 1 ? "Credit" : "Credits"}
+          </Text>
         </IndexTable.Cell>
         <IndexTable.Cell>
           <Button
@@ -284,6 +262,12 @@ const IndexTablePrizes: FC = () => {
             disabled={remainingCredit === 0}
             variant="primary"
             size="medium"
+            onClick={() => {
+              if (remainingCredit > 0) {
+                navigator.clipboard.writeText(link)
+                shopify.toast.show("Link Copied!")
+              };
+            }}
           >
             Share Link To Claim Game Credits
           </Button>
@@ -335,7 +319,7 @@ const IndexTablePrizes: FC = () => {
         headings={[
           { title: "Order" },
           { title: "Customer Name" },
-          { title: "Amount Spent", alignment: "end" },
+          { title: "Amount Spent" },
           { title: "Prize Won" },
           { title: "Remaining Credit" },
           { title: "" }, // empty heading for button column

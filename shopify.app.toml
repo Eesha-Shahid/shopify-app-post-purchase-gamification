@@ -3,7 +3,7 @@
 client_id = "cd5627407e700e18a7f2f0c0e114f4ba"
 name = "post-purchase-gamification"
 handle = "post-purchase-gamification"
-application_url = "https://header-thumbs-hero-nr.trycloudflare.com"
+application_url = "https://bloomberg-tc-aka-grants.trycloudflare.com"
 embedded = true
 
 [build]
@@ -21,12 +21,20 @@ api_version = "2025-07"
   topics = [ "app/scopes_update" ]
   uri = "/webhooks/app/scopes_update"
 
+  [[webhooks.subscriptions]]
+  topics = [ "orders/create" ]
+  uri = "/webhooks/orders/create"
+
+  [[webhooks.subscriptions]]
+  topics = [ "orders/paid" ]
+  uri = "/webhooks/orders/paid"
+
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "read_files,read_products,write_app_proxy,write_files,write_products,write_themes"
+scopes = "read_files,read_products,write_app_proxy,write_files,write_products,write_themes,read_orders,write_orders,read_customers,write_customers"
 
 [auth]
-redirect_urls = ["https://header-thumbs-hero-nr.trycloudflare.com/auth/callback", "https://header-thumbs-hero-nr.trycloudflare.com/auth/shopify/callback", "https://header-thumbs-hero-nr.trycloudflare.com/api/auth/callback"]
+redirect_urls = ["https://bloomberg-tc-aka-grants.trycloudflare.com/auth/callback", "https://bloomberg-tc-aka-grants.trycloudflare.com/auth/shopify/callback", "https://bloomberg-tc-aka-grants.trycloudflare.com/api/auth/callback"]
 
 [pos]
 embedded = false

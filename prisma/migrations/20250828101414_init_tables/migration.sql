@@ -29,20 +29,21 @@ CREATE TABLE "public"."File" (
 );
 
 -- CreateTable
-CREATE TABLE "public"."IPrize" (
+CREATE TABLE "public"."Prize" (
     "id" SERIAL NOT NULL,
     "name" TEXT NOT NULL,
     "message" TEXT,
     "type" INTEGER NOT NULL,
     "winningProbabilityMode" INTEGER NOT NULL,
     "winningProbabilityValue" INTEGER NOT NULL,
-    "imageFileId" TEXT,
+    "imageFileID" TEXT,
     "discountCode" TEXT,
     "products" BIGINT[],
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "campaignId" INTEGER NOT NULL,
+    "campaignID" INTEGER NOT NULL,
+    "orderAndPrizeID" INTEGER,
 
-    CONSTRAINT "IPrize_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "Prize_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -54,17 +55,35 @@ CREATE TABLE "public"."GamificationCampaign" (
     "start" TIMESTAMP(3) NOT NULL,
     "end" TIMESTAMP(3),
     "gameType" INTEGER NOT NULL,
-    "gameCredit" INTEGER NOT NULL,
+    "creditPerAmount" INTEGER NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "GamificationCampaign_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "public"."OrderAndPrize" (
+    "id" SERIAL NOT NULL,
+    "orderID" BIGINT NOT NULL,
+    "remainingCredit" INTEGER NOT NULL,
+    "link" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "campaignID" INTEGER NOT NULL,
+
+    CONSTRAINT "OrderAndPrize_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
-CREATE UNIQUE INDEX "IPrize_imageFileId_key" ON "public"."IPrize"("imageFileId");
+CREATE UNIQUE INDEX "Prize_imageFileID_key" ON "public"."Prize"("imageFileID");
 
 -- AddForeignKey
-ALTER TABLE "public"."IPrize" ADD CONSTRAINT "IPrize_imageFileId_fkey" FOREIGN KEY ("imageFileId") REFERENCES "public"."File"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "public"."Prize" ADD CONSTRAINT "Prize_imageFileID_fkey" FOREIGN KEY ("imageFileID") REFERENCES "public"."File"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "public"."IPrize" ADD CONSTRAINT "IPrize_campaignId_fkey" FOREIGN KEY ("campaignId") REFERENCES "public"."GamificationCampaign"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "public"."Prize" ADD CONSTRAINT "Prize_campaignID_fkey" FOREIGN KEY ("campaignID") REFERENCES "public"."GamificationCampaign"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."Prize" ADD CONSTRAINT "Prize_orderAndPrizeID_fkey" FOREIGN KEY ("orderAndPrizeID") REFERENCES "public"."OrderAndPrize"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."OrderAndPrize" ADD CONSTRAINT "OrderAndPrize_campaignID_fkey" FOREIGN KEY ("campaignID") REFERENCES "public"."GamificationCampaign"("id") ON DELETE CASCADE ON UPDATE CASCADE;

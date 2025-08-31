@@ -47,7 +47,7 @@ const PrizeSchema = z.discriminatedUnion("type", [
 export const GamificationCampaignSchema = z
   .object({
     name: z.string().min(1, "Campaign Name is required"),
-    gameCredit: z.preprocess(
+    creditPerAmount: z.preprocess(
       (val) => (val === null || val === "" ? 0 : Number(val)),
       z.number().min(1, { message: "Game Credit is required" }),
     ),

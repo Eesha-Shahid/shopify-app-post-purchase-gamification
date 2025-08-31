@@ -19,6 +19,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
     const { session } = await authenticate.admin(request);
     const [ campaigns ] = await resolveAll([ getGamificationCampaigns(session.shop) ])
+    if (campaigns.error) throw new Error(campaigns.error)
     return prepareSuccessResponse(
       { campaigns: campaigns.data },
       "Gamification Data Fetched Successfully",
@@ -54,7 +55,8 @@ export default function Gamification() {
         ...campaign,
         status: STATUS_LABELS[campaign.status],
         startDate: formatDateString(campaign.start as string),
-        endDate: campaign.end ? formatDateString(campaign.end as string) : null
+        endDate: campaign.end ? formatDateString(campaign.end as string) : null,
+        disabled: campaign.status === 4
       }))}
       resourceName={{
         singular: "campaign",
@@ -69,7 +71,7 @@ export default function Gamification() {
         endDate: (value: string | null) => value ?? 'Not set',
         gameType: (value: number) => capitalize(GAME_LABELS[value]),
       }}
-      primaryRoute={"/app/gamification-campaign/"}
+      primaryRoute={"/app/gamification-campaign"}
       actions={actions}
     />
   );

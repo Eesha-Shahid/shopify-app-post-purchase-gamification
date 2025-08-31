@@ -57,6 +57,33 @@ export interface IGamificationCampaign {
   endDate: string;
   endTime: string;
   gameType: number;
-  gameCredit: number | null;
+  playCount: number;
+  creditPerAmount: number | null;
   prizes: IPrize[];
+  ordersAndPrizes: IOrderAndPrize[];
 }
+
+export interface IAddress {
+  name: string;
+}
+
+export interface IOrder {
+  id: number;
+  orderNumber: number;
+  appId: number;
+  amountSpent: string;
+  customerName: string;
+}
+
+export interface IOrderAndPrize {
+  id: number;
+  order: IOrder;
+  remainingCredit: number;
+  link: string;
+  prizes: string[];
+  campaign: IGamificationCampaign;
+};
+
+// gid://shopify/Customer/8426840621205
+// gid://shopify/Order/6262265774229
+// gid://shopify/LineItem/487817672276298554

@@ -15,7 +15,7 @@ import CustomDatepicker from "./CustomDatepicker";
 import CustomTimepicker from "./CustomTimepicker";
 import ErrorBanner from "./ErrorBanner";
 import { DateRangePicker } from "./DateRangePicker";
-import SelectDropDown from "./SelectDropDown";
+import InlineBanner from "./InlineBanner";
 
 export {
   CustomFilters,
@@ -35,5 +35,5 @@ export {
   Typography,
   FormSection,
   DateRangePicker,
-  SelectDropDown,
+  InlineBanner
 }

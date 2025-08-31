@@ -121,7 +121,7 @@ export const action: ActionFunction = async ({
         for (const [key, value] of formData.entries()) {
           if (key === "prizes") {
             campaign[key] = JSON.parse(value as string);
-          } else if (["id", "status", "gameType", "gameCredit"].includes(key)) {
+          } else if (["id", "status", "gameType", "creditPerAmount"].includes(key)) {
             campaign[key] = Number(value);
           } else if (key === "setEndDate") {
             campaign[key] = value === "true";
@@ -154,7 +154,7 @@ export const action: ActionFunction = async ({
               : null,
             prizes: campaign.prizes.map(
               (
-                { winningProbability, campaignId, ...prize }: any,
+                { winningProbability, campaignID, ...prize }: any,
                 index: number,
               ) => ({
                 ...prize,

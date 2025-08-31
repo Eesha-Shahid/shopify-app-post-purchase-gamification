@@ -219,6 +219,7 @@ interface CustomTableProps {
       loading: boolean; 
     };
   };
+  includePagination?: boolean;
   includeFilters?: boolean;
 }
 
