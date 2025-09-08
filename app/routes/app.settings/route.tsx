@@ -16,8 +16,107 @@ import CustomColorPicker from "app/components/settings/CustomColorPicker";
 import SettingsSection from "app/components/settings/SettingsSection";
 import GiftIcon from "app/components/settings/GiftIcon";
 import { useCallback, useState } from "react";
+import { useActionData, useSubmit } from "@remix-run/react";
+import { ActionFunctionArgs } from "@remix-run/node";
+import { authenticate } from "app/shopify.server";
+
+// Action function runs when Save button is clicked.
+export const action = async ({ request }: ActionFunctionArgs) => {
+  const { admin } = await authenticate.admin(request);
+
+  try {
+    // Fetch the app Installation ID
+    const appQuery = `
+      query {
+        currentAppInstallation {
+          id
+        }
+      }
+    `;
+    const appResponse = await admin.graphql(appQuery);
+    const appResult = await appResponse.json();
+    const ownerId = appResult.data.currentAppInstallation.id;
+
+    const formData = await request.formData();
+    const settingsData = JSON.parse(formData.get("settings") as string);
+
+    // Object for announcement bar settings
+    const announcementSettings = {
+      display: settingsData.bannerDisplay,
+      text: settingsData.inputValue,
+      backgroundColor: hsbToHex(settingsData.bannerBg),
+      textColor: hsbToHex(settingsData.bannerTextColor),
+    };
+
+    // Save to Shopify Metafields using GraphQl
+    const metafieldMutation = `
+      mutation CreateAppDataMetafield($metafields: [MetafieldsSetInput!]!) {
+        metafieldsSet(metafields: $metafields) {
+          metafields {
+            id
+          }
+          userErrors {
+            field
+            message
+          }
+        }
+      }
+    `;
+
+    const response = await admin.graphql(metafieldMutation, {
+      variables: {
+        metafields: [
+          {
+            namespace: "gamification_app",
+            key: "announcement_bar_settings",
+            type: "json",
+            value: JSON.stringify(announcementSettings),
+            ownerId: ownerId,
+          },
+        ],
+      },
+    });
+    console.log("Response data:", await response.json()); // Add this line
+
+    const result = await response.json();
+
+    if (result.data.metafieldsSet.userErrors.length === 0) {
+      return new Response(
+        JSON.stringify({
+          success: true,
+          message: "Settings saved successfully!",
+        }),
+        {
+          headers: { "Content-Type": "application/json" },
+        },
+      );
+    } else {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          message: "Failed to save settings",
+          errors: result.data.metafieldsSet.userErrors,
+        }),
+        {
+          headers: { "Content-Type": "application/json" },
+        },
+      );
+    }
+  } catch (error) {
+    console.error("Error saving to metafields:", error);
+    return new Response(
+      JSON.stringify({ success: false, message: "Error saving settings" }),
+      {
+        headers: { "Content-Type": "application/json" },
+      },
+    );
+  }
+};
 
 export default function Settings() {
+  const actionData = useActionData<typeof action>();
+  const submit = useSubmit();
+
   // Gift Icon Position State
   const [position, setPosition] = useState<"left" | "right">("right");
 
@@ -41,7 +140,7 @@ export default function Settings() {
     saturation: 0,
   });
 
-  const [bannerText, setBannerText] = useState({
+  const [bannerTextColor, setBannerTextColor] = useState({
     hue: 0,
     brightness: 1,
     saturation: 0,
@@ -85,8 +184,25 @@ export default function Settings() {
     [],
   );
 
+  // Save Button Logic
+  const handleSave = useCallback(() => {
+    const settings = {
+      bannerDisplay,
+      inputValue,
+      bannerBg,
+      bannerTextColor,
+    };
+
+    const formData = new FormData();
+    formData.append("settings", JSON.stringify(settings));
+    submit(formData, { method: "post" });
+  }, [bannerDisplay, inputValue, bannerBg, bannerTextColor]);
+
   return (
     <Page fullWidth>
+      {/* Show success/error message */}
+      {actionData && shopify.toast.show(actionData.message, { duration: 3000 })}
+
       {/* HEADER SECTION */}
       <Layout sectioned>
         <Layout.Section>
@@ -99,7 +215,7 @@ export default function Settings() {
             {/* ACTION BUTTONS AT THE PAGE TOP */}
             <ButtonGroup>
               <Button size="large">Discard</Button>
-              <Button variant="primary" size="large">
+              <Button variant="primary" size="large" onClick={handleSave}>
                 Save
               </Button>
             </ButtonGroup>
@@ -141,8 +257,8 @@ export default function Settings() {
 
             <CustomColorPicker
               label="Text Color"
-              color={bannerText}
-              onChange={setBannerText}
+              color={bannerTextColor}
+              onChange={setBannerTextColor}
             />
           </SettingsSection>
 
@@ -271,7 +387,7 @@ export default function Settings() {
                     <InlineStack align="center">
                       <span
                         style={{
-                          color: `${hsbToHex(bannerText)}`,
+                          color: `${hsbToHex(bannerTextColor)}`,
                           fontWeight: "bold",
                           fontSize: "16px",
                           textAlign: "center",
@@ -313,7 +429,7 @@ export default function Settings() {
         <BlockStack inlineAlign="end">
           <ButtonGroup>
             <Button size="large">Discard</Button>
-            <Button variant="primary" size="large">
+            <Button variant="primary" size="large" onClick={handleSave}>
               Save
             </Button>
           </ButtonGroup>

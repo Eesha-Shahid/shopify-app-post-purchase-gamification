@@ -3,7 +3,7 @@
 client_id = "cd5627407e700e18a7f2f0c0e114f4ba"
 name = "post-purchase-gamification"
 handle = "post-purchase-gamification"
-application_url = "https://gordon-spokesman-justin-websites.trycloudflare.com"
+application_url = "https://cart-petite-hawaiian-pf.trycloudflare.com"
 embedded = true
 
 [build]
@@ -23,10 +23,10 @@ api_version = "2025-07"
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "write_products"
+scopes = "write_own_app_metafields, read_own_app_metafields, write_products"
 
 [auth]
-redirect_urls = ["https://gordon-spokesman-justin-websites.trycloudflare.com/auth/callback", "https://gordon-spokesman-justin-websites.trycloudflare.com/auth/shopify/callback", "https://gordon-spokesman-justin-websites.trycloudflare.com/api/auth/callback"]
+redirect_urls = ["https://cart-petite-hawaiian-pf.trycloudflare.com/auth/callback", "https://cart-petite-hawaiian-pf.trycloudflare.com/auth/shopify/callback", "https://cart-petite-hawaiian-pf.trycloudflare.com/api/auth/callback"]
 
 [pos]
 embedded = false
