@@ -1,5 +1,5 @@
-import ScratchGame from "./games/scratch_card/ScratchGame";
-import { ScratchGameProvider } from "./games/scratch_card/ScratchGameContext";
+import { ScratchGame } from "app/components";
+import { ScratchGameProvider } from "app/components/games/scratch_card/ScratchGameContext";
 
 const ScratchCardRoute = () => {
   return (

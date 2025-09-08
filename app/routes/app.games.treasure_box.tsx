@@ -1,5 +1,5 @@
-import TreasureBoxGame from "./games/treasure_box/TreasureBoxGame";
-import { GameProvider } from "./games/treasure_box/GameContext";
+import { TreasureBoxGame } from "app/components";
+import { GameProvider } from "app/components/games/treasure_box/GameContext";
 
 const TreasureBoxRoute = () => {
   return (

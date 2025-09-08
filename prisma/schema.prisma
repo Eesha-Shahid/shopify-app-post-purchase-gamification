@@ -1,16 +1,11 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
 }
 
-// Note that some adapters may set a maximum length for the String type by default, please ensure your strings are long
-// enough when changing adapters.
-// See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
 datasource db {
-  provider = "sqlite"
-  url      = "file:dev.sqlite"
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model Session {
@@ -29,4 +24,60 @@ model Session {
   locale        String?
   collaborator  Boolean?  @default(false)
   emailVerified Boolean?  @default(false)
+}
+
+model File {
+  id        String   @id
+  url       String
+  prize     Prize?   @relation("Prize")
+  createdAt DateTime @default(now())
+}
+
+model Prize {
+  id                      Int      @id @default(autoincrement())
+  name                    String
+  message                 String?
+  type                    Int
+  winningProbabilityMode  Int
+  winningProbabilityValue Int
+  imageFileID             String?  @unique
+  imageFile               File?    @relation("Prize", fields: [imageFileID], references: [id])
+  discountCode            String?
+  products                BigInt[]
+  createdAt               DateTime @default(now())
+
+  campaignID Int
+  campaign   GamificationCampaign? @relation(fields: [campaignID], references: [id], onDelete: Cascade)
+
+  orderAndPrizeID Int?
+  orderAndPrize   OrderAndPrize? @relation(fields: [orderAndPrizeID], references: [id])
+}
+
+model GamificationCampaign {
+  id              Int       @id @default(autoincrement())
+  shop            String
+  name            String
+  status          Int
+  start           DateTime
+  end             DateTime?
+  gameType        Int
+  creditPerAmount Int
+  playCount       Int       @default(0)
+  createdAt       DateTime  @default(now())
+
+  prizes          Prize[]
+  ordersAndPrizes OrderAndPrize[]
+}
+
+model OrderAndPrize {
+  id              Int      @id @default(autoincrement())
+  orderID         BigInt
+  remainingCredit Int
+  link            String
+  createdAt       DateTime @default(now())
+
+  prizes Prize[]
+
+  campaignID Int
+  campaign   GamificationCampaign? @relation(fields: [campaignID], references: [id], onDelete: Cascade)
 }

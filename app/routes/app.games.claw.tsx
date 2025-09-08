@@ -1,4 +1,4 @@
-import ClawGame from "./games/claw/ClawGame";
+import { ClawGame } from "app/components";
 
 const ClawRoute = () => {
   return <ClawGame />;

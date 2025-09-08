@@ -1,0 +1,65 @@
+import { IPrize } from "app/definitions/types";
+import { ReactNode } from "react";
+
+/* ---------- Base Types ---------- */
+export type GamePhase =
+  | "initial"
+  | "boxSelected"
+  | "prizeRevealed"
+  | "gameOver";
+  
+export interface PrizeDetail {
+  name: string;
+  description: string;
+}
+
+export interface GameState {
+  totalChances: number;
+  remainingChances: number;
+  currentPrize: IPrize | null;
+  gamePhase: GamePhase;
+  selectedBoxIndex: number;
+  isAnimating: boolean;
+}
+
+export type GameAction =
+  | { type: "SELECT_BOX"; payload: number }
+  | { type: "REVEAL_PRIZE"; payload: IPrize }
+  | { type: "PLAY_AGAIN" }
+  | { type: "RESET_GAME" }
+  | { type: "SET_ANIMATING"; payload: boolean }
+  | { type: "GAME_OVER" };
+
+export interface BlindBoxContextType extends GameState {
+  PRIZE_DETAILS: Record<number, PrizeDetail>;
+  selectBox: (boxIndex: number) => void;
+  playAgain: () => void;
+  resetGame: () => void;
+  setAnimating: (isAnimating: boolean) => void;
+}
+
+/* ---------- Props ---------- */
+export interface BlindBoxProviderProps {
+  children: ReactNode;
+  prizes: IPrize[];
+  playCount: number;
+}
+
+export interface BlindBoxProps {
+  prizes: IPrize[];
+  playCount: number;
+}
+
+export interface GameOverModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onPlayAgain: () => void;
+}
+
+export interface TreasureBoxProps {
+  index: number;
+  isSelected: boolean;
+  onClick: (index: number) => void;
+  disabled: boolean;
+  boxRef: (el: HTMLDivElement | null) => void;
+}

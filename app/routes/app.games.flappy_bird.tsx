@@ -1,4 +1,4 @@
-import Flappy from "./games/flappy_bird/Flappy";
+import { Flappy } from "app/components";
 
 const FlappyBirdRote = () => {
   return <Flappy />;

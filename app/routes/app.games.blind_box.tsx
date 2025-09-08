@@ -1,4 +1,4 @@
-import BlindBox from "./games/blind_box/BlindBox";
+import { BlindBox } from "app/components";
 
 const BlindBoxRoute = () => {
   return <BlindBox />;

@@ -1,0 +1,60 @@
+import { IPrize } from "app/definitions/types";
+import { getFileUrl } from "app/utils";
+import { PrizeInfo, TreasureLogicReturn } from "./types";
+
+export const useTreasureLogic = (
+  prizes: IPrize[],
+  playCount: number,
+): TreasureLogicReturn => {
+
+  const generatePrize = (): IPrize => {
+    // Check game credit count (mode = 2)
+    const match = prizes.find(
+      (p) =>
+        p.winningProbability.mode === 2 &&
+        p.winningProbability.value === playCount,
+    );
+    if (match) return match;
+
+    // Weighted probability (mode = 1)
+    const weightedPrizes = prizes.filter(
+      (p) => p.winningProbability.mode === 1 && p.winningProbability.value,
+    );
+
+    const totalWeight = weightedPrizes.reduce(
+      (sum, p) => sum + (p.winningProbability.value || 0),
+      0,
+    );
+
+    let random = Math.random() * totalWeight;
+    for (const prize of weightedPrizes) {
+      random -= prize.winningProbability.value || 0;
+      if (random <= 0) return prize;
+    }
+
+    return (
+      prizes.find((p) => p.type === 4) ||
+      prizes[0] // fallback to first prize
+    );
+  };
+
+  //* Get prize display information
+  const getPrizeInfo = (prize: IPrize): PrizeInfo => {
+    const imageUrl =
+      getFileUrl(prize.imageFile) ??
+      (prize.type === 4
+        ? "/game_assets/treasure_box/box_empty.png"
+        : "/game_assets/treasure_box/box_prize1.png");
+
+    return {
+      prize,
+      text: prize.message || prize.name,
+      imageUrl,
+    };
+  };
+
+  return {
+    generatePrize,
+    getPrizeInfo,
+  };
+};

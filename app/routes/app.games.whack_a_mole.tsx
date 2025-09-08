@@ -1,4 +1,4 @@
-import WhackAMole from "./games/whack_a_mole/WhackAMole";
+import { WhackAMole } from "app/components";
 
 const WhackAMoleRoute = () => {
   return <WhackAMole />;
