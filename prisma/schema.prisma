@@ -4,8 +4,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider = "sqlite"
+  url      = "file:dev.sqlite"
 }
 
 model Session {
@@ -43,7 +43,7 @@ model Prize {
   imageFileID             String?  @unique
   imageFile               File?    @relation("Prize", fields: [imageFileID], references: [id])
   discountCode            String?
-  products                BigInt[]
+  products                String?
   createdAt               DateTime @default(now())
 
   campaignID Int

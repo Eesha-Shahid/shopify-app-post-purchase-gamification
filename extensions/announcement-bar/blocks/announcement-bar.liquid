@@ -1,35 +1,14 @@
 {% comment %}
-  Announcement Bar
-  This App Embed Block reads settings from metafields and displays a dynamic banner.
+  Announcement Bar: Displays a dynamic banner based on metafield settings.
 {% endcomment %}
 
-{% comment %} Read settings from App Installation Metafields {% endcomment %}
-{% assign app_settings = app.metafields.gamification_app.announcement_bar_settings.value %}
+{% assign settings = app.metafields.gamification_app.announcement_bar_settings.value | parse_json %}
+{% assign settings = settings | default: '{"display":"enabled","text":"Shop, Play and Win","backgroundColor":"#000000","textColor":"#ffffff"}' | parse_json %}
 
-{% comment %} Debug: Output raw metafield value {% endcomment %}
-<div style="display: none;">
-  Raw Metafield Value: {{ app_settings | default: 'Not set' }}
-</div>
-
-{% comment %} Parse settings if they exist and are a string {% endcomment %}
-{% if app_settings != blank and app_settings != null and app_settings != empty %}
-  {% assign settings = app_settings | parse_json %}
-{% else %}
-  {% comment %} Default settings if no valid metafields found {% endcomment %}
-  {% assign settings = '{"display":"enabled","text":"Shop, Play and Win","backgroundColor":"#1c1c1c","textColor":"#ffffff"}' | parse_json %}
-{% endif %}
-
-{% comment %} Debug: Output parsed settings {% endcomment %}
-<div style="display: none;">
-  Parsed Settings: {{ settings | json | default: 'Parsing failed' }}
-</div>
-
-{% comment %} Only show bar if enabled, with fallback for display {% endcomment %}
-{% assign display_value = settings.display | default: 'enabled' %}
-{% if display_value == 'enabled' %}
+{% if settings.display == 'enabled' %}
   <style>
     .gamification-announcement-bar {
-      background-color: {{ settings.backgroundColor | default: '#1c1c1c' }};
+      background-color: {{ settings.backgroundColor | default: '#000000' }};
       color: {{ settings.textColor | default: '#ffffff' }};
       text-align: center;
       padding: 10px 0;
@@ -46,12 +25,7 @@
   <div class="gamification-announcement-bar">
     {{ settings.text | default: 'Shop, Play and Win' | escape }}
   </div>
-{% else %}
-  <div style="display: none;">
-    Debug: Bar not shown because display is {{ display_value }}
-  </div>
 {% endif %}
-
 
 {% schema %}
 {
@@ -60,4 +34,3 @@
   "settings": []
 }
 {% endschema %}
-

@@ -8,6 +8,9 @@ api_version = "2025-07"
 [[extensions]]
 name = "post-purchase-gamification"
 handle = "post-purchase-gamification"
+
+uid = "a0eae1fd-983f-e647-c9ab-aeaa4d6c4a20107d7153"
+
 type = "ui_extension"
 
 # Controls where in Shopify your extension will be injected,
