@@ -49,8 +49,26 @@ model Prize {
   campaignID Int
   campaign   GamificationCampaign? @relation(fields: [campaignID], references: [id], onDelete: Cascade)
 
-  orderAndPrizeID Int?
-  orderAndPrize   OrderAndPrize? @relation(fields: [orderAndPrizeID], references: [id])
+
+  winnings PrizeWinning[]
+
+  @@index([imageFileID])
+  @@index([campaignID])
+}
+
+model PrizeWinning {
+  id Int @id @default(autoincrement())
+
+  prizeID Int
+  prize   Prize @relation(fields: [prizeID], references: [id], onDelete: Cascade)
+
+  orderAndPrizeID BigInt
+  orderAndPrize   OrderAndPrize @relation(fields: [orderAndPrizeID], references: [id], onDelete: Cascade)
+
+  createAt DateTime @default(now())
+
+  @@index([orderAndPrizeID])
+  @@index([prizeID])
 }
 
 model GamificationCampaign {
@@ -70,14 +88,17 @@ model GamificationCampaign {
 }
 
 model OrderAndPrize {
-  id              Int      @id @default(autoincrement())
-  orderID         BigInt
+  id              BigInt   @id
+  orderNumber     BigInt
+  customerID      BigInt
   remainingCredit Int
-  link            String
+  gameToken       String   @unique
   createdAt       DateTime @default(now())
 
-  prizes Prize[]
+  prizes PrizeWinning[]
 
   campaignID Int
   campaign   GamificationCampaign? @relation(fields: [campaignID], references: [id], onDelete: Cascade)
+
+  @@index([campaignID])
 }

@@ -5,11 +5,43 @@ import { AppProvider } from "@shopify/shopify-app-remix/react";
 import { NavMenu } from "@shopify/app-bridge-react";
 import polarisStyles from "@shopify/polaris/build/esm/styles.css?url";
 import { authenticate } from "app/api/shopify.server";
+import { setMetafield } from "app/api";
+import { resolveAll } from "app/utils";
+import { createMetafieldDefinition } from "app/api/shopify/shopify.server";
 
 export const links = () => [{ rel: "stylesheet", href: polarisStyles }];
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   await authenticate.admin(request);
+
+  // Set Metafield if does not exist already 
+  // This will execute only once
+  const [ createMetaFieldResponse ] = await resolveAll([
+    createMetafieldDefinition(request, {
+      namespace: 'post-purchase-gamification',
+      key: 'app-url',
+      type: 'single_line_text_field',
+    })
+  ])
+  if (createMetaFieldResponse.error) {
+    console.log({ metaFieldError: createMetaFieldResponse.error })
+    throw new Error(createMetaFieldResponse.error)
+  }
+
+  const [ setMetaFieldResponse ] = await resolveAll([
+    setMetafield(request, {
+      key: 'app-url',
+      value: process.env.SHOPIFY_APP_URL as string,
+    })
+  ])
+  if (setMetaFieldResponse.error) {
+    console.log({ metaFieldError: setMetaFieldResponse.error })
+    throw new Error(setMetaFieldResponse.error)
+  }
+  // await getMetafield(request, {
+  //   namespace: 'post-purchase-gamification',
+  //   key: 'app-url'
+  // })
 
   return { apiKey: process.env.SHOPIFY_API_KEY || "" };
 };
