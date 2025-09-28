@@ -1,5 +1,3 @@
-import { deleteFiles, uploadFile } from "./file.server";
-
 import {
   createGamificationCampaign,
   deleteGamificationCampaign,
@@ -7,20 +5,46 @@ import {
   getGamificationCampaignById,
   getGamificationCampaigns,
   updateGamificationCampaign,
-} from "./gamification-campaign";
+} from "./gamification-campaign.server";
 
 import {
   createOrderAndPrize,
+  getOrderAndPrizeByID,
+  getOrderAndPrizeByToken,
   getOrdersAndPrizesByCampaignID,
-  updateOrderAndPrize,
-} from "./order-and-prize";
-import { getOrderByID } from "./order.server";
+  startGameSession,
+  addPrizeToOrderAndPrize,
+  getOrdersAndPrizes,
+} from "./order-and-prize.server";
 
-import { getProductList } from "./product.server";
+import {
+  getOrderByID,
+  getOrdersList,
+  getAverageOrderValue,
+  getAdditionalRevenue,
+  addFreeProductsToOrder,
+} from "./order.server";
+
+import {
+  getReturningCustomerRate,
+  getAverageCustomerLifetimeValue,
+} from "./customer.server";
+
+import {
+  createWebhookSubscription,
+  deleteWebhookSubscription,
+} from "./shopify/shopify.server";
+
+import { getDashboardMetrics } from "./analytics.server";
+import { deleteFiles, uploadFile } from "./file.server";
+import { getProductsList } from "./product.server";
+import { addPrizeToOrder, getPrizeByID } from "./prize.server";
+import { sendGamificationCampaignLink } from "./resend/resend.server";
+import { getCustomerGameData } from "./proxy.server";
 
 export {
   // Product
-  getProductList,
+  getProductsList,
 
   // Gamification Campaign
   getGamificationCampaigns,
@@ -31,14 +55,43 @@ export {
   deleteGamificationCampaign,
 
   // Orders And Prizes
+  getOrdersAndPrizes,
   createOrderAndPrize,
   getOrdersAndPrizesByCampaignID,
-  updateOrderAndPrize,
+  addPrizeToOrderAndPrize,
+  getOrderAndPrizeByToken,
+  getOrderAndPrizeByID,
+  startGameSession,
+
+  // Prize
+  getPrizeByID,
+  addPrizeToOrder,
 
   // File
   uploadFile,
   deleteFiles,
 
   // Order
-  getOrderByID
+  getOrderByID,
+  getOrdersList,
+  getAdditionalRevenue,
+  getAverageOrderValue,
+  addFreeProductsToOrder,
+
+  // Resend
+  sendGamificationCampaignLink,
+
+  // Dashboard Analytics
+  getDashboardMetrics,
+
+  // Customer
+  getReturningCustomerRate,
+  getAverageCustomerLifetimeValue,
+
+  // App Proxy
+  getCustomerGameData,
+
+  // Webhooks
+  createWebhookSubscription,
+  deleteWebhookSubscription,
 };
