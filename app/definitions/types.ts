@@ -4,6 +4,34 @@ export interface IProduct {
   url: string | null;
 }
 
+export interface IProductVariant {
+  id: string;
+  displayName: string;
+  media: {
+    nodes: {
+      preview: {
+        image: {
+          url: string
+        }
+      }
+    }[]
+  }
+}
+
+export interface ILineItem {
+  id: string;
+  name: string;
+  quantity: number;
+  discountedUnitPriceSet: {
+    shopMoney: {
+      amount: number;
+    }
+  }
+  variant: {
+    id: string;
+  }
+}
+
 export interface CustomFile {
   id: string | null;
   url: File | string | null;
@@ -70,20 +98,35 @@ export interface IAddress {
 export interface IOrder {
   id: number;
   orderNumber: number;
-  appId: number;
+  remainingCredit: number;
+  customerID: number;
+  gameToken: string;
+  hmac: string;
   amountSpent: string;
   customerName: string;
 }
 
 export interface IOrderAndPrize {
   id: number;
-  order: IOrder;
   remainingCredit: number;
-  link: string;
+  order: IOrder;
   prizes: string[];
   campaign: IGamificationCampaign;
 };
 
-// gid://shopify/Customer/8426840621205
-// gid://shopify/Order/6262265774229
-// gid://shopify/LineItem/487817672276298554
+export interface IShopifyPriceSet {
+  shopMoney: {
+    amount: string | null;
+  }
+}
+
+export interface IShopifyOrder {
+  id: string;
+  createdAt: string;
+  customer: {
+    id: string;
+  }
+  subtotalPriceSet: IShopifyPriceSet;
+  totalDiscountsSet: IShopifyPriceSet;
+  totalRefundedSet: IShopifyPriceSet;
+}
