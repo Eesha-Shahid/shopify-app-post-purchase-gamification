@@ -1,0 +1,58 @@
+<style>
+  .gamification-game-bar {
+    background-color: #B2E0E1;
+    color: #3E3E3E;
+    text-align: center;
+    padding: 12px 0;
+    font-family: sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    width: 100%;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    z-index: 99999;
+  }
+  .gamification-game-bar a {
+    color: #3E3E3E;
+    text-decoration: underline;
+    margin-left: 6px;
+  }
+  body {
+    padding-bottom: 50px;
+  }
+</style>
+
+<div id="gamification-game-bar" style="display:none"></div>
+
+<script type="application/javascript">
+  document.addEventListener("DOMContentLoaded", async () => {
+    try {
+      let customerID = {{ customer.id | default: "null" | json }};
+      {% comment %} customerID = 8712467415216; // testing override {% endcomment %}
+
+      const response = await fetch(`/apps/proxy?block=game_bar&id=${customerID}`);
+      const result = await response.json();
+
+      if (result?.data && result.data.credits > 0) {
+        const bar = document.getElementById("gamification-game-bar");
+        bar.style.display = "block";
+        bar.className = "gamification-game-bar";
+        bar.innerHTML = `
+          You have <strong>${result.data.credits}</strong> credit${result.data.credits !== 1 ? "s" : ""} remaining. 
+          <a href="${result.data.link}" target="_blank" rel="noopener noreferrer" class="underline font-medium">Claim your rewards now</a>! 🎮 
+        `;
+      }
+    } catch (err) {
+      console.error("Game bar fetch failed", err);
+    }
+  });
+</script>
+
+{% schema %}
+{
+  "name": "Game Bar",
+  "target": "body",
+  "settings": []
+}
+{% endschema %}
