@@ -58,6 +58,7 @@ export default function App() {
         <Link to="/app/dashboard">Dashboard</Link>
         <Link to="/app/gamification-campaigns">Gamification Post Purchase Campaign</Link>
         <Link to="/app/orders">Orders & Prizes Won</Link>
+        <Link to="/app/settings">Settings</Link>
         <Link to="/app/games/flappy_bird">Flappy Bird</Link>
         <Link to="/app/games/whack_a_mole">Whack a Mole</Link>
         <Link to="/app/games/treasure_box">Treasure Box</Link>
@@ -67,6 +68,7 @@ export default function App() {
         <Link to="/app/games/3d_lane">3D Lane</Link>
         <Link to="/app/games/claw">Claw Machine</Link>
       </NavMenu>
+
       <Outlet />
     </AppProvider>
   );
