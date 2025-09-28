@@ -1,3 +1,6 @@
+import {  useState, useCallback } from "react";
+import type { IndexFiltersProps } from "@shopify/polaris";
+import { IOrder, IOrderAndPrize } from "app/definitions/types";
 import {
   IndexTable,
   useIndexResourceState,
@@ -6,17 +9,13 @@ import {
   Button,
   IndexFilters,
   useSetIndexFiltersMode,
-  TextField,
   ChoiceList,
   RangeSlider,
   useBreakpoints,
 } from "@shopify/polaris";
-import type { IndexFiltersProps } from "@shopify/polaris";
-import { IOrderAndPrize } from "app/definitions/types";
-import React, { FC, useState, useCallback } from "react";
 
 interface IndexTablePrizesProps {
-  orders: (IOrderAndPrize & { customerName: string })[];
+  orders: (IOrderAndPrize & Pick<IOrder, 'customerName' | 'orderNumber' | 'gameToken' | 'hmac'>)[];
 }
 
 const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
@@ -222,7 +221,7 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
 
   const rowMarkup = orders.map(
     (
-      { id, link, order, prizes, remainingCredit },
+      { id, orderNumber, gameToken, hmac, order, prizes, remainingCredit },
       index,
     ) => (
       <IndexTable.Row
@@ -233,7 +232,7 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
       >
         <IndexTable.Cell>
           <Text variant="bodyMd" fontWeight="bold" as="span">
-            #{order.orderNumber}
+            #{orderNumber}
           </Text>
         </IndexTable.Cell>
         <IndexTable.Cell>{order.customerName}</IndexTable.Cell>
@@ -256,22 +255,24 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
             {remainingCredit} {remainingCredit === 1 ? "Credit" : "Credits"}
           </Text>
         </IndexTable.Cell>
-        <IndexTable.Cell>
-          <Button
-            fullWidth
-            disabled={remainingCredit === 0}
-            variant="primary"
-            size="medium"
-            onClick={() => {
-              if (remainingCredit > 0) {
-                navigator.clipboard.writeText(link)
-                shopify.toast.show("Link Copied!")
-              };
-            }}
-          >
-            Share Link To Claim Game Credits
-          </Button>
-        </IndexTable.Cell>
+        {gameToken && hmac &&
+          <IndexTable.Cell>
+            <Button
+              fullWidth
+              disabled={remainingCredit === 0}
+              variant="primary"
+              size="medium"
+              onClick={() => {
+                if (remainingCredit > 0) {
+                  navigator.clipboard.writeText(`${import.meta.env.VITE_APP_URL}/?token=${gameToken}&hmac=${hmac}`)
+                  shopify.toast.show("Link Copied!")
+                };
+              }}
+            >
+              Share Link To Claim Game Credits
+            </Button>
+          </IndexTable.Cell>
+        }
       </IndexTable.Row>
     ),
   );
@@ -312,10 +313,7 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
         condensed={useBreakpoints().smDown}
         resourceName={resourceName}
         itemCount={orders.length}
-        selectedItemsCount={
-          allResourcesSelected ? "All" : selectedResources.length
-        }
-        onSelectionChange={handleSelectionChange}
+        selectable={false}
         headings={[
           { title: "Order" },
           { title: "Customer Name" },
