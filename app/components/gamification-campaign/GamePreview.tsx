@@ -9,12 +9,41 @@ import BlindBoxGame from "../games/blind_box/BlindBoxGame";
 import { Box3DProvider } from "../games/3d_box/Box3DContext";
 import BoxMainGame from "../games/3d_box/BoxMainGame";
 import { GamePreviewProps } from "./types";
+import { IPrize } from "app/definitions/types";
 
-const GamePreview: React.FC<GamePreviewProps> = ({
+const dummyPrizes: IPrize[] = [
+  {
+    id: 1,
+    type: 1,
+    name: "Dummy Coupon",
+    discountCode: "DUMMY10",
+    winningProbability: { mode: 1, value: 30 },
+    imageFile: null,
+    message: "Save 10% with this coupon",
+  },
+  {
+    id: 2,
+    type: 4,
+    name: "No Prize",
+    winningProbability: { mode: 1, value: 60 },
+    imageFile: null,
+  },
+  {
+    id: 2,
+    type: 3,
+    name: "Custom Surprise",
+    winningProbability: { mode: 1, value: 10 },
+    imageFile: null,
+    message: "Special surprise just for you",
+  },
+];
+
+
+const GamePreview = ({
   selectedGame,
   prizes,
   playCount,
-}) => {
+}: GamePreviewProps) => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -22,19 +51,7 @@ const GamePreview: React.FC<GamePreviewProps> = ({
   }, [prizes, selectedGame]);
 
   const renderGame = () => {
-    if (!prizes || prizes.length < 1) {
-      setError("You need to add atleast one prize for preview.");
-      return null;
-    }
-    // if (!prizes || (selectedGame === 3 && prizes.length !== 3)) {
-    //   setError("You need to add three prizes for preview.");
-    //   return null;
-    // }
-
-    // if (!prizes || (selectedGame !== 3  && prizes.length < 1)) {
-    //   setError("You need to add atleast one prize for preview.");
-    //   return null;
-    // }
+    let validPrizes = prizes;
 
     const probabilityModePrizes = prizes.filter(
       (p) => p.winningProbability.mode === 1,
@@ -45,23 +62,20 @@ const GamePreview: React.FC<GamePreviewProps> = ({
       0,
     );
 
-    if (probabilityModePrizes.length > 0 && totalProbability !== 100) {
-      setError(
-        `Winning probabilities must add up to 100% (currently ${totalProbability}%)`,
-      );
-      return null;
+    if ((!prizes || prizes.length < 1) || (probabilityModePrizes.length > 0 && totalProbability !== 100)) {
+      validPrizes = dummyPrizes;
     }
 
     switch (selectedGame) {
       case 1:
         return (
           <GameProvider>
-            <TreasureBoxGame prizes={prizes} playCount={playCount} />
+            <TreasureBoxGame prizes={validPrizes} playCount={playCount} />
           </GameProvider>
         );
       case 2:
         return (
-          <BlindBoxProvider prizes={prizes} playCount={playCount}>
+          <BlindBoxProvider prizes={validPrizes} playCount={playCount}>
             <div className="">
               {/* Main Game Interface */}
               <BlindBoxGame />
@@ -77,22 +91,20 @@ const GamePreview: React.FC<GamePreviewProps> = ({
               backgroundSize: "cover",
             }}
           >
-            <Box3DProvider prizes={prizes} playCount={playCount}>
+            <Box3DProvider prizes={validPrizes} playCount={playCount}>
               <BoxMainGame />
             </Box3DProvider>
           </div>
         );
       case 4:
         return (
-          <ScratchGameProvider prizes={prizes} playCount={playCount}> 
+          <ScratchGameProvider prizes={validPrizes} playCount={playCount}> 
             <ScratchGame />
           </ScratchGameProvider>
         );
       default:
         return (
-          <Text as="p" variant="bodyMd">
-            Please select a game to preview.
-          </Text>
+          <InlineBanner message={'Please select a game to preview.'} tone={ToneValue.Critical} />
         );
     }
   };
