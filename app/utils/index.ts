@@ -1,7 +1,10 @@
 import { TABLE_LABELS } from "app/constants";
 import { AcceptedFileType, FilterKeys } from "app/constants/enums";
-import { CustomFile, IGamificationCampaign } from "app/definitions/types";
+import { CustomFile, IShopifyOrder } from "app/definitions/types";
 import z, { ZodSafeParseResult } from "zod";
+import crypto from "node:crypto";
+import { HttpError } from "./error";
+import { cors } from "remix-utils/cors";
 
 export type ResponsePayload<T> = {
   data: T;
@@ -250,10 +253,8 @@ export const calculateCampaignStatus = (
   const startDate =  new Date(start);
   const endDate = end ? new Date(end) : null;
 
-  if (now < startDate) {
-    return 3;
-  }
-
+  if (now < startDate) return 3;
+  
   if (now >= startDate) {
     if (endDate) {
       if (now <= endDate) return 1;
@@ -263,4 +264,70 @@ export const calculateCampaignStatus = (
   }
 
   return status;
+}
+
+export const getGroupedOrders = (orders: IShopifyOrder[]): Map<string, Date[]> => {
+  const customerOrders = new Map<string, Date[]>();
+
+  for (const order of orders) {
+    const customerId = order.customer?.id;
+    if (!customerId) continue;
+
+    const createdAt = new Date(order.createdAt);
+    const existing = customerOrders.get(customerId) ?? [];
+    existing.push(createdAt);
+    customerOrders.set(customerId, existing);
+  }
+
+  return customerOrders;
+};
+
+/**
+ * Wraps response with CORS headers consistently
+ */
+export async function withCors(request: Request, response: Response) {
+  return cors(request, response, {
+    methods: ["GET", "OPTIONS"],
+    allowedHeaders: [
+      "Content-Type",
+      "Accept",
+      "Authorization",
+      "X-Requested-With",
+      "Application",
+      "ip",
+    ],
+  });
+}
+
+export async function authenticateExternal(request: Request): Promise<Response> {
+  try {
+    const hmac = request.headers.get("X-Game-Hmac");
+    const url = new URL(request.url);
+    const shop = url.searchParams.get("shop");
+    const token = url.searchParams.get("token");
+  
+    if (!shop || !hmac || !token) throw new HttpError("Missing Parameters In External Request", 400)
+  
+    const expectedHmac = signGameToken(token)
+    if (expectedHmac !== hmac) throw new HttpError("Invalid HMAC", 401)
+  
+    return prepareSuccessResponse({ shop, token }, "External Request Authenticated")
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return prepareFailedResponse(error.message, null, error.status);
+    }
+    return prepareFailedResponse(error, "Failed To Authenticate External Request") 
+  }
+
+}
+
+export function signGameToken(token: string) {
+  return crypto
+    .createHmac("sha256", process.env.SHOPIFY_API_SECRET!)
+    .update(`token=${token}`)
+    .digest("hex");
+}
+
+export function buildGameLink(token: string, hmac: string) {
+  return `${process.env.VITE_APP_URL}?token=${token}&hmac=${hmac}`
 }
