@@ -1,4 +1,4 @@
-import { useLoaderData } from "@remix-run/react";
+import { useLoaderData, useNavigate } from "@remix-run/react";
 import {
   BlockStack,
   Box,
@@ -10,46 +10,141 @@ import {
   Page,
   Text,
 } from "@shopify/polaris";
-import { DateRangePicker } from "app/components";
-import { ArrowDiagonalIcon } from "@shopify/polaris-icons";
-import { useState } from "react";
+import { CustomSelect, DateRangePicker } from "app/components";
+import { ArrowDiagonalIcon, CalendarIcon } from "@shopify/polaris-icons";
+import { useEffect, useState } from "react";
 import { WelcomeMessage } from "app/components";
+import { LoaderFunctionArgs } from "@remix-run/node";
+import { getDashboardMetrics } from "app/api";
+import {
+  prepareFailedResponse,
+  prepareSuccessResponse,
+  resolveAll,
+  type ResponsePayload,
+} from "app/utils";
+import { authenticate } from "app/api/shopify.server";
+import { DateRange } from "app/components/common/DateRangePicker";
+import { DATE_RANGES } from "app/constants";
+import { HttpError } from "app/utils/error";
 
-// Dummy Data for Metric Cards
-export const loader = async () => {
-  return {
-    metrics: [
+interface IMetricDetail {
+  title: string;
+  value: string;
+  change: number | null;
+  changePositive: boolean;
+}
+
+export const loader = async ({ request }: LoaderFunctionArgs) => {
+  try {
+    const authenticated =  await authenticate.admin(request);
+    const { admin, session } = authenticated;
+
+    const url = new URL(request.url);
+    const startDate = url.searchParams.get("startDate");
+    const endDate = url.searchParams.get("endDate");
+
+    const compareStart = url.searchParams.get("compareStart");
+    const compareEnd = url.searchParams.get("compareEnd");
+
+    if (!startDate || !endDate || !compareStart || !compareEnd) {
+      throw new HttpError("Missing Parameters", 400)
+    }
+
+    const [response] = await resolveAll([
+      getDashboardMetrics(admin, session.shop, 
+        { startDate: startDate!, endDate: endDate!},
+        { startDate: compareStart!, endDate: compareEnd!}
+      ),
+    ]);
+    if (response.error) throw new Error(response.error);
+    const {
+      averageOrderValue,
+      returningCustomerRate,
+      additionalRevenue,
+      averageCustomerLifetimeValue,
+    } = response.data;
+    const metricsDetails = [
       {
         title: "Additional Revenue Generated From Gamification Post Purchase.",
-        value: "SGD $1,708,780",
-        change: null,
-        changePositive: false,
+        value: `SGD $${additionalRevenue.value}`,
+        change: additionalRevenue.difference.percent,
+        changePositive: additionalRevenue.difference.change,
       },
       {
         title: "Average Order Value",
-        value: "SGD $108.28",
-        change: 31,
-        changePositive: true,
+        value: `SGD $${averageOrderValue.value}`,
+        change: averageOrderValue.difference.percent,
+        changePositive: averageOrderValue.difference.change,
       },
       {
         title: "Returning Customer Rate",
-        value: "45.73%0",
-        change: 88,
-        changePositive: true,
+        value: `${returningCustomerRate.value}%`,
+        change: returningCustomerRate.difference.percent,
+        changePositive: returningCustomerRate.difference.change,
       },
       {
         title: "Average Customer Lifetime Value",
-        value: "SGD $2078.53",
-        change: 31,
-        changePositive: true,
+        value: `SGD $${averageCustomerLifetimeValue.value}`,
+        change: averageCustomerLifetimeValue.difference.percent,
+        changePositive: averageCustomerLifetimeValue.difference.change,
       },
-    ],
-  };
+    ];
+    return prepareSuccessResponse(
+      metricsDetails,
+      "Fetched Dashboard Metrics Successfully",
+    );
+  } catch (error) {
+    return prepareFailedResponse(error, "Failed To Fetch Dashboard Metrics");
+  }
 };
 
 export default function Dashboard() {
-  const { metrics } = useLoaderData<typeof loader>();
+  const { data } = useLoaderData<ResponsePayload<IMetricDetail[]>>();
   const [isNewUser, setIsNewUser] = useState(false);
+  const [comparison, setComparison] = useState<string>('week');
+  const [activeDateRange, setActiveDateRange] = useState<DateRange>(DATE_RANGES[0]);
+  const navigate = useNavigate();
+
+  const handleDateRangeChange = (
+    valueOrUpdater: DateRange | ((prev: DateRange) => DateRange)
+  ) => {
+    setActiveDateRange(prev =>
+      typeof valueOrUpdater === "function"
+        ? (valueOrUpdater as (prev: DateRange) => DateRange)(prev)
+        : valueOrUpdater
+    );
+  };
+
+  useEffect(() => {
+    if (activeDateRange && comparison) {
+      const sinceDate = new Date(activeDateRange.period.since);
+      const untilDate = new Date(activeDateRange.period.until);
+
+      let compareSince = new Date(sinceDate);
+      let compareUntil = new Date(untilDate);
+
+      if (comparison === "week") {
+        compareSince.setDate(sinceDate.getDate() - 7);
+        compareUntil.setDate(untilDate.getDate() - 1);
+      } else if (comparison === "month") {
+        compareSince.setMonth(sinceDate.getMonth() - 1);
+        compareUntil.setDate(untilDate.getDate() - 1);
+      } else if (comparison === "year") {
+        compareSince.setFullYear(sinceDate.getFullYear() - 1);
+        compareUntil.setDate(untilDate.getDate() - 1);
+      }
+
+      navigate(
+        `?startDate=${sinceDate.toISOString().split("T")[0]}&endDate=${
+          untilDate.toISOString().split("T")[0]
+        }&compareStart=${compareSince.toISOString().split("T")[0]}&compareEnd=${
+          compareUntil.toISOString().split("T")[0]
+        }`,
+        { replace: true },
+      );
+    }
+  }, [activeDateRange, comparison, navigate]);
+
   return (
     <Page fullWidth>
       {/* IF USER IS NOT NEW */}
@@ -61,50 +156,78 @@ export default function Dashboard() {
               <Text variant="headingLg" as="h1">
                 Dashboard
               </Text>
-              {/* DATE-RANGE PICKER */}
-              <DateRangePicker />
+              <InlineStack gap={'200'}>
+                {/* DATE-RANGE PICKER */}
+                <DateRangePicker 
+                  activeDateRange={activeDateRange} 
+                  setActiveDateRange={handleDateRangeChange}
+                />
+                <CustomSelect
+                  label={
+                    <InlineStack gap="100" align="center">
+                      <Icon source={CalendarIcon} tone='primary'/>
+                      <span>Compare to: </span>
+                    </InlineStack>
+                  }
+                  labelInline
+                  options={[
+                    { label: 'Previous Week', value: 'week' },
+                    { label: 'Previous Month', value: 'month' },
+                    { label: 'Previous Year', value: 'year' },
+                  ]}
+                  currentValue={comparison}
+                  onChange={setComparison}
+                />
+              </InlineStack>
             </BlockStack>
           </Layout.Section>
 
           {/* METRIC CARDS SECTION */}
           <Layout.Section>
             <InlineStack gap="400" align="center">
-              {metrics.map((m, i) => (
-                <Box key={i} maxWidth="300px">
-                  <Card padding="500">
-                    <BlockStack gap="800" align="space-between">
-                      <Text variant="headingLg" as="p" fontWeight="regular">
-                        {m.title}
-                      </Text>
-
-                      <InlineStack
-                        align="space-between"
-                        blockAlign="end"
-                        gap="100"
-                      >
-                        <Text variant="headingLg" as="h3">
-                          {m.value}
+              {data &&
+                (data as IMetricDetail[]).map((m, i) => (
+                  <Box key={i} maxWidth="300px">
+                    <Card padding="500">
+                      <BlockStack gap="800" align="space-between">
+                        <Text variant="headingLg" as="p" fontWeight="regular">
+                          {m.title}
                         </Text>
-                        <InlineStack align="center" blockAlign="end">
-                          <Icon
-                            source={m.changePositive ? ArrowDiagonalIcon : ""}
-                            tone="subdued"
-                          />
-                          <Text
-                            variant="bodySm"
-                            as="p"
-                            fontWeight="semibold"
-                            tone="subdued"
-                          >
-                            {m.change}
-                            {m.change && "%"}
+
+                        <InlineStack
+                          align="space-between"
+                          blockAlign="end"
+                          gap="100"
+                        >
+                          <Text variant="headingLg" as="h3">
+                            {m.value}
                           </Text>
+                          <InlineStack align="center" blockAlign="end">
+                            <div
+                              style={{
+                                display: "inline-flex",
+                                transform: m.changePositive ? "rotate(0deg)" : "rotate(90deg)"
+                              }}
+                            >
+                              <Icon
+                                source={ArrowDiagonalIcon}
+                                tone={m.changePositive ? "success" : "critical"}
+                              />
+                            </div>
+                            <Text
+                              variant="bodySm"
+                              as="p"
+                              fontWeight="semibold"
+                              tone={m.changePositive ? "success" : "critical"}
+                            >
+                              {m.change}%
+                            </Text>
+                          </InlineStack>
                         </InlineStack>
-                      </InlineStack>
-                    </BlockStack>
-                  </Card>
-                </Box>
-              ))}
+                      </BlockStack>
+                    </Card>
+                  </Box>
+                ))}
             </InlineStack>
           </Layout.Section>
 
@@ -121,9 +244,7 @@ export default function Dashboard() {
               </>
             }
             btnText="Manage Gamification Campaign"
-            onBtnClick={() => {
-              alert("Button Clicked");
-            }}
+            onBtnClick={() => navigate('/app/gamification-campaigns')}
           />
         </Layout>
       ) : (
