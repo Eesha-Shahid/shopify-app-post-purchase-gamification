@@ -15,8 +15,9 @@ import {
 } from "@shopify/polaris";
 import React, { FocusEvent, useEffect, useRef, useState } from "react";
 import { CalendarIcon, ArrowRightIcon } from "@shopify/polaris-icons";
+import { DATE_RANGES } from "app/constants";
 
-interface DateRange {
+export interface DateRange {
   title: string;
   alias: string;
   period: {
@@ -35,63 +36,15 @@ interface DateState {
   year: number;
 }
 
-export const DateRangePicker = () => {
+interface DateRangePickerProps {
+  activeDateRange: DateRange;
+  setActiveDateRange: (value: DateRange | ((prev: DateRange) => DateRange)) => void;
+}
+
+export const DateRangePicker = ({ activeDateRange, setActiveDateRange }:DateRangePickerProps ) => {
   const { mdDown, lgUp } = useBreakpoints();
   const shouldShowMultiMonth = lgUp;
-  const today = new Date(new Date().setHours(0, 0, 0, 0));
-  const yesterday = new Date(
-    new Date(new Date().setDate(today.getDate() - 1)).setHours(0, 0, 0, 0),
-  );
-  const ranges: DateRange[] = [
-    {
-      title: "Today",
-      alias: "today",
-      period: {
-        since: today,
-        until: today,
-      },
-    },
-    {
-      title: "Yesterday",
-      alias: "yesterday",
-      period: {
-        since: yesterday,
-        until: yesterday,
-      },
-    },
-    {
-      title: "Last 7 days",
-      alias: "last7days",
-      period: {
-        since: new Date(
-          new Date(new Date().setDate(today.getDate() - 7)).setHours(
-            0,
-            0,
-            0,
-            0,
-          ),
-        ),
-        until: yesterday,
-      },
-    },
-    {
-      title: "Last 90 days",
-      alias: "last90days",
-      period: {
-        since: new Date(
-          new Date(new Date().setDate(today.getDate() - 90)).setHours(
-            0,
-            0,
-            0,
-            0,
-          ),
-        ),
-        until: yesterday,
-      },
-    },
-  ];
   const [popoverActive, setPopoverActive] = useState<boolean>(false);
-  const [activeDateRange, setActiveDateRange] = useState<DateRange>(ranges[0]);
   const [inputValues, setInputValues] = useState<InputValues>({});
   const [{ month, year }, setDate] = useState<DateState>({
     month: activeDateRange.period.since.getMonth(),
@@ -205,7 +158,7 @@ export const DateRangePicker = () => {
     start: Date;
     end: Date;
   }): void {
-    const newDateRange = ranges.find((range) => {
+    const newDateRange = DATE_RANGES.find((range) => {
       return (
         range.period.since.valueOf() === start.valueOf() &&
         range.period.until.valueOf() === end.valueOf()
@@ -264,6 +217,7 @@ export const DateRangePicker = () => {
         activeDateRange.period.until.toDateString()
       : activeDateRange.title;
   return (
+    <>
     <Popover
       active={popoverActive}
       autofocusTarget="none"
@@ -304,24 +258,24 @@ export const DateRangePicker = () => {
                   label="dateRangeLabel"
                   labelHidden
                   onChange={(value) => {
-                    const result = ranges.find(
+                    const result = DATE_RANGES.find(
                       ({ title, alias }) => title === value || alias === value,
                     );
                     if (result) setActiveDateRange(result);
                   }}
                   value={activeDateRange?.title || activeDateRange?.alias || ""}
-                  options={ranges.map(({ alias, title }) => title || alias)}
+                  options={DATE_RANGES.map(({ alias, title }) => title || alias)}
                 />
               ) : (
                 <Scrollable style={{ height: "334px" }}>
                   <OptionList
-                    options={ranges.map((range) => ({
+                    options={DATE_RANGES.map((range) => ({
                       value: range.alias,
                       label: range.title,
                     }))}
                     selected={[activeDateRange.alias]}
                     onChange={(value) => {
-                      const selectedRange = ranges.find(
+                      const selectedRange = DATE_RANGES.find(
                         (range) => range.alias === value[0],
                       );
                       if (selectedRange) {
@@ -391,5 +345,16 @@ export const DateRangePicker = () => {
         </Popover.Section>
       </Popover.Pane>
     </Popover>
+    <style>
+      {`
+        .Polaris-Button.Polaris-Button--pressable.Polaris-Button--variantSecondary.Polaris-Button--sizeMicro.Polaris-Button--textAlignCenter.Polaris-Button--iconWithText {
+          padding-inline: 14px !important;
+          padding-block: 7.5px !important;
+          border: var(--p-border-width-0165) solid var(--p-color-input-border) !important;
+          --pc-button-box-shadow: none;
+        }
+      `}
+    </style>
+    </>
   );
 };

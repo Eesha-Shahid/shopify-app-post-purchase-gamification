@@ -4,7 +4,7 @@ import { ResponsiveProp } from "@shopify/polaris/build/ts/src/utilities/css";
 import { SpaceScale } from "node_modules/@shopify/polaris-tokens/dist/types/src";
 
 /* ---------- Base Types ---------- */
-type ItemProps = {
+export type ItemProps = {
   id: number | string;
   title: string;
   url: string | null;
@@ -178,7 +178,9 @@ interface CustomModalProps {
 }
 
 interface CustomSelectProps {
-  label?: string
+  label?: string | React.ReactNode;
+  labelInline?: boolean;
+  prefix?: string;
   options: {
     value: string;
     label: string;
@@ -194,6 +196,7 @@ interface CustomSelectProps {
 
 interface CustomTableProps {
   data: TableData[];
+  selectable?: boolean;
   resourceName: {
     singular: string;
     plural: string;

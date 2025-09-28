@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { SortableList } from "app/components";
 import { capitalize } from "app/utils";
-import { ItemProps } from "./SortableList";
 import { Modal, TitleBar } from "@shopify/app-bridge-react";
 import {
   BlockStack,
@@ -17,7 +16,7 @@ import {
   EmptyState,
 } from "@shopify/polaris";
 import { ToneValue } from "app/constants/enums";
-import { ConnectedItemsProps, ConnectedItemsState } from "./types";
+import { ConnectedItemsProps, ConnectedItemsState, ItemProps } from "./types";
 
 function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
   const [state, setState] = useState<ConnectedItemsState<ItemProps>>({
@@ -26,8 +25,8 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
       connectedItems: undefined,
     },
     query: {
-      items: '',
-      connectedItems: '',
+      items: "",
+      connectedItems: "",
       placeholder: `Search ${capitalize(props.resourceName.plural)}`,
     },
     modalVisibility: false,
@@ -67,23 +66,27 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
           ...prev,
           emptyPlaceholder: {
             ...prev.emptyPlaceholder,
-            connectedItems: 
+            connectedItems: (
               <EmptyState
                 heading={`No ${capitalize(props.resourceName.plural)} yet!`}
                 image="https://cdn.shopify.com/s/files/1/2376/3301/products/emptystate-files.png"
               >
-                <p>You need to first add products to the store to connect to.</p>
+                <p>
+                  You need to first add products to the store to connect to.
+                </p>
               </EmptyState>
-          }
-        }))
-      }
-      else {
+            ),
+          },
+        }));
+      } else {
         setState((prev) => ({
           ...prev,
           items: {
             ...prev.items,
             filteredConnected: props.connectedItems.filter((item) =>
-              item.title.toLowerCase().includes(state.query.connectedItems.toLowerCase()),
+              item.title
+                .toLowerCase()
+                .includes(state.query.connectedItems.toLowerCase()),
             ),
           },
         }));
@@ -98,27 +101,32 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
           ...prev,
           emptyPlaceholder: {
             ...prev.emptyPlaceholder,
-            items: 
+            items: (
               <EmptyState
                 heading={`No ${capitalize(props.resourceName.plural)} yet!`}
                 action={{
-                  content: 'Browse',
-                  onAction: () => handleChange(true, 'modalVisibility')
+                  content: "Browse",
+                  onAction: () => handleChange(true, "modalVisibility"),
                 }}
                 image="https://cdn.shopify.com/s/files/1/2376/3301/products/emptystate-files.png"
               >
-                <p>You can view the list of {props.resourceName.plural} and connect.</p>
+                <p>
+                  You can view the list of {props.resourceName.plural} and
+                  connect.
+                </p>
               </EmptyState>
-          }
-        }))
-      }
-      else {
+            ),
+          },
+        }));
+      } else {
         setState((prev) => ({
           ...prev,
           items: {
             ...prev.items,
             filtered: props.items.filter((item) =>
-              item.title.toLowerCase().includes(state.query.items.toLowerCase()),
+              item.title
+                .toLowerCase()
+                .includes(state.query.items.toLowerCase()),
             ),
           },
         }));
@@ -132,12 +140,12 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
         resourceName={props.resourceName}
         emptyState={state.emptyPlaceholder.connectedItems}
         {...(!props.labelHidden
-        ? {
-            content: {
-              headerTitle: `Connected ${capitalize(props.resourceName.plural)}`,
-            },
-          }
-        : {})}
+          ? {
+              content: {
+                headerTitle: `Connected ${capitalize(props.resourceName.plural)}`,
+              },
+            }
+          : {})}
         items={{
           value: state.items.filteredConnected,
           onChange: (items: ItemProps[]) =>
@@ -151,13 +159,13 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
         }}
         query={{
           value: state.query.connectedItems ?? "",
-          onChange: (value: string) => 
+          onChange: (value: string) =>
             setState((prev) => ({
               ...prev,
               query: {
                 ...prev.query,
-                connectedItems: value
-              }
+                connectedItems: value,
+              },
             })),
           placeholder: state.query.placeholder,
         }}
@@ -177,7 +185,7 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
         <TitleBar
           title={`Connected ${capitalize(props.resourceName.plural)}`}
         />
-        {state.emptyPlaceholder.items ?? 
+        {state.emptyPlaceholder.items ?? (
           <div
             style={{
               height: "600px",
@@ -200,10 +208,10 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
                     onChange={(value: string) =>
                       setState((prev) => ({
                         ...prev,
-                        query: { 
-                          ...prev.query, 
-                          items: value
-                         },
+                        query: {
+                          ...prev.query,
+                          items: value,
+                        },
                       }))
                     }
                     autoComplete="off"
@@ -234,25 +242,31 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
                           <Text variant="bodyMd" fontWeight="bold" as="h3">
                             {title}
                           </Text>
-                          {status && <Badge tone={ToneValue.Info}>{capitalize(status)}</Badge>}
+                          {status && (
+                            <Badge tone={ToneValue.Info}>
+                              {capitalize(status)}
+                            </Badge>
+                          )}
                         </InlineStack>
                       </ResourceItem>
                     );
                   }}
-                  selectedItems={state.items.selected.map((item) => item.id.toString())}
+                  selectedItems={state.items.selected.map((item) =>
+                    item.id.toString(),
+                  )}
                   onSelectionChange={(newSelectedItems) => {
                     if (newSelectedItems === "All") return null;
                     setState((prev) => ({
                       ...prev,
                       items: {
                         ...prev.items,
-                        selected: props.items
-                          .filter(
-                            (item) =>
-                              newSelectedItems.map(String).includes(String(item.id)) &&
-                              !item.disabled,
-                          )
-                      }
+                        selected: props.items.filter(
+                          (item) =>
+                            newSelectedItems
+                              .map(String)
+                              .includes(String(item.id)) && !item.disabled,
+                        ),
+                      },
                     }));
                   }}
                   resolveItemId={(item: T) => String(item.id)}
@@ -262,16 +276,14 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
 
             <Box paddingBlockEnd="400" paddingInline="400">
               <InlineStack align="end" gap="400">
-                <Button
-                  onClick={() => handleChange(false, 'modalVisibility')}
-                >
+                <Button onClick={() => handleChange(false, "modalVisibility")}>
                   Cancel
                 </Button>
                 <Button
                   loading={props.isSubmitting}
                   onClick={async () => {
                     props.action.onSave(state.items.selected as T[]);
-                    handleChange(false, 'modalVisibility');
+                    handleChange(false, "modalVisibility");
                   }}
                   variant="primary"
                 >
@@ -280,7 +292,7 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
               </InlineStack>
             </Box>
           </div>
-        }
+        )}
       </Modal>
     </>
   );

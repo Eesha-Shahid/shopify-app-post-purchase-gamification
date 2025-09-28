@@ -9,6 +9,7 @@ const CustomSelect = (props: CustomSelectProps) => {
     <BlockStack gap="500">
       <Select
         label={props.label}
+        labelInline={props.labelInline}
         options={
           hasOptions
             ? props.options

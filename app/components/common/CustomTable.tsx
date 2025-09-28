@@ -43,7 +43,7 @@ const CustomTable = (props: CustomTableProps) => {
         {status && 
           <IndexTable.Cell>
             <Badge tone={disabled 
-              ? 'read-only' 
+              ? 'new' 
               : getToneForLabel(status as string) as `${ToneValue}` ?? 'info'}>{capitalize(status as string)}
             </Badge>
           </IndexTable.Cell>
@@ -72,11 +72,12 @@ const CustomTable = (props: CustomTableProps) => {
           />
         }
         <IndexTable
+          selectable={props.selectable ?? false}
           condensed={useBreakpoints().smDown}
           resourceName={props.resourceName}
           itemCount={props.data ? props.data.length : 0}
-          selectedItemsCount={allResourcesSelected ? 'All' : selectedResources.length}
-          onSelectionChange={handleSelectionChange}
+          // selectedItemsCount={allResourcesSelected ? 'All' : selectedResources.length}
+          // onSelectionChange={handleSelectionChange}
           headings={[
             { title: 'Name' },
             ...(sortedData && sortedData[0]?.status ? [{ title: 'Status' }] : []),
