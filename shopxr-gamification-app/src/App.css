@@ -1,0 +1,12 @@
+@import url("https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+TC&display=swap");
+@import url("https://fonts.cdnfonts.com/css/wow-dino");
+@import url("https://fonts.cdnfonts.com/css/sf-espresso-shack");
+
+#root {
+  width: 100%;
+}
+
+.scratch-font {
+  font-family: "SF Espresso Shack", sans-serif;
+}
+
