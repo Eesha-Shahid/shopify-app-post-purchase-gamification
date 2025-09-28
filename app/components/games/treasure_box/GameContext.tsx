@@ -57,8 +57,6 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
 export const GameProvider: React.FC<GameProviderProps> = ({ children }) => {
   const [state, dispatch] = useReducer(gameReducer, initialState);
 
-  console.log({ value: state, dispatch })
-
   return (
     <GameContext.Provider value={{ state, dispatch }}>
       {children}

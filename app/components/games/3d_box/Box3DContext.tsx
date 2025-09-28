@@ -219,7 +219,6 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({
   const startGame = (): void => {
     setGameStarted(true);
     const outcomes = generatePrizeOutcomes();
-    console.log("Game started with prize outcomes:", outcomes);
   };
 
   //* Reset game function
