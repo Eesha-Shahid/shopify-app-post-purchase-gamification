@@ -4,8 +4,8 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = "file:dev.sqlite"
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model Session {
@@ -43,12 +43,11 @@ model Prize {
   imageFileID             String?  @unique
   imageFile               File?    @relation("Prize", fields: [imageFileID], references: [id])
   discountCode            String?
-  products                String?
+  products                BigInt[]
   createdAt               DateTime @default(now())
 
   campaignID Int
   campaign   GamificationCampaign? @relation(fields: [campaignID], references: [id], onDelete: Cascade)
-
 
   winnings PrizeWinning[]
 
@@ -89,10 +88,12 @@ model GamificationCampaign {
 
 model OrderAndPrize {
   id              BigInt   @id
+  shop            String
   orderNumber     BigInt
   customerID      BigInt
   remainingCredit Int
   gameToken       String   @unique
+  hmac            String   @unique
   createdAt       DateTime @default(now())
 
   prizes PrizeWinning[]
