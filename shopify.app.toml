@@ -3,7 +3,7 @@
 client_id = "cd5627407e700e18a7f2f0c0e114f4ba"
 name = "post-purchase-gamification"
 handle = "post-purchase-gamification"
-application_url = "https://majority-cups-blink-finger.trycloudflare.com"
+application_url = "https://volvo-private-boating-carlos.trycloudflare.com"
 embedded = true
 
 [build]
@@ -22,14 +22,19 @@ api_version = "2025-07"
 
   [[webhooks.subscriptions]]
   topics = [ "orders/create" ]
-  uri = "/webhooks/orders/create"
+  uri = "/webhooks/app/orders/create"
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "read_product_listings, write_products, read_files,read_products,write_app_proxy,write_files,write_products,write_themes,read_orders,write_orders,read_customers,write_customers,read_users"
+scopes = "read_product_listings, write_products, read_files,read_products,write_app_proxy,write_files,write_products,write_themes,read_orders,write_orders,read_customers,write_customers,write_order_edits"
+
+[app_proxy]
+url = "https://volvo-private-boating-carlos.trycloudflare.com/app/proxy"
+subpath = "proxy"
+prefix = "apps"
 
 [auth]
-redirect_urls = ["https://majority-cups-blink-finger.trycloudflare.com/auth/callback", "https://majority-cups-blink-finger.trycloudflare.com/auth/shopify/callback", "https://majority-cups-blink-finger.trycloudflare.com/api/auth/callback"]
+redirect_urls = ["https://volvo-private-boating-carlos.trycloudflare.com/auth/callback", "https://volvo-private-boating-carlos.trycloudflare.com/auth/shopify/callback", "https://volvo-private-boating-carlos.trycloudflare.com/api/auth/callback"]
 
 [pos]
 embedded = false
