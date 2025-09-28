@@ -35,7 +35,7 @@ import {
 import {
   deleteGamificationCampaign,
   getGamificationCampaignById,
-  getProductList,
+  getProductsList,
   updateGamificationCampaign,
 } from "app/api";
 
@@ -68,7 +68,7 @@ export const loader: LoaderFunction = async ({
     const { session } = await authenticate.admin(request);
 
     const [products, campaign] = await resolveAll([
-      getProductList(request),
+      getProductsList(request),
       getGamificationCampaignById(numericId, session.shop),
     ]);
 
@@ -145,7 +145,7 @@ export const action: ActionFunction = async ({
           ...rest
         } = campaign;
 
-        const [createResponse] = await resolveAll([
+        const [updateResponse] = await resolveAll([
           updateGamificationCampaign(request, session.shop, {
             ...rest,
             start: toDateTime(campaign.startDate, campaign.startTime),
@@ -182,12 +182,10 @@ export const action: ActionFunction = async ({
             })[];
           }),
         ]);
-        response = createResponse;
+        response = updateResponse;
     }
 
-    if (response?.error) {
-      throw new Error(response.error);
-    }
+    if (response?.error) throw new Error(response.error);
 
     return redirect("/app/gamification-campaigns");
   } catch (error) {

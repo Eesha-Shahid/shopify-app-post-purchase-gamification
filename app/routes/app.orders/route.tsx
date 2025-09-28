@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useLoaderData, useNavigate } from "@remix-run/react";
 import { LoaderFunctionArgs } from "@remix-run/node";
 import { authenticate } from "app/api/shopify.server";
@@ -10,8 +10,15 @@ import {
   ResponsePayload,
   resolveAll,
 } from "app/utils";
-import { IGamificationCampaign, IOrderAndPrize } from "app/definitions/types";
-import { getGamificationCampaigns, getOrdersAndPrizesByCampaignID } from "app/api";
+import {
+  IGamificationCampaign,
+  IOrder,
+  IOrderAndPrize,
+} from "app/definitions/types";
+import {
+  getGamificationCampaigns,
+  getOrdersAndPrizesByCampaignID,
+} from "app/api";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
@@ -19,7 +26,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const url = new URL(request.url);
     const campaignId = url.searchParams.get("campaignId");
 
-    const [campaigns] = await resolveAll([getGamificationCampaigns(session.shop)]);
+    const [campaigns] = await resolveAll([
+      getGamificationCampaigns(session.shop),
+    ]);
     if (campaigns.error) throw new Error(campaigns.error);
 
     let orders: any = { data: [] };
@@ -27,7 +36,11 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
     if (targetCampaignId) {
       const [ordersResult] = await resolveAll([
-        getOrdersAndPrizesByCampaignID(request, Number(targetCampaignId)),
+        getOrdersAndPrizesByCampaignID(
+          request,
+          session.shop,
+          Number(targetCampaignId),
+        ),
       ]);
       if (ordersResult.error) throw new Error(ordersResult.error);
       orders = ordersResult;
@@ -35,23 +48,30 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
     return prepareSuccessResponse(
       { campaigns: campaigns.data, orders: orders.data ?? [] },
-      "Orders and Prizes Data Fetched Successfully"
+      "Orders and Prizes Data Fetched Successfully",
     );
   } catch (error) {
-    return prepareFailedResponse(error, "Failed to Fetch Orders and Prizes Data");
+    return prepareFailedResponse(
+      error,
+      "Failed to Fetch Orders and Prizes Data",
+    );
   }
 };
 
 export default function OrdersAndPrizesWon() {
-  const { data } = useLoaderData<ResponsePayload<{ 
-    campaigns: IGamificationCampaign[],
-    orders: IOrderAndPrize[]
-  }>>();
+  const { data } = useLoaderData<
+    ResponsePayload<{
+      campaigns: IGamificationCampaign[];
+      orders: IOrderAndPrize[];
+    }>
+  >();
   const { orders, campaigns } = data;
 
   const navigate = useNavigate();
-  const [selectedCampaign, setSelectedCampaign] = useState<string | null>(campaigns[0].id.toString());
-  
+  const [selectedCampaign, setSelectedCampaign] = useState<string | null>(
+    campaigns[0].id.toString(),
+  );
+
   const handleChange = (value: string) => {
     setSelectedCampaign(value);
     navigate(`?campaignId=${value}`);
@@ -61,18 +81,21 @@ export default function OrdersAndPrizesWon() {
     <Page fullWidth>
       <Layout sectioned>
         <Layout.Section>
-          <Text variant="headingLg" as="h1">Orders & Prizes Won</Text>
+          <Text variant="headingLg" as="h1">
+            Orders & Prizes Won
+          </Text>
         </Layout.Section>
 
         <Box paddingInlineEnd="800">
           <InlineStack align="end">
             <CustomSelect
-              options={campaigns 
-                ? campaigns.map(campaign => ({
-                  value: campaign.id.toString(),
-                  label: campaign.name,
-                }))
-                : []
+              options={
+                campaigns
+                  ? campaigns.map((campaign) => ({
+                      value: campaign.id.toString(),
+                      label: campaign.name,
+                    }))
+                  : []
               }
               currentValue={selectedCampaign as string}
               onChange={handleChange}
@@ -82,7 +105,12 @@ export default function OrdersAndPrizesWon() {
 
         <Layout.Section>
           <Box>
-            <IndexTablePrizes orders={orders as (IOrderAndPrize & { customerName: string })[]} />
+            <IndexTablePrizes
+              orders={
+                orders as (IOrderAndPrize &
+                  Pick<IOrder, "customerName" | "orderNumber" | "gameToken" | "hmac">)[]
+              }
+            />
           </Box>
         </Layout.Section>
       </Layout>

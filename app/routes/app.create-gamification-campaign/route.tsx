@@ -32,7 +32,7 @@ import {
 import { Divider, Page } from "@shopify/polaris";
 import { CustomFile, ICouponPrize, IGamificationCampaign, IPrize } from "app/definitions/types";
 import { GamificationCampaignForm } from "app/components";
-import { createGamificationCampaign, getProductList } from "app/api";
+import { createGamificationCampaign, getProductsList } from "app/api";
 import { GamificationCampaignSchema } from "app/definitions/validators";
 import z, { ZodSafeParseResult } from "zod";
 import { authenticate } from "app/api/shopify.server";
@@ -41,7 +41,8 @@ export const loader: LoaderFunction = async ({
   request,
 }: LoaderFunctionArgs) => {
   try {
-    const [products] = await resolveAll([ getProductList(request) ]);
+    const [products] = await resolveAll([ getProductsList(request) ]);
+    if (products.error) throw new Error(products.error)
     return prepareSuccessResponse(
       { products: products.data },
       "Create Gamification Campaign Data Fetched Successfully",
@@ -227,7 +228,7 @@ export default function CreateGammifcationCampaign() {
         {
           content: "Discard",
           accessibilityLabel: "Discard action label",
-          onAction: () => navigate("/app/gamification-campaigns"),
+          onAction: () => navigate('/app/gamification-campaigns'),
           loading: isSubmitting,
         },
       ],
