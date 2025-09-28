@@ -1,5 +1,6 @@
 import { IndexFiltersProps } from "@shopify/polaris";
 import { AcceptedFileType, FileUploadType, GameType, PrizeType, StatusType, ToneValue, WinningProbabilityMode } from "./enums";
+import { DateRange } from "app/components/common/DateRangePicker";
 
 export const SORT_OPTIONS = {
   NAME_ASC: 'name asc',
@@ -30,8 +31,8 @@ export const TABLE_LABELS: Record<string, { label: string, tone: string }> = {
 export const STATUS_LABELS: Record<number, StatusType> = {
   1: StatusType.Active,
   2: StatusType.Draft,
-  3: StatusType.Inactive,
-  4: StatusType.Scheduled
+  3: StatusType.Scheduled,
+  4: StatusType.Inactive
 }
 
 export const STATUS_VALUES: Record<StatusType, number> = {
@@ -122,3 +123,56 @@ export const FILE_TYPE_MAP: Record<FileUploadType, { resource: string, content: 
     content: 'IMAGE'
   },
 } as const;
+
+const today = new Date(new Date().setHours(0, 0, 0, 0));
+const yesterday = new Date(
+  new Date(new Date().setDate(today.getDate() - 1)).setHours(0, 0, 0, 0),
+);
+export const DATE_RANGES: DateRange[] = [
+  {
+    title: "Today",
+    alias: "today",
+    period: {
+      since: today,
+      until: today,
+    },
+  },
+  {
+    title: "Yesterday",
+    alias: "yesterday",
+    period: {
+      since: yesterday,
+      until: yesterday,
+    },
+  },
+  {
+    title: "Last 7 days",
+    alias: "last7days",
+    period: {
+      since: new Date(
+        new Date(new Date().setDate(today.getDate() - 7)).setHours(
+          0,
+          0,
+          0,
+          0,
+        ),
+      ),
+      until: yesterday,
+    },
+  },
+  {
+    title: "Last 90 days",
+    alias: "last90days",
+    period: {
+      since: new Date(
+        new Date(new Date().setDate(today.getDate() - 90)).setHours(
+          0,
+          0,
+          0,
+          0,
+        ),
+      ),
+      until: yesterday,
+    },
+  },
+];
