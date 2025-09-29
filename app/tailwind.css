@@ -1,0 +1,26 @@
+@import "tailwindcss";
+@import url("https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+TC&display=swap");
+@import url("https://fonts.cdnfonts.com/css/wow-dino");
+@import url("https://fonts.cdnfonts.com/css/sf-espresso-shack");
+
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    scroll-behavior: smooth;
+    border-style: none;
+  }
+}
+
+.flappy {
+  font-family: "WDXL Lubrifont TC", sans-serif;
+}
+
+.whack-font {
+  font-family: "Wow Dino", sans-serif;
+}
+
+.scratch-font {
+  font-family: "SF Espresso Shack", sans-serif;
+}

@@ -1,0 +1,132 @@
+export interface IProduct {
+  id: number;
+  title: string;
+  url: string | null;
+}
+
+export interface IProductVariant {
+  id: string;
+  displayName: string;
+  media: {
+    nodes: {
+      preview: {
+        image: {
+          url: string
+        }
+      }
+    }[]
+  }
+}
+
+export interface ILineItem {
+  id: string;
+  name: string;
+  quantity: number;
+  discountedUnitPriceSet: {
+    shopMoney: {
+      amount: number;
+    }
+  }
+  variant: {
+    id: string;
+  }
+}
+
+export interface CustomFile {
+  id: string | null;
+  url: File | string | null;
+}
+
+export interface IWinningProbability {
+  mode: number;
+  value: number | null;
+}
+
+export interface IBasePrize {
+  id: number;
+  name: string;
+  message?: string;
+  winningProbability: IWinningProbability;
+  imageFile: CustomFile | null;
+}
+
+export interface ICouponPrize extends IBasePrize {
+  type: number;
+  discountCode: string | null;
+}
+
+export interface IFreeProductPrize extends IBasePrize {
+  type: number;
+  products: number[] | null;
+}
+
+export interface ICustomPrize extends IBasePrize {
+  type: number;
+}
+
+export interface INoPrize extends IBasePrize {
+  type: number;
+}
+
+export type IPrize =
+  | ICouponPrize
+  | IFreeProductPrize
+  | ICustomPrize
+  | INoPrize;
+
+export interface IGamificationCampaign {
+  id: number;
+  name: string;
+  status: number;
+  start: string | null;
+  end: string | null;
+  startDate: string;
+  startTime: string;
+  endDate: string;
+  endTime: string;
+  gameType: number;
+  playCount: number;
+  creditPerAmount: number | null;
+  prizes: IPrize[];
+  ordersAndPrizes: IOrderAndPrize[];
+}
+
+export interface IAddress {
+  name: string;
+}
+
+export interface IOrder {
+  id: number;
+  orderNumber: number;
+  remainingCredit: number;
+  customerID: number;
+  gameToken: string;
+  hmac: string;
+  amountSpent: string;
+  customerName: string;
+}
+
+export interface IOrderAndPrize {
+  id: number;
+  remainingCredit: number;
+  order: IOrder;
+  prizes: string[];
+  campaign: IGamificationCampaign;
+};
+
+export interface IShopifyPriceSet {
+  shopMoney: {
+    amount: string | null;
+  }
+}
+
+export interface IShopifyOrder {
+  id: string;
+  createdAt: string;
+  customer: {
+    id: string;
+  }
+  subtotalPriceSet: IShopifyPriceSet;
+  totalDiscountsSet: IShopifyPriceSet;
+  totalRefundedSet: IShopifyPriceSet;
+}

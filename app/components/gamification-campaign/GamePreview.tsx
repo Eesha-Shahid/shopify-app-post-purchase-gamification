@@ -1,0 +1,139 @@
+import { useEffect, useState } from "react";
+import { BlockStack, Divider, Text } from "@shopify/polaris";
+import { InlineBanner, ScratchGame, TreasureBoxGame } from "app/components";
+import { GameProvider } from "../games/treasure_box/GameContext";
+import { ScratchGameProvider } from "../games/scratch_card/ScratchGameContext";
+import { ToneValue } from "app/constants/enums";
+import { BlindBoxProvider } from "../games/blind_box/BlindBoxContext";
+import BlindBoxGame from "../games/blind_box/BlindBoxGame";
+import { Box3DProvider } from "../games/3d_box/Box3DContext";
+import BoxMainGame from "../games/3d_box/BoxMainGame";
+import { GamePreviewProps } from "./types";
+import { IPrize } from "app/definitions/types";
+
+const dummyPrizes: IPrize[] = [
+  {
+    id: 1,
+    type: 1,
+    name: "Dummy Coupon",
+    discountCode: "DUMMY10",
+    winningProbability: { mode: 1, value: 30 },
+    imageFile: null,
+    message: "Save 10% with this coupon",
+  },
+  {
+    id: 2,
+    type: 4,
+    name: "No Prize",
+    winningProbability: { mode: 1, value: 60 },
+    imageFile: null,
+  },
+  {
+    id: 2,
+    type: 3,
+    name: "Custom Surprise",
+    winningProbability: { mode: 1, value: 10 },
+    imageFile: null,
+    message: "Special surprise just for you",
+  },
+];
+
+
+const GamePreview = ({
+  selectedGame,
+  prizes,
+  playCount,
+}: GamePreviewProps) => {
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setError(null);
+  }, [prizes, selectedGame]);
+
+  const renderGame = () => {
+    let validPrizes = prizes;
+
+    const probabilityModePrizes = prizes.filter(
+      (p) => p.winningProbability.mode === 1,
+    );
+
+    const totalProbability = probabilityModePrizes.reduce(
+      (sum, p) => sum + (p.winningProbability.value || 0),
+      0,
+    );
+
+    if ((!prizes || prizes.length < 1) || (probabilityModePrizes.length > 0 && totalProbability !== 100)) {
+      validPrizes = dummyPrizes;
+    }
+
+    switch (selectedGame) {
+      case 1:
+        return (
+          <GameProvider>
+            <TreasureBoxGame prizes={validPrizes} playCount={playCount} />
+          </GameProvider>
+        );
+      case 2:
+        return (
+          <BlindBoxProvider prizes={validPrizes} playCount={playCount}>
+            <div className="">
+              {/* Main Game Interface */}
+              <BlindBoxGame />
+            </div>
+          </BlindBoxProvider>
+        );
+      case 3:
+        return (
+          <div
+            className="w-full h-screen bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900"
+            style={{
+              backgroundImage: "url('/game_assets/3d_Box/dead-forest.png')",
+              backgroundSize: "cover",
+            }}
+          >
+            <Box3DProvider prizes={validPrizes} playCount={playCount}>
+              <BoxMainGame />
+            </Box3DProvider>
+          </div>
+        );
+      case 4:
+        return (
+          <ScratchGameProvider prizes={validPrizes} playCount={playCount}> 
+            <ScratchGame />
+          </ScratchGameProvider>
+        );
+      default:
+        return (
+          <InlineBanner message={'Please select a game to preview.'} tone={ToneValue.Critical} />
+        );
+    }
+  };
+
+  return (
+    <BlockStack align="center" gap="400">
+      <Text as="h1" variant="headingMd" fontWeight="regular">
+        Preview
+      </Text>
+      <Divider />
+      {error ? (
+        <InlineBanner message={error} tone={ToneValue.Critical} />
+      ) : (
+        <div
+          style={{
+            position: "relative",
+            width: "100%",
+            borderRadius: "16px",
+            overflow: "hidden",
+            boxShadow: "0 4px 12px rgba(0,0,0,0.2)",
+            margin: "0 auto",
+          }}
+        >
+          {/* Game */}
+          {renderGame()}
+        </div>
+      )}
+    </BlockStack>
+  );
+};
+
+export default GamePreview;

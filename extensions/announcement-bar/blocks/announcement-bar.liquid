@@ -1,0 +1,36 @@
+{% comment %}
+  Announcement Bar: Displays a dynamic banner based on metafield settings.
+{% endcomment %}
+
+{% assign settings = app.metafields.gamification_app.announcement_bar_settings.value | parse_json %}
+{% assign settings = settings | default: '{"display":"enabled","text":"Shop, Play and Win","backgroundColor":"#000000","textColor":"#ffffff"}' | parse_json %}
+
+{% if settings.display == 'enabled' %}
+  <style>
+    .gamification-announcement-bar {
+      background-color: {{ settings.backgroundColor | default: '#000000' }};
+      color: {{ settings.textColor | default: '#ffffff' }};
+      text-align: center;
+      padding: 10px 0;
+      font-family: sans-serif;
+      font-size: 16px;
+      font-weight: bold;
+      z-index: 9999;
+      position: sticky;
+      top: 0;
+      width: 100%;
+    }
+  </style>
+
+  <div class="gamification-announcement-bar">
+    {{ settings.text | default: 'Shop, Play and Win' | escape }}
+  </div>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Announcement Bar",
+  "target": "head",
+  "settings": []
+}
+{% endschema %}

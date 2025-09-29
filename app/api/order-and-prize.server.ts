@@ -1,0 +1,352 @@
+import {
+  prepareSuccessResponse,
+  prepareFailedResponse,
+  resolveAll,
+} from "app/utils";
+import {
+  IGamificationCampaign,
+  IOrder,
+  IOrderAndPrize,
+} from "app/definitions/types";
+import { HttpError } from "app/utils/error";
+import {
+  addFreeProductsToOrder,
+  addPrizeToOrder,
+  getActiveGamificationCampaign,
+  getOrderByID,
+  getPrizeByID,
+} from "app/api";
+import { OrderAndPrize, Prize } from "@prisma/client";
+import db from "app/api/db.server";
+import { AdminApiContextWithoutRest } from "node_modules/@shopify/shopify-app-remix/dist/ts/server/clients";
+
+const getOrdersAndPrizes = async (
+  shop: string,
+  startDate?: string,
+  endDate?: string,
+): Promise<Response> => {
+  try {
+    if (!shop) throw new HttpError("Unauthorized Access", 401);
+    const where: any = {
+      shop,
+    };
+
+    if (startDate && endDate) {
+      where.createdAt = {
+        gte: new Date(`${startDate}T00:00:00Z`),
+        lte: new Date(`${endDate}T23:59:59Z`),
+      };
+    } else if (startDate) {
+      where.createdAt = { gte: new Date(`${startDate}T00:00:00Z`) };
+    } else if (endDate) {
+      where.createdAt = { lte: new Date(`${endDate}T23:59:59Z`) };
+    }
+
+    const data = await db.orderAndPrize.findMany({
+      where,
+    });
+
+    const orderAndPrizes = data.map((item) => ({
+      ...item,
+      id: Number(item.id),
+      orderNumber: Number(item.orderNumber),
+      customerID: Number(item.customerID),
+    }));
+    return prepareSuccessResponse(
+      orderAndPrizes,
+      "Orders And Prizes Fetched Successfully",
+    );
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return prepareFailedResponse(error.message, null, error.status);
+    }
+    return prepareFailedResponse(error, "Failed to Fetch Orders And Prizes");
+  }
+};
+
+const getOrdersAndPrizesByCampaignID = async (
+  request: Request,
+  shop: string,
+  campaignID: number,
+): Promise<Response> => {
+  try {
+    if (!shop) throw new HttpError("Unauthorized Access", 401);
+    if (!campaignID) throw new HttpError("Missing Campaign ID", 400);
+    const ordersAndPrizes = await db.orderAndPrize.findMany({
+      where: { campaignID: campaignID, shop: shop },
+      include: { prizes: { include: { prize: true } } },
+    });
+
+    const data = await Promise.all(
+      ordersAndPrizes.map(async (orderAndPrize) => {
+        const [order] = await resolveAll([
+          getOrderByID(request, Number(orderAndPrize.id)),
+        ]);
+        if (order.error) throw new Error(order.error);
+        return {
+          ...orderAndPrize,
+          id: Number(orderAndPrize.id),
+          orderNumber: Number(orderAndPrize.orderNumber),
+          customerID: Number(orderAndPrize.customerID),
+          order: {
+            amountSpent: order.data.amountSpent,
+            customerName: order.data.customerName,
+          },
+          prizes: orderAndPrize.prizes.map((item) => item.prize.name),
+        } as unknown as Omit<IOrderAndPrize, "campaign">;
+      }),
+    );
+
+    return prepareSuccessResponse(
+      data,
+      "Orders And Prizes Fetched Successfully",
+    );
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return prepareFailedResponse(error.message, null, error.status);
+    }
+    return prepareFailedResponse(error, "Failed to Fetch Orders And Prizes");
+  }
+};
+
+const getOrderAndPrizeByID = async (
+  shop: string,
+  orderID: number,
+): Promise<Response> => {
+  try {
+    if (!orderID) throw new HttpError("Missing Order ID", 400);
+    const data = await db.orderAndPrize.findUnique({
+      where: { id: orderID, shop: shop },
+    });
+    if (!data) throw new HttpError("Order And Prize Not Found", 404);
+
+    return prepareSuccessResponse(
+      {
+        ...data,
+        id: Number(data?.id),
+        orderNumber: Number(data?.orderNumber),
+        customerID: Number(data?.customerID),
+      },
+      "Order And Prizes Fetched Successfully",
+    );
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return prepareFailedResponse(error.message, null, error.status);
+    }
+    return prepareFailedResponse(error, "Failed to Fetch Order And Prizes");
+  }
+};
+
+const getOrderAndPrizeByToken = async (shop: string, token: string) => {
+  try {
+    if (!shop) throw new HttpError("Unauthorized Access", 401);
+    if (!token) throw new HttpError("Missing Token", 400);
+
+    const data = await db.orderAndPrize.findUnique({
+      where: { gameToken: token, shop: shop },
+      include: { campaign: { include: { prizes: true } } },
+    });
+
+    if (!data) throw new HttpError("Order And Prize Not Found", 404);
+
+    let expired =
+      data.campaign?.end !== null &&
+      new Date(data.campaign!.end).getTime() < Date.now();
+
+    return prepareSuccessResponse(
+      {
+        id: Number(data?.id),
+        campaignID: data.campaignID,
+        selectedGame: data.campaign?.gameType,
+        playCount: data.campaign?.playCount,
+        prizes: data.campaign?.prizes.map((prize) => ({
+          ...prize,
+          products: (prize.products ?? []).map((productID) =>
+            Number(productID),
+          ),
+          winningProbability: {
+            mode: prize.winningProbabilityMode,
+            value: prize.winningProbabilityValue,
+          },
+        })),
+        remainingCredit: data.remainingCredit,
+        expired,
+      },
+      "Order And Prizes Fetched By Token Successfully",
+    );
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return prepareFailedResponse(error.message, null, error.status);
+    }
+    return prepareFailedResponse(
+      error,
+      "Failed to Fetch Order And Prizes By Token",
+    );
+  }
+};
+
+const createOrderAndPrize = async (
+  shop: string,
+  order: Omit<IOrder, "customerName" | "remainingCredit">,
+): Promise<Response> => {
+  try {
+    const [campaign] = await resolveAll([getActiveGamificationCampaign(shop)]);
+    if (campaign.error) throw new Error(campaign.error);
+    else if (!campaign.data) {
+      return prepareSuccessResponse(null, "No Active Campaign Currently");
+    }
+
+    const orderAndPrizeResponse = await getOrderAndPrizeByID(shop, order.id);
+    const orderAndPrizeResult = await orderAndPrizeResponse.json();
+    if (orderAndPrizeResult.error && orderAndPrizeResponse.status !== 404)
+      throw new Error(orderAndPrizeResult.error);
+
+    const credit = Math.floor(
+      Number(order.amountSpent) /
+        (campaign.data as IGamificationCampaign).creditPerAmount!,
+    );
+
+    if (orderAndPrizeResult.data) throw new HttpError("Order And Prize Already Exists", 409)
+    else if (credit <= 0) throw new HttpError("Credit Not Sufficient Enough To Store", 422)
+
+    const orderAndPrize = await db.orderAndPrize.create({
+      data: {
+        id: order.id,
+        shop: shop,
+        orderNumber: order.orderNumber,
+        customerID: order.customerID,
+        gameToken: order.gameToken,
+        hmac: order.hmac,
+        remainingCredit: credit,
+        campaign: {
+          connect: { id: (campaign.data as IGamificationCampaign).id },
+        },
+        prizes: { connect: [] },
+      },
+    });
+    return prepareSuccessResponse(
+      {
+        remainingCredit: orderAndPrize.remainingCredit,
+      },
+      "Order And Prize Created Successfully",
+    );
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return prepareFailedResponse(error.message, null, error.status);
+    }
+    return prepareFailedResponse(error, "Failed to Create Order And Prize");
+  }
+};
+
+const startGameSession = async (
+  shop: string,
+  orderAndPrize: OrderAndPrize,
+): Promise<Response> => {
+  try {
+    if (!shop) throw new HttpError("Unauthorized Access", 401);
+    if (orderAndPrize.remainingCredit <= 0) {
+      throw new HttpError("Credit Not Sufficient Enough To Deduct", 422);
+    }
+
+    await db.gamificationCampaign.update({
+      where: { id: orderAndPrize.campaignID, shop: shop },
+      data: {
+        playCount: {
+          increment: 1,
+        },
+      },
+    });
+
+    const updatedData = await db.orderAndPrize.update({
+      where: { id: orderAndPrize.id, shop: shop },
+      include: { campaign: true },
+      data: {
+        remainingCredit: {
+          decrement: 1,
+        },
+      },
+    });
+
+    return prepareSuccessResponse(
+      {
+        playCount: updatedData.campaign?.playCount,
+        remainingCredit: updatedData.remainingCredit,
+      },
+      "Game Session Started Successfully",
+    );
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return prepareFailedResponse(error.message, null, error.status);
+    }
+    return prepareFailedResponse(error, "Failed to Start Game Session");
+  }
+};
+
+const addPrizeToOrderAndPrize = async (
+  admin: AdminApiContextWithoutRest,
+  shop: string,
+  orderID: number,
+  prizeID: number,
+): Promise<Response> => {
+  try {
+    if (!shop) throw new HttpError("Unauthorized Access", 401);
+    if (!prizeID) throw new HttpError("Missing Prize ID", 400);
+
+    const [prizeResponse] = await resolveAll([
+      getPrizeByID(prizeID),
+    ]);
+    if (prizeResponse.error) throw new Error(prizeResponse.error);
+
+    const prize = prizeResponse.data as Prize;
+
+    if (prize.type === 4) {
+      return prepareSuccessResponse(
+        null,
+        "Empty Prize Not Added to Order and Prize",
+      );
+    }
+    else if (prize.type === 2) {
+      const [addShopifyResponse] = await resolveAll([
+        addFreeProductsToOrder(
+          admin,
+          orderID,
+          (prize.products ?? []).map((productID: BigInt) => Number(productID))
+        ),
+      ]);
+      if (addShopifyResponse.error) throw new Error(addShopifyResponse.error)
+    }
+
+    await addPrizeToOrder(orderID, prizeID);
+    return prepareSuccessResponse(
+      {
+        id: prize.id,
+        type: prize.type,
+        name: prize.name,
+        discountCode: prize.discountCode,
+        message: prize.message,
+        products: (prize.products ?? []).map((productID: any) =>
+          Number(productID),
+        ),
+      },
+      "Prize Added to Order and Prize Successfully",
+    );
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return prepareFailedResponse(error.message, null, error.status);
+    }
+    return prepareFailedResponse(
+      error,
+      "Failed to Add Prize to Order And Prize",
+    );
+  }
+};
+
+export {
+  getOrdersAndPrizes,
+  getOrdersAndPrizesByCampaignID,
+  getOrderAndPrizeByID,
+  getOrderAndPrizeByToken,
+  startGameSession,
+  createOrderAndPrize,
+  addPrizeToOrderAndPrize,
+};

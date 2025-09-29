@@ -1,0 +1,7 @@
+@font-face {
+  font-family: "FlappyFont";
+  src: url("/game_assets/flappy_bird/WDXLLubrifontTC-Regular.ttf")
+    format("truetype");
+  font-weight: normal;
+  font-style: normal;
+}

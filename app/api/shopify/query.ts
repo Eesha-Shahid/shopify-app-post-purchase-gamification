@@ -1,0 +1,286 @@
+export const GET_CURRENT_APP = `
+  query {
+    currentAppInstallation {
+      id
+    }
+  }
+`;
+
+export const SHOP_SHOW = `
+  query ShopShow {
+    shop {
+      alerts {
+        action {
+          title
+          url
+        }
+        description
+      }
+      billingAddress {
+        address1
+        address2
+        city
+        company
+        country
+        countryCodeV2
+        latitude
+        longitude
+        phone
+        province
+        provinceCode
+        zip
+      }
+      checkoutApiSupported
+      contactEmail
+      createdAt
+      currencyCode
+      currencyFormats {
+        moneyFormat
+        moneyInEmailsFormat
+        moneyWithCurrencyFormat
+        moneyWithCurrencyInEmailsFormat
+      }
+      customerAccounts
+      description
+      email
+      enabledPresentmentCurrencies
+      fulfillmentServices {
+        handle
+        serviceName
+      }
+      ianaTimezone
+      id
+      marketingSmsConsentEnabledAtCheckout
+      myshopifyDomain
+      name
+      paymentSettings {
+        supportedDigitalWallets
+      }
+      plan {
+        displayName
+        partnerDevelopment
+        shopifyPlus
+      }
+      primaryDomain {
+        host
+        id
+      }
+      productTypes(first: 250) {
+        edges {
+          node
+        }
+      }
+      setupRequired
+      shipsToCountries
+      taxesIncluded
+      taxShipping
+      timezoneAbbreviation
+      transactionalSmsDisabled
+      updatedAt
+      url
+      weightUnit
+    }
+  }`
+
+export const GET_PRODUCTS_LIST = `
+  query GetProducts($first: Int!, $after: String) {
+    products(first: $first, after: $after) {
+      nodes {
+        id
+        title
+        onlineStorePreviewUrl
+        vendor
+        variants(first: 10) {
+          nodes {
+            id
+            displayName
+            media(first: 10) {
+              nodes {
+                preview {
+                  image {
+                    url
+                  }
+                }
+              }
+            }
+            title
+            image {
+              url
+            }
+          }
+        }
+        featuredMedia {
+          preview {
+            image {
+              url
+            }
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+`;
+
+export const GET_FILE = (fileID: string) => `
+  query GetFile {
+    node(id: "${fileID}") {
+      ... on MediaImage {
+        id
+        status
+        image {
+          url
+        }
+      }
+      ... on Model3d {
+        id
+        status
+        originalSource {
+          url
+        }
+      } 
+    }
+  }
+`;
+
+export const GET_ORDER = (orderID: number) => `#graphql
+  query {
+    order(id: "gid://shopify/Order/${orderID}") {
+      id
+      name
+      app {
+        id
+      }
+      customer {
+        id
+        displayName
+      }
+      billingAddress {
+        name
+      }
+      shippingAddress {
+        name
+      }
+      totalPriceSet {
+        presentmentMoney {
+          amount
+        }
+      }
+    }
+  }
+`;
+
+export const GET_ORDERS_LIST = (
+  endCursor?: string | null,
+  startDate?: string,
+  endDate?: string
+) => {
+  let after = endCursor ? `, after: ${endCursor}` : '';
+  let query = "";
+  if (startDate && endDate) {
+    query = `, query: "created_at:>=${startDate}T00:00:00Z AND created_at:<=${endDate}T23:59:59Z"`;
+  } else if (startDate) {
+    query = `, query: "created_at:>=${startDate}T00:00:00Z"`;
+  } else if (endDate) {
+    query = `, query: "created_at:<=${endDate}T23:59:59Z"`;
+  }
+
+  return (`
+    query {
+      orders(first: 250${after}${query}) {
+        edges {
+          cursor
+          node {
+            id
+            name
+            createdAt
+            customer {
+              id
+            }
+            subtotalPriceSet {
+              shopMoney {
+                amount
+              }
+            }
+            totalDiscountsSet {
+              shopMoney {
+                amount
+              }
+            }
+            totalRefundedSet {
+              shopMoney {
+                amount
+              }
+            }
+          }
+        }
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+      }
+    }`
+  )
+};
+
+export const GET_WEBHOOK_SUBSCRIPTIONS = `
+  query {
+    webhookSubscriptions(first: 10) {
+      nodes {
+        id
+        topic
+        endpoint {
+          __typename
+          ... on WebhookHttpEndpoint {
+            callbackUrl
+          }
+          ... on WebhookEventBridgeEndpoint {
+            arn
+          }
+          ... on WebhookPubSubEndpoint {
+            pubSubProject
+            pubSubTopic
+          }
+        }
+      }
+    }
+  }
+`
+
+export const GET_CUSTOMER_BY_ID = (customerID: number) => `
+  query {
+    customer(id: "gid://shopify/Customer/${customerID}") {
+      id
+      firstName
+      lastName
+      email
+      phone
+      numberOfOrders
+      amountSpent {
+        amount
+        currencyCode
+      }
+      createdAt
+      updatedAt
+      note
+      verifiedEmail
+      validEmailAddress
+      tags
+      lifetimeDuration
+      defaultAddress {
+        formattedArea
+        address1
+      }
+      addresses {
+        address1
+      }
+      image {
+        src
+      }
+      canDelete
+    }
+  }
+`
