@@ -19,7 +19,7 @@ const GameCheckpoint:React.FC<IGameCheckpoint> = ({ game, startModal }) => {
   const credits = useGameStore(s => s.remainingCredit); 
   const initialized = useGameStore(s => s.initialized);
   const expired = useGameStore(s => s.expired);
-  const storeURL = `https://${import.meta.env.VITE_SHOPIFY_STORE_URL}`;
+  const storeURL = `https://${import.meta.env.VITE_SHOPIFY_STORE_DOMAIN}`;
 
   if (expired) {
     return (

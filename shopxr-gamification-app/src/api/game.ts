@@ -3,7 +3,7 @@ import { extractHmac, extractToken } from "@src/utils";
 const token = extractToken() ?? "";
 const hmac = extractHmac() ?? "";
 const appURL = import.meta.env.VITE_SHOPIFY_APP_URL;
-let shop = import.meta.env.VITE_SHOPIFY_STORE_URL;
+let shop = import.meta.env.VITE_SHOPIFY_STORE_DOMAIN;
 
 async function fetchGameAPI(params: Record<string, string | number>) {
   const query = new URLSearchParams({ ...params, shop, token }).toString();
