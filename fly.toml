@@ -5,17 +5,3 @@ primary_region = 'sin'
 	PORT = '3000'
   SHOPIFY_APP_URL = 'https://shopify-app-post-purchase-gamification.fly.dev'
 	SCOPES = 'read_product_listings, write_products, read_files,read_products,write_app_proxy,write_files,write_products,write_themes,read_orders,write_orders,read_customers,write_customers,write_order_edits'
-
-[http_service]
-  internal_port = 3000
-  force_https = true
-  auto_stop_machines = 'stop'
-  auto_start_machines = true
-  min_machines_running = 0
-  processes = ['app']
-
-[[vm]]
-  memory = '1gb'
-  cpu_kind = 'shared'
-  cpus = 1
-  memory_mb = 256
