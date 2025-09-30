@@ -1,2 +1,8 @@
 app = 'shopify-app-post-purchase-gamification'
 primary_region = 'sin'
+
+[env]
+	PORT = '3000'
+  SHOPIFY_APP_URL = 'https://shopify-app-post-purchase-gamification.fly.dev'
+	SCOPES = 'read_product_listings, write_products, read_files,read_products,write_app_proxy,write_files,write_products,write_themes,read_orders,write_orders,read_customers,write_customers,write_order_edits'
+  
