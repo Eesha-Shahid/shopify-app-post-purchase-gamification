@@ -3,7 +3,7 @@
 client_id = "cd5627407e700e18a7f2f0c0e114f4ba"
 name = "post-purchase-gamification"
 handle = "post-purchase-gamification"
-application_url = "https://shopify-app-post-purchase-gamification.fly.dev"
+application_url = "https://shopify-app-post-purchase-gamification.fly.dev/"
 embedded = true
 
 [build]
