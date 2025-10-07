@@ -2,10 +2,17 @@ import { extractHmac, extractToken } from "@src/utils";
 
 const token = extractToken() ?? "";
 const hmac = extractHmac() ?? "";
-const appURL = import.meta.env.VITE_SHOPIFY_APP_URL;
-let shop = import.meta.env.VITE_SHOPIFY_STORE_DOMAIN;
+const appURL = import.meta.env.VITE_SHOPIFY_APP_URL ?? "";
+const shop = import.meta.env.VITE_SHOPIFY_STORE_DOMAIN ?? "";
 
 async function fetchGameAPI(params: Record<string, string | number>) {
+  if (!appURL || !shop)  {
+    return {
+      error: "The game service is currently unavailable. Please try again later.",
+      message: "Network error",
+      status: 503,
+    };
+  }
   const query = new URLSearchParams({ ...params, shop, token }).toString();
   try {
     const res = await fetch(`${appURL}/api/game?${query}`, {
