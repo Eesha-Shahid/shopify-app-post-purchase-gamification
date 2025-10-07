@@ -23,6 +23,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.33.0",
+    "@types/node": "^24.7.0",
     "@types/react": "^18.2.31",
     "@types/react-dom": "^19.1.7",
     "@types/three": "^0.179.0",
