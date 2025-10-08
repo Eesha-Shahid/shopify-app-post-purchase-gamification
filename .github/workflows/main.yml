@@ -1,0 +1,19 @@
+name: Build & Deploy to Netlify
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    uses: shopxr-lib/common/.github/workflows/netlify-deploy.yml@main
+    with:
+      build_command: "VITE_SHOPIFY_APP_URL=${{ vars.VITE_SHOPIFY_APP_URL }} VITE_SHOPIFY_STORE_DOMAIN=${{ vars.VITE_SHOPIFY_STORE_DOMAIN }} npm run build"
+      base_dir: "shopxr-gamification-app"
+    secrets:
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
