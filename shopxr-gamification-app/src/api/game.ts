@@ -13,6 +13,15 @@ async function fetchGameAPI(params: Record<string, string | number>) {
       status: 503,
     };
   }
+
+  if (!token || !hmac) {
+    return {
+      error: "Unauthorized access.",
+      message: "Missing authentication credentials.",
+      status: 401,
+    };
+  }
+  
   const query = new URLSearchParams({ ...params, shop, token }).toString();
   try {
     const res = await fetch(`${appURL}/api/game?${query}`, {
