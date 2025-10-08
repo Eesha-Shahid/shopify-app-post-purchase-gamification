@@ -12,6 +12,7 @@ jobs:
   deploy:
     uses: shopxr-lib/common/.github/workflows/netlify-deploy.yml@main
     with:
+      install_command: "npm install --legacy-peer-deps"
       build_command: "VITE_SHOPIFY_APP_URL=${{ vars.VITE_SHOPIFY_APP_URL }} VITE_SHOPIFY_STORE_DOMAIN=${{ vars.VITE_SHOPIFY_STORE_DOMAIN }} npm run build"
       base_dir: "shopxr-gamification-app"
     secrets:
