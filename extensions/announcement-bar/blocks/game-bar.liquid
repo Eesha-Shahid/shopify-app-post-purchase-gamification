@@ -18,9 +18,6 @@
     text-decoration: underline;
     margin-left: 6px;
   }
-  body {
-    padding-bottom: 50px;
-  }
 </style>
 
 <div id="gamification-game-bar" style="display:none"></div>
@@ -38,6 +35,7 @@
         const bar = document.getElementById("gamification-game-bar");
         bar.style.display = "block";
         bar.className = "gamification-game-bar";
+        document.body.style.paddingBottom = "50px";
         bar.innerHTML = `
           You have <strong>${result.data.credits}</strong> credit${result.data.credits !== 1 ? "s" : ""} remaining. 
           <a href="${result.data.link}" target="_blank" rel="noopener noreferrer" class="underline font-medium">Claim your rewards now</a>! 🎮 

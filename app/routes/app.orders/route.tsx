@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useLoaderData, useNavigate } from "@remix-run/react";
 import { LoaderFunctionArgs } from "@remix-run/node";
 import { authenticate } from "app/api/shopify.server";
-import { Box, InlineStack, Layout, Page, Text } from "@shopify/polaris";
+import { Box, Card, EmptyState, InlineStack, Layout, Page, Text } from "@shopify/polaris";
 import { IndexTablePrizes, CustomSelect } from "app/components";
 import {
   prepareSuccessResponse,
@@ -32,6 +32,13 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     if (campaigns.error) throw new Error(campaigns.error);
 
     let orders: any = { data: [] };
+
+    if (campaigns.data && campaigns.data.length == 0) {
+      return prepareSuccessResponse({campaigns: [], orders: [],},
+        "No Campaigns Found"
+      )
+    }
+
     const targetCampaignId = campaignId || campaigns.data[0]?.id;
 
     if (targetCampaignId) {
@@ -69,7 +76,7 @@ export default function OrdersAndPrizesWon() {
 
   const navigate = useNavigate();
   const [selectedCampaign, setSelectedCampaign] = useState<string | null>(
-    campaigns[0].id.toString(),
+    campaigns.length > 0 ? campaigns[0].id.toString() : null,
   );
 
   const handleChange = (value: string) => {
