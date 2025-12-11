@@ -9,6 +9,7 @@ import { Group } from "three";
 import { PRIZE_LABELS } from "@src/constants";
 import { GameCheckpoint, Loader } from "@src/components";
 import { useGameStore } from "@src/stores/useGameStore";
+import { capitalize } from "@src/utils";
 
 interface GLTFResult {
   scene: THREE.Group;
@@ -114,6 +115,7 @@ const TreasureBox: React.FC = () => {
     gameStarted,
     gameOver,
     shakeCount,
+    showWinModal,
     // requiredShakes,
     isShaking,
     setIsShaking,
@@ -297,6 +299,43 @@ const TreasureBox: React.FC = () => {
     }
   }, [scene]);
 
+  // Move box higher and scale down when prize is revealed
+  useEffect(() => {
+    if (!groupRef.current) return;
+
+    if (showWinModal || gameOver) {
+      // When prize is revealed
+      gsap.to(groupRef.current.position, {
+        duration: 1,
+        y: 0.2,
+        ease: "power3.out",
+      });
+
+      gsap.to(groupRef.current.scale, {
+        duration: 1,
+        x: 0.85,
+        y: 0.85,
+        z: 0.85,
+        ease: "power3.out",
+      });
+    } else if (gameStarted) {
+      // Reset to default position when game restarts
+      gsap.to(groupRef.current.position, {
+        duration: 1,
+        y: -1.5,
+        ease: "power2.inOut",
+      });
+
+      gsap.to(groupRef.current.scale, {
+        duration: 1,
+        x: 1,
+        y: 1,
+        z: 1,
+        ease: "power2.inOut",
+      });
+    }
+  }, [showWinModal, gameOver, gameStarted]);
+
   return (
     <group
       ref={groupRef}
@@ -360,58 +399,87 @@ const Scene3D: React.FC = () => {
   );
 };
 
-//* Win Modal Component
-const WinModal: React.FC = () => {
-  const { chances, continueGame, quitGame, currentPrize } = useBox3D();
+const PrizeDisplay: React.FC = () => {
+  const { currentPrize, chances, continueGame, quitGame } = useBox3D();
+  console.log({ currentPrize })
   const isLastChance = chances === 1;
 
+  //* Handle mouse enter for button animations
+  const handleButtonMouseEnter = (
+    e: React.MouseEvent<HTMLButtonElement>,
+  ): void => {
+    gsap.to(e.currentTarget, {
+      scale: 1.05,
+      duration: 0.2,
+      ease: "power2.out",
+    });
+  };
+
+  //* Handle mouse leave for button animations
+  const handleButtonMouseLeave = (
+    e: React.MouseEvent<HTMLButtonElement>,
+  ): void => {
+    gsap.to(e.currentTarget, {
+      scale: 1,
+      duration: 0.2,
+      ease: "power2.out",
+    });
+  };
+
+
+  if (!currentPrize) return null;
+
   return (
-    <div className="absolute top-0 left-0 right-0 bottom-0 bg-black/50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-xl p-8 shadow-2xl max-w-md w-full mx-4">
-        <div className="text-center">
-          <h2 className="!text-3xl !font-bold text-yellow-600 !mb-4">
-            🎉 Congratulations! 🎉
-          </h2>
-          <p className="!text-xl text-gray-700 !mb-4 !font-semibold">
-            {currentPrize?.message && currentPrize.message.trim() !== "" 
+    <div className="absolute bottom-24 left-1/2 text-center mb-8 space-y-6 transform -translate-x-1/2 z-20 w-full flex flex-col items-center">
+      <div>
+        {/* Prize Title */}
+        <h2 className="!text-2xl md:!text-4xl lg:!text-5xl !font-black !mb-3 !drop-shadow-2xl animate-pulse">
+          <span className="bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent">
+            {currentPrize?.message && currentPrize.message.trim() !== ""
               ? currentPrize.message
-              : `You won a ${PRIZE_LABELS[currentPrize!?.type]}!`
-            }
-          </p>
-           {currentPrize?.type === 1 && (currentPrize as any).discountCode && (
-              <div className="mt-3 inline-block bg-yellow-400 text-black font-bold px-4 py-1 rounded-lg shadow-md text-lg !mb-4">
-                {(currentPrize as any).discountCode}
-              </div>
-            )}
-          <p className="text-gray-600 !mb-6">
-            {isLastChance
-              ? "This was your last chance!"
-              : `You have ${chances - 1} ${
-                  chances - 1 === 1 ? "chance" : "chances"
-                } remaining.`}
-          </p>
-          <div className="flex gap-4 justify-center">
-            {!isLastChance && (
-              <button
-                onClick={continueGame}
-                className="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-200 cursor-pointer"
-              >
-                Continue
-              </button>
-            )}
-            <button
-              onClick={quitGame}
-              className={`font-semibold py-2 px-6 rounded-lg transition-colors duration-200 cursor-pointer ${
-                isLastChance
-                  ? "bg-blue-600 hover:bg-blue-700 text-white"
-                  : "bg-gray-600 hover:bg-gray-700 text-white"
-              }`}
-            >
-              {isLastChance ? "Play Again" : "Quit"}
-            </button>
-          </div>
+              : `You won a ${capitalize(PRIZE_LABELS[currentPrize.type])}!`}
+          </span>
+        </h2>
+        
+        {/* Decorative sparkles */}
+        <div className="absolute -top-2 left-1/2 transform -translate-x-1/2 flex gap-4">
+          <span className="text-yellow-300 text-2xl animate-bounce">✨</span>
+          <span className="text-yellow-300 text-2xl animate-bounce" style={{ animationDelay: '0.2s' }}>⭐</span>
+          <span className="text-yellow-300 text-2xl animate-bounce" style={{ animationDelay: '0.4s' }}>✨</span>
         </div>
       </div>
+
+      {/* Coupon Code */}
+      {currentPrize.type === 1 && (currentPrize as any).discountCode && (
+        <div className="space-y-2">
+          <p className="text-yellow-200 text-sm md:text-base font-semibold">
+            Your Discount Code:
+          </p>
+          <div
+            className="inline-flex items-center justify-center bg-gray-50/30 text-black font-bold px-8 py-3 
+                      rounded-xl text-xl md:text-3xl tracking-wider shadow-lg cursor-pointer
+                      hover:scale-105 transition-transform duration-200"
+          >
+            {(currentPrize as any).discountCode}
+          </div>
+          <p className="text-yellow-200 text-xs opacity-70">Click to copy</p>
+        </div>
+      )} 
+
+      {/* Action Button */}
+      <button
+        onClick={!isLastChance ? continueGame : quitGame}
+        onMouseEnter={handleButtonMouseEnter}
+        onMouseLeave={handleButtonMouseLeave}
+        className="flex items-center justify-center h-14 px-8 
+                  bg-yellow-600! hover:bg-yellow-500! 
+                  text-white text-lg md:text-xl font-bold 
+                  rounded-xl border border-yellow-300! shadow-lg 
+                  cursor-pointer transition-all duration-200 
+                  min-w-[230px] text-center"
+      >
+        {!isLastChance ? "Play Again" : "Close Game"}
+      </button>
     </div>
   );
 };
@@ -443,24 +511,37 @@ const GameOverModal: React.FC = () => {
   );
 };
 
-//* Chance Display Component - Updated to show shake progress
+//* Chance Display Component
 const ChanceDisplay: React.FC = () => {
-  const { chances, shakeCount, requiredShakes } = useBox3D();
+  const { chances } = useBox3D();
   return (
-    <div className="absolute top-8 left-1/2 transform -translate-x-1/2 z-10">
-      <div className="bg-white/90 backdrop-blur-sm rounded-lg px-6 py-3 shadow-lg">
-        <p className="!text-xl !font-semibold text-gray-800">
-          You have <span className="text-blue-600 font-bold">{chances} </span>
-          chances left
-        </p>
-        {requiredShakes > 0 && (
-          <p className="!text-sm text-gray-600 !mt-1">
-            Shakes:{" "}
-            <span className="font-medium">
-              {shakeCount}/{requiredShakes}
-            </span>
-          </p>
-        )}
+    <div className="absolute top-8 left-1/2 transform -translate-x-1/2 z-10 text-center mb-8 bg-gray-600/40 px-5 py-2 rounded-lg">
+      <h1 className="!text-2xl md:!text-4xl !font-bold text-white !mb-4 !drop-shadow-lg">
+        Break the 3D Treasure Box
+      </h1>
+      <p className="!text-lg md:!text-xl text-white !drop-shadow-md">
+        You have {chances} chances. Shake the box to find the treasure!
+      </p>
+    </div>
+  );
+};
+
+// * Shake Display Component
+const ShakeDisplay: React.FC = () => {
+  const { shakeCount, requiredShakes, showWinModal, gameOver } = useBox3D();
+  if (showWinModal || gameOver) return null;
+  return (
+    <div
+      className="absolute bottom-50 left-1/2 -translate-x-1/2 
+                 bg-yellow-300/20 border border-yellow-400/30 
+                 rounded-lg bord text-yellow-200 px-4 py-2
+                 text-sm md:text-base shadow-md backdrop-blur-md"
+    >
+      <div className="flex justify-center items-center gap-2 mt-1 text-white text-sm md:text-base">
+        <span className="opacity-80">Shakes:</span>
+        <span className="font-semibold">
+          {shakeCount}/{requiredShakes}
+        </span>
       </div>
     </div>
   );
@@ -484,6 +565,7 @@ const BoxMainGame: React.FC = () => {
         }}
       >
       <Scene3D />
+      <ShakeDisplay />
 
       <GameCheckpoint
         game={{
@@ -498,19 +580,23 @@ const BoxMainGame: React.FC = () => {
       {gameStarted && !gameOver && <ChanceDisplay />}
 
       {/* Win Modal */}
-      {showWinModal && <WinModal />}
+      {showWinModal && !gameOver && <PrizeDisplay />}
 
       {/* Game Over Modal */}
       {gameOver && <GameOverModal />}
 
-      {/* Instructions */}
-      {gameStarted && !gameOver && (
-        <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 z-10">
-          <div className="bg-black bg-opacity-70 text-white rounded-lg px-4 py-2">
-            <p className="text-sm">Click on the treasure box to open it!</p>
-          </div>
+      {/* Footer */}
+      <footer className="absolute bottom-8 left-1/2 transform -translate-x-1/2 z-10 w-full py-4 flex justify-center">
+        <div className="flex items-center justify-center gap-2">
+          <span className="text-white text-xs md:text-base font-normal">Powered by</span>
+          <img 
+            src="/logos/logo-white.png" 
+            alt="ShopXR Logo" 
+            className="h-4 md:h-6 object-contain"
+          />
         </div>
-      )}
+      </footer>
+
       </div>
     </div>
   );

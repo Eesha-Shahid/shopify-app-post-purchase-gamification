@@ -25,3 +25,16 @@ export const extractHmac = () => {
   const token = params.get("hmac");
   return token;
 }
+
+export const capitalize = (s: string) =>
+  s
+    ? s
+        .split(" ")
+        .map((word) =>
+          word
+            .split("-")
+            .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+            .join("-"),
+        )
+        .join(" ")
+    : "";

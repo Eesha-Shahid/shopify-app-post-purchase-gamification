@@ -9,6 +9,7 @@ import type {
   PrizeDetail,
 } from "./types";
 import { useGameStore } from "@src/stores/useGameStore";
+import { capitalize } from "@src/utils";
 
 // Initial game state
 const initialState: GameState = {
@@ -181,7 +182,7 @@ export function BlindBoxProvider({
           description:
             prize.message && prize.message.trim() !== ""
               ? prize.message
-              : `You won a ${PRIZE_LABELS[prize.type]}`,
+              : `You won a ${capitalize(PRIZE_LABELS[prize.type])}`,
         };
         return acc;
       }, {}),

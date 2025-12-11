@@ -224,10 +224,81 @@ const TreasureBoxGame = () => {
     return <Loader/>
   }
 
+  const showInstructionModal = () => {
+    if (!showInstructions) return null;
+
+    return (
+      <div className="absolute inset-0 bg-black/80 flex items-center justify-center p-4 z-10">
+        <div
+          className="bg-white rounded-lg py-2 px-5 text-black"
+          ref={(el) => {
+            if (el && showInstructions) {
+              gsap.fromTo(
+                el,
+                {
+                  scale: 0,
+                  opacity: 0,
+                },
+                {
+                  scale: 1,
+                  opacity: 1,
+                  duration: 0.4,
+                  ease: "power2.out",
+                },
+              );
+            }
+          }}
+        >
+          <div className=" flex justify-end">
+            <button
+              onClick={() => setShowInstructions(false)}
+              className="text-gray-500 hover:text-gray-700 transition-colors duration-200 cursor-pointer"
+            >
+              <svg
+                className="w-6 h-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+            </button>
+          </div>
+          <h3 className="!text-2xl !font-medium text-center !mt-1">
+            Prizes you can win!!
+          </h3>
+          <div className="mt-3">
+            {/* Prize boxes list */}
+            {prizes.map((prize, index) => {
+              const { text, imageUrl } = getPrizeInfo(prize);
+              if (prize.type === 4) return null;
+
+              return (
+                <div key={index} className="flex items-center gap-3">
+                  <img
+                    src={imageUrl}
+                    alt={text}
+                    className="w-16 h-16 object-contain"
+                  />
+                  <p className="!font-bold !text-lg">{text}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <>
       <div
-        className="min-h-screen w-full flex flex-col items-center justify-center p-4 bg-cover bg-center bg-no-repeat"
+        className="min-h-screen w-full flex flex-col items-center justify-between p-4 bg-cover bg-center bg-no-repeat"
         style={{ backgroundImage: "url(/game_assets/treasure_box/box_bg.png)" }}
       >
         <GameCheckpoint
@@ -245,7 +316,7 @@ const TreasureBoxGame = () => {
             Treasure Box Game
           </h1>
           <p className="!text-lg md:!text-xl text-white !drop-shadow-md">
-            You have {state.chances} chances. Select to start.
+            You have {state.chances-1} chances. Select to start.
           </p>
         </div>
 
@@ -258,72 +329,7 @@ const TreasureBoxGame = () => {
         </div>
 
         {/* Game Prize Info Modal */}
-        {showInstructions && (
-          <div className="absolute inset-0 bg-black/80 flex items-center justify-center p-4 z-10">
-            <div
-              className="bg-white rounded-lg py-2 px-5 text-black"
-              ref={(el) => {
-                if (el && showInstructions) {
-                  gsap.fromTo(
-                    el,
-                    {
-                      scale: 0,
-                      opacity: 0,
-                    },
-                    {
-                      scale: 1,
-                      opacity: 1,
-                      duration: 0.4,
-                      ease: "power2.out",
-                    },
-                  );
-                }
-              }}
-            >
-              <div className=" flex justify-end">
-                <button
-                  onClick={() => setShowInstructions(false)}
-                  className="text-gray-500 hover:text-gray-700 transition-colors duration-200 cursor-pointer"
-                >
-                  <svg
-                    className="w-6 h-6"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M6 18L18 6M6 6l12 12"
-                    />
-                  </svg>
-                </button>
-              </div>
-              <h3 className="!text-2xl !font-medium text-center !mt-1">
-                Prizes you can win!!
-              </h3>
-              <div className="mt-3">
-                {/* Prize boxes list */}
-                {prizes.map((prize, index) => {
-                  const { text, imageUrl } = getPrizeInfo(prize);
-                  if (prize.type === 4) return null;
-
-                  return (
-                    <div key={index} className="flex items-center gap-3">
-                      <img
-                        src={imageUrl}
-                        alt={text}
-                        className="w-16 h-16 object-contain"
-                      />
-                      <p className="!font-bold !text-lg">{text}</p>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        )}
+        {showInstructionModal()}
 
         {/* Game Area */}
         <div className="flex-1 flex items-center justify-center w-full max-w-4xl">
@@ -350,9 +356,8 @@ const TreasureBoxGame = () => {
               ))}
             </div>
           ) : (
-            // Box selected state: Show enlarged selected box with GSAP animation
             <div className="flex flex-col items-center justify-center">
-              <div ref={selectedBoxRef} className="mb-8">
+              <div ref={selectedBoxRef} className="mb-2">
                 {state.selectedBox !== null && state.boxResults[state.selectedBox] && (
                   <img
                     src={getPrizeInfo(state.boxResults[state.selectedBox]!).imageUrl}
@@ -363,58 +368,78 @@ const TreasureBoxGame = () => {
               </div>
 
               {/* Prize Result Display */}
-              <div ref={prizeResultRef} className="text-center mb-8">
+              <div ref={prizeResultRef} className="text-center mb-8 space-y-6">
                 {state.selectedBox !== null && state.boxResults[state.selectedBox] && (
                   <>
-                    <h2 className="!text-xl md:!text-3xl lg:!text-4xl !font-bold !mb-2 !drop-shadow-lg">
-                      {getPrizeInfo(state.boxResults[state.selectedBox]!).text}
+                  <div className="relative mb-6">
+                    <h2 className="!text-2xl md:!text-4xl lg:!text-5xl !font-black !mb-3 !drop-shadow-2xl animate-pulse">
+                      <span className="bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent">
+                        {getPrizeInfo(state.boxResults[state.selectedBox]!).text}
+                      </span>
                     </h2>
+                    
+                    {/* Decorative sparkles */}
+                    <div className="absolute -top-2 left-1/2 transform -translate-x-1/2 flex gap-4">
+                      <span className="text-yellow-300 text-2xl animate-bounce">✨</span>
+                      <span className="text-yellow-300 text-2xl animate-bounce" style={{ animationDelay: '0.2s' }}>⭐</span>
+                      <span className="text-yellow-300 text-2xl animate-bounce" style={{ animationDelay: '0.4s' }}>✨</span>
+                    </div>
+                  </div>
 
-                    {state.boxResults[state.selectedBox]!.message && (
-                      <p className="text-white !text-lg md:!text-xl !drop-shadow-md mb-2">
-                        {state.boxResults[state.selectedBox]!.message}
-                      </p>
-                    )}
-
-                    {state.boxResults[state.selectedBox]!.type === 1 &&
-                      (state.boxResults[state.selectedBox]! as ICouponPrize).discountCode && (
-                        <span className="inline-block bg-yellow-400 text-black font-bold px-4 py-1 rounded-lg shadow-md text-lg md:text-xl">
-                          {(state.boxResults[state.selectedBox]! as ICouponPrize).discountCode}
-                        </span>
+                  {/* Coupon Code */}
+                  {state.boxResults[state.selectedBox]!.type === 1 &&
+                    (state.boxResults[state.selectedBox]! as ICouponPrize).discountCode && (
+                      <div className="space-y-2">
+                        <p className="text-yellow-200 text-sm md:text-base font-semibold">
+                          Your Discount Code:
+                        </p>
+                        <div
+                          className="inline-flex items-center justify-center bg-gray-50/30 text-black font-bold px-8 py-3 
+                                    rounded-xl text-xl md:text-3xl tracking-wider shadow-lg cursor-pointer
+                                    hover:scale-105 transition-transform duration-200"
+                        >
+                          {(state.boxResults[state.selectedBox]! as ICouponPrize).discountCode} 
+                        </div>
+                        <p className="text-yellow-200 text-xs opacity-70">Click to copy</p>
+                      </div>
                     )}
                   </>
                 )}
-                <p className="text-white !text-lg md:!text-xl !drop-shadow-md">
-                  Chances left: {state.chances - 1}
-                </p>
               </div>
 
-              {/* Action Buttons */}
-              <div ref={buttonsRef} className="space-y-4">
-                {state.chances > 1 ? (
-                  <button
-                    onClick={handlePlayAgain}
-                    className="px-8 py-3 bg-green-600 hover:bg-green-700 text-white !font-bold rounded-lg !shadow-lg cursor-pointer"
-                    onMouseEnter={handleButtonMouseEnter}
-                    onMouseLeave={handleButtonMouseLeave}
-                  >
-                    Play Again
-                  </button>
-                ) : (
-                  <button
-                    onClick={handleCloseGame}
-                    className="px-8 py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg shadow-lg 
-                  cursor-pointer"
-                    onMouseEnter={handleButtonMouseEnter}
-                    onMouseLeave={handleButtonMouseLeave}
-                  >
-                    Close Game
-                  </button>
-                )}
+              <div ref={buttonsRef} className="flex flex-col md:flex-row items-center justify-center gap-4 mt-6">
+
+                {/* Action Button */}
+                <button
+                  onClick={state.chances > 1 ? handlePlayAgain : handleCloseGame}
+                  onMouseEnter={handleButtonMouseEnter}
+                  onMouseLeave={handleButtonMouseLeave}
+                  className="flex items-center justify-center h-14 px-8 
+                            bg-yellow-600! hover:bg-yellow-500! 
+                            text-white text-lg md:text-xl font-bold 
+                            rounded-xl border border-yellow-300! shadow-lg 
+                            cursor-pointer transition-all duration-200 
+                            min-w-[230px] text-center"
+                >
+                  {state.chances > 1 ? "Play Again" : "Close Game"}
+                </button>
               </div>
+
             </div>
           )}
         </div>
+
+        {/* Footer */}
+        <footer className="w-full py-4 flex justify-center">
+          <div className="flex items-center justify-center gap-2">
+            <span className="text-white text-xs md:text-base font-normal">Powered by</span>
+            <img 
+              src="/logos/logo-white.png" 
+              alt="ShopXR Logo" 
+              className="h-4 md:h-6 object-contain"
+            />
+          </div>
+        </footer>
 
         {/* Game Over Modal */}
         {state.showModal && (

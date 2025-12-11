@@ -1,6 +1,7 @@
-import { getFileUrl } from "@src/utils";
+import { capitalize, getFileUrl } from "@src/utils";
 import type { IPrize } from "@src/types";
 import type { PrizeInfo, TreasureLogicReturn } from "./types";
+import { PRIZE_LABELS } from "@src/constants";
 
 export const useTreasureLogic = (
   prizes: IPrize[],
@@ -48,7 +49,11 @@ export const useTreasureLogic = (
 
     return {
       prize,
-      text: prize.name,
+      text: prize.message && prize.message.trim() !== ""
+        ? prize.message
+        : prize.type === 4
+        ? "Better Luck Next Time"
+        : `You won a ${capitalize(PRIZE_LABELS[prize.type])}!`,
       imageUrl,
     };
   };

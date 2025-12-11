@@ -90,8 +90,6 @@ export default function BlindBoxGame(): JSX.Element {
     PRIZE_DETAILS,
   } = useBlindBox();
 
-  console.log({ currentPrize })
-
   const gameSession = useGameStore(s => s.gameSession);
 
   const [showGameOverModal, setShowGameOverModal] = useState<boolean>(false);
@@ -179,12 +177,12 @@ export default function BlindBoxGame(): JSX.Element {
     tl.to(
       selectedBox,
       {
-        scale: 2,
+        scale: 2.2,
         duration: 1,
         ease: "power2.inOut",
         position: "absolute",
         left: "50%",
-        top: "50%",
+        top: "35%",
         xPercent: -50,
         yPercent: -50,
         delay: 1,
@@ -270,6 +268,28 @@ export default function BlindBoxGame(): JSX.Element {
     setShowGameOverModal(false);
   };
 
+  //* Handle mouse enter for button animations
+  const handleButtonMouseEnter = (
+    e: React.MouseEvent<HTMLButtonElement>,
+  ): void => {
+    gsap.to(e.currentTarget, {
+      scale: 1.05,
+      duration: 0.2,
+      ease: "power2.out",
+    });
+  };
+
+  //* Handle mouse leave for button animations
+  const handleButtonMouseLeave = (
+    e: React.MouseEvent<HTMLButtonElement>,
+  ): void => {
+    gsap.to(e.currentTarget, {
+      scale: 1,
+      duration: 0.2,
+      ease: "power2.out",
+    });
+  };
+
   //* Start game modal component
   // const StartGameModal: React.FC = () => {
   //   return (
@@ -327,23 +347,18 @@ export default function BlindBoxGame(): JSX.Element {
       {/* Game content */}
       <div className="relative z-10 flex flex-col h-full ">
         {/* Header Instructions */}
-        <div className="flex-shrink-0 text-center py-4 px-4 ">
-          <h1 className="!text-2xl md:!text-3xl !font-bold text-white !mb-2">
-            Treasure Box Game
-          </h1>
-          {gamePhase === "initial" && (
-            <p className="!text-lg text-white">
-              You have{" "}
-              <span className="!font-bold text-white">{remainingChances}</span>{" "}
-              chances. Select a box to start!
-            </p>
-          )}
-          {gamePhase === "prizeRevealed" && (
-            <p className="!text-lg text-white">
-              Chances left:{" "}
-              <span className="!font-bold text-white">{remainingChances}</span>
-            </p>
-          )}
+        <div className="flex-shrink-0 text-center py-4">
+          <div className="inline-block mx-auto bg-gray-600/40 px-6 py-3 rounded-lg">
+            <h1 className="!text-2xl md:!text-4xl font-bold text-white mb-2">
+              Treasure Box Game
+            </h1>
+
+            {(gamePhase === "initial" || gamePhase === "prizeRevealed") && (
+              <p className="text-lg text-white">
+                You have <span className="font-bold">{remainingChances}</span> chances. Select to start!
+              </p>
+            )}
+          </div>
         </div>
 
         {/* Main Game Area */}
@@ -379,7 +394,7 @@ export default function BlindBoxGame(): JSX.Element {
                 index={index}
                 isSelected={selectedBoxIndex === index}
                 onClick={handleBoxClick}
-                disabled={isAnimating || gamePhase !== "initial"}
+                disabled={isAnimating || (gamePhase !== "initial" && gamePhase !== "prizeRevealed")}
                 boxRef={(el) => (boxRefs.current[index] = el)}
               />
             ))}
@@ -387,59 +402,75 @@ export default function BlindBoxGame(): JSX.Element {
 
           {/* Prize Results - Shown after animation completes */}
           {gamePhase === "prizeRevealed" && currentPrize && (
-            <div className="absolute bottom-10 left-1/2 transform -translate-x-1/2 text-center space-y-2">
-              <div
-                className="!text-3xl md:!text-4xl !font-bold"
-              >
-                {PRIZE_DETAILS[currentPrize.id]?.name}
-              </div>
-              <div className="!text-lg text-white bg-black bg-opacity-50 px-4 py-2 rounded-lg">
-                {PRIZE_DETAILS[currentPrize.id]?.description}
-              </div>
-              {currentPrize.type === 1 && (currentPrize as any).discountCode && (
-                <div className="mt-3 inline-block bg-yellow-400 text-black font-bold px-4 py-1 rounded-lg shadow-md text-lg">
-                  {(currentPrize as any).discountCode}
-                </div>
-              )}
+            <div className="absolute bottom-20 left-1/2 transform -translate-x-1/2 text-center mb-8 space-y-6">
+              {/* Prize Title */}
+              <h2 className="!text-2xl md:!text-4xl lg:!text-5xl !font-black !mb-8 !drop-shadow-2xl animate-pulse">
+                <span className="bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent">
+                  {PRIZE_DETAILS[currentPrize.id]?.description}
+                </span>
+              </h2>
 
-              {/* Action Buttons */}
-              <div className="pt-4">
-                {remainingChances > 0 ? (
-                  <button
-                    onClick={handlePlayAgain}
-                    className="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 
-                             rounded-lg transition-colors duration-200 shadow-lg
-                             flex items-center justify-center gap-2 mx-auto cursor-pointer"
+              {/* Decorative sparkles */}
+              <div className="absolute -top-2 left-1/2 transform -translate-x-1/2 flex gap-4">
+                <span className="text-yellow-300 text-2xl animate-bounce">✨</span>
+                <span className="text-yellow-300 text-2xl animate-bounce" style={{ animationDelay: '0.2s' }}>⭐</span>
+                <span className="text-yellow-300 text-2xl animate-bounce" style={{ animationDelay: '0.4s' }}>✨</span>
+              </div>
+
+              {/* Coupon Code */}
+              {currentPrize.type === 1 && (currentPrize as any).discountCode && (
+                <div className="space-y-2">
+                  <p className="text-yellow-200 text-sm md:text-base font-semibold">
+                    Your Discount Code:
+                  </p>
+                  <div
+                    className="inline-flex items-center justify-center bg-gray-50/30 text-black font-bold px-8 py-3 
+                              rounded-xl text-xl md:text-3xl tracking-wider shadow-lg cursor-pointer
+                              hover:scale-105 transition-transform duration-200"
                   >
-                    <RotateCcw size={20} />
-                    Play Again ({remainingChances} left)
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => setShowGameOverModal(true)}
-                    className="bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-8 
-                             rounded-lg transition-colors duration-200 shadow-lg
-                             flex items-center justify-center gap-2 mx-auto cursor-pointer"
-                  >
-                    <X size={20} />
-                    Close Game (0 left)
-                  </button>
+                    {(currentPrize as any).discountCode}
+                  </div>
+                  <p className="text-yellow-200 text-xs opacity-70">Click to copy</p>
+                </div>
                 )}
+
+              {/* Action Button */}
+              <div className="flex flex-col md:flex-row items-center justify-center gap-4 mt-6">
+                <button
+                  onClick={remainingChances > 0 ? handlePlayAgain : () => setShowGameOverModal(true)}
+                  onMouseEnter={handleButtonMouseEnter}
+                  onMouseLeave={handleButtonMouseLeave}
+                  className="flex items-center justify-center h-14 px-8 
+                            bg-yellow-600! hover:bg-yellow-500! 
+                            text-white text-lg md:text-xl font-bold 
+                            rounded-xl border border-yellow-300! shadow-lg 
+                            cursor-pointer transition-all duration-200 
+                            min-w-[230px] text-center"
+                  >
+                  {remainingChances > 0 ? "Play Again" : "Close Game"}
+                </button>
               </div>
             </div>
           )}
         </div>
 
-        {/* Loading indicator during animations */}
-        {isAnimating && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-30 z-30">
-            <div className="bg-white rounded-lg p-4 shadow-lg">
-              <div className="text-lg font-bold text-gray-800">
-                Let's see what you got....
-              </div>
-            </div>
+        <footer className="w-full py-4 flex justify-center">
+          <div className="flex items-center justify-center gap-2">
+            <span className="text-white text-xs md:text-base font-normal">Powered by</span>
+            <img 
+              src="/logos/logo-white.png" 
+              alt="ShopXR Logo" 
+              className="h-4 md:h-6 object-contain"
+            />
           </div>
-        )}
+        </footer>
+
+        {/* Loading indicator during animations */}
+        {isAnimating && 
+          <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-30 z-30">
+            <Loader/>
+          </div>
+        }
       </div>
 
       {/* Game Over Modal */}

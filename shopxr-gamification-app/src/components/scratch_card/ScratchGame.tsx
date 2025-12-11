@@ -53,9 +53,8 @@ const ScratchGame: React.FC = () => {
           ></div>
           <div className="max-w-2xl mx-auto">
             {/* Header */}
-            <div className="text-center mb-8">
+            <div className="text-center mb-8 bg-gray-600/40 px-5 py-2 rounded-lg">
               <h1 className="!text-4xl !font-bold text-gray-100 !mb-2 flex items-center justify-center gap-3">
-                {/* <Gift className="text-purple-600" /> */}
                 Scratch & Win
               </h1>
               <p className="text-gray-100 !text-xl !font-medium shadow-2xl">
@@ -121,7 +120,7 @@ const ScratchGame: React.FC = () => {
                 }}
               />
 
-              {(gameState === "scratching" || gameState === "revealed") && (
+              {gameState === "scratching" && (
                 <div className="rounded-xl p-8 flex justify-center">
                   <div
                     className="rounded-lg max-w-xs shadow-2xl py-4 border-2 border-gray-800"
@@ -155,6 +154,8 @@ const ScratchGame: React.FC = () => {
                 </div>
               )}
 
+              {gameState === "revealed" && <ScratchPrizeReveal />}
+
               {remainingChances === 0 && gameState === "ready" && (
                 <div className="bg-white rounded-xl p-8 shadow-lg">
                   <Frown className="w-16 h-16 text-gray-500 mx-auto mb-4" />
@@ -177,8 +178,17 @@ const ScratchGame: React.FC = () => {
           </div>
         
       </div>
-      {/* Prize Reveal Modal */}
-      <ScratchPrizeReveal />
+      {/* Footer */}
+      <footer className="absolute bottom-3 w-full py-4 flex justify-center">
+        <div className="flex items-center justify-center gap-2">
+          <span className="text-white text-xs md:text-base font-normal">Powered by</span>
+          <img 
+            src="/logos/logo-white.png" 
+            alt="ShopXR Logo" 
+            className="h-4 md:h-6 object-contain"
+          />
+        </div>
+      </footer>
     </div>
   );
 };

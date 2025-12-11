@@ -3,6 +3,7 @@ import { PRIZE_LABELS } from "@src/constants";
 import type { ICouponPrize, INoPrize, IPrize } from "@src/types";
 import type { GameState, PrizeDisplay, ScratchGameContextType, ScratchGameProviderProps } from "./types";
 import { useGameStore } from "@src/stores/useGameStore";
+import { capitalize } from "@src/utils";
 
 //* Prize Logic
 const mapPrizeToDisplay = (prize: IPrize): PrizeDisplay => {
@@ -30,7 +31,7 @@ const mapPrizeToDisplay = (prize: IPrize): PrizeDisplay => {
       ? prize.message
       : prize.type === 4
       ? "Better Luck Next Time"
-      : `You won a ${PRIZE_LABELS[prize.type]}!`;
+      : `You won a ${capitalize(PRIZE_LABELS[prize.type])}!`;
 
   return {
     id: prize.id,
