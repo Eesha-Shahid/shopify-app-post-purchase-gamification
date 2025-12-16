@@ -1,7 +1,11 @@
 import { redirect } from "@remix-run/node";
 import { FILE_TYPE_MAP } from "app/constants";
 import { authenticate } from "app/api/shopify.server";
+import { GET_CURRENT_APP, GET_FILE, GET_WEBHOOK_SUBSCRIPTIONS } from "./query";
+import { HttpError } from "app/utils/error";
 import {
+  APP_SUBSCRIPTION_CREATE,
+  APP_USAGE_RECORD_CREATE,
   FILE_CREATE,
   FILE_DELETE,
   ORDER_EDIT_ADD_LINE_ITEM_DISCOUNT,
@@ -14,16 +18,25 @@ import {
   WEBHOOK_SUBSCRIPTION_DELETE,
   WEBHOOK_SUBSCRIPTION_UPDATE,
 } from "./mutation";
-import { GET_FILE, GET_WEBHOOK_SUBSCRIPTIONS } from "./query";
-import { HttpError } from "app/utils/error";
-import { FileUploadStatus, WebhookSubscriptionFormat, WebhookSubscriptionTopic, type FileUploadType } from "app/constants/enums";
+
+import {
+  FileUploadStatus,
+  WebhookSubscriptionFormat,
+} from "app/constants/enums";
+
 import {
   prepareFailedResponse,
   prepareSuccessResponse,
   resolveAll,
 } from "app/utils";
-import { AdminApiContextWithoutRest } from "node_modules/@shopify/shopify-app-remix/dist/ts/server/clients";
-import { ILineItem } from "app/definitions/types";
+
+// Types
+import type { AdminApiContextWithoutRest } from "node_modules/@shopify/shopify-app-remix/dist/ts/server/clients";
+import type { ILineItem } from "app/definitions/types";
+import type {
+  WebhookSubscriptionTopic,
+  FileUploadType,
+} from "app/constants/enums";
 
 const stagedUploadsCreate = async (
   admin: any,
@@ -527,7 +540,6 @@ const stageOrderEdit = async (
         incrementVariantQuantity(admin, orderID, variantID, existingLine),
       ]);
       if (incrementResponse.error) throw new Error(incrementResponse.error);
-
     } else {
       // Insert Product
       const [insertResponse] = await resolveAll([
@@ -565,24 +577,17 @@ const addVariantsToOrder = async (
   note: string,
 ) => {
   try {
-
     // Stage 1 - Begin Order Edit
-    const [beginResponse] = await resolveAll([ beginOrderEdit(admin, orderID) ]);
+    const [beginResponse] = await resolveAll([beginOrderEdit(admin, orderID)]);
     if (beginResponse.error) throw new Error(beginResponse.error);
     const { id, lineItems } = beginResponse.data;
 
     // Stage 2 - Stage Order Edit
     for (const variantID of productVariants) {
       const [stageResponse] = await resolveAll([
-        stageOrderEdit(
-          admin,
-          id,
-          variantID,
-          lineItems.nodes,
-          allowDuplicates,
-        ),
+        stageOrderEdit(admin, id, variantID, lineItems.nodes, allowDuplicates),
       ]);
-      if (stageResponse.error) throw new Error(stageResponse.error)
+      if (stageResponse.error) throw new Error(stageResponse.error);
     }
 
     // Stage 3 - Commit Order Edit
@@ -606,145 +611,188 @@ const addVariantsToOrder = async (
   }
 };
 
-export const getWebhookSubscriptions = async(
-  admin: AdminApiContextWithoutRest
+export const getWebhookSubscriptions = async (
+  admin: AdminApiContextWithoutRest,
 ) => {
   try {
-    const [ response ] = await resolveAll([
-      admin.graphql(GET_WEBHOOK_SUBSCRIPTIONS)
-    ])
-    if (response.error) throw new Error;
+    const [response] = await resolveAll([
+      admin.graphql(GET_WEBHOOK_SUBSCRIPTIONS),
+    ]);
+    if (response.error) throw new Error();
     return prepareSuccessResponse(
       response.data.webhookSubscriptions.nodes,
       "Webhook Subscriptions Fetched Successfully",
     );
   } catch (error) {
-    return prepareFailedResponse(error, "Failed To Fetch Webhook Subscriptions")
+    return prepareFailedResponse(
+      error,
+      "Failed To Fetch Webhook Subscriptions",
+    );
   }
-}
+};
 
-const getWebhookByTopic = async(
+const getWebhookByTopic = async (
   admin: AdminApiContextWithoutRest,
-  topic: WebhookSubscriptionTopic
+  topic: WebhookSubscriptionTopic,
 ) => {
   try {
-    if (!topic) throw new HttpError("Missing Topic Name", 400)
-    const [webhookResponse] = await resolveAll([getWebhookSubscriptions(admin)]);
-    if (webhookResponse.error) throw new Error(webhookResponse.error)
+    if (!topic) throw new HttpError("Missing Topic Name", 400);
+    const [webhookResponse] = await resolveAll([
+      getWebhookSubscriptions(admin),
+    ]);
+    if (webhookResponse.error) throw new Error(webhookResponse.error);
 
     const webhook = webhookResponse.data.find(
-      (sub: any) => sub.topic === topic
+      (sub: any) => sub.topic === topic,
     );
     if (!webhook) {
-      return prepareSuccessResponse(null, `${topic} Webhook Subscription Does Not Exist`)
+      return prepareSuccessResponse(
+        null,
+        `${topic} Webhook Subscription Does Not Exist`,
+      );
     }
-    return prepareSuccessResponse(webhook, `${topic} Webhook Subscription Fetched Successfully`)
+    return prepareSuccessResponse(
+      webhook,
+      `${topic} Webhook Subscription Fetched Successfully`,
+    );
   } catch (error) {
     if (error instanceof HttpError) {
       return prepareFailedResponse(error.message, null, error.status);
     }
-    return prepareFailedResponse(error, `Failed To Fetch ${topic} Webhook Subscription`)
+    return prepareFailedResponse(
+      error,
+      `Failed To Fetch ${topic} Webhook Subscription`,
+    );
   }
-}
+};
 
-const updateWebhookSubscription = async(
+const updateWebhookSubscription = async (
   admin: AdminApiContextWithoutRest,
   webhookID: string,
-  relativeUri: string
+  relativeUri: string,
 ) => {
   try {
-    const [response] = await resolveAll([ admin.graphql(WEBHOOK_SUBSCRIPTION_UPDATE, {
-      variables: {
-        id: webhookID, 
-        webhookSubscription: {
-          format: WebhookSubscriptionFormat.JSON,
-          callbackUrl: `${process.env.SHOPIFY_APP_URL}/webhooks/app/${relativeUri}`
-        }
-      }
-    })])
-    if (response.error) throw new Error(response.error)
+    const [response] = await resolveAll([
+      admin.graphql(WEBHOOK_SUBSCRIPTION_UPDATE, {
+        variables: {
+          id: webhookID,
+          webhookSubscription: {
+            format: WebhookSubscriptionFormat.JSON,
+            callbackUrl: `${process.env.SHOPIFY_APP_URL}/webhooks/app/${relativeUri}`,
+          },
+        },
+      }),
+    ]);
+    if (response.error) throw new Error(response.error);
 
-    const { webhookSubscription, userErrors } = response.data.webhookSubscriptionUpdate;
+    const { webhookSubscription, userErrors } =
+      response.data.webhookSubscriptionUpdate;
     if (userErrors.length > 0) {
       throw new HttpError(
-        userErrors
-          .map((e: any) => `${e.field}: ${e.message}`)
-          .join(", "),
+        userErrors.map((e: any) => `${e.field}: ${e.message}`).join(", "),
       );
     }
-    return prepareSuccessResponse(webhookSubscription, `Webhook Subscription [${webhookID.split("/").pop()}] Updated Successfully`)
+    return prepareSuccessResponse(
+      webhookSubscription,
+      `Webhook Subscription [${webhookID.split("/").pop()}] Updated Successfully`,
+    );
   } catch (error) {
     if (error instanceof HttpError) {
       return prepareFailedResponse(error.message, null, error.status);
     }
-    return prepareFailedResponse(error, `Failed To Update Webhook Subscription [${webhookID.split("/").pop()}]`)
+    return prepareFailedResponse(
+      error,
+      `Failed To Update Webhook Subscription [${webhookID.split("/").pop()}]`,
+    );
   }
-}
+}; 
 
-const deleteWebhookSubscription = async(
+const deleteWebhookSubscription = async (
   admin: AdminApiContextWithoutRest,
-  topic: WebhookSubscriptionTopic
+  topic: WebhookSubscriptionTopic,
 ) => {
   try {
-    const [webhookResponse] = await resolveAll([ getWebhookByTopic(admin, topic) ])
-    if (webhookResponse.error) throw new Error(webhookResponse.error)
+    const [webhookResponse] = await resolveAll([
+      getWebhookByTopic(admin, topic),
+    ]);
+    if (webhookResponse.error) throw new Error(webhookResponse.error);
 
     if (!webhookResponse.data) {
-      return prepareSuccessResponse(webhookResponse.data, webhookResponse.message)
-    }
-
-    const [response] = await resolveAll([ 
-      admin.graphql(WEBHOOK_SUBSCRIPTION_DELETE,{
-        variables: {
-            "id": webhookResponse.data.id
-        }, 
-      }
-    )])
-    if (response.error) throw new Error(response.error)
-    
-    const { deletedWebhookSubscriptionId, userErrors } = response.data.webhookSubscriptionDelete;
-    if (userErrors.length > 0) {
-      throw new HttpError(
-        userErrors
-          .map((e: any) => `${e.field}: ${e.message}`)
-          .join(", "),
+      return prepareSuccessResponse(
+        webhookResponse.data,
+        webhookResponse.message,
       );
     }
 
-    return prepareSuccessResponse(deletedWebhookSubscriptionId, `${topic} Webhook Subscription Deleted Successfully`)
+    const [response] = await resolveAll([
+      admin.graphql(WEBHOOK_SUBSCRIPTION_DELETE, {
+        variables: {
+          id: webhookResponse.data.id,
+        },
+      }),
+    ]);
+    if (response.error) throw new Error(response.error);
+
+    const { deletedWebhookSubscriptionId, userErrors } =
+      response.data.webhookSubscriptionDelete;
+    if (userErrors.length > 0) {
+      throw new HttpError(
+        userErrors.map((e: any) => `${e.field}: ${e.message}`).join(", "),
+      );
+    }
+
+    return prepareSuccessResponse(
+      deletedWebhookSubscriptionId,
+      `${topic} Webhook Subscription Deleted Successfully`,
+    );
   } catch (error) {
     if (error instanceof HttpError) {
       return prepareFailedResponse(error.message, null, error.status);
     }
-    return prepareFailedResponse(error, `Failed To Delete ${topic} Webhook Subscription`)
+    return prepareFailedResponse(
+      error,
+      `Failed To Delete ${topic} Webhook Subscription`,
+    );
   }
-}
+};
 
 /**
  * ⚠️ Note:
  * `relativeUri` must match a route under `/webhooks/app/...`.
  */
-const createWebhookSubscription = async(
+const createWebhookSubscription = async (
   admin: AdminApiContextWithoutRest,
   topic: WebhookSubscriptionTopic,
-  relativeUri: string
+  relativeUri: string,
 ) => {
   try {
-    const [webhookResponse] = await resolveAll([ getWebhookByTopic(admin, topic) ])
-    if (webhookResponse.error) throw new Error(webhookResponse.error)
+    const [webhookResponse] = await resolveAll([
+      getWebhookByTopic(admin, topic),
+    ]);
+    if (webhookResponse.error) throw new Error(webhookResponse.error);
 
-    // 
+    //
     if (webhookResponse.data) {
       const currentUrl = webhookResponse.data.endpoint?.callbackUrl;
       const baseUrl = currentUrl.substring(0, currentUrl.indexOf(".com") + 4);
       if (baseUrl !== process.env.SHOPIFY_APP_URL) {
-        const [ updateResponse ] = await resolveAll([ 
-          updateWebhookSubscription(admin, webhookResponse.data.id, relativeUri) 
-        ])
-        if (updateResponse.error) throw new Error(updateResponse.error)
-        return prepareSuccessResponse(updateResponse.data, updateResponse.message)
+        const [updateResponse] = await resolveAll([
+          updateWebhookSubscription(
+            admin,
+            webhookResponse.data.id,
+            relativeUri,
+          ),
+        ]);
+        if (updateResponse.error) throw new Error(updateResponse.error);
+        return prepareSuccessResponse(
+          updateResponse.data,
+          updateResponse.message,
+        );
       }
-      return prepareSuccessResponse(webhookResponse.data, `${topic} Webhook Subscription Already Exists`)
+      return prepareSuccessResponse(
+        webhookResponse.data,
+        `${topic} Webhook Subscription Already Exists`,
+      );
     }
 
     const [response] = await resolveAll([
@@ -753,26 +801,108 @@ const createWebhookSubscription = async(
           topic: topic,
           webhookSubscription: {
             format: WebhookSubscriptionFormat.JSON,
-            callbackUrl: `${process.env.SHOPIFY_APP_URL}/webhooks/app/${relativeUri}`
-          }
-      },
-      })
-    ])
+            callbackUrl: `${process.env.SHOPIFY_APP_URL}/webhooks/app/${relativeUri}`,
+          },
+        },
+      }),
+    ]);
 
-    if (response.error) throw new Error(response.error)
-    const { webhookSubscription, userErrors } = response.data.webhookSubscriptionCreate;
+    if (response.error) throw new Error(response.error);
+    const { webhookSubscription, userErrors } =
+      response.data.webhookSubscriptionCreate;
 
     if (userErrors.length > 0) {
       throw new HttpError(
-        userErrors
-          .map((e: any) => `${e.field}: ${e.message}`)
-          .join(", "),
+        userErrors.map((e: any) => `${e.field}: ${e.message}`).join(", "),
       );
     }
-    return prepareSuccessResponse(webhookSubscription, `${topic} Webhook Subscription Created Succesfully`)
+    return prepareSuccessResponse(
+      webhookSubscription,
+      `${topic} Webhook Subscription Created Succesfully`,
+    );
   } catch (error) {
-    return prepareFailedResponse(error, `Failed To Create ${topic} Webhook Subscription`)
+    return prepareFailedResponse(
+      error,
+      `Failed To Create ${topic} Webhook Subscription`,
+    );
+  }
+};
+
+const appUsageRecordCreate = async (
+  admin: AdminApiContextWithoutRest,
+  amount: number,
+  description: string,
+) => {
+  try {
+    const [appResponse] = await resolveAll([admin.graphql(GET_CURRENT_APP)]);
+    if (appResponse.error) throw new Error(appResponse.error);
+    // console.log({ usageRecords: appResponse.data.currentAppInstallation.activeSubscriptions[0].lineItems[0].usageRecords.nodes })
+
+    const subscriptionLineItemId =
+      appResponse.data.currentAppInstallation.activeSubscriptions[0].lineItems[0].id;
+
+    const [createResponse] = await resolveAll([
+      admin.graphql(APP_USAGE_RECORD_CREATE, {
+        variables: {
+          subscriptionLineItemId,
+          description: description,
+          price: { amount: amount.toFixed(2), currencyCode: "USD" },
+        },
+      }),
+    ]);
+    if (createResponse.error) {
+      throw new Error(createResponse.error);
+    }
+    const { appUsageRecord, userErrors } =
+      createResponse.data.appUsageRecordCreate;
+
+    if (userErrors.length > 0) {
+      throw new HttpError(
+        userErrors.map((e: any) => `${e.field}: ${e.message}`).join(", "),
+      );
+    }
+    return prepareSuccessResponse(
+      appUsageRecord.id,
+      "App Usage Record Created Successfully",
+    );
+  } catch (error) {
+    return prepareFailedResponse(error, "Failed to Create App Usage Record");
+  }
+};
+
+const appSubscriptionCreate = async(
+  admin: AdminApiContextWithoutRest,
+  shop: string,
+) => {
+  try {
+    const [ response ] = await resolveAll([ admin.graphql(APP_SUBSCRIPTION_CREATE, {
+      variables: {
+        name: "Super Duper Usage Plan",
+        returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/`,
+        lineItems: [{
+          plan: {
+            appUsagePricingDetails: {
+              terms: '1.9% of the total amount',
+              cappedAmount: {
+                amount: 500,
+                currencyCode: "USD",
+              }
+            }
+          }
+        }]
+      }
+    })])
+
+  } catch (error) {
+    
   }
 }
 
-export { uploadToStorage, deleteFromStorage, addVariantsToOrder, createWebhookSubscription, deleteWebhookSubscription };
+export {
+  uploadToStorage,
+  deleteFromStorage,
+  addVariantsToOrder,
+  createWebhookSubscription,
+  deleteWebhookSubscription,
+  appUsageRecordCreate,
+};

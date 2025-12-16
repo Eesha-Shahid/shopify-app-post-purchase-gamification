@@ -1,5 +1,9 @@
-import { ActionFunctionArgs } from "@remix-run/node";
-import { createOrderAndPrize, sendGamificationCampaignLink } from "app/api";
+import type { ActionFunctionArgs } from "@remix-run/node";
+import {
+  appUsageRecordCreate,
+  createOrderAndPrize,
+  sendGamificationCampaignLink,
+} from "app/api";
 import { authenticate } from "app/api/shopify.server";
 
 import {
@@ -12,7 +16,7 @@ import {
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   try {
-    const { payload, shop } = await authenticate.webhook(request);
+    const { payload, shop, admin } = await authenticate.webhook(request);
 
     const gameToken = payload.checkout_token;
     const hmac = signGameToken(gameToken);
@@ -24,7 +28,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       customerID: payload.customer.admin_graphql_api_id.split("/").pop(),
       amountSpent: payload.total_price,
       gameToken: payload.checkout_token,
-      hmac: hmac
+      hmac: hmac,
     });
     const createResult = await createResponse.json();
     if (
@@ -34,21 +38,30 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     )
       throw new Error(createResult.error);
 
-    // Only sends link to email if the email exists
-    if (
-      payload.contact_email &&
-      createResult.data &&
-      createResult.data.remainingCredit >= 1
-    ) {
-      const [ emailResponse ] = await resolveAll([
-        sendGamificationCampaignLink({
-          name: payload.billing_address.name,
-          email: payload.contact_email,
-          link: buildGameLink(gameToken, hmac)
-        })
-      ])
-      if (emailResponse.error) throw new Error(emailResponse.error);
-    }  
+    if (createResult.data && createResult.data.remainingCredit >= 1) {
+      if (admin) {
+        const [recordCreateResponse] = await resolveAll([
+          appUsageRecordCreate(
+            admin,
+            Number(payload.total_price) * 0.019,
+            `[Order #${payload.order_number}] Credit order fee - 1.9% of $${payload.total_price}`,
+          ),
+        ]);
+        if (recordCreateResponse.error) throw new Error(recordCreateResponse.error);
+      }
+
+      // Only sends link to email if the email exists
+      if (payload.contact_email) {
+        const [emailResponse] = await resolveAll([
+          sendGamificationCampaignLink({
+            name: payload.billing_address.name,
+            email: payload.contact_email,
+            link: buildGameLink(gameToken, hmac),
+          }),
+        ]);
+        if (emailResponse.error) throw new Error(emailResponse.error);
+      }
+    }
 
     return prepareSuccessResponse(
       createResult.data,

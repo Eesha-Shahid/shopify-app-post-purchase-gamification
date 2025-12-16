@@ -285,3 +285,8 @@ export enum WebhookSubscriptionTopic {
   VARIANTS_IN_STOCK = "VARIANTS_IN_STOCK",
   VARIANTS_OUT_OF_STOCK = "VARIANTS_OUT_OF_STOCK",
 }
+
+export enum PlanType {
+  MonthlyPlan = 'Monthly Plan',
+  UsagePlan = 'Usage Plan'
+}

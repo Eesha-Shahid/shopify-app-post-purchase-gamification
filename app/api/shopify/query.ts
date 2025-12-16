@@ -2,6 +2,21 @@ export const GET_CURRENT_APP = `
   query {
     currentAppInstallation {
       id
+      activeSubscriptions {
+        lineItems {
+          id
+          usageRecords (first:20) {
+            nodes {
+              id
+              description
+              price {
+                amount
+                currencyCode
+              }
+            } 
+          }
+        }
+      }
     }
   }
 `;

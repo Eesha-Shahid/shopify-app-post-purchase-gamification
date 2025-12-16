@@ -18,6 +18,7 @@ import {
   DateRangePicker,
   InlineBanner,
 } from "./common";
+import AccessRestricted from "./common/AccessRestricted";
 import { WelcomeMessage } from "./dashboard";
 import { BlindBox, BoxMain, ClawGame, Flappy, Lane3D, ScratchGame, TreasureBoxGame, WhackAMole } from "./games";
 
@@ -50,6 +51,7 @@ export {
   ErrorBanner,
   DateRangePicker,
   InlineBanner,
+  AccessRestricted,
 
   // Dashboard
   WelcomeMessage,
