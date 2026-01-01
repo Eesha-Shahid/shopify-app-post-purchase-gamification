@@ -6,7 +6,7 @@ import {
   withCors,
 } from "app/utils";
 import { getActiveGamificationCampaign, getOrderAndPrizeByID } from "app/api";
-import { authenticate } from "app/api/shopify.server";
+import { authenticate } from "../shopify.server";
 import { HttpError } from "app/utils/error";
 
 export const loader = async ({ request }: { request: Request }) => {

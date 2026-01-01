@@ -1,37 +1,27 @@
-import { BlockStack, Card, Select } from "@shopify/polaris";
-import { Typography } from "app/components";
 import { CustomSelectProps } from "./types";
 
 const CustomSelect = (props: CustomSelectProps) => {
   const hasOptions = props.options && props.options.length > 0;
-
-  const renderSelector = () => (
-    <BlockStack gap="500">
-      <Select
+  return (
+    <s-box maxInlineSize={props.size === 'small' ? "200px" : undefined}>
+      <s-select
         label={props.label}
-        labelInline={props.labelInline}
-        options={
-          hasOptions
-            ? props.options
-            : [{ label: "No options available", value: "" }]
-        }
-        value={hasOptions ? props.currentValue : ""}
-        onChange={(value) =>
-          hasOptions ? props.onChange(value.toLowerCase()) : undefined
-        }
+        value={props.currentValue}
+        onChange={(e) => props.onChange((e.target as HTMLSelectElement).value)}
         error={props.error}
+      >
+        {hasOptions ? (
+          props.options.map((option) => (
+            <s-option key={option.value} value={option.value}>
+              {option.label}
+            </s-option>
+          ))
+        ) : (
+          <s-option>No options available</s-option>
+        )}
         disabled={!hasOptions}
-      />
-      {props.subtitle && <Typography type="subtitle" text={props.subtitle} />}
-    </BlockStack>
-  );
-
-  return props.insideCard ? (
-    <Card padding="800" roundedAbove="sm">
-      {renderSelector()}
-    </Card>
-  ) : (
-    renderSelector()
+      </s-select>
+    </s-box>
   );
 };
 

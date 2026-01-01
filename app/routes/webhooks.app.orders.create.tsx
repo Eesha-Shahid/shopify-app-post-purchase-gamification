@@ -1,10 +1,10 @@
-import type { ActionFunctionArgs } from "@remix-run/node";
+import type { ActionFunctionArgs } from "react-router";
 import {
   appUsageRecordCreate,
   createOrderAndPrize,
   sendGamificationCampaignLink,
 } from "app/api";
-import { authenticate } from "app/api/shopify.server";
+import { authenticate } from "../shopify.server";
 
 import {
   buildGameLink,

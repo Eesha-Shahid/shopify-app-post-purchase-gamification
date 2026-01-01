@@ -1,5 +1,5 @@
 import { prepareFailedResponse, prepareSuccessResponse, resolveAll } from "app/utils";
-import { authenticate } from "./shopify.server";
+import { authenticate } from "../shopify.server";
 import { GET_PRODUCTS_LIST } from "./shopify/query";
 import { IProductVariant } from "app/definitions/types";
 

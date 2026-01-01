@@ -38,16 +38,8 @@ export enum ToneValue {
   Success = "success",
   Warning = "warning",
   Critical = "critical",
-  Attention = "attention",
-  New = "new",
-  Magic = "magic",
-  InfoStrong = "info-strong",
-  SuccessStrong = "success-strong",
-  WarningStrong = "warning-strong",
-  CriticalStrong = "critical-strong",
-  AttentionStrong = "attention-strong",
-  ReadOnly = "read-only",
-  Enabled = "enabled"
+  Neutral = "neutral",
+  Caution = "caution"
 }
 
 export enum AcceptedFileType {
@@ -289,4 +281,22 @@ export enum WebhookSubscriptionTopic {
 export enum PlanType {
   MonthlyPlan = 'Monthly Plan',
   UsagePlan = 'Usage Plan'
+}
+
+export enum ButtonVariant {
+  Auto = 'auto',
+  Primary = 'primary',
+  Secondary = 'secondary',
+  Tertiary = 'tertiary' 
+}
+
+export enum ButtonSlot {
+  Primary = 'primary-action',
+  Secondary = 'secondary-actions'
+}
+
+export enum PageSize {
+  Small = 'small',
+  Base = 'base',
+  Large = 'large'
 }

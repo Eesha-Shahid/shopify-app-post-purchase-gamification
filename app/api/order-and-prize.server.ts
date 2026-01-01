@@ -17,8 +17,8 @@ import {
   getPrizeByID,
 } from "app/api";
 import { OrderAndPrize, Prize } from "@prisma/client";
-import db from "app/api/db.server";
-import { AdminApiContextWithoutRest } from "node_modules/@shopify/shopify-app-remix/dist/ts/server/clients";
+import db from "app/db.server";
+import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 
 const getOrdersAndPrizes = async (
   shop: string,
@@ -283,7 +283,7 @@ const startGameSession = async (
 };
 
 const addPrizeToOrderAndPrize = async (
-  admin: AdminApiContextWithoutRest,
+  admin: AdminApiContext,
   shop: string,
   orderID: number,
   prizeID: number,

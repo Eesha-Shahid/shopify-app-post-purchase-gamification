@@ -2,14 +2,15 @@ import { FileUploadType } from "app/constants/enums";
 import { prepareFailedResponse, prepareSuccessResponse, resolveAll } from "app/utils";
 import { HttpError } from "app/utils/error";
 import { deleteFromStorage, uploadToStorage } from "./shopify/shopify.server";
-import db from './db.server';
+import db from '../db.server';
+import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 
-const uploadFile = async(request: Request, file: File | null, alt: string, uploadType: FileUploadType) => {
+const uploadFile = async(admin: AdminApiContext, file: File | null, alt: string, uploadType: FileUploadType) => {
   try {
     if (!file) {
       throw new HttpError('You can not upload an empty file', 400)
     }
-    const [ uploadResponse ] = await resolveAll([ uploadToStorage(request, file, alt, uploadType) ])
+    const [ uploadResponse ] = await resolveAll([ uploadToStorage(admin, file, alt, uploadType) ])
     if (uploadResponse.error) {
       throw new Error(uploadResponse.error)
     }
@@ -27,7 +28,7 @@ const uploadFile = async(request: Request, file: File | null, alt: string, uploa
 }
 
 const deleteFiles = async (
-  request: Request,
+  admin: AdminApiContext,
   files: string[],
   options: { deleteFromDb?: boolean; deleteFromStorage?: boolean } = { deleteFromDb: true, deleteFromStorage: true }
 ): Promise<Response> => {
@@ -43,7 +44,7 @@ const deleteFiles = async (
     }
   
     if (options.deleteFromStorage) {
-      const [ result ] = await resolveAll([ deleteFromStorage(request, files) ]);
+      const [ result ] = await resolveAll([ deleteFromStorage(admin, files) ]);
       if (result.error) {
         throw new Error(result.error)
       }

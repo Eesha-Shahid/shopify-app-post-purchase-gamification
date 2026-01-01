@@ -1,18 +1,11 @@
-import { useState, useCallback } from "react";
-import { DropZone, InlineStack, Box, BlockStack } from "@shopify/polaris";
-import { CustomInlineError } from "app/components";
+import { useState, useCallback, useEffect  } from "react";
 import { AcceptedFileType } from "app/constants/enums";
 import { isFileFormatValid } from "app/utils";
 import { EXTENSION_TO_MIME } from "app/constants";
-
-// Types
-import type { DropZoneFileType } from "@shopify/polaris/build/ts/src/components/DropZone";
 import { CustomDropZoneProps } from "./types";
 
 const CustomDropZone = ({
   label,
-  title,
-  subtitle,
   acceptedTypes,
   onChange,
   value,
@@ -27,7 +20,8 @@ const CustomDropZone = ({
       : "file";
 
   const handleDropZoneDrop = useCallback(
-    (_dropFiles: File[], acceptedFiles: File[], _rejectedFiles: File[]) => {
+    (event: any) => {
+      const acceptedFiles = event.currentTarget?.files || [];
       if (!acceptedFiles.length) return;
       const selected = acceptedFiles[0] || null;
       if (!isFileFormatValid(acceptedTypes, selected)) {
@@ -55,7 +49,6 @@ const CustomDropZone = ({
           ? acceptedTypes.includes(item?.type as AcceptedFileType)
           : item?.type === "";
       src = window.URL.createObjectURL(item as File);
-      
     } else if (typeof item === "string") {
       src = item;
       const extension = item.split(".").pop()?.split(/\#|\?/)[0].toLowerCase();
@@ -63,54 +56,38 @@ const CustomDropZone = ({
         EXTENSION_TO_MIME[extension as keyof typeof EXTENSION_TO_MIME];
       isValidType = mimeType ? acceptedTypes.includes(mimeType) : false;
     }
-    
     if (!isValidType) return null;
 
     return (
-      <InlineStack key={file && file.name} align="center" blockAlign="center">
+      <s-stack justifyContent="center" alignItems="center">
         <div style={{ width: "100%" }}>
-          <Box
-            minHeight="100px"
-            maxWidth="100%"
-            overflowX="hidden"
-            overflowY="hidden"
-          >
+          <s-box minBlockSize="100px" minInlineSize="100%" overflow="hidden">
             <img
               src={src as string}
               style={{
                 width: "100%",
-                maxHeight: "200px",
+                maxHeight: "180px",
                 objectFit: "contain",
                 display: "block",
               }}
             />
-          </Box>
+          </s-box>
         </div>
-      </InlineStack>
+      </s-stack>
     );
   };
 
   return (
-    <BlockStack gap="300">
-      <DropZone
-        type={fileType as DropZoneFileType}
-        label={label ?? undefined}
-        onDrop={handleDropZoneDrop}
-        dropOnPage
-        outline
-        overlay
-        error={Boolean(internalError)}
-      >
-        {value ? (
-          renderThumbnailImage(value as string | null)
-        ) : file ? (
-          renderThumbnailImage(file)
-        ) : (
-          <DropZone.FileUpload actionTitle={title} actionHint={subtitle} />
-        )}
-      </DropZone>
-      <CustomInlineError error={internalError ?? error} />
-    </BlockStack>
+    <s-drop-zone
+      accept="image/*"
+      label={label}
+      onChange={handleDropZoneDrop}
+      error={internalError ?? error}
+    >
+      {value
+        ? renderThumbnailImage(value as string | null)
+        : file && renderThumbnailImage(file)}
+    </s-drop-zone>
   );
 };
 

@@ -1,21 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { SortableList } from "app/components";
 import { capitalize } from "app/utils";
-import { Modal, TitleBar } from "@shopify/app-bridge-react";
-import {
-  BlockStack,
-  Box,
-  Text,
-  TextField,
-  ResourceList,
-  ResourceItem,
-  InlineStack,
-  Thumbnail,
-  Badge,
-  Button,
-  EmptyState,
-} from "@shopify/polaris";
-import { ToneValue } from "app/constants/enums";
+import { CustomEmptyState, CustomInlineError, CustomTextfield } from "..";
 import { ConnectedItemsProps, ConnectedItemsState, ItemProps } from "./types";
 
 function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
@@ -48,6 +33,10 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
   );
 
   useEffect(() => {
+    console.log({ products: props.connectedItems })
+  }, [props.connectedItems])
+
+  useEffect(() => {
     if (state.modalVisibility) {
       setState((prev) => ({
         ...prev,
@@ -67,14 +56,9 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
           emptyPlaceholder: {
             ...prev.emptyPlaceholder,
             connectedItems: (
-              <EmptyState
-                heading={`No ${capitalize(props.resourceName.plural)} yet!`}
-                image="https://cdn.shopify.com/s/files/1/2376/3301/products/emptystate-files.png"
-              >
-                <p>
-                  You need to first add products to the store to connect to.
-                </p>
-              </EmptyState>
+              <CustomEmptyState
+                keyword={capitalize(props.resourceName.plural)}
+              />
             ),
           },
         }));
@@ -92,7 +76,7 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
         }));
       }
     }
-  }, [handleChange, props.connectedItems, state.query.connectedItems]);
+  }, [props.connectedItems, state.query.connectedItems]);
 
   useEffect(() => {
     if (props.items) {
@@ -102,19 +86,9 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
           emptyPlaceholder: {
             ...prev.emptyPlaceholder,
             items: (
-              <EmptyState
-                heading={`No ${capitalize(props.resourceName.plural)} yet!`}
-                action={{
-                  content: "Browse",
-                  onAction: () => handleChange(true, "modalVisibility"),
-                }}
-                image="https://cdn.shopify.com/s/files/1/2376/3301/products/emptystate-files.png"
-              >
-                <p>
-                  You can view the list of {props.resourceName.plural} and
-                  connect.
-                </p>
-              </EmptyState>
+              <CustomEmptyState
+                keyword={capitalize(props.resourceName.plural)}
+              />
             ),
           },
         }));
@@ -132,169 +106,178 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
         }));
       }
     }
-  }, [handleChange, props.items, state.query.items]);
+  }, [props.items, state.query.items]);
 
   return (
-    <>
-      <SortableList
-        resourceName={props.resourceName}
-        emptyState={state.emptyPlaceholder.connectedItems}
-        {...(!props.labelHidden
-          ? {
-              content: {
-                headerTitle: `Connected ${capitalize(props.resourceName.plural)}`,
-              },
-            }
-          : {})}
-        items={{
-          value: state.items.filteredConnected,
-          onChange: (items: ItemProps[]) =>
-            setState((prev) => ({
-              ...prev,
-              items: {
-                ...prev.items,
-                filteredConnected: items as T[],
-              },
-            })),
-        }}
-        query={{
-          value: state.query.connectedItems ?? "",
-          onChange: (value: string) =>
-            setState((prev) => ({
-              ...prev,
-              query: {
-                ...prev.query,
-                connectedItems: value,
-              },
-            })),
-          placeholder: state.query.placeholder,
-        }}
-        primaryAction={{
-          label: "Browse",
-          onAction: () => handleChange(true, "modalVisibility"),
-        }}
-        actions={{
-          onRemove: (item: ItemProps) => props.action.onRemove(Number(item.id)),
-        }}
-        error={props.error ?? undefined}
-      />
-      <Modal
-        open={state.modalVisibility}
-        onHide={() => handleChange(false, "modalVisibility")}
-      >
-        <TitleBar
-          title={`Connected ${capitalize(props.resourceName.plural)}`}
-        />
-        {state.emptyPlaceholder.items ?? (
-          <div
-            style={{
-              height: "600px",
-              display: "flex",
-              flexDirection: "column",
-            }}
+    <s-stack rowGap="small">
+      <s-section padding="none">
+        <s-stack gap="small-200">
+          <s-grid
+            alignItems="center"
+            paddingInline="base"
+            paddingBlockStart="base"
           >
-            <div style={{ flex: 1, overflowY: "auto" }}>
-              <BlockStack gap="400">
-                <Box
-                  width="70%"
-                  paddingInline={"400"}
-                  paddingBlockStart={"400"}
+            <s-grid
+              gridTemplateColumns="1fr auto"
+              gap="small-200"
+              alignItems="center"
+            >
+              <CustomTextfield
+                icon="search"
+                placeholder={state.query.placeholder}
+                currentValue={state.query.connectedItems}
+                onChange={(value: string) =>
+                  setState((prev) => ({
+                    ...prev,
+                    query: {
+                      ...prev.query,
+                      connectedItems: value,
+                    },
+                  }))
+                }
+              />
+              <s-button
+                variant="secondary"
+                commandFor="connect-modal"
+                onClick={() => handleChange(true, "modalVisibility")}
+              >
+                Browse
+              </s-button>
+            </s-grid>
+          </s-grid>
+          <s-stack>
+            {props.connectedItems.map((item, index) => (
+              <s-clickable
+                key={index}
+                borderStyle="solid none none none"
+                border="base"
+                paddingInline="base"
+                paddingBlock="small"
+              >
+                <s-grid
+                  gridTemplateColumns="1fr auto"
+                  gap="base"
+                  alignItems="center"
                 >
-                  <TextField
-                    label="Search"
-                    labelHidden
-                    placeholder={state.query.placeholder}
-                    value={state.query.items}
-                    onChange={(value: string) =>
-                      setState((prev) => ({
-                        ...prev,
-                        query: {
-                          ...prev.query,
-                          items: value,
-                        },
-                      }))
-                    }
-                    autoComplete="off"
+                  <s-stack direction="inline" gap="small" alignItems="center">
+                    <s-text>{index + 1}.</s-text>
+                    <s-thumbnail
+                      alt={`Thumbnail for ${item.title}`}
+                      src={item.url ?? undefined}
+                    ></s-thumbnail>
+                    <s-heading>{item.title}</s-heading>
+                  </s-stack>
+                  <s-button
+                    icon="x"
+                    variant="tertiary"
+                    accessibilityLabel={`Actions for ${item.title}`}
+                    onClick={() => props.action.onRemove(Number(item.id))}
                   />
-                </Box>
-                <ResourceList
-                  selectable
-                  resourceName={props.resourceName}
-                  items={state.items.filtered}
-                  renderItem={(item, _id, index) => {
-                    const { id, url, title, status, disabled } = item;
-                    return (
-                      <ResourceItem
-                        id={id.toString()}
-                        onClick={() => {}}
-                        disabled={disabled}
-                        accessibilityLabel={`View details for ${title}`}
+                </s-grid>
+              </s-clickable>
+            ))}
+          </s-stack>
+        </s-stack>
+      </s-section>
+      <CustomInlineError error={props.error}/>
+      <s-modal
+        id="connect-modal"
+        heading={`Connect ${capitalize(props.resourceName.plural)}`}
+      >
+        <s-section padding="none">
+          <s-stack gap="small-200">
+            <CustomTextfield
+              icon="search"
+              placeholder={state.query.placeholder}
+              currentValue={state.query.items}
+              onChange={(value: string) =>
+                setState((prev) => ({
+                  ...prev,
+                  query: {
+                    ...prev.query,
+                    items: value,
+                  },
+                }))
+              }
+            />
+            {state.emptyPlaceholder.items ?? (
+              <s-stack>
+                {props.items.map((item, index) => (
+                  <s-clickable
+                    key={index}
+                    borderStyle="solid none none none"
+                    border="base"
+                    paddingInline="base"
+                    paddingBlock="small"
+                  >
+                    <s-grid
+                      gridTemplateColumns="1fr auto"
+                      gap="base"
+                      alignItems="center"
+                    >
+                      <s-stack
+                        direction="inline"
+                        gap="small"
+                        alignItems="center"
                       >
-                        <InlineStack gap="500" blockAlign="center">
-                          <Thumbnail
-                            size="small"
-                            alt={title}
-                            source={
-                              url ??
-                              "https://static.thenounproject.com/png/1211233-200.png"
-                            }
-                          />
-                          <Text variant="bodyMd" fontWeight="bold" as="h3">
-                            {title}
-                          </Text>
-                          {status && (
-                            <Badge tone={ToneValue.Info}>
-                              {capitalize(status)}
-                            </Badge>
-                          )}
-                        </InlineStack>
-                      </ResourceItem>
-                    );
-                  }}
-                  selectedItems={state.items.selected.map((item) =>
-                    item.id.toString(),
-                  )}
-                  onSelectionChange={(newSelectedItems) => {
-                    if (newSelectedItems === "All") return null;
-                    setState((prev) => ({
-                      ...prev,
-                      items: {
-                        ...prev.items,
-                        selected: props.items.filter(
-                          (item) =>
-                            newSelectedItems
-                              .map(String)
-                              .includes(String(item.id)) && !item.disabled,
-                        ),
-                      },
-                    }));
-                  }}
-                  resolveItemId={(item: T) => String(item.id)}
-                />
-              </BlockStack>
-            </div>
+                        <s-checkbox
+                          checked={
+                            state.items.selected.find(
+                              (selectedItem) => selectedItem.id === item.id,
+                            ) !== undefined
+                          }
+                          onInput={(e) => {
+                            const checked = e.currentTarget.checked;
+                            setState((prev) => {
+                              const selected = prev.items.selected ?? [];
+                              return {
+                                ...prev,
+                                items: {
+                                  ...prev.items,
+                                  selected: checked
+                                    ? [...selected, item]
+                                    : selected.filter((i) => i.id !== item.id),
+                                },
+                              };
+                            });
+                          }}
+                        />
+                        <s-thumbnail
+                          alt={`Thumbnail for ${item.title}`}
+                          src={item.url ?? undefined}
+                        ></s-thumbnail>
+                        <s-heading>{item.title}</s-heading>
+                      </s-stack>
+                    </s-grid>
+                  </s-clickable>
+                ))}
+              </s-stack>
+            )}
+          </s-stack>
+        </s-section>
 
-            <Box paddingBlockEnd="400" paddingInline="400">
-              <InlineStack align="end" gap="400">
-                <Button onClick={() => handleChange(false, "modalVisibility")}>
-                  Cancel
-                </Button>
-                <Button
-                  loading={props.isSubmitting}
-                  onClick={async () => {
-                    props.action.onSave(state.items.selected as T[]);
-                    handleChange(false, "modalVisibility");
-                  }}
-                  variant="primary"
-                >
-                  Save
-                </Button>
-              </InlineStack>
-            </Box>
-          </div>
-        )}
-      </Modal>
-    </>
+        <s-button
+          slot="secondary-actions"
+          commandFor="connect-modal"
+          command="--hide"
+          onClick={() => handleChange(false, "modalVisibility")}
+        >
+          Close
+        </s-button>
+        <s-button
+          slot="primary-action"
+          variant="primary"
+          commandFor="connect-modal"
+          command="--hide"
+          onClick={() => {
+            handleChange(false, "modalVisibility");
+            props.action.onSave(state.items.selected as T[]);
+          }}
+        >
+          Save
+        </s-button>
+      </s-modal>
+    </s-stack>
   );
 }
 

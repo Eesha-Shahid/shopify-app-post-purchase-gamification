@@ -1,6 +1,6 @@
 import { prepareSuccessResponse, prepareFailedResponse } from "app/utils";
 import { HttpError } from "app/utils/error";
-import db from "app/api/db.server";
+import db from "app/db.server";
 
 const addPrizeToOrder = async(orderID: number, prizeID: number) => {
   try {

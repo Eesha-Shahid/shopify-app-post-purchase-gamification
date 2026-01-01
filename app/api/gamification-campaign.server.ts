@@ -15,7 +15,8 @@ import {
 import { deleteFiles, uploadFile } from "app/api";
 import { FileUploadType, PrismaErrorType } from "app/constants/enums";
 import { HttpError } from "app/utils/error";
-import db from "./db.server";
+import db from "../db.server";
+import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 
 const getGamificationCampaigns = async (shop: string): Promise<Response> => {
   try {
@@ -124,7 +125,7 @@ const getActiveGamificationCampaign = async(shop: string) => {
 }
 
 const createGamificationCampaign = async (
-  request: Request,
+  admin: AdminApiContext,
   shop: string,
   campaign: Omit<
     IGamificationCampaign,
@@ -137,6 +138,7 @@ const createGamificationCampaign = async (
   },
 ): Promise<Response> => {
   try {
+    console.log({ campaign })
     const [existingCampaigns] = await resolveAll([
       getGamificationCampaigns(shop),
     ]);
@@ -149,8 +151,14 @@ const createGamificationCampaign = async (
         existingCampaign.start!,
         existingCampaign.end as string,
       ) && campaign.status !== 2) {
+        console.log({ existingCampaign });
         const conflictingStart = parseDateTime(new Date(existingCampaign.start as string));
-        const conflictingEnd = parseDateTime(new Date(existingCampaign.end as string));
+        
+        // Only parse end if it exists
+        const conflictingEnd = existingCampaign.end
+          ? parseDateTime(new Date(existingCampaign.end as string))
+          : null;
+
         throw new HttpError(
           `The selected campaign period conflicts with another campaign (${conflictingStart.dateStr} ${conflictingStart.timeStr} ${
             conflictingEnd ? ` - ${conflictingEnd.dateStr} ${conflictingEnd.timeStr}` : ""
@@ -165,7 +173,7 @@ const createGamificationCampaign = async (
         if (prize.imageFile?.url) {
           const [imgResponse] = await resolveAll([
             uploadFile(
-              request,
+              admin,
               (prize.imageFile as CustomFile).url as File,
               "Image File",
               FileUploadType.Image,
@@ -221,7 +229,7 @@ const createGamificationCampaign = async (
 };
 
 const updateGamificationCampaign = async (
-  request: Request,
+  admin: AdminApiContext,
   shop: string,
   campaign: Omit<
     IGamificationCampaign,
@@ -279,7 +287,7 @@ const updateGamificationCampaign = async (
         if (prize.imageFile?.url instanceof File) {
           const [imgResponse] = await resolveAll([
             uploadFile(
-              request,
+              admin,
               (prize.imageFile as CustomFile).url as File,
               "Image File",
               FileUploadType.Image,
@@ -345,7 +353,7 @@ const updateGamificationCampaign = async (
     });
 
     const [deleteResponse] = await resolveAll([
-      deleteFiles(request, fileIdsToDelete, {
+      deleteFiles(admin, fileIdsToDelete, {
         deleteFromDb: false,
         deleteFromStorage: true,
       }),
@@ -371,7 +379,7 @@ const updateGamificationCampaign = async (
 };
 
 const deleteGamificationCampaign = async (
-  request: Request,
+  admin: AdminApiContext,
   campaignID: number,
   shop: string
 ): Promise<Response> => {
@@ -391,7 +399,7 @@ const deleteGamificationCampaign = async (
     });
 
     const [deleteResponse] = await resolveAll([
-      deleteFiles(request, fileIdsToDelete),
+      deleteFiles(admin, fileIdsToDelete),
     ]);
     if (deleteResponse.error) throw new Error(deleteResponse.error);
 

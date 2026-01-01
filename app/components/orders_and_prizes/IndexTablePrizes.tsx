@@ -1,25 +1,16 @@
-import {  useState, useCallback } from "react";
-import type { IndexFiltersProps } from "@shopify/polaris";
 import { IOrder, IOrderAndPrize } from "app/definitions/types";
-import {
-  IndexTable,
-  useIndexResourceState,
-  Text,
-  Card,
-  Button,
-  IndexFilters,
-  useSetIndexFiltersMode,
-  ChoiceList,
-  RangeSlider,
-  useBreakpoints,
-} from "@shopify/polaris";
+import { useState } from "react";
+import { CustomEmptyState } from "..";
 
 interface IndexTablePrizesProps {
-  orders: (IOrderAndPrize & Pick<IOrder, 'customerName' | 'orderNumber' | 'gameToken' | 'hmac'>)[];
+  orders: (IOrderAndPrize &
+    Pick<IOrder, "customerName" | "orderNumber" | "gameToken" | "hmac">)[];
 }
 
 const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
-  const sortOptions: IndexFiltersProps["sortOptions"] = [
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const sortOptions = [
     { label: "Order", value: "order asc", directionLabel: "Ascending" },
     { label: "Order", value: "order desc", directionLabel: "Descending" },
     { label: "Customer", value: "customer asc", directionLabel: "A-Z" },
@@ -46,335 +37,191 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
     },
   ];
 
-  const [sortSelected, setSortSelected] = useState<string[]>(["order asc"]);
-  const { mode, setMode } = useSetIndexFiltersMode();
+  const [sortValue, setSortValue] = useState(sortOptions[0].value);
 
-  // Search state
-  const [queryValue, setQueryValue] = useState<string>("");
-
-  // Required tabs for IndexFilters (minimal setup)
-  const tabs = [
-    {
-      content: "All",
-      index: 0,
-      onAction: () => {},
-      id: "all-orders",
-    },
-  ];
-  const [selected, setSelected] = useState<number>(0);
-
-  // Filter states
-  const [prizeType, setPrizeType] = useState<string[] | undefined>(undefined);
-  const [creditStatus, setCreditStatus] = useState<string[] | undefined>(
-    undefined,
-  );
-  const [amountRange, setAmountRange] = useState<[number, number] | undefined>(
-    undefined,
-  );
-
-  // Search handlers
-  const handleFiltersQueryChange = useCallback(
-    (value: string) => setQueryValue(value),
-    [],
-  );
-  const handleQueryValueRemove = useCallback(() => setQueryValue(""), []);
-
-  // Filter handlers
-  const handlePrizeTypeChange = useCallback(
-    (value: string[]) => setPrizeType(value),
-    [],
-  );
-  const handleCreditStatusChange = useCallback(
-    (value: string[]) => setCreditStatus(value),
-    [],
-  );
-  const handleAmountRangeChange = useCallback(
-    (value: [number, number]) => setAmountRange(value),
-    [],
-  );
-  const handlePrizeTypeRemove = useCallback(() => setPrizeType(undefined), []);
-  const handleCreditStatusRemove = useCallback(
-    () => setCreditStatus(undefined),
-    [],
-  );
-  const handleAmountRangeRemove = useCallback(
-    () => setAmountRange(undefined),
-    [],
-  );
-
-  const handleFiltersClearAll = useCallback(() => {
-    handlePrizeTypeRemove();
-    handleCreditStatusRemove();
-    handleAmountRangeRemove();
-    handleQueryValueRemove();
-  }, [
-    handlePrizeTypeRemove,
-    handleCreditStatusRemove,
-    handleAmountRangeRemove,
-    handleQueryValueRemove,
-  ]);
-
-  // Handle save/cancel actions for filters
-  const onHandleCancel = () => {
-    // Reset to previous state or just close
-  };
-
-  const onHandleSave = async () => {
-    // Handle save logic if needed
-    await new Promise((resolve) => setTimeout(resolve, 1));
-    return true;
-  };
-
-  // Filter definitions
-  const filters = [
-    {
-      key: "prizeType",
-      label: "Prize Type",
-      filter: (
-        <ChoiceList
-          title="Prize Type"
-          titleHidden
-          choices={[
-            { label: "Prize 1", value: "prize1" },
-            { label: "Prize 2", value: "prize2" },
-            { label: "Prize 3", value: "prize3" },
-            { label: "Multiple Prizes", value: "multiple" },
-          ]}
-          selected={prizeType || []}
-          onChange={handlePrizeTypeChange}
-          allowMultiple
-        />
-      ),
-      shortcut: true,
-    },
-    {
-      key: "creditStatus",
-      label: "Credit Status",
-      filter: (
-        <ChoiceList
-          title="Credit Status"
-          titleHidden
-          choices={[
-            { label: "Has Credits", value: "hasCredits" },
-            { label: "No Credits", value: "noCredits" },
-          ]}
-          selected={creditStatus || []}
-          onChange={handleCreditStatusChange}
-          allowMultiple
-        />
-      ),
-      shortcut: true,
-    },
-    {
-      key: "amountRange",
-      label: "Amount Spent Range",
-      filter: (
-        <RangeSlider
-          label="Amount spent is between"
-          labelHidden
-          value={amountRange || [0, 500]}
-          prefix="$"
-          output
-          min={0}
-          max={1000}
-          step={10}
-          onChange={handleAmountRangeChange}
-        />
-      ),
-    },
-  ];
-
-  // Applied filters
-  const appliedFilters: IndexFiltersProps["appliedFilters"] = [];
-  if (prizeType && !isEmpty(prizeType)) {
-    const key = "prizeType";
-    appliedFilters.push({
-      key,
-      label: disambiguateLabel(key, prizeType),
-      onRemove: handlePrizeTypeRemove,
-    });
-  }
-  if (creditStatus && !isEmpty(creditStatus)) {
-    const key = "creditStatus";
-    appliedFilters.push({
-      key,
-      label: disambiguateLabel(key, creditStatus),
-      onRemove: handleCreditStatusRemove,
-    });
-  }
-  if (amountRange) {
-    const key = "amountRange";
-    appliedFilters.push({
-      key,
-      label: disambiguateLabel(key, amountRange),
-      onRemove: handleAmountRangeRemove,
-    });
-  }
-
-  const resourceName = {
-    singular: "order",
-    plural: "orders",
-  };
-
-  const { selectedResources, allResourcesSelected, handleSelectionChange } =
-    useIndexResourceState((orders && orders.map(item => ({ ...item }))) || []);
-
-  const rowMarkup = orders.map(
+  const filteredOrders = orders.filter(
     (
-      { id, orderNumber, gameToken, hmac, order, prizes, remainingCredit },
-      index,
-    ) => (
-      <IndexTable.Row
-        id={id.toString()}
-        key={id}
-        selected={selectedResources.includes(id.toString())}
-        position={index}
-      >
-        <IndexTable.Cell>
-          <Text variant="bodyMd" fontWeight="bold" as="span">
-            #{orderNumber}
-          </Text>
-        </IndexTable.Cell>
-        <IndexTable.Cell>{order.customerName}</IndexTable.Cell>
-        <IndexTable.Cell>
-          <Text as="span">
-            ${order.amountSpent}
-          </Text>
-        </IndexTable.Cell>
-        <IndexTable.Cell>
-          {Array.isArray(prizes) && prizes.length > 0 ? (() => {
-            const text = prizes.join(", ");
-            const maxLength = 30
-            return text.length > maxLength
-              ? text.slice(0, maxLength) + "..."
-              : text;
-          })() : "None"}
-        </IndexTable.Cell>
-        <IndexTable.Cell>
-          <Text as="span">
-            {remainingCredit} {remainingCredit === 1 ? "Credit" : "Credits"}
-          </Text>
-        </IndexTable.Cell>
-        {gameToken && hmac &&
-          <IndexTable.Cell>
-            <Button
-              fullWidth
-              disabled={remainingCredit === 0}
-              variant="primary"
-              size="medium"
-              onClick={() => {
-                if (remainingCredit > 0) {
-                  navigator.clipboard.writeText(`${import.meta.env.VITE_APP_URL}/?token=${gameToken}&hmac=${hmac}`)
-                  shopify.toast.show("Link Copied!")
-                };
-              }}
-            >
-              Share Link To Claim Game Credits
-            </Button>
-          </IndexTable.Cell>
-        }
-      </IndexTable.Row>
-    ),
+      o: Pick<IOrderAndPrize, "remainingCredit" | "order"> &
+        Pick<IOrder, "customerName" | "orderNumber">,
+    ) =>
+      o.orderNumber.toString().includes(searchQuery) ||
+      o.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      o.order.amountSpent.toString().includes(searchQuery) ||
+      o.remainingCredit.toString().includes(searchQuery),
   );
+
+  const sortedOrders = [...filteredOrders].sort((a, b) => {
+    const [field, direction] = (sortValue || "order asc").split(" ");
+
+    let aValue: number | string;
+    let bValue: number | string;
+
+    switch (field) {
+      case "order":
+        aValue = Number(a.orderNumber);
+        bValue = Number(b.orderNumber);
+        break;
+
+      case "customer":
+        aValue = a.customerName.toLowerCase();
+        bValue = b.customerName.toLowerCase();
+        break;
+
+      case "amount":
+        aValue = a.order.amountSpent;
+        bValue = b.order.amountSpent;
+        break;
+
+      case "credit":
+        aValue = a.remainingCredit;
+        bValue = b.remainingCredit;
+        break;
+
+      default:
+        aValue = "";
+        bValue = "";
+    }
+
+    if (aValue < bValue) return direction === "asc" ? -1 : 1;
+    if (aValue > bValue) return direction === "asc" ? 1 : -1;
+    return 0;
+  });
 
   return (
-    <Card padding="100">
-      <IndexFilters
-        sortOptions={sortOptions}
-        sortSelected={sortSelected}
-        queryValue={queryValue}
-        queryPlaceholder="Search orders, customers..."
-        onQueryChange={handleFiltersQueryChange}
-        onQueryClear={() => setQueryValue("")}
-        onSort={setSortSelected}
-        filters={filters}
-        appliedFilters={appliedFilters}
-        onClearAll={handleFiltersClearAll}
-        mode={mode}
-        setMode={setMode}
-        hideFilters={false}
-        tabs={tabs}
-        selected={selected}
-        onSelect={setSelected}
-        canCreateNewView={false}
-        primaryAction={{
-          type: "save",
-          onAction: onHandleSave,
-          disabled: false,
-          loading: false,
-        }}
-        cancelAction={{
-          onAction: onHandleCancel,
-          disabled: false,
-          loading: false,
-        }}
-      />
-      <IndexTable
-        condensed={useBreakpoints().smDown}
-        resourceName={resourceName}
-        itemCount={orders.length}
-        selectable={false}
-        headings={[
-          { title: "Order" },
-          { title: "Customer Name" },
-          { title: "Amount Spent" },
-          { title: "Prize Won" },
-          { title: "Remaining Credit" },
-          { title: "" }, // empty heading for button column
-        ]}
-      >
-        {rowMarkup}
-      </IndexTable>
-    </Card>
+    <s-section padding="none">
+      <s-table>
+        <s-grid slot="filters" gap="small-200" gridTemplateColumns="1fr auto">
+          {/* Search Field */}
+          <s-text-field
+            value={searchQuery}
+            onInput={(e) => setSearchQuery(e.currentTarget.value)}
+            placeholder="Search orders"
+            labelAccessibilityVisibility="exclusive"
+            icon="search"
+          />
+
+          <s-stack
+            direction="inline"
+            gap="small-200"
+            alignItems="center"
+            justifyContent="end"
+          >
+            {/* Filter icon button → tooltip + filter popover */}
+            <s-button
+              icon="filter"
+              variant="secondary"
+              accessibilityLabel="Filter"
+              interestFor="filter-tooltip"
+              commandFor="filter-popover"
+            />
+
+            {/* Sort icon button → tooltip + sort popover */}
+            <s-button
+              icon="sort"
+              variant="secondary"
+              accessibilityLabel="Sort"
+              interestFor="sort-tooltip"
+              commandFor="sort-popover"
+            />
+
+            {/* FILTER POPOVER */}
+            <s-popover id="filter-popover">
+              <s-stack gap="none">
+                <s-box padding="small">
+                  <s-choice-list label="Status" name="Status">
+                    <s-choice value="all" selected>
+                      All
+                    </s-choice>
+                    <s-choice value="high-orders">High orders</s-choice>
+                    <s-choice value="low-orders">Low orders</s-choice>
+                  </s-choice-list>
+                </s-box>
+
+                <s-divider />
+
+                <s-box padding="small">
+                  <s-choice-list label="Email verified" name="Email verified">
+                    <s-choice value="any" selected>
+                      Any
+                    </s-choice>
+                    <s-choice value="verified">Verified</s-choice>
+                    <s-choice value="unverified">Unverified</s-choice>
+                  </s-choice-list>
+                </s-box>
+              </s-stack>
+            </s-popover>
+
+            {/* SORT POPOVER */}
+            <s-popover id="sort-popover">
+              <s-stack gap="none">
+                <s-box padding="small">
+                  <s-choice-list
+                    label="Sort by"
+                    name="Sort by"
+                    onChange={(e) =>
+                      setSortValue((e.target as HTMLInputElement).value)
+                    }
+                  >
+                    {sortOptions.map((option) => (
+                      <s-choice
+                        key={option.value}
+                        value={option.value}
+                        selected={sortValue === option.value}
+                      >
+                        {option.label} ({option.directionLabel})
+                      </s-choice>
+                    ))}
+                  </s-choice-list>
+                </s-box>
+              </s-stack>
+            </s-popover>
+          </s-stack>
+        </s-grid>
+
+        {/* Table headers */}
+        <s-table-header-row>
+          <s-table-header>Order</s-table-header>
+          <s-table-header>Customer Name</s-table-header>
+          <s-table-header format="numeric">Amount Spent</s-table-header>
+          <s-table-header>Prize Won</s-table-header>
+          <s-table-header format="numeric">Remaining Credit</s-table-header>
+          <s-table-header /> {/* Empty header for Action */}
+        </s-table-header-row>
+
+        {/* Table body */}
+        <s-table-body>
+          {sortedOrders.map((item) => (
+            <s-table-row key={item.orderNumber}>
+              <s-table-cell># {item.orderNumber}</s-table-cell>
+              <s-table-cell>{item.customerName}</s-table-cell>
+              <s-table-cell>$ {item.order.amountSpent}</s-table-cell>
+              <s-table-cell>
+                {Array.isArray(item.prizes) && item.prizes.length > 0
+                  ? (() => {
+                      const text = item.prizes.join(", ");
+                      const maxLength = 30;
+                      return text.length > maxLength
+                        ? text.slice(0, maxLength) + "..."
+                        : text;
+                    })()
+                  : "None"}
+              </s-table-cell>
+              <s-table-cell>
+                {item.remainingCredit} Credit
+                {item.remainingCredit !== 1 ? "s" : ""}
+              </s-table-cell>
+              <s-table-cell>
+                <s-button variant="primary">
+                  Share Link To Claim Game Credits
+                </s-button>
+              </s-table-cell>
+            </s-table-row>
+          ))}
+        </s-table-body>
+      </s-table>
+      {orders.length === 0 && <CustomEmptyState keyword="orders"/>}
+    </s-section>
   );
-
-  // Helper functions
-  function disambiguateLabel(key: string, value: string | any[]): string {
-    switch (key) {
-      case "amountRange":
-        return `Amount spent between $${value[0]} - $${value[1]}`;
-      case "prizeType":
-        return (value as string[])
-          .map((val) => {
-            switch (val) {
-              case "prize1":
-                return "Prize 1";
-              case "prize2":
-                return "Prize 2";
-              case "prize3":
-                return "Prize 3";
-              case "multiple":
-                return "Multiple Prizes";
-              default:
-                return val;
-            }
-          })
-          .join(", ");
-      case "creditStatus":
-        return (value as string[])
-          .map((val) => {
-            switch (val) {
-              case "hasCredits":
-                return "Has Credits";
-              case "noCredits":
-                return "No Credits";
-              default:
-                return val;
-            }
-          })
-          .join(", ");
-      default:
-        return value as string;
-    }
-  }
-
-  function isEmpty(value: string | string[]): boolean {
-    if (Array.isArray(value)) {
-      return value.length === 0;
-    } else {
-      return value === "" || value == null;
-    }
-  }
 };
 
 export default IndexTablePrizes;

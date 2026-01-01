@@ -1,15 +1,15 @@
 import { useState } from "react";
-import { useFetcher, useLoaderData, useNavigate, useRouteLoaderData } from "@remix-run/react";
-import { ActionFunctionArgs, LoaderFunctionArgs } from "@remix-run/node";
-import { authenticate } from "app/api/shopify.server";
-import { BlockStack, Box, Button, Card, Card, EmptyState, InlineStack, Layout, Page, Text } from "@shopify/polaris";
-import { IndexTablePrizes, CustomSelect } from "app/components";
 import {
-  prepareSuccessResponse,
-  prepareFailedResponse,
-  ResponsePayload,
-  resolveAll,
-} from "app/utils";
+  ActionFunctionArgs,
+  LoaderFunctionArgs,
+  useFetcher,
+  useLoaderData,
+  useNavigate,
+  useRouteLoaderData,
+} from "react-router";
+import { authenticate } from "app/shopify.server";
+import { CustomSelect, IndexTablePrizes, PageLayout } from "app/components";
+import { resolveAll } from "app/utils";
 import {
   IGamificationCampaign,
   IOrder,
@@ -19,8 +19,8 @@ import {
   getGamificationCampaigns,
   getOrdersAndPrizesByCampaignID,
 } from "app/api";
-import { IRootData } from "../app/route";
-import { PlanType } from "app/constants/enums";
+import { ButtonVariant, PageSize, PlanType } from "app/constants/enums";
+import { IRootData } from "../app";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { billing, session } = await authenticate.admin(request);
@@ -30,7 +30,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     await billing.request({
       plan: PlanType.UsagePlan,
       isTest: true,
-      returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/`,
+      returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/orders`,
     });
 
     return null;
@@ -63,9 +63,10 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     let orders: any = { data: [] };
 
     if (campaigns.data && campaigns.data.length == 0) {
-      return prepareSuccessResponse({campaigns: [], orders: [],},
-        "No Campaigns Found"
-      )
+      return {
+        campaigns: [],
+        orders: [],
+      };
     }
 
     const targetCampaignId = campaignId || campaigns.data[0]?.id;
@@ -82,32 +83,28 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       orders = ordersResult;
     }
 
-    return prepareSuccessResponse(
-      { campaigns: campaigns.data, orders: orders.data ?? [] },
-      "Orders and Prizes Data Fetched Successfully",
-    );
+    return {
+      campaigns: campaigns.data,
+      orders: orders.data ?? [],
+    };
   } catch (error) {
-    return prepareFailedResponse(
-      error,
-      "Failed to Fetch Orders and Prizes Data",
-    );
+    return { error };
   }
 };
 
 export default function OrdersAndPrizesWon() {
-  const fetcher = useFetcher<typeof action>();
-  const { hasUsageSubscription } = useRouteLoaderData("routes/app") as IRootData;
+  const fetcher = useFetcher<{ confirmationUrl?: string }>();
+  const { hasUsageSubscription } = useRouteLoaderData(
+    "routes/app",
+  ) as IRootData;
 
   const isLoading = fetcher.state !== "idle";
   const confirmationUrl = fetcher.data?.confirmationUrl;
 
-  const { data } = useLoaderData<
-    ResponsePayload<{
-      campaigns: IGamificationCampaign[];
-      orders: IOrderAndPrize[];
-    }>
-  >();
-  const { orders, campaigns } = data;
+  const { campaigns, orders } = useLoaderData<{
+    campaigns: IGamificationCampaign[];
+    orders: IOrderAndPrize[];
+  }>();
 
   const navigate = useNavigate();
   const [selectedCampaign, setSelectedCampaign] = useState<string | null>(
@@ -121,90 +118,101 @@ export default function OrdersAndPrizesWon() {
 
   const AccessRestricted = () => {
     return (
-      <Card padding="800">
-        <BlockStack gap="400" align="center">
-          <div style={{ display: "flex", justifyContent: "center", width: "100%" }}>
-            <img
-              src="https://img.icons8.com/?size=100&id=119512&format=png&color=000000"
-              alt="Access denied icon"
-              style={{ width: "120px", height: "120px" }}
-            />
-          </div>
-          <Text variant="headingLg" as="h1" alignment="center">
-            Access Restricted
-          </Text>
-          <BlockStack gap="200" align="center">
-            <Text as="p" alignment="center">
-              This page is inaccessible because your account does not have an active subscription.
-            </Text>
-            <div style={{ display: "flex", justifyContent: "center", width: "100%" }}>
-              {!confirmationUrl ? (
-                <fetcher.Form method="post">
-                  <Button
-                    variant="primary"
-                    submit
-                    loading={isLoading}
-                    disabled={isLoading}
-                  >
-                    Purchase a subscription
-                  </Button>
-                </fetcher.Form>
-              ) : (
-                <Button
-                  variant="primary"
-                  url={confirmationUrl}
-                  external
-                >
-                  Go to Shopify to confirm payment
-                </Button>
-              )}
-            </div>
-          </BlockStack>
-        </BlockStack>
-      </Card>
+      <s-page inlineSize={PageSize.Large}>
+        <s-section padding="base">
+          <s-box paddingBlock='large-200'>
+            <s-stack
+              direction="block"
+              alignItems="center"
+              alignContent='center'
+              justifyContent="center"
+              rowGap="small-200"
+              blockSize="100%"
+            >
+              <s-box maxInlineSize="200px" maxBlockSize="200px" overflow="hidden">
+                <s-image
+                  alt="Access denied icon"
+                  src="https://cdn-icons-png.flaticon.com/512/10309/10309213.png"
+                  aspectRatio="16/9"
+                  objectFit="contain"
+                  inlineSize="fill"
+                ></s-image>
+              </s-box>
+
+              <text style={{ fontSize: '1rem', fontWeight: 500 }}>
+                Access Restricted
+              </text>
+
+              <s-stack direction="block" alignItems="center" rowGap="small">
+                <s-text>
+                  This page is inaccessible because your account does not have an
+                  active subscription.
+                </s-text>
+
+                <s-stack direction="block" alignItems="center">
+                  {!confirmationUrl ? (
+                    <fetcher.Form method="post">
+                      <s-button
+                        variant={ButtonVariant.Primary}
+                        type="submit"
+                        loading={isLoading}
+                        disabled={isLoading}
+                      >
+                        Purchase a subscription
+                      </s-button>
+                    </fetcher.Form>
+                  ) : (
+                    <s-button
+                      variant={ButtonVariant.Primary}
+                      href={confirmationUrl}
+                    >
+                      Go to Shopify to confirm payment
+                    </s-button>
+                  )}
+                </s-stack>
+              </s-stack>
+            </s-stack>
+          </s-box>
+        </s-section>
+      </s-page>
     );
   };
 
   return (
-    <Page fullWidth>
-      {!hasUsageSubscription 
-        ? <AccessRestricted /> 
-        : <Layout sectioned>
-            <Layout.Section>
-              <Text variant="headingLg" as="h1">
-                Orders & Prizes Won
-              </Text>
-            </Layout.Section>
-
-            <Box paddingInlineEnd="800">
-              <InlineStack align="end">
-                <CustomSelect
-                  options={
-                    campaigns
-                      ? campaigns.map((campaign) => ({
-                          value: campaign.id.toString(),
-                          label: campaign.name,
-                        }))
-                      : []
-                  }
-                  currentValue={selectedCampaign as string}
-                  onChange={handleChange}
-                />
-              </InlineStack>
-            </Box>
-
-            <Layout.Section>
-              <Box>
-                <IndexTablePrizes
-                  orders={
-                    orders as (IOrderAndPrize &
-                      Pick<IOrder, "customerName" | "orderNumber" | "gameToken" | "hmac">)[]
-                  }
-                />
-              </Box>
-            </Layout.Section>
-          </Layout>
-      }
-    </Page>
+    <>
+      {!hasUsageSubscription ? (
+        <AccessRestricted />
+      ) : (
+        <PageLayout
+          title="Order & Prizes Won"
+          actionsRender={
+            <s-stack inlineSize="250px">
+              <CustomSelect
+                options={
+                  campaigns
+                    ? campaigns.map((campaign) => ({
+                        value: campaign.id.toString(),
+                        label: campaign.name,
+                      }))
+                    : []
+                }
+                currentValue={selectedCampaign as string}
+                onChange={handleChange}
+              />
+            </s-stack>
+          }
+        >
+          <IndexTablePrizes
+            orders={
+              orders as unknown as (IOrderAndPrize &
+                Pick<
+                  IOrder,
+                  "customerName" | "orderNumber" | "gameToken" | "hmac"
+                >)[]
+            }
+          />
+        </PageLayout>
+      )}
+    </>
   );
 }

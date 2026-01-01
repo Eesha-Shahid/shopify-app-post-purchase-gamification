@@ -1,24 +1,18 @@
 import {
   CustomDropzone,
-  CustomFilters,
   CustomInlineError,
-  CustomList,
-  CustomModal,
-  CustomTable,
   CustomTextfield,
-  CustomTabs,
   CustomSelect,
   ConnectedItems,
-  SortableList,
-  Typography,
-  FormSection,
-  CustomDatepicker,
   CustomTimepicker,
   ErrorBanner,
   DateRangePicker,
   InlineBanner,
+  CustomEmptyState,
+  PageLayout,
+  SectionLayout,
+  SegmentedControl
 } from "./common";
-import AccessRestricted from "./common/AccessRestricted";
 import { WelcomeMessage } from "./dashboard";
 import { BlindBox, BoxMain, ClawGame, Flappy, Lane3D, ScratchGame, TreasureBoxGame, WhackAMole } from "./games";
 
@@ -30,28 +24,24 @@ import {
 } from "./gamification-campaign";
 
 import { IndexTablePrizes } from "./orders_and_prizes";
+import CustomColorPicker from "./settings/CustomColorPicker";
+import GiftIcon from "./settings/GiftIcon";
 
 export {
-  // Common
-  CustomFilters,
-  CustomTable,
+//   // Common
   CustomInlineError,
   CustomTextfield,
-  CustomModal,
-  CustomList,
   CustomDropzone,
-  CustomTabs,
   CustomSelect,
   ConnectedItems,
-  SortableList,
-  Typography,
-  FormSection,
-  CustomDatepicker,
   CustomTimepicker,
   ErrorBanner,
   DateRangePicker,
   InlineBanner,
-  AccessRestricted,
+  SegmentedControl,
+  CustomEmptyState,
+  PageLayout,
+  SectionLayout,
 
   // Dashboard
   WelcomeMessage,
@@ -73,5 +63,9 @@ export {
   Flappy,
   ScratchGame,
   TreasureBoxGame,
-  WhackAMole
+  WhackAMole,
+
+  // Settings
+  CustomColorPicker,
+  GiftIcon
 };

@@ -5,8 +5,8 @@ import {
 } from "app/utils";
 
 // Types
-import type { LoaderFunction, LoaderFunctionArgs } from "@remix-run/node";
-import { authenticate } from "app/api/shopify.server";
+import type { LoaderFunction, LoaderFunctionArgs } from "react-router";
+import { authenticate } from "../../shopify.server";
 import { getCustomerGameData } from "app/api";
 
 export const loader: LoaderFunction = async ({

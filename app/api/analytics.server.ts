@@ -11,10 +11,10 @@ import {
   getOrdersList,
   getReturningCustomerRate,
 } from ".";
-import { AdminApiContextWithoutRest } from "node_modules/@shopify/shopify-app-remix/dist/ts/server/clients";
+import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 
 const getDashboardMetrics = async (
-  admin: AdminApiContextWithoutRest,
+  admin: AdminApiContext,
   shop: string,
   activeDateRange: { startDate: string; endDate: string },
   compareDateRange: { startDate: string; endDate: string }

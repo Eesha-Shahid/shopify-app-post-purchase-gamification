@@ -1,10 +1,4 @@
 import {
-  BlockStack,
-  FormLayout,
-  Layout,
-  PageActions,
-} from "@shopify/polaris";
-import {
   GAME_LABELS,
   STATUS_LABELS,
   GAME_VALUES,
@@ -15,15 +9,14 @@ import { capitalize, ErrorPayload, parseError, updateState } from "app/utils";
 import {
   CustomTextfield,
   CustomSelect,
-  FormSection,
   DateScheduler,
   GamePreview,
   PrizeList,
-  Typography,
-  CustomInlineError,
+  SectionLayout,
   ErrorBanner,
+  CustomInlineError,
 } from "app/components";
-import { Form as RemixForm, } from "@remix-run/react";
+import { Form } from "react-router";
 import { useEffect, useState } from "react";
 import { GamificationCampaignFormProps } from "./types";
 
@@ -33,298 +26,241 @@ const GamificationCampaignForm = ({
   isSubmitting,
   bannerState,
   setBannerState,
-  actions,
-  validation
-}: GamificationCampaignFormProps) => {  
-  const [errorPayload, setErrorPayload] = useState<ErrorPayload | null>(null)
+  validation,
+}: GamificationCampaignFormProps) => {
+  const [errorPayload, setErrorPayload] = useState<ErrorPayload | null>(null);
 
-  const fields = [
-    {
-      type: "text",
-      label: "Name",
-      key: "name",
-      section: 1,
-    },
-    {
-      title: "Game Selection",
-      type: "select",
-      label: "Game Options",
-      key: "gameType",
-      options: Object.values(GameType).map((type) => ({
-        value: type,
-        label: capitalize(type),
-      })),
-      section: 1,
-    },
-    {
-      title: "Game Credit System",
-      type: "number",
-      label: "Every $XX Spend = 1 Game Credit",
-      key: "creditPerAmount",
-      prefix: "$",
-      section: 1,
-    },
-    {
-      key: "prizes",
-      title: "Prizes And Probability",
-      type: "prizelist",
-      section: 1,
-    },
-    {
-      key: "dateScheduler",
-      title: "Campaign Schedule Dates",
-      type: "dateScheduler",
-      section: 1,
-    },
-    {
-      type: "select",
-      label: "Status",
-      key: "status",
-      options: Object.values(StatusType)
-        .filter(
-          (status) =>
-            status !== StatusType.Inactive && status !== StatusType.Scheduled,
-        )
-        .map((status) => ({
-          value: status,
-          label: capitalize(status),
-        })),
-      section: 2,
-    },
-    {
-      type: "gamePreview",
-      key: "gamePreview",
-      section: 2,
-    },
-  ] as const;
+  enum ColumnKey {
+    Name = "name",
+    GameType = "gameType",
+    CreditPerAmount = "creditPerAmount",
+    Prizes = "prizes",
+    DateScheduler = "dateScheduler",
+    Status = "status",
+    GamePreview = "gamePreview",
+  }
 
   useEffect(() => {
     if (validation && !validation.success) {
-      let errorPayload = parseError(validation)
+      let errorPayload = parseError(validation);
+      console.log({ errorPayload });
       const { key, error, index } = errorPayload;
-      if (key === 'startDate' || key === 'endDate') {
+      if (key === "startDate" || key === "endDate") {
         errorPayload = {
           index: index,
           error: error,
           field: key,
-          key: 'dateScheduler',
+          key: "dateScheduler",
         };
       }
-      setErrorPayload(errorPayload)
+      setErrorPayload(errorPayload);
       setTimeout(() => setErrorPayload(null), 3000);
     }
-  }, [validation])
+  }, [validation]);
 
-  const renderField = (field: (typeof fields)[number]) => {
-    let content: React.ReactNode = null;
-
-    switch (field.type) {
-      case "text":
-      case "number":
-        content = (
-          <CustomTextfield
-            error={errorPayload && errorPayload.key === field.key 
-              ? errorPayload.error 
+  const sectionOneMarkup = () => (
+    <s-stack rowGap="large-300">
+      <SectionLayout
+        title={data.name.trim() === "" ? "[Campaign Name]" : data.name}
+        onBack="/app/gamification-campaigns"
+      >
+        <CustomTextfield
+          label="Name"
+          currentValue={data.name}
+          onInput={(value) =>
+            setData((prev) => updateState(prev, ColumnKey.Name, value))
+          }
+          error={
+            errorPayload && errorPayload.key === ColumnKey.Name
+              ? errorPayload.error
               : undefined
-            }
-            label={field.label}
-            type={field.type}
-            prefix={"prefix" in field ? field.prefix : undefined}
-            currentValue={String(data[field.key] ?? "")}
-            onChange={(value) =>
-              setData((prev) =>
-                updateState(
-                  prev,
-                  field.key,
-                  field.type === "number"
-                    ? value === ""
-                      ? null
-                      : Number(value)
-                    : value,
-                ),
-              )
-            }
-          />
-        );
-        break;
-
-      case "select":
-        content = (
+          }
+        />
+      </SectionLayout>
+      <SectionLayout title="Game Selection">
+        <s-stack rowGap="small">
           <CustomSelect
-            label={field.label}
-            options={field.options}
-            error={errorPayload && errorPayload.key === field.key 
-              ? errorPayload.error 
-              : undefined
-            }
-            currentValue={
-              field.key === "gameType"
-                ? GAME_LABELS[data[field.key]]
-                : STATUS_LABELS[data[field.key]]
-            }
-            subtitle={
-              field.key === "gameType"
-                ? GAME_VALUES[
-                    GAME_LABELS[data[field.key] as number] as GameType
-                  ]?.description
+            label="Game Options"
+            options={Object.values(GameType).map((type) => ({
+              value: type,
+              label: capitalize(type),
+            }))}
+            error={
+              errorPayload && errorPayload.key === ColumnKey.GameType
+                ? errorPayload.error
                 : undefined
             }
+            currentValue={GAME_LABELS[data.gameType]}
             onChange={(value) =>
               setData((prev) =>
                 updateState(
                   prev,
-                  field.key,
-                  field.key === "gameType"
-                    ? GAME_VALUES[value as GameType].value
-                    : STATUS_VALUES[value as StatusType],
+                  ColumnKey.GameType,
+                  GAME_VALUES[value as GameType].value,
                 ),
               )
             }
           />
-        );
-        break;
-
-      case "prizelist":
-        content = (
-          <PrizeList
-            gameType={data.gameType}
-            playCount={data.playCount}
-            prizes={data.prizes}
-            setPrizes={(updater) =>
-              setData((prev) => ({
-                ...prev,
-                prizes: typeof updater === "function" ? updater(prev.prizes) : updater,
-              }))
+          <s-text color="subdued">
+            {
+              GAME_VALUES[GAME_LABELS[data.gameType as number] as GameType]
+                ?.description
             }
-            isSubmitting={isSubmitting}
-            error={errorPayload && errorPayload.index !== undefined && errorPayload.field && errorPayload.key === field.key 
-              ? { 
-                  ...errorPayload, 
-                  index: errorPayload.index as number,  
-                  field: errorPayload.field as string
+          </s-text>
+        </s-stack>
+      </SectionLayout>
+      <SectionLayout title="Game Credit System">
+        <CustomTextfield
+          type="number"
+          size="small"
+          label="Every $XX Spend = 1 Game Credit"
+          currentValue={(data.creditPerAmount as number)?.toString()}
+          prefix="$"
+          onInput={(value) =>
+            setData((prev) =>
+              updateState(prev, ColumnKey.CreditPerAmount, value),
+            )
+          }
+          error={
+            errorPayload && errorPayload.key === ColumnKey.CreditPerAmount
+              ? errorPayload.error
+              : undefined
+          }
+        />
+      </SectionLayout>
+      <s-stack rowGap="small">
+        <PrizeList
+          isSubmitting={isSubmitting}
+          prizes={data.prizes}
+          setPrizes={(updater) =>
+            setData((prev) => ({
+              ...prev,
+              prizes:
+                typeof updater === "function" ? updater(prev.prizes) : updater,
+            }))
+          }
+          error={
+            errorPayload &&
+            errorPayload.index !== undefined &&
+            errorPayload.field &&
+            errorPayload.key === ColumnKey.Prizes
+              ? {
+                  ...errorPayload,
+                  index: errorPayload.index as number,
+                  field: errorPayload.field as string,
                 }
               : undefined
-            }
-          />
-        );
-        break;
-
-      case "dateScheduler":
-        content = (
-          <DateScheduler
-            error={errorPayload && errorPayload.field && errorPayload.key === field.key 
-              ? { field: errorPayload.field, error: errorPayload.error} 
+          }
+        />
+        <CustomInlineError
+          error={
+            errorPayload &&
+            errorPayload.field === ColumnKey.Prizes &&
+            errorPayload.key === ColumnKey.Prizes &&
+            errorPayload.index === -1
+              ? errorPayload.error
               : undefined
-            }
-            start={{
-              date: {
-                value: data.startDate,
-                onChange: (value) =>
-                  setData((prev) => updateState(prev, "startDate", value)),
-              },
-              time: {
-                value: data.startTime,
-                onChange: (value) =>
-                  setData((prev) => updateState(prev, "startTime", value)),
-              },
-            }}
-            end={{
-              date: {
-                value: data.endDate,
-                onChange: (value) =>
-                  setData((prev) => updateState(prev, "endDate", value)),
-              },
-              time: {
-                value: data.endTime,
-                onChange: (value) =>
-                  setData((prev) => updateState(prev, "endTime", value)),
-              },
-            }}
-            setEndDate={data.setEndDate}
-            onSetEndDate={(value: boolean) =>
-              setData((prev) => updateState(prev, "setEndDate", value))
-            }
-          />
-        );
-        break;
+          }
+        />
+      </s-stack>
+      <SectionLayout title="Campaign Schedule Dates">
+        <DateScheduler
+          error={
+            errorPayload &&
+            errorPayload.field &&
+            errorPayload.key === ColumnKey.DateScheduler
+              ? { field: errorPayload.field, error: errorPayload.error }
+              : undefined
+          }
+          start={{
+            date: {
+              value: data.startDate,
+              onChange: (value) =>
+                setData((prev) => updateState(prev, "startDate", value)),
+            },
+            time: {
+              value: data.startTime,
+              onChange: (value) =>
+                setData((prev) => updateState(prev, "startTime", value)),
+            },
+          }}
+          end={{
+            date: {
+              value: data.endDate,
+              onChange: (value) =>
+                setData((prev) => updateState(prev, "endDate", value)),
+            },
+            time: {
+              value: data.endTime,
+              onChange: (value) =>
+                setData((prev) => updateState(prev, "endTime", value)),
+            },
+          }}
+          setEndDate={data.setEndDate}
+          onSetEndDate={(value: boolean) =>
+            setData((prev) => updateState(prev, "setEndDate", value))
+          }
+        />
+      </SectionLayout>
+    </s-stack>
+  );
 
-      case "gamePreview":
-        content = 
-          <GamePreview 
-            playCount={data.playCount}
-            selectedGame={data.gameType} 
-            prizes={data.prizes} 
-          />;
-        break;
-
-      default:
-        return null;
-    }
-
-    return (
-      <>
-       {field.type === 'prizelist'  
-        ? <BlockStack gap={'400'}>
-            <FormSection
-              key={String(field.key)}
-              title={"title" in field ? field.title : undefined}
-              padding={field.type === "prizelist" ? "400" : undefined}
-            >
-              {content}
-            </FormSection>
-            <CustomInlineError error={
-              errorPayload?.error 
-                && errorPayload.key === 'prizes'
-                && errorPayload.field === 'prizes' 
-                  ? errorPayload.error 
-                  : undefined
-              }
-            />
-            <Typography type='subtitle' text='*Percentage value must add up to exactly 100%.' />
-          </BlockStack>
-        : <FormSection
-            key={String(field.key)}
-            title={"title" in field ? field.title : undefined}
-          >
-            {content}
-          </FormSection>
-        }
-      </>
-    );
-  };
-
-  const renderSection = (sectionNumber: number) => {
-    return (
-      <BlockStack gap="1000">
-        {fields
-          .filter((field) => field.section === sectionNumber)
-          .map((field, index) => (
-            <div key={index}>
-              {renderField(field)}
-            </div>
-          ))}
-      </BlockStack>
-    );
-  };
+  const sectionTwoMarkup = () => (
+    <s-stack rowGap="large-300">
+      <SectionLayout>
+        <CustomSelect
+          label="Status"
+          options={Object.values(StatusType)
+            .filter(
+              (status) =>
+                status !== StatusType.Inactive &&
+                status !== StatusType.Scheduled,
+            )
+            .map((status) => ({
+              value: status,
+              label: capitalize(status),
+            }))}
+          error={
+            errorPayload && errorPayload.key === ColumnKey.Status
+              ? errorPayload.error
+              : undefined
+          }
+          currentValue={STATUS_LABELS[data.status]}
+          onChange={(value) =>
+            setData((prev) =>
+              updateState(
+                prev,
+                ColumnKey.Status,
+                STATUS_VALUES[value as StatusType],
+              ),
+            )
+          }
+        />
+      </SectionLayout>
+      <SectionLayout>
+        <GamePreview
+          playCount={data.playCount}
+          selectedGame={data.gameType}
+          prizes={data.prizes}
+        />
+      </SectionLayout>
+    </s-stack>
+  );
 
   return (
-    <RemixForm method="post">
-      <FormLayout>
-        <ErrorBanner 
-          content={bannerState.content as string} 
-          visible={bannerState.visible} 
+    <Form>
+      <s-stack rowGap="small">
+        <ErrorBanner
+          content={bannerState.content as string}
+          visible={bannerState.visible}
           onDismiss={setBannerState}
         />
-        <Layout>
-          <Layout.Section>{renderSection(1)}</Layout.Section>
-          <Layout.Section variant="oneThird">{renderSection(2)}</Layout.Section>
-        </Layout>
-        <PageActions 
-          primaryAction={actions.primary} 
-          {...(actions.secondary ? { secondaryActions: actions.secondary } : {})}
-        />
-      </FormLayout>
-    </RemixForm>
+        <s-grid gridTemplateColumns="2fr 1fr" gap="base">
+          {sectionOneMarkup()}
+          {sectionTwoMarkup()}
+        </s-grid>
+      </s-stack>
+    </Form>
   );
 };
 

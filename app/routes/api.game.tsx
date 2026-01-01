@@ -10,8 +10,8 @@ import {
   resolveAll,
 } from "app/utils";
 import { HttpError } from "app/utils/error";
-import type { LoaderFunctionArgs } from "@remix-run/node";
-import { unauthenticated } from "app/api/shopify.server";
+import type { LoaderFunctionArgs } from "react-router";
+import { unauthenticated } from "../shopify.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   if (request.method === "OPTIONS") {

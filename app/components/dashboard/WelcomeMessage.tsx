@@ -1,5 +1,5 @@
-import { BlockStack, Box, Button, Layout, Text } from "@shopify/polaris";
-import React, { FC, ReactNode } from "react";
+import { ButtonVariant } from "app/constants/enums";
+import { FC, ReactNode } from "react";
 
 interface WelcomeMessageProps {
   title: string;
@@ -17,32 +17,23 @@ const WelcomeMessage: FC<WelcomeMessageProps> = ({
   onBtnClick,
 }) => {
   return (
-    <Layout.Section>
-      <Box paddingBlockStart="2000">
-        <BlockStack gap="800" inlineAlign="center" align="center">
-          <Text variant="headingXl" as="h2" fontWeight="medium">
-            {title}
-          </Text>
-
-          <BlockStack gap="400" inlineAlign="center">
-            <Text variant="bodyLg" as="p">
-              {subtitle}
-            </Text>
-            <Text variant="bodyLg" as="p" alignment="center">
-              {message}
-            </Text>
-          </BlockStack>
-
-          <Button
-            variant="primary"
-            size="large"
-            onClick={onBtnClick || (() => alert("Button Clicked"))}
-          >
-            {btnText}
-          </Button>
-        </BlockStack>
-      </Box>
-    </Layout.Section>
+    <div style={{ marginBlock: "1rem" }}>
+      <s-stack alignItems="center" gap="large-400 base">
+        <text style={{ fontSize: "1.25rem", fontWeight: "500" }}>
+          {title}
+        </text>
+        <s-stack alignItems="center" gap="base">
+          <s-text>{subtitle}</s-text>
+          <s-text>{message}</s-text>
+        </s-stack>
+        <s-button
+          variant={ButtonVariant.Primary}
+          onClick={onBtnClick || (() => alert("Button Clicked"))}
+        >
+          {btnText}
+        </s-button>
+      </s-stack>
+    </div>
   );
 };
 

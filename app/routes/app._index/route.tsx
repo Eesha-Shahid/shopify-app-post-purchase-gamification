@@ -1,14 +1,17 @@
-import type { ActionFunctionArgs } from "@remix-run/node";
+import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import {
-  Form,
-  redirect,
   useFetcher,
   useRouteLoaderData,
-} from "@remix-run/react";
-import { BlockStack, Button, Card, Page, Text, Spinner } from "@shopify/polaris";
-import { authenticate } from "app/api/shopify.server";
-import type { IRootData } from "../app/route";
-import { PlanType } from "app/constants/enums";
+} from "react-router";
+import { ButtonVariant, PageSize, PlanType } from "app/constants/enums";
+import { boundary } from "@shopify/shopify-app-react-router/server";
+import { authenticate } from "app/shopify.server";
+import { IRootData } from "../app";
+
+export const loader = async ({ request }: LoaderFunctionArgs) => {
+  const { redirect } =  await authenticate.admin(request);
+  return redirect('/app/dashboard')
+};
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { billing, session } = await authenticate.admin(request);
@@ -28,7 +31,6 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         "x-shopify-api-request-failure-reauthorize-url",
       );
       if (reauthUrl) {
-        console.log({ reauthUrl })
         return new Response(JSON.stringify({ confirmationUrl: reauthUrl }), {
           headers: { "Content-Type": "application/json" },
         });
@@ -39,7 +41,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 };
 
 export default function Index() {
-  const fetcher = useFetcher<typeof action>();
+  const fetcher = useFetcher<{ confirmationUrl?: string }>();
   const { hasUsageSubscription } = useRouteLoaderData("routes/app") as IRootData;
 
   const isLoading = fetcher.state !== "idle";
@@ -47,53 +49,78 @@ export default function Index() {
 
   const AccessRestricted = () => {
     return (
-      <Card padding="800">
-        <BlockStack gap="400" align="center">
-          <div style={{ display: "flex", justifyContent: "center", width: "100%" }}>
-            <img
-              src="https://img.icons8.com/?size=100&id=119512&format=png&color=000000"
-              alt="Access denied icon"
-              style={{ width: "120px", height: "120px" }}
-            />
-          </div>
-          <Text variant="headingLg" as="h1" alignment="center">
-            Access Restricted
-          </Text>
-          <BlockStack gap="200" align="center">
-            <Text as="p" alignment="center">
-              This page is inaccessible because your account does not have an active subscription.
-            </Text>
-            <div style={{ display: "flex", justifyContent: "center", width: "100%" }}>
-              {!confirmationUrl ? (
-                <fetcher.Form method="post">
-                  <Button
-                    variant="primary"
-                    submit
-                    loading={isLoading}
-                    disabled={isLoading}
-                  >
-                    Purchase a subscription
-                  </Button>
-                </fetcher.Form>
-              ) : (
-                <Button
-                  variant="primary"
-                  url={confirmationUrl}
-                  external
-                >
-                  Go to Shopify to confirm payment
-                </Button>
-              )}
-            </div>
-          </BlockStack>
-        </BlockStack>
-      </Card>
+      <s-page inlineSize={PageSize.Large}>
+        <s-section padding="base">
+          <s-box paddingBlock="large-200">
+            <s-stack
+              direction="block"
+              alignItems="center"
+              alignContent="center"
+              justifyContent="center"
+              rowGap="small-200"
+              blockSize="100%"
+            >
+              <s-box
+                maxInlineSize="200px"
+                maxBlockSize="200px"
+                overflow="hidden"
+              >
+                <s-image
+                  alt="Access denied icon"
+                  src="https://cdn-icons-png.flaticon.com/512/10309/10309213.png"
+                  aspectRatio="16/9"
+                  objectFit="contain"
+                  inlineSize="fill"
+                ></s-image>
+              </s-box>
+
+              <text style={{ fontSize: "1rem", fontWeight: 500 }}>
+                Access Restricted
+              </text>
+
+              <s-stack direction="block" alignItems="center" rowGap="small">
+                <s-text>
+                  This page is inaccessible because your account does not have
+                  an active subscription.
+                </s-text>
+
+                <s-stack direction="block" alignItems="center">
+                  {!confirmationUrl ? (
+                    <fetcher.Form method="post">
+                      <s-button
+                        variant={ButtonVariant.Primary}
+                        type="submit"
+                        loading={isLoading}
+                        disabled={isLoading}
+                      >
+                        Purchase a subscription
+                      </s-button>
+                    </fetcher.Form>
+                  ) : (
+                    <s-button
+                      variant={ButtonVariant.Primary}
+                      href={confirmationUrl}
+                    >
+                      Go to Shopify to confirm payment
+                    </s-button>
+                  )}
+                </s-stack>
+              </s-stack>
+            </s-stack>
+          </s-box>
+        </s-section>
+      </s-page>
     );
   };
 
   return (
-    <Page fullWidth title="Shopify Post Purchase Gamification">
+    <s-page heading="Shopify Post Purchase Gamification" inlineSize={PageSize.Large}>
       {hasUsageSubscription ? null : <AccessRestricted />}
-    </Page>
+    </s-page>
   );
 }
+
+export const headers: HeadersFunction = (headersArgs) => {
+  return boundary.headers(headersArgs);
+};
+

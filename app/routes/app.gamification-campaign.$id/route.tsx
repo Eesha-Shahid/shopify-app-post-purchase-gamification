@@ -1,57 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { HttpError } from "app/utils/error";
-import {
-  ActionFunction,
-  LoaderFunction,
-  LoaderFunctionArgs,
-  redirect,
-  unstable_createMemoryUploadHandler,
-  unstable_parseMultipartFormData,
-} from "@remix-run/node";
-
-import {
-  useNavigate,
-  useNavigation,
-  useSubmit,
-  useActionData,
-  useLoaderData,
-} from "@remix-run/react";
-
-import {
-  prepareSuccessResponse,
-  prepareFailedResponse,
-  ResponsePayload,
-  parseDateTime,
-  resolveAll,
-  toDateTime,
-  capitalize,
-} from "app/utils";
-
-import {
-  GamificationCampaignFormState,
-  GamificationCampaignState,
-} from "app/components/gamification-campaign/types";
-
-import {
-  deleteGamificationCampaign,
-  getGamificationCampaignById,
-  getProductsList,
-  updateGamificationCampaign,
-} from "app/api";
-
-import {
-  CustomFile,
-  ICouponPrize,
-  IGamificationCampaign,
-  IPrize,
-} from "app/definitions/types";
-
-import { Page, Divider } from "@shopify/polaris";
-import { TitleBar } from "@shopify/app-bridge-react";
-import { ToneValue } from "app/constants/enums";
-import { CustomModal, GamificationCampaignForm } from "app/components";
+import { ActionFunction, LoaderFunction, LoaderFunctionArgs, useActionData, useLoaderData, useNavigation, useSubmit } from "react-router";
+import { deleteGamificationCampaign, getGamificationCampaignById, getProductsList, updateGamificationCampaign } from "app/api";
+import { capitalize, parseDateTime, prepareFailedResponse, resolveAll, ResponsePayload, toDateTime } from "app/utils";
+import { GamificationCampaignForm, PageLayout } from "app/components";
+import { GamificationCampaignFormState, GamificationCampaignState } from "app/components/gamification-campaign/types";
+import { ButtonVariant, ToneValue } from "app/constants/enums";
+import { CustomFile, ICouponPrize, IGamificationCampaign, IPrize } from "app/definitions/types";
 import { GamificationCampaignSchema } from "app/definitions/validators";
-import { authenticate } from "app/api/shopify.server";
+import { authenticate } from "app/shopify.server";
 
 export const loader: LoaderFunction = async ({
   params,
@@ -75,10 +32,7 @@ export const loader: LoaderFunction = async ({
     if (products.error) throw new Error(products.error);
     if (campaign.error) throw new Error(campaign.error);
 
-    return prepareSuccessResponse(
-      { products: products.data, campaign: campaign.data },
-      "Gamification Campaign Data Fetched Successfully",
-    );
+    return { products: products.data, campaign: campaign.data }
   } catch (error) {
     return prepareFailedResponse(
       error,
@@ -94,16 +48,9 @@ export const action: ActionFunction = async ({
   const { id } = params;
   const numericId = Number(id);
 
-  const uploadHandler = unstable_createMemoryUploadHandler({
-    maxPartSize: 20 * 1024 * 1024,
-  });
-  const formData = await unstable_parseMultipartFormData(
-    request,
-    uploadHandler,
-  );
-
+  const { admin, redirect, session } = await authenticate.admin(request);
+  const formData = await request.formData();
   try {
-    const { session } = await authenticate.admin(request);
     let response: ResponsePayload<IGamificationCampaign> | null = null;
     switch (formData.get("formAction")) {
       case "delete":
@@ -111,7 +58,7 @@ export const action: ActionFunction = async ({
           throw new HttpError("Missing or Invalid Campaign ID", 400);
         }
         const [deleteResponse] = await resolveAll([
-          deleteGamificationCampaign(request, numericId, session.shop),
+          deleteGamificationCampaign(admin, numericId, session.shop),
         ]);
         response = deleteResponse;
         break;
@@ -146,7 +93,7 @@ export const action: ActionFunction = async ({
         } = campaign;
 
         const [updateResponse] = await resolveAll([
-          updateGamificationCampaign(request, session.shop, {
+          updateGamificationCampaign(admin, session.shop, {
             ...rest,
             start: toDateTime(campaign.startDate, campaign.startTime),
             end: campaign.setEndDate
@@ -197,15 +144,13 @@ export const action: ActionFunction = async ({
 };
 
 export default function GamificationCampaign() {
-  const navigate = useNavigate();
   const navigation = useNavigation();
   const submit = useSubmit();
   const isSubmitting = navigation.state === "submitting";
-  const actionData = useActionData<ResponsePayload<undefined>>();
+  const actionData = useActionData();
 
-  const { data } =
-    useLoaderData<ResponsePayload<{ campaign: IGamificationCampaign }>>();
-  const { campaign } = data;
+  const { campaign } =
+    useLoaderData<{ campaign: IGamificationCampaign }>();
 
   const [state, setState] = useState<GamificationCampaignState>({
     validation: null,
@@ -327,83 +272,62 @@ export default function GamificationCampaign() {
   }, [actionData]);
 
   const actions = {
-    back: {
-      content: "Back to Gamification Campaigns",
-      url: "/app/gamification-campaigns",
-    },
     primary: {
       content: "Save",
       accessibilityLabel: "Save action label",
-      onAction: handleSubmit,
+      onClick: () => handleSubmit(),
       loading: isSubmitting,
     },
     secondary: {
-      header: [
-        {
-          content: "Discard",
-          accessibilityLabel: "Discard action label",
-          onAction: () => navigate("/app/gamification-campaigns"),
-          loading: isSubmitting,
-        },
-      ],
-      footer: [
-        {
-          content: "Delete Gamification Campaign",
-          destructive: true,
-          accessibilityLabel: "Delete action label",
-          onAction: () => handleChange(true, "modalVisibility"),
-          loading: isSubmitting,
-        },
-      ],
+      content: "Delete",
+      tone: ToneValue.Critical as 'critical',
+      accessibilityLabel: "Delete action label",
+      commandFor: 'delete-modal',
+      loading: isSubmitting,
     },
   };
 
   if (!editedData) return null;
 
   return (
-    <Page
-      fullWidth
-      title="Edit Gamification Campaign"
-      backAction={actions.back}
+    <PageLayout
+      title="Gamification Post Purchase Campaign"
       primaryAction={actions.primary}
-      secondaryActions={actions.secondary.header}
+      secondaryAction={actions.secondary}
     >
-      <Divider />
-      <CustomModal
-        content={{
-          title: "Delete Gamification Campaign",
-          subtitle:
-            "Are you sure you want to delete this campaign? This action cannot be undone.",
-        }}
-        modal={{
-          open: state.modalVisibility,
-          setModal: (value) => handleChange(value, "modalVisibility"),
-        }}
-        actions={{
-          primary: {
-            tone: ToneValue.Critical,
-            content: "Delete",
-            onAction: handleDelete,
-          },
-        }}
-      />
-      <TitleBar title={editedData?.name} />
-      <GamificationCampaignForm
+     <GamificationCampaignForm
         data={editedData ?? []}
-        setData={
-          setEditedData as React.Dispatch<
-            React.SetStateAction<GamificationCampaignFormState>
-          >
-        }
+        setData={setEditedData as React.Dispatch<
+          React.SetStateAction<GamificationCampaignFormState>
+        >}
         isSubmitting={isSubmitting}
         bannerState={state.bannerState}
         setBannerState={(value) => handleChange(value, "bannerState")}
-        actions={{
-          primary: actions.primary,
-          secondary: actions.secondary.footer,
-        }}
         validation={state.validation}
-      />
-    </Page>
+      /> 
+      <s-modal
+        id="delete-modal"
+        heading={`Delete Campaign`}
+      >
+        <s-text>{`Are you sure you want to delete this campaign? This action cannot be undone.`}</s-text>
+        <s-button
+          slot="secondary-actions"
+          commandFor="delete-modal"
+          command="--hide"
+        >
+          Close
+        </s-button>
+        <s-button
+          slot="primary-action"
+          variant={ButtonVariant.Primary}
+          tone={ToneValue.Critical}
+          commandFor="delete-modal"
+          command="--hide"
+          onClick={() => handleDelete()}
+        >
+          Delete
+        </s-button>
+      </s-modal>
+    </PageLayout>
   );
 }

@@ -1,33 +1,26 @@
-import { useFetcher, useLoaderData, useNavigate, useRouteLoaderData } from "@remix-run/react";
+import { boundary } from "@shopify/shopify-app-react-router/server";
+import { DateRangePicker, PageLayout, WelcomeMessage } from "app/components";
 import {
-  BlockStack,
-  Box,
-  Button,
-  Card,
-  Icon,
-  InlineStack,
-  Layout,
-  Page,
-  Text,
-} from "@shopify/polaris";
-import { CustomSelect, DateRangePicker } from "app/components";
-import { ArrowDiagonalIcon, CalendarIcon } from "@shopify/polaris-icons";
+  ButtonVariant,
+  PageSize,
+  PlanType,
+  ToneValue,
+} from "app/constants/enums";
+import { authenticate } from "app/shopify.server";
 import { useEffect, useState } from "react";
-import { WelcomeMessage } from "app/components";
-import { ActionFunctionArgs, LoaderFunctionArgs } from "@remix-run/node";
-import { getDashboardMetrics } from "app/api";
 import {
-  prepareFailedResponse,
-  prepareSuccessResponse,
-  resolveAll,
-  type ResponsePayload,
-} from "app/utils";
-import { authenticate } from "app/api/shopify.server";
+  LoaderFunctionArgs,
+  HeadersFunction,
+  ActionFunctionArgs,
+  useFetcher,
+  useNavigate,
+  useLoaderData,
+  useRouteLoaderData,
+} from "react-router";
+import { resolveAll } from "app/utils";
 import { DateRange } from "app/components/common/DateRangePicker";
-import { DATE_RANGES } from "app/constants";
-import { HttpError } from "app/utils/error";
-import { PlanType } from "app/constants/enums";
-import { IRootData } from "../app/route";
+import { getDashboardMetrics } from "app/api";
+import { IRootData } from "../app";
 
 interface IMetricDetail {
   title: string;
@@ -44,7 +37,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     await billing.request({
       plan: PlanType.UsagePlan,
       isTest: true,
-      returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/`,
+      returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/dashboard`,
     });
 
     return null;
@@ -76,7 +69,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const compareEnd = url.searchParams.get("compareEnd");
 
     if (!startDate || !endDate || !compareStart || !compareEnd) {
-      throw new HttpError("Missing Parameters", 400)
+      return { metricsDetails: [] };
     }
 
     const [response] = await resolveAll([
@@ -118,241 +111,218 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         changePositive: averageCustomerLifetimeValue.difference.change,
       },
     ];
-    return prepareSuccessResponse(
-      metricsDetails,
-      "Fetched Dashboard Metrics Successfully",
-    );
+    return { metricsDetails };
   } catch (error) {
-    return prepareFailedResponse(error, "Failed To Fetch Dashboard Metrics");
+    return { error };
   }
 };
 
 export default function Dashboard() {
-  const fetcher = useFetcher<typeof action>();
-  const { hasUsageSubscription } = useRouteLoaderData("routes/app") as IRootData;
+  const navigate = useNavigate();
+  const fetcher = useFetcher<{ confirmationUrl?: string }>();
+  const { hasUsageSubscription } = useRouteLoaderData(
+    "routes/app",
+  ) as IRootData;
 
   const isLoading = fetcher.state !== "idle";
   const confirmationUrl = fetcher.data?.confirmationUrl;
-  
-  const { data } = useLoaderData<ResponsePayload<IMetricDetail[]>>();
-  const [isNewUser, setIsNewUser] = useState(false);
-  const [comparison, setComparison] = useState<string>('week');
-  const [activeDateRange, setActiveDateRange] = useState<DateRange>(DATE_RANGES[0]);
-  const navigate = useNavigate();
 
-  const handleDateRangeChange = (
-    valueOrUpdater: DateRange | ((prev: DateRange) => DateRange)
-  ) => {
-    setActiveDateRange(prev =>
-      typeof valueOrUpdater === "function"
-        ? (valueOrUpdater as (prev: DateRange) => DateRange)(prev)
-        : valueOrUpdater
-    );
+  const { metricsDetails } = useLoaderData<{
+    metricsDetails: IMetricDetail[];
+  }>();
+  const [isNewUser, setIsNewUser] = useState(false);
+
+  const [compareRange, setCompareRange] = useState<DateRange>();
+  const [customRange, setCustomRange] = useState<DateRange>();
+
+  const getDefaultCustomRange = (): DateRange => {
+    const today = new Date();
+    return { since: today, until: today };
+  };
+
+  const getDefaultCompareRange = (): DateRange => {
+    const today = new Date();
+    const start = new Date(today);
+    start.setDate(today.getDate() - 6);
+    return { since: start, until: today };
   };
 
   useEffect(() => {
-    if (activeDateRange && comparison) {
-      const sinceDate = new Date(activeDateRange.period.since);
-      const untilDate = new Date(activeDateRange.period.until);
+    const url = new URL(window.location.href);
+    const startDate = url.searchParams.get("startDate");
+    const endDate = url.searchParams.get("endDate");
+    const compareStart = url.searchParams.get("compareStart");
+    const compareEnd = url.searchParams.get("compareEnd");
 
-      let compareSince = new Date(sinceDate);
-      let compareUntil = new Date(untilDate);
+    if (!startDate || !endDate || !compareStart || !compareEnd) {
+      const custom = getDefaultCustomRange();
+      const compare = getDefaultCompareRange();
 
-      if (comparison === "week") {
-        compareSince.setDate(sinceDate.getDate() - 7);
-        compareUntil.setDate(untilDate.getDate() - 1);
-      } else if (comparison === "month") {
-        compareSince.setMonth(sinceDate.getMonth() - 1);
-        compareUntil.setDate(untilDate.getDate() - 1);
-      } else if (comparison === "year") {
-        compareSince.setFullYear(sinceDate.getFullYear() - 1);
-        compareUntil.setDate(untilDate.getDate() - 1);
-      }
+      const sinceStr = custom.since.toISOString().split("T")[0];
+      const untilStr = custom.until.toISOString().split("T")[0];
+      const compareSinceStr = compare.since.toISOString().split("T")[0];
+      const compareUntilStr = compare.until.toISOString().split("T")[0];
 
       navigate(
-        `?startDate=${sinceDate.toISOString().split("T")[0]}&endDate=${
-          untilDate.toISOString().split("T")[0]
-        }&compareStart=${compareSince.toISOString().split("T")[0]}&compareEnd=${
-          compareUntil.toISOString().split("T")[0]
-        }`,
+        `?startDate=${sinceStr}&endDate=${untilStr}&compareStart=${compareSinceStr}&compareEnd=${compareUntilStr}`,
         { replace: true },
       );
-    }
-  }, [activeDateRange, comparison, navigate]);
 
-   const AccessRestricted = () => {
+      setCustomRange(custom);
+      setCompareRange(compare);
+    }
+  }, []);
+
+  const renderMetrics = () => {
     return (
-      <Card padding="800">
-        <BlockStack gap="400" align="center">
-          <div style={{ display: "flex", justifyContent: "center", width: "100%" }}>
-            <img
-              src="https://img.icons8.com/?size=100&id=119512&format=png&color=000000"
-              alt="Access denied icon"
-              style={{ width: "120px", height: "120px" }}
-            />
-          </div>
-          <Text variant="headingLg" as="h1" alignment="center">
-            Access Restricted
-          </Text>
-          <BlockStack gap="200" align="center">
-            <Text as="p" alignment="center">
-              This page is inaccessible because your account does not have an active subscription.
-            </Text>
-            <div style={{ display: "flex", justifyContent: "center", width: "100%" }}>
-              {!confirmationUrl ? (
-                <fetcher.Form method="post">
-                  <Button
-                    variant="primary"
-                    submit
-                    loading={isLoading}
-                    disabled={isLoading}
-                  >
-                    Purchase a subscription
-                  </Button>
-                </fetcher.Form>
-              ) : (
-                <Button
-                  variant="primary"
-                  url={confirmationUrl}
-                  external
+      <s-grid gridTemplateColumns="repeat(4, 1fr)" gap="base">
+        {(metricsDetails as IMetricDetail[]).map((metric, index) => (
+          <s-section key={index} heading={metric.title}>
+            <s-stack
+              direction="inline"
+              justifyContent="space-between"
+              alignItems="center"
+            >
+              <s-text>{metric.value}</s-text>
+              <s-stack direction="inline">
+                <div
+                  style={{
+                    display: "inline-flex",
+                    transform: metric.changePositive
+                      ? "rotate(0deg)"
+                      : "rotate(90deg)",
+                  }}
                 >
-                  Go to Shopify to confirm payment
-                </Button>
-              )}
-            </div>
-          </BlockStack>
-        </BlockStack>
-      </Card>
+                  <s-icon
+                    type="arrow-up-right"
+                    tone={
+                      metric.changePositive
+                        ? ToneValue.Success
+                        : ToneValue.Critical
+                    }
+                  />
+                </div>
+                <s-text
+                  tone={
+                    metric.changePositive
+                      ? ToneValue.Success
+                      : ToneValue.Critical
+                  }
+                >
+                  {metric.change}%
+                </s-text>
+              </s-stack>
+            </s-stack>
+          </s-section>
+        ))}
+      </s-grid>
     );
   };
 
+  const AccessRestricted = () => {
+    return (
+      <s-page inlineSize={PageSize.Large}>
+        <s-section padding="base">
+          <s-box paddingBlock="large-200">
+            <s-stack
+              direction="block"
+              alignItems="center"
+              alignContent="center"
+              justifyContent="center"
+              rowGap="small-200"
+              blockSize="100%"
+            >
+              <s-box
+                maxInlineSize="200px"
+                maxBlockSize="200px"
+                overflow="hidden"
+              >
+                <s-image
+                  alt="Access denied icon"
+                  src="https://cdn-icons-png.flaticon.com/512/10309/10309213.png"
+                  aspectRatio="16/9"
+                  objectFit="contain"
+                  inlineSize="fill"
+                ></s-image>
+              </s-box>
+
+              <text style={{ fontSize: "1rem", fontWeight: 500 }}>
+                Access Restricted
+              </text>
+
+              <s-stack direction="block" alignItems="center" rowGap="small">
+                <s-text>
+                  This page is inaccessible because your account does not have
+                  an active subscription.
+                </s-text>
+
+                <s-stack direction="block" alignItems="center">
+                  {!confirmationUrl ? (
+                    <fetcher.Form method="post">
+                      <s-button
+                        variant={ButtonVariant.Primary}
+                        type="submit"
+                        loading={isLoading}
+                        disabled={isLoading}
+                      >
+                        Purchase a subscription
+                      </s-button>
+                    </fetcher.Form>
+                  ) : (
+                    <s-button
+                      variant={ButtonVariant.Primary}
+                      href={confirmationUrl}
+                    >
+                      Go to Shopify to confirm payment
+                    </s-button>
+                  )}
+                </s-stack>
+              </s-stack>
+            </s-stack>
+          </s-box>
+        </s-section>
+      </s-page>
+    );
+  };
+
+  if (isNewUser) {
+    return (
+      <WelcomeMessage
+        title="Welcome!"
+        subtitle="New to Gamification Post Purchase?"
+        message="By gamifying post purchase, it encourages customers to spend more on your store to win prizes. This increases revenue, average order value and lifetime customer value."
+        btnText="Create New Gamification Campaign"
+        onBtnClick={() => navigate("/app/create-gamification-campaign")}
+      />
+    );
+  }
+
   return (
-    <Page fullWidth>
-      {!hasUsageSubscription 
-        ? <AccessRestricted /> 
-        : <>
-          {/* IF USER IS NOT NEW */}
-          {!isNewUser ? (
-            <Layout sectioned>
-              {/* HEADER SECTION */}
-              <Layout.Section>
-                <BlockStack gap="1000">
-                  <Text variant="headingLg" as="h1">
-                    Dashboard
-                  </Text>
-                  <InlineStack gap={'200'}>
-                    {/* DATE-RANGE PICKER */}
-                    <DateRangePicker 
-                      activeDateRange={activeDateRange} 
-                      setActiveDateRange={handleDateRangeChange}
-                    />
-                    <CustomSelect
-                      label={
-                        <InlineStack gap="100" align="center">
-                          <Icon source={CalendarIcon} tone='primary'/>
-                          <span>Compare to: </span>
-                        </InlineStack>
-                      }
-                      labelInline
-                      options={[
-                        { label: 'Previous Week', value: 'week' },
-                        { label: 'Previous Month', value: 'month' },
-                        { label: 'Previous Year', value: 'year' },
-                      ]}
-                      currentValue={comparison}
-                      onChange={setComparison}
-                    />
-                  </InlineStack>
-                </BlockStack>
-              </Layout.Section>
-
-              {/* METRIC CARDS SECTION */}
-              <Layout.Section>
-                <InlineStack gap="400" align="center">
-                  {data &&
-                    (data as IMetricDetail[]).map((m, i) => (
-                      <Box key={i} maxWidth="300px">
-                        <Card padding="500">
-                          <BlockStack gap="800" align="space-between">
-                            <Text variant="headingLg" as="p" fontWeight="regular">
-                              {m.title}
-                            </Text>
-
-                            <InlineStack
-                              align="space-between"
-                              blockAlign="end"
-                              gap="100"
-                            >
-                              <Text variant="headingLg" as="h3">
-                                {m.value}
-                              </Text>
-                              <InlineStack align="center" blockAlign="end">
-                                <div
-                                  style={{
-                                    display: "inline-flex",
-                                    transform: m.changePositive ? "rotate(0deg)" : "rotate(90deg)"
-                                  }}
-                                >
-                                  <Icon
-                                    source={ArrowDiagonalIcon}
-                                    tone={m.changePositive ? "success" : "critical"}
-                                  />
-                                </div>
-                                <Text
-                                  variant="bodySm"
-                                  as="p"
-                                  fontWeight="semibold"
-                                  tone={m.changePositive ? "success" : "critical"}
-                                >
-                                  {m.change}%
-                                </Text>
-                              </InlineStack>
-                            </InlineStack>
-                          </BlockStack>
-                        </Card>
-                      </Box>
-                    ))}
-                </InlineStack>
-              </Layout.Section>
-
-              {/* WELCOME SECTION */}
-              <WelcomeMessage
-                title="Welcome Back!"
-                subtitle="Keep the momentum going."
-                message={
-                  <>
-                    Manage your ongoing gamification campaigns and continue turning
-                    post-purchase <br /> moments into engaging experiences, helping
-                    you boost repeat orders, increase average <br /> order value,
-                    and grow overall revenue.
-                  </>
-                }
-                btnText="Manage Gamification Campaign"
-                onBtnClick={() => navigate('/app/gamification-campaigns')}
-              />
-            </Layout>
-          ) : (
-            // IF USER IS NEW
-            <Layout sectioned>
-              <WelcomeMessage
-                title="Welcome!"
-                subtitle="New to Gamification Post Purchase?"
-                message={
-                  <>
-                    By gamifying post purchase, it encourages customers to spend
-                    more on your store to <br /> win prizes. This increases revenue,
-                    average order value and lifetime customer value.
-                  </>
-                }
-                btnText="Create New Gamification Campaign"
-                onBtnClick={() => {
-                  alert("Button Clicked");
-                }}
-              />
-            </Layout>
-          )}
-        </>
-      }
-    </Page>
+    <>
+      {!hasUsageSubscription ? (
+        <AccessRestricted />
+      ) : (
+        <PageLayout title="Dashboard">
+          <DateRangePicker
+            compareRange={compareRange}
+            setCompareRange={setCompareRange}
+            customRange={customRange}
+            setCustomRange={setCustomRange}
+          />
+          {renderMetrics()}
+          <WelcomeMessage
+            title="Welcome Back!"
+            subtitle="Keep the momentum going."
+            message="Manage your ongoing gamification campaigns and continue turning post-purchase moments into engaging experiences, helping you boost repeat orders, increase average order value, and grow overall revenue."
+            btnText="Manage Gamification Campaign"
+            onBtnClick={() => navigate("/app/gamification-campaigns")}
+          />
+        </PageLayout>
+      )}
+    </>
   );
 }
+
+export const headers: HeadersFunction = (headersArgs) => {
+  return boundary.headers(headersArgs);
+};

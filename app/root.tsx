@@ -1,23 +1,16 @@
 import {
+  isRouteErrorResponse,
   Links,
   Meta,
   Outlet,
   Scripts,
   ScrollRestoration,
-} from "@remix-run/react";
-
-import type { LinksFunction } from "@remix-run/node";
-import tailwind from "./tailwind.css?url";
-import polarisStyles from "@shopify/polaris/build/esm/styles.css?url";
-
-export const links: LinksFunction = () => [
-  { rel: "stylesheet", href: tailwind },
-  { rel: "stylesheet", href: polarisStyles },
-];
+} from "react-router";
+import { Route } from "./+types/root";
 
 export default function App() {
   return (
-    <html>
+    <html lang="en">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -36,4 +29,30 @@ export default function App() {
       </body>
     </html>
   );
+}
+
+export function ErrorBoundary({
+  error,
+}: Route.ErrorBoundaryProps) {
+  if (isRouteErrorResponse(error)) {
+    return (
+      <>
+        <h1>
+          {error.status} {error.statusText}
+        </h1>
+        <p>{error.data}</p>
+      </>
+    );
+  } else if (error instanceof Error) {
+    return (
+      <div>
+        <h1>Error</h1>
+        <p>{error.message}</p>
+        <p>The stack trace is:</p>
+        <pre>{error.stack}</pre>
+      </div>
+    );
+  } else {
+    return <h1>Unknown Error</h1>;
+  }
 }

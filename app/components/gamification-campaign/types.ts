@@ -3,9 +3,8 @@ import { ErrorPayload } from "app/utils";
 import { GamificationCampaignSchema } from "app/definitions/validators";
 import z, { ZodSafeParseResult } from "zod";
 import { BannerState } from "../common/types";
-import { ComplexAction } from "@shopify/polaris";
 
-/* ---------- Base Types ---------- */
+// /* ---------- Base Types ---------- */
 type ValidationResult = ZodSafeParseResult<z.infer<typeof GamificationCampaignSchema>>;
 
 type ActionProps = {
@@ -34,23 +33,17 @@ interface GamificationCampaignState {
   bannerState: BannerState
 }
 
-/* ---------- Props ---------- */
+// /* ---------- Props ---------- */
 interface GamificationCampaignFormProps {
   data: GamificationCampaignFormState;
   setData: React.Dispatch<React.SetStateAction<GamificationCampaignFormState>>;
   isSubmitting: boolean;
   bannerState: BannerState;
   setBannerState: (paylod: BannerState) => void;
-  actions: {
-    primary: ActionProps;
-    secondary?: ComplexAction[];
-  }
   validation: ValidationResult | null;
 }
 
 interface PrizeListProps {
-  gameType: number;
-  playCount: number;
   prizes: IPrize[];
   setPrizes: React.Dispatch<React.SetStateAction<IPrize[]>>;
   isSubmitting: boolean;

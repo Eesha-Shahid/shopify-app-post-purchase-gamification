@@ -1,4 +1,4 @@
-import db from "app/api/db.server";
+import db from "app/db.server";
 import { prepareFailedResponse, prepareSuccessResponse } from "app/utils";
 
 const getCustomerGameData = async(customerID: number) => {

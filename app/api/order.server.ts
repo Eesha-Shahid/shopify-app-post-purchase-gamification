@@ -1,4 +1,3 @@
-import { redirect } from "@remix-run/node";
 import { IOrder, IOrderAndPrize, IShopifyOrder } from "app/definitions/types";
 import {
   resolveAll,
@@ -6,10 +5,11 @@ import {
   prepareFailedResponse,
 } from "app/utils";
 import { HttpError } from "app/utils/error";
-import { authenticate } from "./shopify.server";
+import { authenticate } from "../shopify.server";
 import { GET_ORDER, GET_ORDERS_LIST } from "./shopify/query";
-import { AdminApiContextWithoutRest } from "node_modules/@shopify/shopify-app-remix/dist/ts/server/clients";
 import { addVariantsToOrder } from "./shopify/shopify.server";
+import { redirect } from "react-router";
+import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 
 const getOrderByID = async (
   request: Request,
@@ -47,7 +47,7 @@ const getOrderByID = async (
 };
 
 const getOrdersList = async (
-  admin: AdminApiContextWithoutRest,
+  admin: AdminApiContext,
   startDate?: string,
   endDate?: string,
 ): Promise<Response> => {
@@ -160,7 +160,7 @@ const getAverageOrderValue = async (
 };
 
 const addFreeProductsToOrder = async (
-  admin: AdminApiContextWithoutRest,
+  admin: AdminApiContext,
   orderID: number,
   productVariants: number[],
 ) => {

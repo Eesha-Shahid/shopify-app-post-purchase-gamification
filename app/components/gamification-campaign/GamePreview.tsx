@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { BlockStack, Divider, Text } from "@shopify/polaris";
 import { InlineBanner, ScratchGame, TreasureBoxGame } from "app/components";
 import { GameProvider } from "../games/treasure_box/GameContext";
 import { ScratchGameProvider } from "../games/scratch_card/ScratchGameContext";
@@ -110,11 +109,11 @@ const GamePreview = ({
   };
 
   return (
-    <BlockStack align="center" gap="400">
-      <Text as="h1" variant="headingMd" fontWeight="regular">
+    <s-stack justifyContent='center' alignItems='center' alignContent="center" gap="base">
+      <text style={{ fontSize: "1.2rem", fontWeight: "400" }}>
         Preview
-      </Text>
-      <Divider />
+      </text>
+      <s-divider />
       {error ? (
         <InlineBanner message={error} tone={ToneValue.Critical} />
       ) : (
@@ -132,7 +131,7 @@ const GamePreview = ({
           {renderGame()}
         </div>
       )}
-    </BlockStack>
+    </s-stack>
   );
 };
 

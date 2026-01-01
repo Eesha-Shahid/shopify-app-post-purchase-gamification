@@ -1,38 +1,28 @@
-import { useCallback, useEffect, useState } from "react";
 import {
-  BlockStack,
-  Box,
-  Button,
-  ButtonGroup,
-  Card,
-  hsbToHex,
-  InlineStack,
-  Layout,
-  Page,
-  Text,
-  TextField,
-} from "@shopify/polaris";
-import {
-  Form,
-  useActionData,
-  useLoaderData,
-  useSubmit,
-} from "@remix-run/react";
-import { ActionFunctionArgs, LoaderFunctionArgs } from "@remix-run/node";
-import { authenticate } from "app/api/shopify.server";
-import DisplaySelect from "app/components/settings/DisplaySelect";
-import CustomColorPicker from "app/components/settings/CustomColorPicker";
-import SettingsSection from "app/components/settings/SettingsSection";
+  CustomColorPicker,
+  CustomSelect,
+  CustomTextfield,
+  PageLayout,
+} from "app/components";
 import GiftIcon from "app/components/settings/GiftIcon";
-import { HSBColor, hexToHsb } from "app/utils/hextoHsb";
-import ActionButtons from "app/components/settings/ActionButtons";
+import { useCallback, useEffect, useState } from "react";
+import { useAppBridge } from "@shopify/app-bridge-react";
+import {
+  ActionFunctionArgs,
+  Form,
+  LoaderFunctionArgs,
+  useActionData,
+  useFetcher,
+  useLoaderData,
+} from "react-router";
+import { authenticate } from "app/shopify.server";
 
 // Types
 interface SettingsData {
   display: string;
   text: string;
-  backgroundColor: HSBColor;
-  textColor: HSBColor;
+  backgroundColor: string;
+  textColor: string;
 }
 
 // Loader function to fetch saved settings from metafields
@@ -66,8 +56,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const defaultSettings: SettingsData = {
       display: "enabled",
       text: "Shop, Play and Win",
-      backgroundColor: { hue: 0, saturation: 0, brightness: 0 },
-      textColor: { hue: 0, saturation: 0, brightness: 1 },
+      backgroundColor: "#000000",
+      textColor: "#ffffff",
     };
 
     if (!metafieldValue) {
@@ -79,8 +69,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       success: true,
       settings: {
         ...parsedSettings,
-        backgroundColor: hexToHsb(parsedSettings.backgroundColor),
-        textColor: hexToHsb(parsedSettings.textColor),
+        backgroundColor: parsedSettings.backgroundColor,
+        textColor: parsedSettings.textColor,
       },
     };
   } catch (error) {
@@ -128,8 +118,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     const announcementSettings = {
       display: settingsData.bannerDisplay,
       text: settingsData.inputValue,
-      backgroundColor: hsbToHex(settingsData.bannerBg),
-      textColor: hsbToHex(settingsData.bannerTextColor),
+      backgroundColor: settingsData.bannerBg,
+      textColor: settingsData.bannerTextColor,
     };
 
     // Save to Shopify Metafields using GraphQl
@@ -187,9 +177,14 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 };
 
 export default function Settings() {
+  const fetcher = useFetcher<typeof action>();
+  const shopify = useAppBridge();
   const actionData = useActionData<typeof action>();
   const { settings } = useLoaderData<typeof loader>();
-  const submit = useSubmit();
+
+  const isLoading =
+    ["loading", "submitting"].includes(fetcher.state) &&
+    fetcher.formMethod === "POST";
 
   // Gift Icon Position State
   const [position, setPosition] = useState<"left" | "right">("right");
@@ -214,51 +209,17 @@ export default function Settings() {
   const [bannerBg, setBannerBg] = useState(settings.backgroundColor);
   const [bannerTextColor, setBannerTextColor] = useState(settings.textColor);
 
-  const [iconBg, setIconBg] = useState({
-    hue: 120,
-    brightness: 1,
-    saturation: 0,
-  });
-  const [iconColor, setIconColor] = useState({
-    hue: 220,
-    brightness: 1,
-    saturation: 1,
-  });
+  const [iconBg, setIconBg] = useState("#ffffff");
+  const [iconColor, setIconColor] = useState("#0066ff");
 
   // Event Handler Functions
   const toggleToastActive = useCallback(() => {
     setToastActive((active) => !active);
   }, []);
 
-  const handleInputChange = useCallback(
-    (newValue: string) => setInputValue(newValue),
-    [],
-  );
-
-  const handleVerticalPosChange = useCallback(
-    (newValue: string) => setVerticalPosVal(newValue),
-    [],
-  );
-
-  const handleHorizontalPosChange = useCallback(
-    (newValue: string) => setHorizontalPosVal(newValue),
-    [],
-  );
-
-  const handleBannerDisplay = useCallback(
-    (newValue: string) => setBannerDisplay(newValue),
-    [],
-  );
-
-  const handleIconDisplay = useCallback(
-    (newValue: string) => setIconDisplay(newValue),
-    [],
-  );
-
   // Save Button Logic
   const handleSave = useCallback(
-    (event: React.FormEvent) => {
-      event.preventDefault();
+    () => {
       const settings = {
         bannerDisplay,
         inputValue,
@@ -268,9 +229,9 @@ export default function Settings() {
 
       const formData = new FormData();
       formData.append("settings", JSON.stringify(settings));
-      submit(formData, { method: "POST" });
+      fetcher.submit(formData, { method: "POST" });
     },
-    [bannerDisplay, inputValue, bannerBg, bannerTextColor, submit],
+    [bannerDisplay, inputValue, bannerBg, bannerTextColor, fetcher],
   );
 
   // Use Effect to show the toast when actionData is present
@@ -289,232 +250,266 @@ export default function Settings() {
     });
   }
 
+  const actions = {
+    primary: {
+      content: "Save",
+      accessibilityLabel: "Save action label",
+      onClick: handleSave,
+      loading: isLoading,
+    },
+  }
+
   return (
-    <Page fullWidth>
-      <Form method="POST" onSubmit={handleSave}>
-        {/* HEADER SECTION */}
-        <Layout sectioned>
-          <Layout.Section>
-            <InlineStack align="space-between">
-              {/* PAGE HEADING */}
-              <Text variant="headingLg" as="h1">
-                Settings
-              </Text>
+    <PageLayout
+      title="Settings"
+      primaryAction={actions.primary}
+    >
+      <Form>
+        <s-stack direction="block" gap="base">
+          <s-grid gridTemplateColumns="2fr 1fr" gap="base">
+            <s-stack rowGap="large-300">
+              {/* ANNOUNCEMENT SECTION */}
+              <s-stack rowGap="large-200">
+                <text style={{ fontSize: "1rem", fontWeight: "400" }}>
+                  Announcement
+                </text>
+                <s-box
+                  padding="large-200"
+                  background="base"
+                  borderRadius="base"
+                  borderWidth="base"
+                  borderColor="base"
+                >
+                  <s-stack rowGap="large-400">
+                    {/* BANNER DISPLAY CONTROL */}
+                    <CustomSelect
+                      label="Display"
+                      currentValue={bannerDisplay}
+                      onChange={setBannerDisplay}
+                      options={[
+                        { label: "Enabled", value: "enabled" },
+                        { label: "Disabled", value: "disabled" },
+                      ]}
+                    />
 
-              {/* ACTION BUTTONS AT THE PAGE TOP */}
-              <ActionButtons />
-            </InlineStack>
-          </Layout.Section>
-        </Layout>
+                    {/* BANNER INNER TEXT */}
 
-        {/* ANNOUNCEMENT SECTION */}
-        <Layout>
-          <Layout.Section>
-            {/* ANNOUNCEMENT SETTINGS */}
-            <SettingsSection title="Announcement Bar">
-              {/* BANNER DISPLAY CONTROL */}
-              <Box width="250px">
-                <DisplaySelect
-                  selected={bannerDisplay}
-                  onChange={handleBannerDisplay}
-                />
-              </Box>
+                    <CustomTextfield
+                      label="Text"
+                      currentValue={inputValue}
+                      onInput={setInputValue}
+                    />
 
-              {/* BANNER INNER TEXT */}
+                    {/* BANNER BACKGROUND COLOR */}
 
-              <TextField
-                label="Text"
-                value={inputValue}
-                onChange={handleInputChange}
-                autoComplete="off"
-              />
+                    <CustomColorPicker
+                      label="Background Color"
+                      color={bannerBg}
+                      onChange={setBannerBg}
+                    />
 
-              {/* BANNER BACKGROUND COLOR */}
+                    {/* BANNER TEXT COLOR */}
 
-              <CustomColorPicker
-                label="Background Color"
-                color={bannerBg}
-                onChange={setBannerBg}
-              />
+                    <CustomColorPicker
+                      label="Icon Color"
+                      color={bannerTextColor}
+                      onChange={setBannerTextColor}
+                    />
+                  </s-stack>
+                </s-box>
+              </s-stack>
 
-              {/* BANNER TEXT COLOR */}
+              {/* FLOATING WIDGET SETTINGS */}
+              <s-stack rowGap="large-200">
+                <text style={{ fontSize: "1rem", fontWeight: "400" }}>
+                  Mini Floating Widget
+                </text>
+                <s-box
+                  padding="large-200"
+                  background="base"
+                  borderRadius="base"
+                  borderWidth="base"
+                  borderColor="base"
+                >
+                  <s-stack rowGap="large-400">
+                    {/* GIFT ICON DISPLAY CONTROL */}
+                    <CustomSelect
+                      label="Display"
+                      currentValue={iconDisplay}
+                      onChange={setIconDisplay}
+                      options={[
+                        { label: "Enabled", value: "enabled" },
+                        { label: "Disabled", value: "disabled" },
+                      ]}
+                    />
 
-              <CustomColorPicker
-                label="Text Color"
-                color={bannerTextColor}
-                onChange={setBannerTextColor}
-              />
-            </SettingsSection>
+                    {/* GIFT ICON BACKGROUND COLOR */}
 
-            {/* FLOATING WIDGET SETTINGS */}
-            <SettingsSection title="Mini Floating Widget">
-              {/* GIFT ICON DISPLAY CONTROL */}
-              <Box width="250px">
-                <DisplaySelect
-                  selected={iconDisplay}
-                  onChange={handleIconDisplay}
-                />
-              </Box>
+                    <CustomColorPicker
+                      label="Background Color"
+                      color={iconBg}
+                      onChange={setIconBg}
+                    />
 
-              {/* GIFT ICON BACKGROUND COLOR */}
+                    {/* GIFT ICON COLOR */}
 
-              <CustomColorPicker
-                label="Background Color"
-                color={iconBg}
-                onChange={setIconBg}
-              />
+                    <CustomColorPicker
+                      label="Icon Color"
+                      color={iconColor}
+                      onChange={setIconColor}
+                    />
 
-              {/* GIFT ICON COLOR */}
-
-              <CustomColorPicker
-                label="Icon Color"
-                color={iconColor}
-                onChange={setIconColor}
-              />
-
-              {/* GIFT ICON Position CONTROLS */}
-
-              <BlockStack gap="300">
-                <Text as="h3" variant="bodyLg">
-                  Position On Screen
-                </Text>
-                <ButtonGroup gap="loose">
-                  <Button
-                    pressed={position === "left"}
-                    variant="tertiary"
-                    size="large"
-                    onClick={() => setPosition("left")}
-                  >
-                    Left
-                  </Button>
-                  <Button
-                    pressed={position === "right"}
-                    variant="tertiary"
-                    size="large"
-                    onClick={() => setPosition("right")}
-                  >
-                    Right
-                  </Button>
-                </ButtonGroup>
-              </BlockStack>
-
-              {/* GIFT ICON VERTICAL POSITION CONTROL */}
-
-              <BlockStack gap="100">
-                <Text as="h3" variant="bodyLg">
-                  Vertical Position On Screen
-                </Text>
-                <Box width="150px" paddingBlockStart="200">
-                  <TextField
-                    type="number"
-                    label=""
-                    value={verticalPosVal}
-                    onChange={handleVerticalPosChange}
-                    suffix="%"
-                    min={0}
-                    max={100}
-                    autoComplete="off"
-                  />
-                </Box>
-                <Text as="p" variant="bodyMd" tone="subdued">
-                  Set how high or low the widget appears on the screen. (0% is
-                  top, 100% is bottom)
-                </Text>
-              </BlockStack>
-
-              {/* GIFT ICON HORIZONTAL POSITION CONTROL */}
-
-              <BlockStack gap="100">
-                <Text as="h3" variant="bodyLg">
-                  Horizontal Position On Screen
-                </Text>
-                <Box width="150px" paddingBlockStart="200">
-                  <TextField
-                    type="number"
-                    label=""
-                    value={horizontalPosVal}
-                    onChange={handleHorizontalPosChange}
-                    suffix="px"
-                    min={0}
-                    autoComplete="off"
-                  />
-                </Box>
-                <Text as="p" variant="bodyMd" tone="subdued">
-                  Add spacing from the left or right edge of the screen. (E.g.
-                  20px pushes it inward)
-                </Text>
-              </BlockStack>
-            </SettingsSection>
-          </Layout.Section>
-
-          {/* PREVIEW AREA */}
-          <Layout.Section variant="oneThird">
-            <Box maxWidth="400px" padding="400" paddingBlockStart="800">
-              <Card padding="0">
-                <BlockStack>
-                  {/* PREVIEW HEADING */}
-                  <Box paddingBlock="500" paddingInline="300">
-                    <Text variant="headingMd" as="h2">
-                      Preview
-                    </Text>
-                  </Box>
-
-                  {/* BANNER */}
-                  {bannerDisplay === "enabled" && (
-                    <div
-                      style={{
-                        backgroundColor: hsbToHex(bannerBg),
-                        paddingBlock: "10px",
-                        paddingInline: "8px",
-                      }}
-                    >
-                      <InlineStack align="center">
-                        <span
-                          style={{
-                            color: hsbToHex(bannerTextColor),
-                            fontWeight: "bold",
-                            fontSize: "16px",
-                            textAlign: "center",
-                          }}
+                    {/* GIFT ICON Position CONTROLS */}
+                    <s-stack rowGap="small">
+                      <s-text>Position On Screen</s-text>
+                      <s-stack direction="inline" columnGap="large">
+                        <button
+                          className={`control ${position === "left" ? "active" : ""}`}
+                          onClick={() => setPosition("left")}
                         >
-                          {inputValue}
-                        </span>
-                      </InlineStack>
-                    </div>
-                  )}
+                          Left
+                        </button>
+                        <button
+                          className={`control ${position === "right" ? "active" : ""}`}
+                          onClick={() => setPosition("right")}
+                        >
+                          Right
+                        </button>
+                      </s-stack>
+                    </s-stack>
+                    <style>
+                      {`
+                        .control {
+                          border: none;
+                          background: transparent;
+                          padding: 10px 40px;
+                          border-radius: 1.5rem;
+                        }
 
-                  {/* CONTENT AREA */}
-                  <Box
-                    background="bg-surface"
-                    paddingInline="400"
-                    paddingBlock="800"
-                    minHeight="400px"
-                    position="relative"
-                  >
-                    {/* GIFT ICON */}
-                    {iconDisplay === "enabled" && (
-                      <GiftIcon
-                        top={vPercent}
-                        side={position}
-                        offset={hPx}
-                        bgColor={iconBg}
-                        iconColor={iconColor}
+                        .control:hover {
+                          cursor: pointer;
+                          background: #EBEBEB;
+                        }
+
+                        .control.active {
+                          background: #EBEBEB;
+                        }
+                      `}
+                    </style>
+
+                    {/* GIFT ICON VERTICAL POSITION CONTROL */}
+
+                    <s-stack rowGap="small">
+                      <CustomTextfield
+                        label="Vertical Position On Screen"
+                        type="number"
+                        currentValue={verticalPosVal}
+                        onChange={setVerticalPosVal}
+                        min={0}
+                        max={100}
+                        suffix="%"
+                        inputMode="numeric"
                       />
-                    )}
-                  </Box>
-                </BlockStack>
-              </Card>
-            </Box>
-          </Layout.Section>
-        </Layout>
+                      <s-text color="subdued">
+                        Set how high or low the widget appears on the screen.
+                        (0% is top, 100% is bottom)
+                      </s-text>
+                    </s-stack>
 
-        {/* ACTION BUTTONS AT THE PAGE END */}
-        <Box paddingBlockEnd="400">
-          <BlockStack inlineAlign="end">
-            <ActionButtons />
-          </BlockStack>
-        </Box>
+                    {/* GIFT ICON HORIZONTAL POSITION CONTROL */}
+
+                    <s-stack rowGap="small">
+                      <CustomTextfield
+                        label="Horizontal Position On Screen"
+                        type="number"
+                        currentValue={horizontalPosVal}
+                        onChange={setHorizontalPosVal}
+                        min={0}
+                        max={100}
+                        suffix="px"
+                        inputMode="numeric"
+                      />
+                      <s-text color="subdued">
+                        Add spacing from the left or right edge of the screen.
+                        (E.g. 20px pushes it inward)
+                      </s-text>
+                    </s-stack>
+                  </s-stack>
+                </s-box>
+              </s-stack>
+            </s-stack>
+
+            {/* PREVIEW AREA */}
+            <s-box
+              maxBlockSize="600px"
+              paddingBlockStart="large"
+              background="base"
+              borderRadius="base"
+              borderWidth="base"
+              borderColor="base"
+            >
+              <s-stack>
+                {/* PREVIEW HEADING */}
+                <text
+                  style={{
+                    fontSize: "1rem",
+                    fontWeight: "400",
+                    paddingInline: "20px",
+                  }}
+                >
+                  Preview
+                </text>
+
+                {/* BANNER */}
+                {bannerDisplay === "enabled" && (
+                  <div
+                    style={{
+                      backgroundColor: bannerBg,
+                      marginTop: "10px",
+                      paddingBlock: "10px",
+                      paddingInline: "8px",
+                    }}
+                  >
+                    <s-stack alignItems="center">
+                      <span
+                        style={{
+                          color: bannerTextColor,
+                          fontWeight: "bold",
+                          fontSize: "16px",
+                          textAlign: "center",
+                        }}
+                      >
+                        {inputValue}
+                      </span>
+                    </s-stack>
+                  </div>
+                )}
+
+                {/* CONTENT AREA */}
+                <div
+                  style={{
+                    position: "relative",
+                    paddingInline: "24px",
+                    paddingBlock: "48px",
+                    minHeight: "400px",
+                  }}
+                >
+                  {/* GIFT ICON */}
+                  {iconDisplay === "enabled" && (
+                    <GiftIcon
+                      top={vPercent}
+                      side={position}
+                      offset={hPx}
+                      bgColor={iconBg}
+                      iconColor={iconColor}
+                    />
+                  )}
+                </div>
+              </s-stack>
+            </s-box>
+          </s-grid>
+        </s-stack>
       </Form>
-    </Page>
+    </PageLayout>
   );
 }

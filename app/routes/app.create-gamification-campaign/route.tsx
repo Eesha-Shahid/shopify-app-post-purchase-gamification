@@ -2,56 +2,37 @@ import { useEffect, useState } from "react";
 import {
   parseDateTime,
   prepareFailedResponse,
-  prepareSuccessResponse,
   resolveAll,
-  ResponsePayload,
   toDateTime,
 } from "app/utils";
-
-import {
-  useActionData,
-  useNavigate,
-  useNavigation,
-  useSubmit,
-} from "@remix-run/react";
-
 import {
   ActionFunction,
   LoaderFunction,
   LoaderFunctionArgs,
-  redirect,
-  unstable_createMemoryUploadHandler,
-  unstable_parseMultipartFormData,
-} from "@remix-run/node";
-
+  useActionData,
+  useNavigation,
+  useSubmit,
+} from "react-router";
 import {
   BannerState,
   GamificationCampaignFormState,
 } from "app/components/gamification-campaign/types";
-
-import { Divider, Page } from "@shopify/polaris";
 import { CustomFile, ICouponPrize, IGamificationCampaign, IPrize } from "app/definitions/types";
-import { GamificationCampaignForm } from "app/components";
+import { GamificationCampaignForm, PageLayout } from "app/components";
 import { createGamificationCampaign, getProductsList } from "app/api";
 import { GamificationCampaignSchema } from "app/definitions/validators";
 import z, { ZodSafeParseResult } from "zod";
-import { authenticate } from "app/api/shopify.server";
+import { authenticate } from "app/shopify.server";
 
 export const loader: LoaderFunction = async ({
   request,
 }: LoaderFunctionArgs) => {
   try {
-    const [products] = await resolveAll([ getProductsList(request) ]);
-    if (products.error) throw new Error(products.error)
-    return prepareSuccessResponse(
-      { products: products.data },
-      "Create Gamification Campaign Data Fetched Successfully",
-    );
+    const [products] = await resolveAll([getProductsList(request)]);
+    if (products.error) throw new Error(products.error);
+    return { products: products.data };
   } catch (error) {
-    return prepareFailedResponse(
-      error,
-      "Failed to Fetch Create Gamification Campaign Data",
-    );
+    return { error };
   }
 };
 
@@ -59,15 +40,9 @@ export const action: ActionFunction = async ({
   request,
 }: LoaderFunctionArgs) => {
   try {
-    const uploadHandler = unstable_createMemoryUploadHandler({
-      maxPartSize: 20 * 1024 * 1024,
-    });
-    const formData = await unstable_parseMultipartFormData(
-      request,
-      uploadHandler,
-    );
-  
-    const { session } = await authenticate.admin(request);
+    const { admin, redirect, session } = await authenticate.admin(request);
+    const formData = await request.formData();
+
     let campaign: Record<string, any> = {};
     for (const [key, value] of formData.entries()) {
       if (key === "prizes") {
@@ -87,7 +62,7 @@ export const action: ActionFunction = async ({
 
     const { id, startDate, endDate, startTime, endTime, setEndDate, ...rest } = campaign
     
-    const [ response ] = await resolveAll([ createGamificationCampaign(request, session.shop, {
+    const [ response ] = await resolveAll([ createGamificationCampaign(admin, session.shop, {
       ...rest,
       start: toDateTime(campaign.startDate, campaign.startTime),
       end: campaign.setEndDate
@@ -123,12 +98,10 @@ export const action: ActionFunction = async ({
 };
 
 export default function CreateGammifcationCampaign() {
-  const navigate = useNavigate();
   const navigation = useNavigation();
   const submit = useSubmit();
   const isSubmitting = navigation.state === "submitting";
-  const actionData = useActionData<ResponsePayload<undefined>>();
-  
+  const actionData = useActionData();
   const [validation, setValidation] = useState<ZodSafeParseResult<
     z.infer<typeof GamificationCampaignSchema>
   > | null>(null);
@@ -156,6 +129,7 @@ export default function CreateGammifcationCampaign() {
         type: 1,
         discountCode: "",
         message: "",
+        products: [],
         winningProbability: {
           mode: 1,
           value: null,
@@ -214,47 +188,37 @@ export default function CreateGammifcationCampaign() {
 
   const actions = {
     back: {
-      content: "Back to Gamification Campaigns",
-      url: "/app/gamification-campaigns",
+      content: "Discard",
+      accessibilityLabel: "Back to gamification campaigns",
+      href: "/app/gamification-campaigns",
     },
     primary: {
       content: "Save",
       accessibilityLabel: "Save action label",
-      onAction: handleSubmit,
+      onClick: () => handleSubmit(),
       loading: isSubmitting,
     },
     secondary: {
-      header: [
-        {
-          content: "Discard",
-          accessibilityLabel: "Discard action label",
-          onAction: () => navigate('/app/gamification-campaigns'),
-          loading: isSubmitting,
-        },
-      ],
+      content: "Discard",
+      accessibilityLabel: "Discard action label",
+      href: '/app/gamification-campaigns'
     },
   };
 
   return (
-    <Page
-      fullWidth
-      title="Create New Gamification Campaign"
-      backAction={actions.back}
+    <PageLayout
+      title="Gamification Post Purchase Campaign"
       primaryAction={actions.primary}
-      secondaryActions={actions.secondary.header}
+      secondaryAction={actions.secondary}
     >
-      <Divider />
       <GamificationCampaignForm
         data={formState}
         setData={setFormState}
         isSubmitting={isSubmitting}
         bannerState={bannerState}
         setBannerState={setBannerState}
-        actions={{
-          primary: actions.primary
-        }}
         validation={validation}
       />
-    </Page>
+    </PageLayout>
   );
 }

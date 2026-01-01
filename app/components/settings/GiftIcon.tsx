@@ -1,11 +1,9 @@
-import { hsbToHex } from "@shopify/polaris";
-
 interface GiftIconProps {
   top: number; // percentage
   side: "left" | "right";
   offset: number; // px
-  bgColor: { hue: number; saturation: number; brightness: number };
-  iconColor: { hue: number; saturation: number; brightness: number };
+  bgColor: string;
+  iconColor: string;
 }
 
 const GiftIcon = ({ top, side, offset, bgColor, iconColor }: GiftIconProps) => {
@@ -22,7 +20,7 @@ const GiftIcon = ({ top, side, offset, bgColor, iconColor }: GiftIconProps) => {
     >
       <div
         style={{
-          backgroundColor: hsbToHex(bgColor),
+          backgroundColor: bgColor,
           borderRadius: "50%",
           border: "1px solid #000",
           padding: "8px",
@@ -40,13 +38,13 @@ const GiftIcon = ({ top, side, offset, bgColor, iconColor }: GiftIconProps) => {
               <g>
                 <path
                   d="M226.793,243.186v163.029h134.115c17.431,0,31.568-14.129,31.568-31.57V243.186H226.793z"
-                  fill={`${hsbToHex(iconColor)}`} // Change this hex color to whatever you want!
+                  fill={iconColor} // Change this hex color to whatever you want!
                 />
                 <path
                   d="M179.374,243.186H13.749v131.459c0,17.441,14.141,31.57,31.57,31.57h134.055V243.186z M56.788,373.086
                             c-6.545,0-11.855-5.311-11.855-11.854v-65.778c0-6.544,5.311-11.854,11.855-11.854s11.855,5.312,11.855,11.854v65.778
                             C68.643,367.775,63.333,373.086,56.788,373.086z"
-                  fill={`${hsbToHex(iconColor)}`} // Same color as above
+                  fill={iconColor} // Same color as above
                 />
               </g>
               <path
@@ -62,7 +60,7 @@ const GiftIcon = ({ top, side, offset, bgColor, iconColor }: GiftIconProps) => {
                           M97.448,40.668c5.836-5.834,13.615-9.053,21.875-9.053c8.273,0,16.039,3.211,21.857,9.037
                           c5.945,6.291,15.098,30.303,23.773,60.365c-1.436,2.577-2.576,5.296-3.473,8.158c-31.768-8.952-57.502-18.6-64.033-24.758
                           C85.391,72.353,85.391,52.732,97.448,40.668z"
-                fill={`${hsbToHex(iconColor)}`} // Gift box lid/ribbon color - change this too!
+                fill={iconColor} // Gift box lid/ribbon color - change this too!
               />
             </g>
           </g>

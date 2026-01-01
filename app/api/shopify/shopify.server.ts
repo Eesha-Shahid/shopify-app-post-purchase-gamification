@@ -1,6 +1,4 @@
-import { redirect } from "@remix-run/node";
 import { FILE_TYPE_MAP } from "app/constants";
-import { authenticate } from "app/api/shopify.server";
 import { GET_CURRENT_APP, GET_FILE, GET_WEBHOOK_SUBSCRIPTIONS } from "./query";
 import { HttpError } from "app/utils/error";
 import {
@@ -31,12 +29,13 @@ import {
 } from "app/utils";
 
 // Types
-import type { AdminApiContextWithoutRest } from "node_modules/@shopify/shopify-app-remix/dist/ts/server/clients";
 import type { ILineItem } from "app/definitions/types";
 import type {
   WebhookSubscriptionTopic,
   FileUploadType,
 } from "app/constants/enums";
+import { redirect } from "react-router";
+import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 
 const stagedUploadsCreate = async (
   admin: any,
@@ -227,18 +226,12 @@ const fileStatusPoll = async (
 };
 
 const uploadToStorage = async (
-  request: Request,
+  admin: AdminApiContext,
   file: File | null,
   alt: string,
   uploadType: FileUploadType,
 ): Promise<Response> => {
   try {
-    const { admin } = await authenticate.admin(request);
-
-    if (!admin) {
-      return redirect("/app/auth");
-    }
-
     if (file) {
       if (!(file instanceof File)) {
         throw new HttpError("Invalid File", 400);
@@ -305,12 +298,10 @@ const uploadToStorage = async (
 };
 
 const deleteFromStorage = async (
-  request: Request,
+  admin: AdminApiContext,
   files: string[],
 ): Promise<Response> => {
   try {
-    const { admin } = await authenticate.admin(request);
-
     await admin.graphql(FILE_DELETE, { variables: { fileIds: files } });
     return prepareSuccessResponse(
       null,
@@ -322,7 +313,7 @@ const deleteFromStorage = async (
 };
 
 const beginOrderEdit = async (
-  admin: AdminApiContextWithoutRest,
+  admin: AdminApiContext,
   orderID: number,
 ) => {
   try {
@@ -353,7 +344,7 @@ const beginOrderEdit = async (
 };
 
 const insertVariantOrderEdit = async (
-  admin: AdminApiContextWithoutRest,
+  admin: AdminApiContext,
   orderID: string,
   variantID: number,
   quantity: number,
@@ -395,7 +386,7 @@ const insertVariantOrderEdit = async (
 };
 
 const applyDiscountOrderEdit = async (
-  admin: AdminApiContextWithoutRest,
+  admin: AdminApiContext,
   orderID: string,
   variantID: number,
   lineItemID: string,
@@ -439,7 +430,7 @@ const applyDiscountOrderEdit = async (
 };
 
 const commitOrderEdit = async (
-  admin: AdminApiContextWithoutRest,
+  admin: AdminApiContext,
   orderID: string,
   notify: boolean,
   note: string,
@@ -476,7 +467,7 @@ const commitOrderEdit = async (
 };
 
 const incrementVariantQuantity = async (
-  admin: AdminApiContextWithoutRest,
+  admin: AdminApiContext,
   orderID: string,
   variantID: number,
   lineItem: {
@@ -520,7 +511,7 @@ const incrementVariantQuantity = async (
 };
 
 const stageOrderEdit = async (
-  admin: AdminApiContextWithoutRest,
+  admin: AdminApiContext,
   orderID: string,
   variantID: number,
   lineItems: ILineItem[],
@@ -569,7 +560,7 @@ const stageOrderEdit = async (
 };
 
 const addVariantsToOrder = async (
-  admin: AdminApiContextWithoutRest,
+  admin: AdminApiContext,
   orderID: number,
   productVariants: number[],
   allowDuplicates: boolean,
@@ -612,7 +603,7 @@ const addVariantsToOrder = async (
 };
 
 export const getWebhookSubscriptions = async (
-  admin: AdminApiContextWithoutRest,
+  admin: AdminApiContext,
 ) => {
   try {
     const [response] = await resolveAll([
@@ -632,7 +623,7 @@ export const getWebhookSubscriptions = async (
 };
 
 const getWebhookByTopic = async (
-  admin: AdminApiContextWithoutRest,
+  admin: AdminApiContext,
   topic: WebhookSubscriptionTopic,
 ) => {
   try {
@@ -667,7 +658,7 @@ const getWebhookByTopic = async (
 };
 
 const updateWebhookSubscription = async (
-  admin: AdminApiContextWithoutRest,
+  admin: AdminApiContext,
   webhookID: string,
   relativeUri: string,
 ) => {
@@ -708,7 +699,7 @@ const updateWebhookSubscription = async (
 }; 
 
 const deleteWebhookSubscription = async (
-  admin: AdminApiContextWithoutRest,
+  admin: AdminApiContext,
   topic: WebhookSubscriptionTopic,
 ) => {
   try {
@@ -761,7 +752,7 @@ const deleteWebhookSubscription = async (
  * `relativeUri` must match a route under `/webhooks/app/...`.
  */
 const createWebhookSubscription = async (
-  admin: AdminApiContextWithoutRest,
+  admin: AdminApiContext,
   topic: WebhookSubscriptionTopic,
   relativeUri: string,
 ) => {
@@ -829,7 +820,7 @@ const createWebhookSubscription = async (
 };
 
 const appUsageRecordCreate = async (
-  admin: AdminApiContextWithoutRest,
+  admin: AdminApiContext,
   amount: number,
   description: string,
 ) => {
@@ -871,7 +862,7 @@ const appUsageRecordCreate = async (
 };
 
 const appSubscriptionCreate = async(
-  admin: AdminApiContextWithoutRest,
+  admin: AdminApiContext,
   shop: string,
 ) => {
   try {
