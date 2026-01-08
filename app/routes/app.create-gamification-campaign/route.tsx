@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
+  getShopLocalDateTimeStrings,
   parseDateTime,
   prepareFailedResponse,
   resolveAll,
@@ -10,19 +11,32 @@ import {
   LoaderFunction,
   LoaderFunctionArgs,
   useActionData,
+  useLoaderData,
+  useNavigate,
   useNavigation,
+  useRouteLoaderData,
   useSubmit,
 } from "react-router";
 import {
-  BannerState,
   GamificationCampaignFormState,
+  GamificationCampaignState,
 } from "app/components/gamification-campaign/types";
-import { CustomFile, ICouponPrize, IGamificationCampaign, IPrize } from "app/definitions/types";
+import {
+  CustomFile,
+  ICouponPrize,
+  IGamificationCampaign,
+  IPrize,
+} from "app/definitions/types";
 import { GamificationCampaignForm, PageLayout } from "app/components";
-import { createGamificationCampaign, getProductsList } from "app/api";
+import {
+  createGamificationCampaign,
+  getProductsList,
+  getShopDetails,
+} from "app/api";
 import { GamificationCampaignSchema } from "app/definitions/validators";
-import z, { ZodSafeParseResult } from "zod";
 import { authenticate } from "app/shopify.server";
+import { ButtonVariant, ToneValue } from "app/constants/enums";
+import { IRootData } from "../app";
 
 export const loader: LoaderFunction = async ({
   request,
@@ -60,35 +74,47 @@ export const action: ActionFunction = async ({
       }
     }
 
-    const { id, startDate, endDate, startTime, endTime, setEndDate, ...rest } = campaign
-    
-    const [ response ] = await resolveAll([ createGamificationCampaign(admin, session.shop, {
-      ...rest,
-      start: toDateTime(campaign.startDate, campaign.startTime),
-      end: campaign.setEndDate
-        ? toDateTime(campaign.endDate, campaign.endTime)
-        : null,
-      prizes: campaign.prizes.map(({ id, winningProbability, ...prize }: any, index: number) => ({
-          ...prize,
-          message: prize.message === "" ? undefined : prize.message as string,
-          discountCode: prize.type === 1 ? (prize as ICouponPrize).discountCode : null,
-          winningProbabilityMode: winningProbability.mode,
-          winningProbabilityValue: winningProbability.value,
-          imageFile: {
-            id: null,
-            url: formData.get(`imageFiles[${index}]`) as File
-          }
-        })
-      )} as unknown as Omit<IGamificationCampaign, 'id' | 'startDate' | 'startTime' | 'endDate' | 'endTime' | 'prizes'> & {
-          prizes: (Omit<IPrize, 'winningProbability'> & { 
-            winningProbabilityMode: number; winningProbabilityValue: number})[]
-    })])
+    const { id, startDate, endDate, startTime, endTime, setEndDate, ...rest } =
+      campaign;
+
+    const [response] = await resolveAll([
+      createGamificationCampaign(admin, session.shop, {
+        ...rest,
+        start: toDateTime(campaign.startDate, campaign.startTime),
+        end: campaign.setEndDate
+          ? toDateTime(campaign.endDate, campaign.endTime)
+          : null,
+        prizes: campaign.prizes.map(
+          ({ id, winningProbability, ...prize }: any, index: number) => ({
+            ...prize,
+            message:
+              prize.message === "" ? undefined : (prize.message as string),
+            discountCode:
+              prize.type === 1 ? (prize as ICouponPrize).discountCode : null,
+            winningProbabilityMode: winningProbability.mode,
+            winningProbabilityValue: winningProbability.value,
+            imageFile: {
+              id: null,
+              url: formData.get(`imageFiles[${index}]`) as File,
+            },
+          }),
+        ),
+      } as unknown as Omit<
+        IGamificationCampaign,
+        "id" | "startDate" | "startTime" | "endDate" | "endTime" | "prizes"
+      > & {
+        prizes: (Omit<IPrize, "winningProbability"> & {
+          winningProbabilityMode: number;
+          winningProbabilityValue: number;
+        })[];
+      }),
+    ]);
 
     if (response.error) {
-      throw new Error(response.error)
+      throw new Error(response.error);
     }
 
-    return redirect('/app/gamification-campaigns')
+    return redirect("/app/gamification-campaigns");
   } catch (error) {
     return prepareFailedResponse(
       error,
@@ -98,28 +124,24 @@ export const action: ActionFunction = async ({
 };
 
 export default function CreateGammifcationCampaign() {
+  const navigate = useNavigate();
   const navigation = useNavigation();
   const submit = useSubmit();
   const isSubmitting = navigation.state === "submitting";
   const actionData = useActionData();
-  const [validation, setValidation] = useState<ZodSafeParseResult<
-    z.infer<typeof GamificationCampaignSchema>
-  > | null>(null);
+  const { ianaTimezone } = useRouteLoaderData("routes/app") as IRootData;
 
-  const [bannerState, setBannerState] = useState<BannerState>({
-    content: null,
-    visible: false,
-  });
+  const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
 
   const [formState, setFormState] = useState<GamificationCampaignFormState>({
     name: "",
     status: 1,
     gameType: 1,
     creditPerAmount: null,
-    startDate: parseDateTime(new Date()).dateStr,
-    startTime: parseDateTime(new Date()).timeStr,
-    endDate: parseDateTime(new Date()).dateStr,
-    endTime: parseDateTime(new Date()).timeStr,
+    startDate: now.dateStr,
+    startTime: now.timeStr,
+    endDate: now.dateStr,
+    endTime: now.timeStr,
     setEndDate: false,
     playCount: 0,
     prizes: [
@@ -142,11 +164,43 @@ export default function CreateGammifcationCampaign() {
     ] as IPrize[],
   });
 
+  const [state, setState] = useState<GamificationCampaignState>({
+    initialData: formState,
+    validation: null,
+    modalVisibility: false,
+    bannerState: {
+      content: null,
+      visible: false,
+    },
+    isDirty: false,
+    leaveDirty: false,
+  });
+
+  const handleChange = useCallback(
+    (value: unknown, fieldName: keyof GamificationCampaignState | string) => {
+      if (fieldName.includes(".")) {
+        const [parent, child] = fieldName.split(".") as [
+          keyof GamificationCampaignState,
+          string,
+        ];
+        setState((prev) => ({
+          ...prev,
+          [parent]: {
+            ...(prev[parent] as any),
+            [child]: value,
+          },
+        }));
+      } else {
+        setState((prev) => ({ ...prev, [fieldName]: value }));
+      }
+    },
+    [],
+  );
+
   const handleSubmit = () => {
     const validation = GamificationCampaignSchema.safeParse(formState);
-
     if (!validation.success) {
-      setValidation(validation);
+      handleChange(validation, "validation");
       return;
     }
 
@@ -164,10 +218,7 @@ export default function CreateGammifcationCampaign() {
     formState.prizes.forEach((prize, index) => {
       const fileUrl = (prize.imageFile as CustomFile).url;
       if (fileUrl) {
-        formData.append(
-          `imageFiles[${index}]`,
-          fileUrl as Blob,
-        );
+        formData.append(`imageFiles[${index}]`, fileUrl as Blob);
       }
     });
 
@@ -176,10 +227,22 @@ export default function CreateGammifcationCampaign() {
 
   useEffect(() => {
     if (actionData?.error) {
-      setBannerState({ content: actionData.error, visible: true });
+      handleChange(
+        {
+          content: actionData.error as string,
+          visible: true,
+        },
+        "bannerState",
+      );
 
       const timeout = setTimeout(() => {
-        setBannerState({ content: null, visible: false });
+        handleChange(
+          {
+            content: actionData.error as string,
+            visible: true,
+          },
+          "bannerState",
+        );
       }, 3000);
 
       return () => clearTimeout(timeout);
@@ -190,7 +253,7 @@ export default function CreateGammifcationCampaign() {
     back: {
       content: "Discard",
       accessibilityLabel: "Back to gamification campaigns",
-      href: "/app/gamification-campaigns",
+      commandFor: "unsaved-modal",
     },
     primary: {
       content: "Save",
@@ -201,7 +264,8 @@ export default function CreateGammifcationCampaign() {
     secondary: {
       content: "Discard",
       accessibilityLabel: "Discard action label",
-      href: '/app/gamification-campaigns'
+      commandFor: "unsaved-modal",
+      command: "--show" as "--show",
     },
   };
 
@@ -215,10 +279,33 @@ export default function CreateGammifcationCampaign() {
         data={formState}
         setData={setFormState}
         isSubmitting={isSubmitting}
-        bannerState={bannerState}
-        setBannerState={setBannerState}
-        validation={validation}
+        bannerState={state.bannerState}
+        setBannerState={(value) => handleChange(value, "bannerState")}
+        validation={state.validation}
       />
+      <s-modal id="unsaved-modal" heading="Unsaved Changes">
+        <s-text>
+          You have unsaved changes. If you leave now, your changes will be lost.
+          Are you sure you want to continue without saving?
+        </s-text>
+        <s-button
+          slot="secondary-actions"
+          commandFor="unsaved-modal"
+          command="--hide"
+        >
+          Cancel
+        </s-button>
+        <s-button
+          slot="primary-action"
+          variant={ButtonVariant.Primary}
+          tone={ToneValue.Critical}
+          commandFor="unsaved-modal"
+          command="--hide"
+          onClick={() => navigate("/app/gamification-campaigns")}
+        >
+          Leave
+        </s-button>
+      </s-modal>
     </PageLayout>
   );
 }

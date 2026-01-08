@@ -21,7 +21,7 @@ import {
 } from "app/definitions/types";
 import { capitalize, getFileUrl } from "app/utils";
 import { useLocation, useRouteLoaderData } from "react-router";
-import { ConnectedItems } from "../common";
+import { ConnectedItems, CustomTabs, Typography } from "../common";
 import CustomDropZone from "../common/CustomDropzone";
 import { PrizeListProps } from "./types";
 
@@ -56,7 +56,6 @@ const PrizeList = (props: PrizeListProps) => {
   }, []);
 
   useEffect(() => {
-    console.log({ error: props.error });
     if (props.error && props.prizes.length > 0) {
       if (props.error.index < 0) {
         handleChange(null, "activeId");
@@ -69,45 +68,22 @@ const PrizeList = (props: PrizeListProps) => {
 
   const renderPrizeType = (item: IPrize) => (
     <s-stack rowGap="small">
-      <s-text>Prize Type</s-text>
-      <s-stack direction="inline" columnGap="large">
-        {[1, 2, 3, 4].map((type) => (
-          <button
-            key={type}
-            className={`prize ${item.type === type ? "active" : ""}`}
-            onClick={() =>
-              props.setPrizes((prev) =>
-                prev.map((p) => (p.id === item.id ? { ...p, type } : p)),
-              )
-            }
-          >
-            {["Coupon", "Free Product", "Custom Prize", "No Prize"][type - 1]}
-          </button>
-        ))}
-      </s-stack>
-      <style>
-        {`
-        .prize {
-          border: none;
-          background: transparent;
-          padding: 10px 40px;
-          border-radius: 1.5rem;
-        }
-
-        .prize:hover {
-          cursor: pointer;
-          background: #EBEBEB;
-        }
-
-        .prize.active {
-          background: #EBEBEB;
-        }
-      `}
-      </style>
+      <CustomTabs
+        label="Prize Type"
+        options={Object.values(PrizeType).map((type, index) => ({
+          label: capitalize(type),
+          value: (index + 1).toString()
+        }))}
+        currentValue={item.type.toString()}
+        onChange={(value) =>
+          props.setPrizes((prev) =>
+            prev.map((p) => (p.id === item.id ? { ...p, type: Number(value) } : p)),
+          )}
+      />
       {item.type === 1 ? (
         <CustomTextfield
           required
-          size="small"
+          width="200px"
           error={
             props.error &&
             props.error.field === PrizeKey.DiscountCode &&
@@ -184,57 +160,32 @@ const PrizeList = (props: PrizeListProps) => {
 
   const renderWinningProbability = (item: IPrize) => (
     <s-stack rowGap="small">
-      <s-text>Winning Probability</s-text>
-      <s-stack direction="inline" columnGap="large">
-        {[1, 2].map((mode) => (
-          <button
-            key={mode}
-            className={`probability ${item.winningProbability.mode === mode ? "active" : ""}`}
-            onClick={() =>
-              props.setPrizes((prev) =>
-                prev.map((prize) => {
-                  if (prize.id !== item.id) return prize;
-                  return {
-                    ...prize,
-                    winningProbability: {
-                      ...prize.winningProbability,
-                      mode: mode,
-                      value: 0,
-                    },
-                  };
-                }),
-              )
-            }
-          >
-            {mode === 1
-              ? capitalize(WinningProbabilityMode.Percentage)
-              : capitalize(WinningProbabilityMode.GameCreditCount)}
-          </button>
-        ))}
-      </s-stack>
-      <style>
-        {`
-        .probability {
-          border: none;
-          background: transparent;
-          padding: 10px 40px;
-          border-radius: 1.5rem;
-        }
-
-        .probability:hover {
-          cursor: pointer;
-          background: #EBEBEB;
-        }
-
-        .probability.active {
-          background: #EBEBEB;
-        }
-      `}
-      </style>
+      <CustomTabs
+        label="Winning Probability"
+        options={Object.values(WinningProbabilityMode).map((probability, index) => ({
+          label: capitalize(probability),
+          value: (index + 1).toString()
+        }))}
+        currentValue={item.winningProbability.mode.toString()}
+        onChange={(value) =>
+          props.setPrizes((prev) =>
+            prev.map((prize) => {
+              if (prize.id !== item.id) return prize;
+              return {
+                ...prize,
+                winningProbability: {
+                  ...prize.winningProbability,
+                  mode: Number(value),
+                  value: 0,
+                },
+              };
+            }),
+          )}
+      />
       <CustomTextfield
         required
         type="number"
-        size="small"
+        width="140px"
         currentValue={item.winningProbability.value?.toString() || ""}
         min={0}
         max={item.winningProbability.mode === 1 ? 100 : undefined}
@@ -320,7 +271,7 @@ const PrizeList = (props: PrizeListProps) => {
             <s-heading>{index + 1}.</s-heading>
             <s-thumbnail
               alt={`Thumbnail for ${item.name}`}
-              src={getFileUrl(item.imageFile) ?? "/image-placeholder.png"}
+              src={getFileUrl(item.imageFile) ?? "/image-placeholder.jpeg"}
             />
             {}
             <s-text color={item.name.trim() === "" ? "subdued" : "base"}>
@@ -369,7 +320,7 @@ const PrizeList = (props: PrizeListProps) => {
             onClick={onDelete}
           />
         </s-stack>
-        <s-stack rowGap="large-200">
+        <s-stack rowGap="large-500">
           <CustomTextfield
             required
             label="Prize Name"
@@ -494,36 +445,39 @@ const PrizeList = (props: PrizeListProps) => {
   };
 
   return (
-    <s-section padding="none">
-      {listMarkup()}
-      {footerMarkup()}
-      <s-modal id="confirmation-modal" heading={`Delete Prize`}>
-        <s-text>{`Are you sure you want to delete this prize? This action cannot be undone.`}</s-text>
-        <s-button
-          slot="secondary-actions"
-          commandFor="confirmation-modal"
-          command="--hide"
-        >
-          Close
-        </s-button>
-        <s-button
-          slot="primary-action"
-          variant={ButtonVariant.Primary}
-          tone={ToneValue.Critical}
-          commandFor="confirmation-modal"
-          command="--hide"
-          onClick={() => {
-            props.setPrizes((prev) =>
-              prev.filter((ele) => ele.id !== state.deleteId),
-            );
-            if (state.activeId === state.deleteId)
-              handleChange(null, "activeId");
-          }}
-        >
-          Delete
-        </s-button>
-      </s-modal>
-    </s-section>
+    <s-stack rowGap="large-200">
+      <Typography text='Prizes & Probability (Coupon)' size='base' />
+      <s-section padding="none">
+        {listMarkup()}
+        {footerMarkup()}
+        <s-modal id="confirmation-modal" heading={`Delete Prize`}>
+          <s-text>{`Are you sure you want to delete this prize? This action cannot be undone.`}</s-text>
+          <s-button
+            slot="secondary-actions"
+            commandFor="confirmation-modal"
+            command="--hide"
+          >
+            Close
+          </s-button>
+          <s-button
+            slot="primary-action"
+            variant={ButtonVariant.Primary}
+            tone={ToneValue.Critical}
+            commandFor="confirmation-modal"
+            command="--hide"
+            onClick={() => {
+              props.setPrizes((prev) =>
+                prev.filter((ele) => ele.id !== state.deleteId),
+              );
+              if (state.activeId === state.deleteId)
+                handleChange(null, "activeId");
+            }}
+          >
+            Delete
+          </s-button>
+        </s-modal>
+      </s-section>
+    </s-stack>
   );
 };
 

@@ -7,6 +7,7 @@ import { ButtonVariant, PageSize, PlanType } from "app/constants/enums";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "app/shopify.server";
 import { IRootData } from "../app";
+import { Typography } from "app/components";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { redirect } =  await authenticate.admin(request);
@@ -73,10 +74,7 @@ export default function Index() {
                   inlineSize="fill"
                 ></s-image>
               </s-box>
-
-              <text style={{ fontSize: "1rem", fontWeight: 500 }}>
-                Access Restricted
-              </text>
+              <Typography text='Access Restricted' size='base' />
 
               <s-stack direction="block" alignItems="center" rowGap="small">
                 <s-text>

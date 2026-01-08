@@ -3,6 +3,7 @@ import {
   CustomInlineError,
   CustomTextfield,
   CustomSelect,
+  CustomTabs,
   ConnectedItems,
   CustomTimepicker,
   ErrorBanner,
@@ -11,7 +12,8 @@ import {
   CustomEmptyState,
   PageLayout,
   SectionLayout,
-  SegmentedControl
+  SegmentedControl,
+  Typography
 } from "./common";
 import { WelcomeMessage } from "./dashboard";
 import { BlindBox, BoxMain, ClawGame, Flappy, Lane3D, ScratchGame, TreasureBoxGame, WhackAMole } from "./games";
@@ -33,6 +35,7 @@ export {
   CustomTextfield,
   CustomDropzone,
   CustomSelect,
+  CustomTabs,
   ConnectedItems,
   CustomTimepicker,
   ErrorBanner,
@@ -42,6 +45,7 @@ export {
   CustomEmptyState,
   PageLayout,
   SectionLayout,
+  Typography,
 
   // Dashboard
   WelcomeMessage,

@@ -8,6 +8,13 @@ import {
 } from "react-router";
 import { Route } from "./+types/root";
 
+import type { LinksFunction } from "react-router";
+import tailwind from "./tailwind.css?url";
+
+export const links: LinksFunction = () => [
+  { rel: "stylesheet", href: tailwind },
+];
+
 export default function App() {
   return (
     <html lang="en">

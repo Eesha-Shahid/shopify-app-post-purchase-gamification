@@ -2,10 +2,10 @@ import React, { useEffect, useRef, useState } from "react";
 import { useGameContext } from "./GameContext";
 import { useTreasureLogic } from "./TreasureBoxLogic";
 import { gsap } from "gsap";
-import { FaBox } from "react-icons/fa";
 import { useGameStore } from "@src/stores/useGameStore";
-import { GameCheckpoint, Loader } from "@src/components";
+import { GameCheckpoint, GiftIcon, Loader } from "@src/components";
 import type { ICouponPrize } from "@src/types";
+import { XIcon } from "lucide-react";
 
 const TreasureBoxGame = () => {
   const prizes = useGameStore(s => s.prizes); 
@@ -228,52 +228,16 @@ const TreasureBoxGame = () => {
     if (!showInstructions) return null;
 
     return (
-      <div className="absolute inset-0 bg-black/80 flex items-center justify-center p-4 z-10">
-        <div
-          className="bg-white rounded-lg py-2 px-5 text-black"
-          ref={(el) => {
-            if (el && showInstructions) {
-              gsap.fromTo(
-                el,
-                {
-                  scale: 0,
-                  opacity: 0,
-                },
-                {
-                  scale: 1,
-                  opacity: 1,
-                  duration: 0.4,
-                  ease: "power2.out",
-                },
-              );
-            }
-          }}
-        >
-          <div className=" flex justify-end">
-            <button
-              onClick={() => setShowInstructions(false)}
-              className="text-gray-500 hover:text-gray-700 transition-colors duration-200 cursor-pointer"
-            >
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
-            </button>
+      <div className="absolute inset-0 bg-white/80 flex items-center justify-center p-4 z-10">
+        <div className="bg-white text-black p-10 rounded-4xl max-w-lg w-full min-h-[600px] flex flex-col gap-6">
+          {/* Header */}
+          <div className="flex justify-between items-center">
+            <p className="text-2xl font-bold">Prizes You Can Win</p>
+            <XIcon className="cursor-pointer" onClick={() => setShowInstructions(false)}/>
           </div>
-          <h3 className="!text-2xl !font-medium text-center !mt-1">
-            Prizes you can win!!
-          </h3>
-          <div className="mt-3">
-            {/* Prize boxes list */}
+
+          {/* Prize list */}
+          <div className="flex flex-col gap-4">
             {prizes.map((prize, index) => {
               const { text, imageUrl } = getPrizeInfo(prize);
               if (prize.type === 4) return null;
@@ -283,15 +247,30 @@ const TreasureBoxGame = () => {
                   <img
                     src={imageUrl}
                     alt={text}
-                    className="w-16 h-16 object-contain"
+                    className="w-20 h-20 object-contain"
                   />
-                  <p className="!font-bold !text-lg">{text}</p>
+                  <p className="text-xl">
+                    {prize.name}
+                  </p>
                 </div>
               );
             })}
           </div>
+
+          {/* Bottom text */}
+          <div className="mt-auto flex flex-col gap-3">
+            <span className="text-lg font-bold">
+              The more you shop, the more chances you get to win!
+            </span>
+            <span className="text-lg">
+              For every <strong>$100 spent</strong>, you’ll earn{" "}
+              <strong>1 Game Credit</strong>. Use your Game Credits to unlock exciting
+              games and stand a chance to win exclusive prizes with every play.
+            </span>
+          </div>
         </div>
       </div>
+
     )
   }
 
@@ -321,12 +300,14 @@ const TreasureBoxGame = () => {
         </div>
 
         {/* Game Prize Instructions */}
-        <div
+        <GiftIcon
+          top={10}
+          offset={20}
+          side='right'
+          bgColor='#ffffff'
+          iconColor="#000000"
           onClick={() => setShowInstructions(!showInstructions)}
-          className="absolute top-8 right-8 cursor-pointer"
-        >
-          <FaBox color="#ffffff" size={27} />
-        </div>
+        />
 
         {/* Game Prize Info Modal */}
         {showInstructionModal()}

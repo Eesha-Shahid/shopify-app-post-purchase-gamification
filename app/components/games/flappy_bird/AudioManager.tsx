@@ -30,19 +30,16 @@ export const useAudioManager = (): AudioManager => {
       // Add error event listeners
       if (backgroundMusicRef.current) {
         backgroundMusicRef.current.addEventListener("error", (e: Event) => {
-          console.log("Background music failed to load:", e);
         });
       }
 
       if (gameOverSoundRef.current) {
         gameOverSoundRef.current.addEventListener("error", (e: Event) => {
-          console.log("Game over sound failed to load:", e);
         });
       }
 
       if (jumpSoundRef.current) {
         jumpSoundRef.current.addEventListener("error", (e: Event) => {
-          console.log("Jump sound failed to load:", e);
         });
       }
 
@@ -64,7 +61,6 @@ export const useAudioManager = (): AudioManager => {
         jumpSoundRef.current.preload = "auto";
       }
     } catch (error) {
-      console.log("Error initializing audio:", error);
     }
     // Cleanup on unmount
     return () => {
@@ -88,7 +84,6 @@ export const useAudioManager = (): AudioManager => {
     if (backgroundMusicRef.current) {
       backgroundMusicRef.current.currentTime = 0; // Reset to beginning
       backgroundMusicRef.current.play().catch((error: unknown) => {
-        console.log("Background music play failed:", error);
         // Note: Many browsers require user interaction before playing audio
       });
     }
@@ -115,15 +110,9 @@ export const useAudioManager = (): AudioManager => {
         const playPromise = gameOverSoundRef.current.play();
         if (playPromise !== undefined) {
           playPromise.catch((error: unknown) => {
-            // console.log("Game over sound play failed:", error);
-            // console.log(
-            //   "Make sure the file exists at:",
-            //   AUDIO_PATHS.GAME_OVER_SOUND
-            // );
           });
         }
       } catch (error) {
-        console.log("Error playing game over sound:", error);
       }
     }
   }, []);
@@ -135,7 +124,6 @@ export const useAudioManager = (): AudioManager => {
     if (jumpSoundRef.current) {
       jumpSoundRef.current.currentTime = 0;
       jumpSoundRef.current.play().catch((error: unknown) => {
-        console.log("Jump sound play failed:", error);
       });
     }
   }, []);

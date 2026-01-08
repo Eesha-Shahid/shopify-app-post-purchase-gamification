@@ -1,4 +1,4 @@
-import { CustomTextfield } from "../common";
+import { CustomTextfield, Typography } from "../common";
 
 interface ColorPickerProps {
   label: string;
@@ -9,7 +9,7 @@ interface ColorPickerProps {
 const CustomColorPicker = ({ label, color, onChange }: ColorPickerProps) => {
   return (
     <s-stack rowGap="small">
-      <s-text>{label}</s-text>
+      <Typography text={label} size="small" />
       <s-stack
         direction="inline"
         columnGap='base'
@@ -22,7 +22,7 @@ const CustomColorPicker = ({ label, color, onChange }: ColorPickerProps) => {
         />
         <CustomTextfield
           prefix="#"
-          size="small"
+          width="140px"
           label="Hex Code"
           currentValue={color?.startsWith("#") ? color.slice(1) : color}
           onChange={(value) => onChange(`#${value}`)}

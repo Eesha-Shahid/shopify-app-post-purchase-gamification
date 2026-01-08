@@ -144,7 +144,7 @@ const getOrderAndPrizeByToken = async (shop: string, token: string) => {
 
     const data = await db.orderAndPrize.findUnique({
       where: { gameToken: token, shop: shop },
-      include: { campaign: { include: { prizes: true } } },
+      include: { campaign: { include: { prizes: { where: { deletedAt: null } } } } },
     });
 
     if (!data) throw new HttpError("Order And Prize Not Found", 404);

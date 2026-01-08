@@ -1,3 +1,4 @@
+import type { IPrize } from "@src/types";
 import type { ReactNode } from "react";
 
 /* ---------- Base Types ---------- */
@@ -23,6 +24,7 @@ export interface ScratchGameContextType {
   resetGame: () => void;
   soundEnabled: boolean;
   toggleSound: () => void;
+  prizes: IPrize[];
 }
 
 export interface PrizeDisplay {

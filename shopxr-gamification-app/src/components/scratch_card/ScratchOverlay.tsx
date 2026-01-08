@@ -47,7 +47,7 @@ const ScratchOverlay: React.FC<ScratchOverlayProps> = ({ onScratchUpdate }) => {
         audioRef.current.currentTime = 0;
         audioRef.current
           .play()
-          .catch((e: unknown) => console.log("Audio play failed:", e));
+          .catch((e: unknown) => {});
         isPlayingRef.current = true;
       }
     };

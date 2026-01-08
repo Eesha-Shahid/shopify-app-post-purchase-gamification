@@ -33,10 +33,6 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
   );
 
   useEffect(() => {
-    console.log({ products: props.connectedItems })
-  }, [props.connectedItems])
-
-  useEffect(() => {
     if (state.modalVisibility) {
       setState((prev) => ({
         ...prev,
@@ -209,6 +205,23 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
                     border="base"
                     paddingInline="base"
                     paddingBlock="small"
+                    onClick={() => {
+                      const checked = state.items.selected.find(
+                          (selectedItem) => selectedItem.id === item.id,
+                        ) !== undefined
+                      setState((prev) => {
+                        const selected = prev.items.selected ?? [];
+                        return {
+                          ...prev,
+                          items: {
+                            ...prev.items,
+                            selected: !checked
+                              ? [...selected, item]
+                              : selected.filter((i) => i.id !== item.id),
+                          },
+                        };
+                      });
+                    }}
                   >
                     <s-grid
                       gridTemplateColumns="1fr auto"
@@ -227,18 +240,37 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
                             ) !== undefined
                           }
                           onInput={(e) => {
+                            e.stopPropagation(); // prevent bubbling to s-clickable
+
                             const checked = e.currentTarget.checked;
                             setState((prev) => {
                               const selected = prev.items.selected ?? [];
-                              return {
-                                ...prev,
-                                items: {
-                                  ...prev.items,
-                                  selected: checked
-                                    ? [...selected, item]
-                                    : selected.filter((i) => i.id !== item.id),
-                                },
-                              };
+                              const isAlreadySelected = selected.some((i) => i.id === item.id);
+
+                              if (checked && !isAlreadySelected) {
+                                // only add if not already selected
+                                return {
+                                  ...prev,
+                                  items: {
+                                    ...prev.items,
+                                    selected: [...selected, item],
+                                  },
+                                };
+                              }
+
+                              if (!checked && isAlreadySelected) {
+                                // remove if unchecked
+                                return {
+                                  ...prev,
+                                  items: {
+                                    ...prev.items,
+                                    selected: selected.filter((i) => i.id !== item.id),
+                                  },
+                                };
+                              }
+
+                              // no change needed
+                              return prev;
                             });
                           }}
                         />

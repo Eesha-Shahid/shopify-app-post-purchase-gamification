@@ -50,6 +50,7 @@ const getGamificationCampaigns = async (shop: string): Promise<Response> => {
   }
 };
 
+// Only fetches non-deleted
 const getGamificationCampaignById = async (
   campaignID: number, shop: string
 ): Promise<Response> => {
@@ -60,6 +61,7 @@ const getGamificationCampaignById = async (
       where: { id: campaignID, shop },
       include: {
         prizes: {
+          where: { deletedAt: null },
           include: {
             imageFile: true,
           },
@@ -138,7 +140,6 @@ const createGamificationCampaign = async (
   },
 ): Promise<Response> => {
   try {
-    console.log({ campaign })
     const [existingCampaigns] = await resolveAll([
       getGamificationCampaigns(shop),
     ]);
@@ -151,7 +152,6 @@ const createGamificationCampaign = async (
         existingCampaign.start!,
         existingCampaign.end as string,
       ) && campaign.status !== 2) {
-        console.log({ existingCampaign });
         const conflictingStart = parseDateTime(new Date(existingCampaign.start as string));
         
         // Only parse end if it exists
@@ -328,11 +328,14 @@ const updateGamificationCampaign = async (
         };
       });
 
-    const toDelete = (existingCampaign.data.prizes as IPrize[])
+    const toSoftDelete = (existingCampaign.data.prizes as IPrize[])
       .filter((prize) => !updatedIds.has(prize.id))
       .map((prize) => {
         if (prize.imageFile?.id) fileIdsToDelete.push(prize.imageFile.id);
-        return { id: prize.id! };
+        return {
+          where: { id: prize.id! },
+          data: { deletedAt: new Date() },
+        };
       });
 
     const result = await db.gamificationCampaign.update({
@@ -345,9 +348,8 @@ const updateGamificationCampaign = async (
         status: campaign.status,
         creditPerAmount: campaign.creditPerAmount as number,
         prizes: {
-          delete: toDelete,
           create: toCreate,
-          update: toUpdate,
+          update: [...toUpdate, ...toSoftDelete],
         },
       },
     });

@@ -171,7 +171,6 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({
           } else {
             // No gold brick, just close box and continue
             setTimeout(() => {
-              console.log("Closing box after timeout - no gold");
               setBoxAnimationActive(false);
 
               // Reduce chances
@@ -180,7 +179,6 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({
 
               // Check if game is over
               if (newChances === 0) {
-                console.log("Game over - no more chances");
                 setGameOver(true);
               }
             }, 3000);
@@ -203,7 +201,6 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({
 
     // Check if game is over
     if (newChances === 0) {
-      console.log("Game over - no more chances after win");
       setGameOver(true);
     }
   };
@@ -235,7 +232,6 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({
     setShowGoldBrick(false);
     setShowWinModal(false);
     setGoldBrickPositions([]);
-    console.log("Game reset");
   };
 
   //* Context values

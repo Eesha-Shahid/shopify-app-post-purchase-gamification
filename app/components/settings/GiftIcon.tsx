@@ -23,7 +23,7 @@ const GiftIcon = ({ top, side, offset, bgColor, iconColor }: GiftIconProps) => {
           backgroundColor: bgColor,
           borderRadius: "50%",
           border: "1px solid #000",
-          padding: "8px",
+          padding: "8px 9px",
           display: "inline-block",
         }}
       >

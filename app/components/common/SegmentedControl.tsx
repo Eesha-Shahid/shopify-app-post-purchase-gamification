@@ -13,67 +13,72 @@ export default function SegmentedControl({ options }: SegmentedControlProps) {
   const location = useLocation();
   const navigate = useNavigate();
 
+  // Default span for large screens
+  const span = options.length > 0 ? Math.max(1, Math.floor(12 / options.length)) : 12;
+
   return (
-    <>
-      <div className="segmented-wrapper">
-        {options.map((option) => {
-          const isActive = location.pathname === option.path;
-
-          return (
-            <button
-              key={option.path}
-              type="button"
-              className={`segment ${isActive ? "active" : ""}`}
-              onClick={() => navigate(option.path)}
+    <s-box padding="base">
+      <s-section padding="base">
+        <s-grid gridTemplateColumns="repeat(12, 1fr)" gap="small">
+          {options.map((option, index) => (
+            <div
+              key={index}
+              className="segmented-grid-item"
+              style={{ gridColumn: `span ${span}` }}
             >
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
+              <button
+                type="button"
+                style={{ fontWeight: '600', fontSize: '0.9rem' }}
+                className={`segmented-control ${
+                  location.pathname === option.path ? "active" : ""
+                }`}
+                onClick={() => navigate(option.path)}
+              >
+                {option.label}
+              </button>
+            </div>
+          ))}
 
-      <style>
-        {`
-          .segmented-wrapper {
-            display: flex;
-            gap: 4px;
-            padding: 0.75rem;
-            background: #ffffff;
-            border-radius: 0.75rem;
-            margin: 1rem;
-            box-shadow:
-              0 .3125rem .3125rem -.15625rem rgba(0,0,0,.03),
-              0 .1875rem .1875rem -.09375rem rgba(0,0,0,.02),
-              0 .125rem .125rem -.0625rem rgba(0,0,0,.02),
-              0 .0625rem .0625rem -.03125rem rgba(0,0,0,.03),
-              0 .03125rem .03125rem 0 rgba(0,0,0,.04),
-              0 0 0 .0625rem rgba(0,0,0,.06);
-          }
+          <style>
+            {`
+              .segmented-control {
+                border: none;
+                background: transparent;
+                width: 100%;
+                padding: 10px 0;
+                border-radius: 0.5rem;
+                // fontSize: 1rem;
+                text-align: center;
+                white-space: nowrap;
+                transition: background 0.15s ease;
+              }
 
-          .segment {
-            flex: 1;
-            text-align: center;
-            border: none;
-            background: transparent;
-            padding: 10px 0;
-            border-radius: 9px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            color: #303030;
-            white-space: nowrap;
-            transition: background 0.15s ease, box-shadow 0.15s ease;
-          }
+              .segmented-control:hover {
+                cursor: pointer;
+                background: #EBEBEB;
+              }
 
-          .segment:hover {
-            background: #EBEBEB;
-          }
+              .segmented-control.active {
+                background: #EBEBEB;
+              }
 
-          .segment.active {
-            background: #EBEBEB;
-          }
-        `}
-      </style>
-    </>
+              /* <= 600px: full width */
+              @media (max-width: 650px) {
+                .segmented-grid-item {
+                  grid-column: span 12 !important;
+                }
+              }
+
+              /* 601px - 900px: two per row */
+              @media (min-width: 651px) and (max-width: 1300px) {
+                .segmented-grid-item {
+                  grid-column: span 6 !important;
+                }
+              }
+            `}
+          </style>
+        </s-grid>
+      </s-section>
+    </s-box>
   );
 }

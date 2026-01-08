@@ -9,7 +9,7 @@ import {
 } from "react-router";
 import { getGamificationCampaigns } from "app/api";
 import { authenticate } from "app/shopify.server";
-import { CustomEmptyState, PageLayout } from "app/components";
+import { CustomEmptyState, PageLayout, Typography } from "app/components";
 import { GAME_LABELS, STATUS_LABELS } from "app/constants";
 import { ButtonVariant, PageSize, PlanType, ToneValue } from "app/constants/enums";
 import { IGamificationCampaign } from "app/definitions/types";
@@ -143,7 +143,7 @@ export default function GamificationCampaigns() {
               alignItems="center"
               alignContent='center'
               justifyContent="center"
-              rowGap="small-200"
+              gap="small"
               blockSize="100%"
             >
               <s-box maxInlineSize="200px" maxBlockSize="200px" overflow="hidden">
@@ -156,9 +156,7 @@ export default function GamificationCampaigns() {
                 ></s-image>
               </s-box>
 
-              <text style={{ fontSize: '1rem', fontWeight: 500 }}>
-                Access Restricted
-              </text>
+              <Typography text='Access Restricted' size='base' />
 
               <s-stack direction="block" alignItems="center" rowGap="small">
                 <s-text>

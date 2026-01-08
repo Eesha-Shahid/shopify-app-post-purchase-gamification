@@ -1,4 +1,5 @@
 import { ButtonVariant } from "app/constants/enums";
+import { Typography } from "..";
 
 interface SectionLayoutProps {
   title?: string;
@@ -7,24 +8,28 @@ interface SectionLayoutProps {
 }
 
 const SectionLayout = ({ title, children, onBack }: SectionLayoutProps) => {
+
+  const renderOnBack = () => (
+    <s-button
+      href={onBack}
+      variant={ButtonVariant.Tertiary}
+      icon="arrow-left"
+      accessibilityLabel="Back button"
+    />
+  )
+
   return (
     <s-stack rowGap="large-200">
-      {title &&
+      {title ?
         (onBack ? (
           <s-stack direction="inline" alignItems="center" columnGap="small">
-            <s-button
-              href={onBack}
-              variant={ButtonVariant.Tertiary}
-              icon="arrow-left"
-              accessibilityLabel="Back button"
-            />
-            <text style={{ fontSize: "1.2rem", fontWeight: "400" }}>
-              {title}
-            </text>
+            {renderOnBack()}
+            <Typography text={title} size='base' />
           </s-stack>
         ) : (
-          <text style={{ fontSize: "1.2rem", fontWeight: "400" }}>{title}</text>
-        ))}
+          <Typography text={title} size='base' />
+        ))
+      : (onBack && renderOnBack())}
       <s-box
         padding="large-200"
         background="base"
@@ -32,7 +37,7 @@ const SectionLayout = ({ title, children, onBack }: SectionLayoutProps) => {
         borderWidth="base"
         borderColor="base"
       >
-        <s-stack rowGap="large-200">{children}</s-stack>
+        <s-stack rowGap="large-400">{children}</s-stack>
       </s-box>
     </s-stack>
   );

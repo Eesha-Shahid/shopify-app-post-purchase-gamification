@@ -3,6 +3,7 @@ import CustomInlineError from "./CustomInlineError";
 import CustomTextfield from "./CustomTextfield";
 import ConnectedItems from "./ConnectedItems";
 import CustomSelect from "./CustomSelect";
+import CustomTabs from "./CustomTabs";
 import CustomEmptyState from "./CustomEmptyState";
 import PageLayout from "./PageLayout";
 import SectionLayout from "./SectionLayout";
@@ -10,14 +11,15 @@ import CustomTimepicker from "./CustomTimepicker";
 import ErrorBanner from "./ErrorBanner";
 import DateRangePicker from "./DateRangePicker";
 import InlineBanner from "./InlineBanner";
-
 import SegmentedControl from "./SegmentedControl";
+import Typography from "./Typography";
 
 export {
   CustomInlineError,
   CustomTextfield,
   CustomDropzone,
   ConnectedItems,
+  CustomTabs,
   CustomSelect,
   CustomTimepicker,
   ErrorBanner,
@@ -26,5 +28,6 @@ export {
   SegmentedControl,
   CustomEmptyState,
   PageLayout,
-  SectionLayout
+  SectionLayout,
+  Typography
 }

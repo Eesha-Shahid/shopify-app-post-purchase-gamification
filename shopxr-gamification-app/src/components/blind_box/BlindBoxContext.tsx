@@ -193,6 +193,7 @@ export function BlindBoxProvider({
   const contextValue: BlindBoxContextType = {
     ...state,
     PRIZE_DETAILS,
+    prizes,
     selectBox,
     playAgain,
     resetGame,

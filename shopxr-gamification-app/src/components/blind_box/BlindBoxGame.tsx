@@ -1,10 +1,10 @@
 import { useState, useRef, useEffect } from "react";
 import { gsap } from "gsap";
 import { useBlindBox } from "./BlindBoxContext";
-import { X, RotateCcw } from "lucide-react";
+import { X, RotateCcw, XIcon } from "lucide-react";
 import type { GameOverModalProps, TreasureBoxProps } from "./types";
 import { useGameStore } from "@src/stores/useGameStore";
-import { GameCheckpoint, Loader } from "@src/components";
+import { GameCheckpoint, GiftIcon, Loader } from "@src/components";
 
 function GameOverModal({
   isOpen,
@@ -77,6 +77,7 @@ export default function BlindBoxGame(): JSX.Element {
   const {
     remainingChances,
     // totalChances,
+    prizes,
     gamePhase,
     gameStart,
     selectedBoxIndex,
@@ -91,8 +92,10 @@ export default function BlindBoxGame(): JSX.Element {
   } = useBlindBox();
 
   const gameSession = useGameStore(s => s.gameSession);
-
   const [showGameOverModal, setShowGameOverModal] = useState<boolean>(false);
+
+  //* State for instruction modal
+  const [showInstructions, setShowInstructions] = useState<boolean>(false);
 
   // Refs for animations
   const boxRefs = useRef<(HTMLDivElement | null)[]>([null, null, null]);
@@ -316,6 +319,55 @@ export default function BlindBoxGame(): JSX.Element {
   //   );
   // };
 
+  const showInstructionModal = () => {
+    if (!showInstructions) return null;
+
+    return (
+      <div className="absolute inset-0 bg-white/80 flex items-center justify-center p-4 z-100">
+        <div className="bg-white text-black p-10 rounded-4xl max-w-lg w-full min-h-[600px] flex flex-col gap-6">
+          {/* Header */}
+          <div className="flex justify-between items-center">
+            <p className="text-2xl font-bold">Prizes You Can Win</p>
+            <XIcon className="cursor-pointer" onClick={() => setShowInstructions(false)}/>
+          </div>
+
+          {/* Prize list */}
+          <div className="flex flex-col gap-4">
+            {prizes.map((prize, index) => {
+              if (prize.type === 4) return null;
+
+              return (
+                <div key={index} className="flex items-center gap-3">
+                  <img
+                    src={prize.imageFile?.url as string ?? "/game_assets/treasure_box/box_prize1.png"}
+                    alt={prize.name}
+                    className="w-20 h-20 object-contain"
+                  />
+                  <p className="text-xl">
+                    {prize.name}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Bottom text */}
+          <div className="mt-auto flex flex-col gap-3">
+            <span className="text-lg font-bold">
+              The more you shop, the more chances you get to win!
+            </span>
+            <span className="text-lg">
+              For every <strong>$100 spent</strong>, you’ll earn{" "}
+              <strong>1 Game Credit</strong>. Use your Game Credits to unlock exciting
+              games and stand a chance to win exclusive prizes with every play.
+            </span>
+          </div>
+        </div>
+      </div>
+
+    )
+  }
+
   if (gameSession.status === 'loading') {
     return <Loader/>
   }
@@ -346,6 +398,16 @@ export default function BlindBoxGame(): JSX.Element {
 
       {/* Game content */}
       <div className="relative z-10 flex flex-col h-full ">
+         {/* Game Prize Instructions */}
+        <GiftIcon
+          top={10}
+          offset={20}
+          side='right'
+          bgColor='#ffffff'
+          iconColor="#000000"
+          onClick={() => setShowInstructions(!showInstructions)}
+        />
+
         {/* Header Instructions */}
         <div className="flex-shrink-0 text-center py-4">
           <div className="inline-block mx-auto bg-gray-600/40 px-6 py-3 rounded-lg">
@@ -472,6 +534,8 @@ export default function BlindBoxGame(): JSX.Element {
           </div>
         }
       </div>
+
+      {showInstructionModal()}
 
       {/* Game Over Modal */}
       <GameOverModal

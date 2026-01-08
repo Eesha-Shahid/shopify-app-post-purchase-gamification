@@ -26,11 +26,14 @@ interface GamificationCampaignFormState
 }
 
 interface GamificationCampaignState {
+  initialData: GamificationCampaignFormState | null;
   validation: ZodSafeParseResult<
     z.infer<typeof GamificationCampaignSchema>
   > | null,
-  modalVisibility: boolean
-  bannerState: BannerState
+  modalVisibility: boolean;
+  bannerState: BannerState;
+  isDirty: boolean; 
+  leaveDirty: boolean;
 }
 
 // /* ---------- Props ---------- */

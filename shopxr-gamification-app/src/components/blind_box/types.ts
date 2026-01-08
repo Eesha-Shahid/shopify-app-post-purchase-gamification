@@ -35,6 +35,7 @@ export type GameAction =
 
 export interface BlindBoxContextType extends GameState {
   PRIZE_DETAILS: Record<number, PrizeDetail>;
+  prizes: IPrize[];
   selectBox: (boxIndex: number) => void;
   playAgain: () => void;
   resetGame: () => void;

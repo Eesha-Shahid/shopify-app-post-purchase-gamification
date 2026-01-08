@@ -8,7 +8,7 @@ import {
   useRouteLoaderData,
 } from "react-router";
 import { authenticate } from "app/shopify.server";
-import { CustomSelect, IndexTablePrizes, PageLayout } from "app/components";
+import { CustomSelect, IndexTablePrizes, PageLayout, Typography } from "app/components";
 import { resolveAll } from "app/utils";
 import {
   IGamificationCampaign,
@@ -126,7 +126,7 @@ export default function OrdersAndPrizesWon() {
               alignItems="center"
               alignContent='center'
               justifyContent="center"
-              rowGap="small-200"
+              gap="small"
               blockSize="100%"
             >
               <s-box maxInlineSize="200px" maxBlockSize="200px" overflow="hidden">
@@ -139,9 +139,7 @@ export default function OrdersAndPrizesWon() {
                 ></s-image>
               </s-box>
 
-              <text style={{ fontSize: '1rem', fontWeight: 500 }}>
-                Access Restricted
-              </text>
+              <Typography text='Access Restricted' size='base' />
 
               <s-stack direction="block" alignItems="center" rowGap="small">
                 <s-text>
@@ -207,7 +205,7 @@ export default function OrdersAndPrizesWon() {
               orders as unknown as (IOrderAndPrize &
                 Pick<
                   IOrder,
-                  "customerName" | "orderNumber" | "gameToken" | "hmac"
+                  "orderNumber" | "gameToken" | "hmac"
                 >)[]
             }
           />

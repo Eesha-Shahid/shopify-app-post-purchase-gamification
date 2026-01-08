@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { InlineBanner, ScratchGame, TreasureBoxGame } from "app/components";
+import { InlineBanner, ScratchGame, TreasureBoxGame, Typography } from "app/components";
 import { GameProvider } from "../games/treasure_box/GameContext";
 import { ScratchGameProvider } from "../games/scratch_card/ScratchGameContext";
 import { ToneValue } from "app/constants/enums";
@@ -110,9 +110,7 @@ const GamePreview = ({
 
   return (
     <s-stack justifyContent='center' alignItems='center' alignContent="center" gap="base">
-      <text style={{ fontSize: "1.2rem", fontWeight: "400" }}>
-        Preview
-      </text>
+      <Typography text='Preview' size='base' />
       <s-divider />
       {error ? (
         <InlineBanner message={error} tone={ToneValue.Critical} />

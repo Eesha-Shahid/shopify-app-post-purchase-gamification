@@ -47,7 +47,6 @@ export const useAudioManager = (): AudioManager => {
         hitSoundRef.current.preload = "auto";
       }
     } catch (error) {
-      console.log("Error initializing audio:", error);
     }
 
     return () => {
@@ -68,7 +67,6 @@ export const useAudioManager = (): AudioManager => {
     if (backgroundMusicRef.current) {
       backgroundMusicRef.current.currentTime = 0;
       backgroundMusicRef.current.play().catch((error: unknown) => {
-        console.log("Background music play failed:", error);
       });
     }
   }, []);
@@ -84,7 +82,6 @@ export const useAudioManager = (): AudioManager => {
     if (gameOverSoundRef.current) {
       gameOverSoundRef.current.currentTime = 0;
       gameOverSoundRef.current.play().catch((error: unknown) => {
-        console.log("Game over sound play failed:", error);
       });
     }
   }, []);
@@ -93,7 +90,6 @@ export const useAudioManager = (): AudioManager => {
     if (hitSoundRef.current) {
       hitSoundRef.current.currentTime = 0;
       hitSoundRef.current.play().catch((error: unknown) => {
-        console.log("Hit sound play failed:", error);
       });
     }
   }, []);

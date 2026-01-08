@@ -1,27 +1,90 @@
+import { ToneValue } from "app/constants/enums";
+import { Typography } from "..";
 import { CustomSelectProps } from "./types";
 
-const CustomSelect = (props: CustomSelectProps) => {
-  const hasOptions = props.options && props.options.length > 0;
+const CustomSelect = ({
+  label,
+  icon,
+  detail,
+  options,
+  width,
+  currentValue,
+  onChange,
+  required,
+  error,
+}: CustomSelectProps) => {
+  const hasOptions = options && options.length > 0;
+
+  const renderLabel = () => (
+    <s-stack direction="inline" alignItems='center'>
+      {label && <Typography text={label} size='small' />}
+      {required && (
+        <Typography
+          text="*"
+          size="small"
+          tone={ToneValue.Critical}
+          style={{ marginLeft: "0.2rem" }}
+        />
+      )}
+    </s-stack>
+  )
+
+  const renderSelect = () => (
+    <s-select
+      icon={icon}
+      labelAccessibilityVisibility='exclusive'
+      value={currentValue}
+      onChange={(e) => onChange((e.target as HTMLSelectElement).value)}
+      error={error}
+    >
+      {hasOptions ? (
+        options.map((option) => (
+          <s-option key={option.value} value={option.value}>
+            {option.label}
+          </s-option>
+        ))
+      ) : (
+        <s-option>No options available</s-option>
+      )}
+      disabled={!hasOptions}
+    </s-select>
+  )
+
+  const renderField = (children: React.ReactNode) => {
+    if (!label && !detail) {
+      return (
+        <>{children}</>
+      )
+    }
+    return (
+      <s-stack gap="small">
+        {label && renderLabel()}
+        {children}
+        {detail && <s-text color="subdued">{detail}</s-text>}
+      </s-stack>
+    )
+  }
+
   return (
-    <s-box maxInlineSize={props.size === 'small' ? "200px" : undefined}>
-      <s-select
-        label={props.label}
-        value={props.currentValue}
-        onChange={(e) => props.onChange((e.target as HTMLSelectElement).value)}
-        error={props.error}
-      >
-        {hasOptions ? (
-          props.options.map((option) => (
-            <s-option key={option.value} value={option.value}>
-              {option.label}
-            </s-option>
-          ))
-        ) : (
-          <s-option>No options available</s-option>
-        )}
-        disabled={!hasOptions}
-      </s-select>
-    </s-box>
+    <>
+      {width !== undefined ? (
+        <>
+          {renderField(
+            <s-stack maxInlineSize={width}>
+              {renderSelect()}
+            </s-stack>
+          )}
+        </>
+      ) : (
+        <>
+          {renderField(
+            <>
+              {renderSelect()}
+            </>
+          )}
+        </>
+      )}
+    </>
   );
 };
 

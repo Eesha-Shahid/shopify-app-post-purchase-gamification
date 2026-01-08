@@ -1,5 +1,11 @@
 import { boundary } from "@shopify/shopify-app-react-router/server";
-import { DateRangePicker, PageLayout, WelcomeMessage } from "app/components";
+import {
+  CustomSelect,
+  DateRangePicker,
+  PageLayout,
+  Typography,
+  WelcomeMessage,
+} from "app/components";
 import {
   ButtonVariant,
   PageSize,
@@ -16,11 +22,13 @@ import {
   useNavigate,
   useLoaderData,
   useRouteLoaderData,
+  useNavigation,
 } from "react-router";
-import { resolveAll } from "app/utils";
+import { getShopLocalDateTimeStrings, resolveAll } from "app/utils";
 import { DateRange } from "app/components/common/DateRangePicker";
-import { getDashboardMetrics } from "app/api";
+import { getDashboardMetrics, getGamificationCampaigns } from "app/api";
 import { IRootData } from "../app";
+import { METRIC_CONFIG } from "app/constants";
 
 interface IMetricDetail {
   title: string;
@@ -58,8 +66,16 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
-    const authenticated =  await authenticate.admin(request);
+    const authenticated = await authenticate.admin(request);
     const { admin, session } = authenticated;
+
+    const [campaigns] = await resolveAll([
+      getGamificationCampaigns(session.shop),
+    ]);
+    if (campaigns.error) throw new Error(campaigns.error);
+    else if (campaigns.data.length === 0) {
+      return { metrics: [], isNewUser: true };
+    }
 
     const url = new URL(request.url);
     const startDate = url.searchParams.get("startDate");
@@ -69,152 +85,169 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const compareEnd = url.searchParams.get("compareEnd");
 
     if (!startDate || !endDate || !compareStart || !compareEnd) {
-      return { metricsDetails: [] };
+      return { metrics: null, success: false };
     }
 
     const [response] = await resolveAll([
-      getDashboardMetrics(admin, session.shop, 
-        { startDate: startDate!, endDate: endDate!},
-        { startDate: compareStart!, endDate: compareEnd!}
+      getDashboardMetrics(
+        admin,
+        session.shop,
+        { startDate: startDate!, endDate: endDate! },
+        { startDate: compareStart!, endDate: compareEnd! },
       ),
     ]);
     if (response.error) throw new Error(response.error);
+
     const {
       averageOrderValue,
       returningCustomerRate,
       additionalRevenue,
       averageCustomerLifetimeValue,
     } = response.data;
-    const metricsDetails = [
-      {
-        title: "Additional Revenue Generated From Gamification Post Purchase.",
-        value: `SGD $${additionalRevenue.value}`,
-        change: additionalRevenue.difference.percent,
-        changePositive: additionalRevenue.difference.change,
+
+    return {
+      metrics: {
+        additionalRevenue,
+        averageOrderValue,
+        returningCustomerRate,
+        averageCustomerLifetimeValue,
       },
-      {
-        title: "Average Order Value",
-        value: `SGD $${averageOrderValue.value}`,
-        change: averageOrderValue.difference.percent,
-        changePositive: averageOrderValue.difference.change,
-      },
-      {
-        title: "Returning Customer Rate",
-        value: `${returningCustomerRate.value}%`,
-        change: returningCustomerRate.difference.percent,
-        changePositive: returningCustomerRate.difference.change,
-      },
-      {
-        title: "Average Customer Lifetime Value",
-        value: `SGD $${averageCustomerLifetimeValue.value}`,
-        change: averageCustomerLifetimeValue.difference.percent,
-        changePositive: averageCustomerLifetimeValue.difference.change,
-      },
-    ];
-    return { metricsDetails };
+      isNewUser: false,
+    };
   } catch (error) {
-    return { error };
+    return { error, success: false };
   }
 };
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const navigation = useNavigation();
   const fetcher = useFetcher<{ confirmationUrl?: string }>();
-  const { hasUsageSubscription } = useRouteLoaderData(
+  const { hasUsageSubscription, ianaTimezone } = useRouteLoaderData(
     "routes/app",
   ) as IRootData;
 
   const isLoading = fetcher.state !== "idle";
   const confirmationUrl = fetcher.data?.confirmationUrl;
 
-  const { metricsDetails } = useLoaderData<{
-    metricsDetails: IMetricDetail[];
+  const { metrics, isNewUser } = useLoaderData<{
+    metrics: Record<string, any>;
+    isNewUser: boolean;
   }>();
-  const [isNewUser, setIsNewUser] = useState(false);
 
-  const [compareRange, setCompareRange] = useState<DateRange>();
-  const [customRange, setCustomRange] = useState<DateRange>();
+  const [comparison, setComparison] = useState<string>("week");
+  const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
+  const [activeDateRange, setActiveDateRange] = useState<DateRange>({
+    since: now.dateStr,
+    until: now.dateStr,
+  });
 
-  const getDefaultCustomRange = (): DateRange => {
-    const today = new Date();
-    return { since: today, until: today };
-  };
+  const isMetricsLoading =
+    navigation.state !== "idle" &&
+    navigation.location?.pathname === "/app/dashboard";
 
-  const getDefaultCompareRange = (): DateRange => {
-    const today = new Date();
-    const start = new Date(today);
-    start.setDate(today.getDate() - 6);
-    return { since: start, until: today };
+  const handleDateRangeChange = (
+    valueOrUpdater: DateRange | ((prev: DateRange) => DateRange),
+  ) => {
+    setActiveDateRange((prev) =>
+      typeof valueOrUpdater === "function"
+        ? (valueOrUpdater as (prev: DateRange) => DateRange)(prev)
+        : valueOrUpdater,
+    );
   };
 
   useEffect(() => {
-    const url = new URL(window.location.href);
-    const startDate = url.searchParams.get("startDate");
-    const endDate = url.searchParams.get("endDate");
-    const compareStart = url.searchParams.get("compareStart");
-    const compareEnd = url.searchParams.get("compareEnd");
+    const sinceDate = new Date(activeDateRange.since);
+    const untilDate = new Date(activeDateRange.until);
 
-    if (!startDate || !endDate || !compareStart || !compareEnd) {
-      const custom = getDefaultCustomRange();
-      const compare = getDefaultCompareRange();
+    let compareSince = new Date(sinceDate);
+    let compareUntil = new Date(untilDate);
 
-      const sinceStr = custom.since.toISOString().split("T")[0];
-      const untilStr = custom.until.toISOString().split("T")[0];
-      const compareSinceStr = compare.since.toISOString().split("T")[0];
-      const compareUntilStr = compare.until.toISOString().split("T")[0];
-
-      navigate(
-        `?startDate=${sinceStr}&endDate=${untilStr}&compareStart=${compareSinceStr}&compareEnd=${compareUntilStr}`,
-        { replace: true },
-      );
-
-      setCustomRange(custom);
-      setCompareRange(compare);
+    if (comparison === "week") {
+      compareSince.setDate(sinceDate.getDate() - 7);
+      compareUntil.setDate(untilDate.getDate() - 1);
+    } else if (comparison === "month") {
+      compareSince.setMonth(sinceDate.getMonth() - 1);
+      compareUntil.setDate(untilDate.getDate() - 1);
+    } else if (comparison === "year") {
+      compareSince.setFullYear(sinceDate.getFullYear() - 1);
+      compareUntil.setDate(untilDate.getDate() - 1);
     }
-  }, []);
+
+    const nextParams = {
+      startDate: activeDateRange.since,
+      endDate: activeDateRange.until,
+      compareStart: compareSince.toISOString().split("T")[0],
+      compareEnd: compareUntil.toISOString().split("T")[0],
+    };
+
+    navigate(
+      `?startDate=${nextParams.startDate}&endDate=${nextParams.endDate}` +
+        `&compareStart=${nextParams.compareStart}&compareEnd=${nextParams.compareEnd}`,
+      { replace: true },
+    );
+  }, [activeDateRange, comparison, navigate]);
 
   const renderMetrics = () => {
     return (
       <s-grid gridTemplateColumns="repeat(4, 1fr)" gap="base">
-        {(metricsDetails as IMetricDetail[]).map((metric, index) => (
-          <s-section key={index} heading={metric.title}>
-            <s-stack
-              direction="inline"
-              justifyContent="space-between"
-              alignItems="center"
-            >
-              <s-text>{metric.value}</s-text>
-              <s-stack direction="inline">
-                <div
-                  style={{
-                    display: "inline-flex",
-                    transform: metric.changePositive
-                      ? "rotate(0deg)"
-                      : "rotate(90deg)",
-                  }}
-                >
-                  <s-icon
-                    type="arrow-up-right"
-                    tone={
-                      metric.changePositive
-                        ? ToneValue.Success
-                        : ToneValue.Critical
-                    }
-                  />
-                </div>
+        {METRIC_CONFIG.map((metric) => {
+          const data = metrics?.[metric.key];
+
+          return (
+            <s-section key={metric.key} heading={metric.title}>
+              <s-stack
+                direction="inline"
+                justifyContent="space-between"
+                alignItems="center"
+              >
                 <s-text
-                  tone={
-                    metric.changePositive
-                      ? ToneValue.Success
-                      : ToneValue.Critical
-                  }
+                  tone={!data ? ToneValue.Caution : "auto"}
+                  color={isMetricsLoading ? "subdued" : "base"}
                 >
-                  {metric.change}%
+                  {isMetricsLoading
+                    ? "Loading..."
+                    : !data
+                      ? "Undefined"
+                      : metric.format(data.value)}
                 </s-text>
+
+                {isMetricsLoading || !data ? (
+                  <s-spinner />
+                ) : (
+                  <s-stack direction="inline">
+                    <div
+                      style={{
+                        display: "inline-flex",
+                        transform: data.difference.change
+                          ? "rotate(0deg)"
+                          : "rotate(90deg)",
+                      }}
+                    >
+                      <s-icon
+                        type="arrow-up-right"
+                        tone={
+                          data.difference.change
+                            ? ToneValue.Success
+                            : ToneValue.Critical
+                        }
+                      />
+                    </div>
+                    <s-text
+                      tone={
+                        data.difference.change
+                          ? ToneValue.Success
+                          : ToneValue.Critical
+                      }
+                    >
+                      {data.difference.percent}%
+                    </s-text>
+                  </s-stack>
+                )}
               </s-stack>
-            </s-stack>
-          </s-section>
-        ))}
+            </s-section>
+          );
+        })}
       </s-grid>
     );
   };
@@ -229,7 +262,7 @@ export default function Dashboard() {
               alignItems="center"
               alignContent="center"
               justifyContent="center"
-              rowGap="small-200"
+              gap="small"
               blockSize="100%"
             >
               <s-box
@@ -246,9 +279,7 @@ export default function Dashboard() {
                 ></s-image>
               </s-box>
 
-              <text style={{ fontSize: "1rem", fontWeight: 500 }}>
-                Access Restricted
-              </text>
+              <Typography text="Access Restricted" size="base" />
 
               <s-stack direction="block" alignItems="center" rowGap="small">
                 <s-text>
@@ -287,13 +318,15 @@ export default function Dashboard() {
 
   if (isNewUser) {
     return (
-      <WelcomeMessage
-        title="Welcome!"
-        subtitle="New to Gamification Post Purchase?"
-        message="By gamifying post purchase, it encourages customers to spend more on your store to win prizes. This increases revenue, average order value and lifetime customer value."
-        btnText="Create New Gamification Campaign"
-        onBtnClick={() => navigate("/app/create-gamification-campaign")}
-      />
+      <s-box paddingBlock="large">
+        <WelcomeMessage
+          title="Welcome!"
+          subtitle="New to Gamification Post Purchase?"
+          message="By gamifying post purchase, it encourages customers to spend more on your store to win prizes. This increases revenue, average order value and lifetime customer value."
+          btnText="Create New Gamification Campaign"
+          onBtnClick={() => navigate("/app/create-gamification-campaign")}
+        />
+      </s-box>
     );
   }
 
@@ -303,12 +336,24 @@ export default function Dashboard() {
         <AccessRestricted />
       ) : (
         <PageLayout title="Dashboard">
-          <DateRangePicker
-            compareRange={compareRange}
-            setCompareRange={setCompareRange}
-            customRange={customRange}
-            setCustomRange={setCustomRange}
-          />
+          <s-stack direction="inline" gap="small" alignItems="center">
+            <DateRangePicker
+              since={activeDateRange.since}
+              until={activeDateRange.until}
+              onChange={handleDateRangeChange}
+            />
+            <CustomSelect
+              width="250px"
+              icon="calendar-compare"
+              options={[
+                { label: "Previous Week", value: "week" },
+                { label: "Previous Month", value: "month" },
+                { label: "Previous Year", value: "year" },
+              ]}
+              currentValue={comparison}
+              onChange={setComparison}
+            />
+          </s-stack>
           {renderMetrics()}
           <WelcomeMessage
             title="Welcome Back!"

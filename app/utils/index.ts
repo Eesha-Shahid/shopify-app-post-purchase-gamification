@@ -62,11 +62,19 @@ export const capitalize = (s: string) =>
         .map((word) =>
           word
             .split("-")
-            .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+            .map((part) => {
+              // Handle 3d → 3D
+              if (/^\d+d$/i.test(part)) {
+                return part.toUpperCase();
+              }
+
+              return part.charAt(0).toUpperCase() + part.slice(1);
+            })
             .join("-"),
         )
         .join(" ")
     : "";
+
 
 export const isEmpty = (value: string | string[]): boolean => {
   return Array.isArray(value) ? value.length === 0 : !value;
@@ -173,6 +181,38 @@ export const toLocalDate = (date: Date | string): Date => {
   const d = typeof date === "string" ? new Date(date) : date;
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 };
+
+export const getShopLocalDateTimeStrings = (timeZone: string, date = new Date()) => {
+  // Use the same date for both date and time extraction
+  const dtfDate = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+
+  const dtfTime = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+
+  const dateParts = dtfDate.formatToParts(date);
+  const timeParts = dtfTime.formatToParts(date);
+
+  const year = dateParts.find(p => p.type === "year")?.value ?? "0000";
+  const month = dateParts.find(p => p.type === "month")?.value ?? "01";
+  const day = dateParts.find(p => p.type === "day")?.value ?? "01";
+
+  const hours = timeParts.find(p => p.type === "hour")?.value ?? "00";
+  const minutes = timeParts.find(p => p.type === "minute")?.value ?? "00";
+
+  return {
+    dateStr: `${year}-${month}-${day}`, // "YYYY-MM-DD"
+    timeStr: `${hours}:${minutes}`,     // "HH:MM"
+  };
+}
 
 export const updateState = <T extends object>(
   prevState: T,

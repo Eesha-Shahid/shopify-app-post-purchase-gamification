@@ -1,13 +1,16 @@
 import { IOrder, IOrderAndPrize } from "app/definitions/types";
 import { useState } from "react";
 import { CustomEmptyState } from "..";
+import { ButtonVariant } from "app/constants/enums";
+import { useAppBridge } from "@shopify/app-bridge-react";
 
 interface IndexTablePrizesProps {
   orders: (IOrderAndPrize &
-    Pick<IOrder, "customerName" | "orderNumber" | "gameToken" | "hmac">)[];
+    Pick<IOrder, "orderNumber" | "gameToken" | "hmac">)[];
 }
 
 const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
+  const shopify = useAppBridge();
   const [searchQuery, setSearchQuery] = useState("");
 
   const sortOptions = [
@@ -42,10 +45,10 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
   const filteredOrders = orders.filter(
     (
       o: Pick<IOrderAndPrize, "remainingCredit" | "order"> &
-        Pick<IOrder, "customerName" | "orderNumber">,
+        Pick<IOrder, "orderNumber">,
     ) =>
       o.orderNumber.toString().includes(searchQuery) ||
-      o.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      o.order.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       o.order.amountSpent.toString().includes(searchQuery) ||
       o.remainingCredit.toString().includes(searchQuery),
   );
@@ -63,8 +66,8 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
         break;
 
       case "customer":
-        aValue = a.customerName.toLowerCase();
-        bValue = b.customerName.toLowerCase();
+        aValue = a.order.customerName.toLowerCase();
+        bValue = b.order.customerName.toLowerCase();
         break;
 
       case "amount":
@@ -193,7 +196,7 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
           {sortedOrders.map((item) => (
             <s-table-row key={item.orderNumber}>
               <s-table-cell># {item.orderNumber}</s-table-cell>
-              <s-table-cell>{item.customerName}</s-table-cell>
+              <s-table-cell>{item.order.customerName}</s-table-cell>
               <s-table-cell>$ {item.order.amountSpent}</s-table-cell>
               <s-table-cell>
                 {Array.isArray(item.prizes) && item.prizes.length > 0
@@ -210,16 +213,32 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
                 {item.remainingCredit} Credit
                 {item.remainingCredit !== 1 ? "s" : ""}
               </s-table-cell>
-              <s-table-cell>
-                <s-button variant="primary">
-                  Share Link To Claim Game Credits
-                </s-button>
-              </s-table-cell>
+              {item.gameToken && item.hmac && (
+                <s-table-cell>
+                  {/* <s-button variant="primary">
+                    Share Link To Claim Game Credits
+                  </s-button> */}
+                  <s-button
+                    disabled={item.remainingCredit === 0}
+                    variant={ButtonVariant.Primary}
+                    onClick={() => {
+                      if (item.remainingCredit > 0) {
+                        navigator.clipboard.writeText(
+                          `${import.meta.env.VITE_APP_URL}/?token=${item.gameToken}&hmac=${item.hmac}`,
+                        );
+                        shopify.toast.show("Link Copied!");
+                      }
+                    }}
+                  >
+                    Share Link To Claim Game Credits
+                  </s-button>
+                </s-table-cell>
+              )}
             </s-table-row>
           ))}
         </s-table-body>
       </s-table>
-      {orders.length === 0 && <CustomEmptyState keyword="orders"/>}
+      {orders.length === 0 && <CustomEmptyState keyword="orders" />}
     </s-section>
   );
 };

@@ -8,6 +8,7 @@ export interface Box3DContextType {
   gameStarted: boolean;
   gameOver: boolean;
   boxAnimationActive: boolean;
+  prizes: IPrize[];
 
   // Box Shaking States
   shakeCount: number;

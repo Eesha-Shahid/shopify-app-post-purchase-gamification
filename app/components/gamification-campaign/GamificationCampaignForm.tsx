@@ -4,7 +4,7 @@ import {
   GAME_VALUES,
   STATUS_VALUES,
 } from "app/constants";
-import { GameType, StatusType } from "app/constants/enums";
+import { ButtonVariant, GameType, StatusType } from "app/constants/enums";
 import { capitalize, ErrorPayload, parseError, updateState } from "app/utils";
 import {
   CustomTextfield,
@@ -43,7 +43,6 @@ const GamificationCampaignForm = ({
   useEffect(() => {
     if (validation && !validation.success) {
       let errorPayload = parseError(validation);
-      console.log({ errorPayload });
       const { key, error, index } = errorPayload;
       if (key === "startDate" || key === "endDate") {
         errorPayload = {
@@ -61,7 +60,8 @@ const GamificationCampaignForm = ({
   const sectionOneMarkup = () => (
     <s-stack rowGap="large-300">
       <SectionLayout
-        title={data.name.trim() === "" ? "[Campaign Name]" : data.name}
+        // title={data.name.trim() === "" ? "[Campaign Name]" : data.name}
+        title={data.name}
         onBack="/app/gamification-campaigns"
       >
         <CustomTextfield
@@ -78,41 +78,38 @@ const GamificationCampaignForm = ({
         />
       </SectionLayout>
       <SectionLayout title="Game Selection">
-        <s-stack rowGap="small">
-          <CustomSelect
-            label="Game Options"
-            options={Object.values(GameType).map((type) => ({
-              value: type,
-              label: capitalize(type),
-            }))}
-            error={
-              errorPayload && errorPayload.key === ColumnKey.GameType
-                ? errorPayload.error
-                : undefined
-            }
-            currentValue={GAME_LABELS[data.gameType]}
-            onChange={(value) =>
-              setData((prev) =>
-                updateState(
-                  prev,
-                  ColumnKey.GameType,
-                  GAME_VALUES[value as GameType].value,
-                ),
-              )
-            }
-          />
-          <s-text color="subdued">
-            {
-              GAME_VALUES[GAME_LABELS[data.gameType as number] as GameType]
-                ?.description
-            }
-          </s-text>
-        </s-stack>
+        <CustomSelect
+          width="250px"
+          label="Game Options"
+          detail={
+            GAME_VALUES[GAME_LABELS[data.gameType as number] as GameType]
+              ?.description
+          }
+          options={Object.values(GameType).map((type) => ({
+            value: type,
+            label: capitalize(type),
+          }))}
+          error={
+            errorPayload && errorPayload.key === ColumnKey.GameType
+              ? errorPayload.error
+              : undefined
+          }
+          currentValue={GAME_LABELS[data.gameType]}
+          onChange={(value) =>
+            setData((prev) =>
+              updateState(
+                prev,
+                ColumnKey.GameType,
+                GAME_VALUES[value as GameType].value,
+              ),
+            )
+          }
+        />
       </SectionLayout>
       <SectionLayout title="Game Credit System">
         <CustomTextfield
           type="number"
-          size="small"
+          width="140px"
           label="Every $XX Spend = 1 Game Credit"
           currentValue={(data.creditPerAmount as number)?.toString()}
           prefix="$"

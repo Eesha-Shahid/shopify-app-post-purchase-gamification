@@ -1,28 +1,47 @@
 import {
   CustomColorPicker,
   CustomSelect,
+  CustomTabs,
   CustomTextfield,
   PageLayout,
+  SectionLayout,
+  Typography,
 } from "app/components";
 import GiftIcon from "app/components/settings/GiftIcon";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppBridge } from "@shopify/app-bridge-react";
 import {
   ActionFunctionArgs,
   Form,
   LoaderFunctionArgs,
   useActionData,
+  useBeforeUnload,
+  useBlocker,
   useFetcher,
   useLoaderData,
 } from "react-router";
 import { authenticate } from "app/shopify.server";
+import { ButtonVariant, ScreenPosition, ToneValue } from "app/constants/enums";
+import { capitalize, resolveAll } from "app/utils";
+import { CREATE_APP_METAFIELD } from "app/api/shopify/mutation";
+import { GET_METAFIELD_VALUE } from "app/api/shopify/query";
+import { getMetafieldValue } from "app/api";
 
 // Types
 interface SettingsData {
-  display: string;
-  text: string;
-  backgroundColor: string;
-  textColor: string;
+  // Announcement bar
+  bannerDisplay: string;
+  inputValue: string;
+  bannerBg: string;
+  bannerTextColor: string;
+
+  // Widget
+  iconDisplay: string;
+  iconBg: string;
+  iconColor: string;
+  position: ScreenPosition;
+  verticalPosVal: string;
+  horizontalPosVal: string;
 }
 
 // Loader function to fetch saved settings from metafields
@@ -30,48 +49,33 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin } = await authenticate.admin(request);
 
   try {
-    const appQuery = `
-      query {
-        currentAppInstallation {
-          id
-          metafield(namespace: "gamification_app", key: "announcement_bar_settings") {
-            value  
-          }
-        }
-      }
-    `;
+    const [announcementResponse, widgetResponse] = await resolveAll([
+      getMetafieldValue(admin, "announcement_bar_settings"),
+      getMetafieldValue(admin, "widget_settings"),
+    ]);
+    if (announcementResponse.error) throw new Error(announcementResponse.error);
+    else if (widgetResponse.error) throw new Error(widgetResponse.error);
 
-    const appResponse = await admin.graphql(appQuery);
+    const parsedAnnouncementSettings = JSON.parse(announcementResponse.data);
+    const parsedWidgetSettings = JSON.parse(widgetResponse.data);
 
-    if (!appResponse.ok) {
-      throw new Error(
-        `Failed to fetch app installation ID. Status: ${appResponse.status}`,
-      );
-    }
+    const settings: SettingsData = {
+      bannerDisplay: parsedAnnouncementSettings.bannerDisplay ?? "enabled",
+      inputValue: parsedAnnouncementSettings.inputValue ?? "Shop, Play and Win",
+      bannerBg: parsedAnnouncementSettings.bannerBg ?? "#000000",
+      bannerTextColor: parsedAnnouncementSettings.bannerTextColor ?? "#ffffff",
 
-    const appResult = await appResponse.json();
-    const metafieldValue =
-      appResult.data.currentAppInstallation.metafield?.value;
-
-    const defaultSettings: SettingsData = {
-      display: "enabled",
-      text: "Shop, Play and Win",
-      backgroundColor: "#000000",
-      textColor: "#ffffff",
+      iconDisplay: parsedWidgetSettings.iconDisplay ?? "enabled",
+      iconBg: parsedWidgetSettings.iconBg ?? "#000000",
+      iconColor: parsedWidgetSettings.iconColor ?? "#ffffff",
+      position: parsedWidgetSettings.position ?? ScreenPosition.Right,
+      verticalPosVal: parsedWidgetSettings.verticalPosVal ?? "10",
+      horizontalPosVal: parsedWidgetSettings.horizontalPosVal ?? "20",
     };
 
-    if (!metafieldValue) {
-      return { success: true, settings: defaultSettings };
-    }
-
-    const parsedSettings = JSON.parse(metafieldValue);
     return {
       success: true,
-      settings: {
-        ...parsedSettings,
-        backgroundColor: parsedSettings.backgroundColor,
-        textColor: parsedSettings.textColor,
-      },
+      settings: settings,
     };
   } catch (error) {
     console.error("Error fetching settings: ", error);
@@ -79,10 +83,17 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       success: false,
       message: "An error occurred while fetching settings.",
       settings: {
-        display: "enabled",
-        text: "Shop, Play and Win",
-        backgroundColor: { hue: 0, saturation: 0, brightness: 0 },
-        textColor: { hue: 0, saturation: 0, brightness: 1 },
+        bannerDisplay: "enabled",
+        inputValue: "Shop, Play and Win",
+        bannerBg: "#000000",
+        bannerTextColor: "#ffffff",
+
+        iconDisplay: "enabled",
+        iconBg: "#000000",
+        iconColor: "#ffffff",
+        position: ScreenPosition.Right,
+        verticalPosVal: "10",
+        horizontalPosVal: "20",
       },
     };
   }
@@ -116,28 +127,24 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
     // Object for announcement bar settings
     const announcementSettings = {
-      display: settingsData.bannerDisplay,
-      text: settingsData.inputValue,
-      backgroundColor: settingsData.bannerBg,
-      textColor: settingsData.bannerTextColor,
+      bannerDisplay: settingsData.bannerDisplay,
+      inputValue: settingsData.inputValue,
+      bannerBg: settingsData.bannerBg,
+      bannerTextColor: settingsData.bannerTextColor,
+    };
+
+    // Object for widget settings
+    const widgetSettings = {
+      iconDisplay: settingsData.iconDisplay,
+      iconBg: settingsData.iconBg,
+      iconColor: settingsData.iconColor,
+      position: settingsData.position,
+      verticalPosVal: settingsData.verticalPosVal,
+      horizontalPosVal: settingsData.horizontalPosVal,
     };
 
     // Save to Shopify Metafields using GraphQl
-    const metafieldMutation = `
-      mutation CreateAppDataMetafield($metafields: [MetafieldsSetInput!]!) {
-        metafieldsSet(metafields: $metafields) {
-          metafields {
-            id
-          }
-          userErrors {
-            field
-            message
-          }
-        }
-      }
-    `;
-
-    const response = await admin.graphql(metafieldMutation, {
+    const announcementResponse = await admin.graphql(CREATE_APP_METAFIELD, {
       variables: {
         metafields: [
           {
@@ -151,18 +158,41 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       },
     });
 
-    const result = await response.json();
+    const announcementResult = await announcementResponse.json();
 
-    if (result.data.metafieldsSet.userErrors.length === 0) {
-      return {
-        success: true,
-        message: "Settings saved successfully!",
-      };
-    } else {
+    const widgetResponse = await admin.graphql(CREATE_APP_METAFIELD, {
+      variables: {
+        metafields: [
+          {
+            namespace: "gamification_app",
+            key: "widget_settings",
+            type: "json",
+            value: JSON.stringify(widgetSettings),
+            ownerId: ownerId,
+          },
+        ],
+      },
+    });
+
+    const widgetResult = await widgetResponse.json();
+
+    const errors =
+      announcementResult.data.metafieldsSet.userErrors.length > 0
+        ? announcementResult.data.metafieldsSet.userErrors
+        : widgetResult.data.metafieldsSet.userErrors.length > 0
+          ? widgetResult.data.metafieldsSet.userErrors
+          : null;
+
+    if (errors) {
       return {
         success: false,
         message: "Failed to save settings",
-        errors: result.data.metafieldsSet.userErrors,
+        errors: errors,
+      };
+    } else {
+      return {
+        success: true,
+        message: "Settings saved successfully!",
       };
     }
   } catch (error) {
@@ -179,337 +209,311 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 export default function Settings() {
   const fetcher = useFetcher<typeof action>();
   const shopify = useAppBridge();
-  const actionData = useActionData<typeof action>();
-  const { settings } = useLoaderData<typeof loader>();
+  const { settings } = useLoaderData<{ settings: SettingsData }>();
+  const [currentSettings, setCurrentSettings] = useState<SettingsData>(settings);
+  const [savedSettings, setSavedSettings] = useState<SettingsData>(settings);
 
-  const isLoading =
-    ["loading", "submitting"].includes(fetcher.state) &&
-    fetcher.formMethod === "POST";
-
-  // Gift Icon Position State
-  const [position, setPosition] = useState<"left" | "right">("right");
-
-  // Toast Visibility State
-  const [toastActive, setToastActive] = useState(false);
-
-  // Text Field States
-  const [inputValue, setInputValue] = useState(settings.text);
-  const [verticalPosVal, setVerticalPosVal] = useState("10");
-  const [horizontalPosVal, setHorizontalPosVal] = useState("20");
+  const isSubmitting =
+    ["submitting"].includes(fetcher.state) && fetcher.formMethod === "POST";
 
   // Clamp & parse user inputs for horizontal & vertical icon position
-  const vPercent = Math.min(100, Math.max(0, Number(verticalPosVal) || 0));
-  const hPx = Math.max(0, Number(horizontalPosVal) || 0);
+  const vPercent = Math.min(100, Math.max(0, Number(currentSettings.verticalPosVal) || 0));
+  const hPx = Math.max(0, Number(currentSettings.horizontalPosVal) || 0);
 
-  // Display states for Announcement Bar and Gift Icon
-  const [bannerDisplay, setBannerDisplay] = useState(settings.display);
-  const [iconDisplay, setIconDisplay] = useState("enabled");
+  // For handling navigation in case of DIRTY
+  const [pendingBlocker, setPendingBlocker] = useState<ReturnType<typeof useBlocker> | null>(null);
 
-  // Color picker states
-  const [bannerBg, setBannerBg] = useState(settings.backgroundColor);
-  const [bannerTextColor, setBannerTextColor] = useState(settings.textColor);
+  const isDirty = useMemo(
+    () => JSON.stringify(currentSettings) !== JSON.stringify(savedSettings),
+    [currentSettings, savedSettings],
+  );
 
-  const [iconBg, setIconBg] = useState("#ffffff");
-  const [iconColor, setIconColor] = useState("#0066ff");
+  // Block internal navigation
+  const blocker = useBlocker(isDirty);
+  useEffect(() => {
+    if (blocker.state === "blocked") {
+      setPendingBlocker(blocker);
 
-  // Event Handler Functions
-  const toggleToastActive = useCallback(() => {
-    setToastActive((active) => !active);
-  }, []);
+      const openBtn = document.getElementById("open-unsaved-modal") as any;
+      openBtn?.click();
+    }
+  }, [blocker]);
+
+  // Warn on browser unload
+  useBeforeUnload((event) => {
+    if (isDirty) {
+      event.preventDefault();
+      event.returnValue = "";
+    }     
+  });
+
+  const handleChange = useCallback(
+      (value: unknown, fieldName: keyof SettingsData) => {
+        setCurrentSettings((prev) => ({
+          ...prev,
+          [fieldName]: value as any,
+        }));
+      },
+      [],
+    );
 
   // Save Button Logic
-  const handleSave = useCallback(
-    () => {
-      const settings = {
-        bannerDisplay,
-        inputValue,
-        bannerBg,
-        bannerTextColor,
-      };
-
-      const formData = new FormData();
-      formData.append("settings", JSON.stringify(settings));
-      fetcher.submit(formData, { method: "POST" });
-    },
-    [bannerDisplay, inputValue, bannerBg, bannerTextColor, fetcher],
-  );
+  const handleSave = useCallback(() => {
+    const formData = new FormData();
+    formData.append("settings", JSON.stringify(currentSettings));
+    fetcher.submit(formData, { method: "POST" });
+  }, [
+    currentSettings,
+    fetcher,
+  ]);
 
   // Use Effect to show the toast when actionData is present
   useEffect(() => {
-    if (actionData) {
-      setToastActive(true);
+    if (fetcher.data?.success) {
+      setSavedSettings(currentSettings);
     }
-  }, [actionData]);
 
-  // Show Toast Message
-  if (actionData && toastActive === true) {
-    shopify.toast.show(actionData.message, {
-      duration: 3000,
-      onDismiss: toggleToastActive,
-      isError: !actionData.success,
-    });
-  }
+    if (fetcher.data) {
+      shopify.toast.show(fetcher.data.message, {
+        duration: 3000,
+        isError: !fetcher.data.success,
+      });
+    }
+  }, [fetcher.data, currentSettings]);
 
   const actions = {
     primary: {
       content: "Save",
       accessibilityLabel: "Save action label",
       onClick: handleSave,
-      loading: isLoading,
+      loading: isSubmitting,
     },
-  }
+  };
 
-  return (
-    <PageLayout
-      title="Settings"
-      primaryAction={actions.primary}
-    >
-      <Form>
-        <s-stack direction="block" gap="base">
-          <s-grid gridTemplateColumns="2fr 1fr" gap="base">
-            <s-stack rowGap="large-300">
-              {/* ANNOUNCEMENT SECTION */}
-              <s-stack rowGap="large-200">
-                <text style={{ fontSize: "1rem", fontWeight: "400" }}>
-                  Announcement
-                </text>
-                <s-box
-                  padding="large-200"
-                  background="base"
-                  borderRadius="base"
-                  borderWidth="base"
-                  borderColor="base"
-                >
-                  <s-stack rowGap="large-400">
-                    {/* BANNER DISPLAY CONTROL */}
-                    <CustomSelect
-                      label="Display"
-                      currentValue={bannerDisplay}
-                      onChange={setBannerDisplay}
-                      options={[
-                        { label: "Enabled", value: "enabled" },
-                        { label: "Disabled", value: "disabled" },
-                      ]}
-                    />
+  const renderForm = () => (
+    <Form>
+      <s-stack direction="block" gap="base">
+        <s-grid gridTemplateColumns="2fr 1fr" gap="base">
+          <s-stack rowGap="large-300">
+            {/* ANNOUNCEMENT SECTION */}
+            <SectionLayout title="Announcement Bar">
+              {/* BANNER DISPLAY CONTROL */}
+              <CustomSelect
+                label="Display"
+                width="200px"
+                currentValue={currentSettings.bannerDisplay}
+                onChange={(value) => handleChange(value, "bannerDisplay")}
+                options={[
+                  { label: "Enabled", value: "enabled" },
+                  { label: "Disabled", value: "disabled" },
+                ]}
+              />
 
-                    {/* BANNER INNER TEXT */}
+              {/* BANNER INNER TEXT */}
 
-                    <CustomTextfield
-                      label="Text"
-                      currentValue={inputValue}
-                      onInput={setInputValue}
-                    />
+              <CustomTextfield
+                label="Text"
+                currentValue={currentSettings.inputValue}
+                onInput={(value) => handleChange(value, 'inputValue')}
+              />
 
-                    {/* BANNER BACKGROUND COLOR */}
+              {/* BANNER BACKGROUND COLOR */}
 
-                    <CustomColorPicker
-                      label="Background Color"
-                      color={bannerBg}
-                      onChange={setBannerBg}
-                    />
+              <CustomColorPicker
+                label="Background Color"
+                color={currentSettings.bannerBg}
+                onChange={(value) => handleChange(value, 'bannerBg')}
+              />
 
-                    {/* BANNER TEXT COLOR */}
+              {/* BANNER TEXT COLOR */}
 
-                    <CustomColorPicker
-                      label="Icon Color"
-                      color={bannerTextColor}
-                      onChange={setBannerTextColor}
-                    />
-                  </s-stack>
-                </s-box>
-              </s-stack>
+              <CustomColorPicker
+                label="Text Color"
+                color={currentSettings.bannerTextColor}
+                onChange={(value) => handleChange(value, 'bannerTextColor')}
+              />
+            </SectionLayout>
 
-              {/* FLOATING WIDGET SETTINGS */}
-              <s-stack rowGap="large-200">
-                <text style={{ fontSize: "1rem", fontWeight: "400" }}>
-                  Mini Floating Widget
-                </text>
-                <s-box
-                  padding="large-200"
-                  background="base"
-                  borderRadius="base"
-                  borderWidth="base"
-                  borderColor="base"
-                >
-                  <s-stack rowGap="large-400">
-                    {/* GIFT ICON DISPLAY CONTROL */}
-                    <CustomSelect
-                      label="Display"
-                      currentValue={iconDisplay}
-                      onChange={setIconDisplay}
-                      options={[
-                        { label: "Enabled", value: "enabled" },
-                        { label: "Disabled", value: "disabled" },
-                      ]}
-                    />
+            {/* FLOATING WIDGET SETTINGS */}
+            <SectionLayout title="Mini Floating Widget">
+              {/* GIFT ICON DISPLAY CONTROL */}
+              <CustomSelect
+                label="Display"
+                width="200px"
+                currentValue={currentSettings.iconDisplay}
+                onChange={(value) => handleChange(value, 'iconDisplay')}
+                options={[
+                  { label: "Enabled", value: "enabled" },
+                  { label: "Disabled", value: "disabled" },
+                ]}
+              />
 
-                    {/* GIFT ICON BACKGROUND COLOR */}
+              {/* GIFT ICON BACKGROUND COLOR */}
 
-                    <CustomColorPicker
-                      label="Background Color"
-                      color={iconBg}
-                      onChange={setIconBg}
-                    />
+              <CustomColorPicker
+                label="Background Color"
+                color={currentSettings.iconBg}
+                onChange={(value) => handleChange(value, 'iconBg')}
+              />
 
-                    {/* GIFT ICON COLOR */}
+              {/* GIFT ICON COLOR */}
 
-                    <CustomColorPicker
-                      label="Icon Color"
-                      color={iconColor}
-                      onChange={setIconColor}
-                    />
+              <CustomColorPicker
+                label="Icon Color"
+                color={currentSettings.iconColor}
+                onChange={(value) => handleChange(value, 'iconColor')}
+              />
 
-                    {/* GIFT ICON Position CONTROLS */}
-                    <s-stack rowGap="small">
-                      <s-text>Position On Screen</s-text>
-                      <s-stack direction="inline" columnGap="large">
-                        <button
-                          className={`control ${position === "left" ? "active" : ""}`}
-                          onClick={() => setPosition("left")}
-                        >
-                          Left
-                        </button>
-                        <button
-                          className={`control ${position === "right" ? "active" : ""}`}
-                          onClick={() => setPosition("right")}
-                        >
-                          Right
-                        </button>
-                      </s-stack>
-                    </s-stack>
-                    <style>
-                      {`
-                        .control {
-                          border: none;
-                          background: transparent;
-                          padding: 10px 40px;
-                          border-radius: 1.5rem;
-                        }
+              {/* GIFT ICON Position CONTROLS */}
+              <CustomTabs
+                label="Position On Screen"
+                options={Object.values(ScreenPosition).map((position) => ({
+                  label: capitalize(position),
+                  value: position,
+                }))}
+                currentValue={currentSettings.position}
+                onChange={(value) => handleChange(value as ScreenPosition, 'position')}
+              />
 
-                        .control:hover {
-                          cursor: pointer;
-                          background: #EBEBEB;
-                        }
+              {/* GIFT ICON VERTICAL POSITION CONTROL */}
 
-                        .control.active {
-                          background: #EBEBEB;
-                        }
-                      `}
-                    </style>
+              <CustomTextfield
+                label="Vertical Position On Screen"
+                detail="Set how high or low the widget appears on the screen.
+                (0% is top, 100% is bottom)"
+                width="140px"
+                type="number"
+                currentValue={currentSettings.verticalPosVal}
+                onChange={(value) => handleChange(value, 'verticalPosVal')}
+                min={0}
+                max={100}
+                suffix="%"
+                inputMode="numeric"
+              />
 
-                    {/* GIFT ICON VERTICAL POSITION CONTROL */}
+              {/* GIFT ICON HORIZONTAL POSITION CONTROL */}
 
-                    <s-stack rowGap="small">
-                      <CustomTextfield
-                        label="Vertical Position On Screen"
-                        type="number"
-                        currentValue={verticalPosVal}
-                        onChange={setVerticalPosVal}
-                        min={0}
-                        max={100}
-                        suffix="%"
-                        inputMode="numeric"
-                      />
-                      <s-text color="subdued">
-                        Set how high or low the widget appears on the screen.
-                        (0% is top, 100% is bottom)
-                      </s-text>
-                    </s-stack>
+              <CustomTextfield
+                label="Horizontal Position On Screen"
+                detail="Add spacing from the left or right edge of the screen.
+                (E.g. 20px pushes it inward)"
+                width="140px"
+                type="number"
+                currentValue={currentSettings.horizontalPosVal}
+                onChange={(value) => handleChange(value, 'horizontalPosVal')}
+                min={0}
+                max={100}
+                suffix="px"
+                inputMode="numeric"
+              />
+            </SectionLayout>
+          </s-stack>
 
-                    {/* GIFT ICON HORIZONTAL POSITION CONTROL */}
+          {/* PREVIEW AREA */}
+          <s-box
+            maxBlockSize="600px"
+            paddingBlockStart="large"
+            background="base"
+            borderRadius="base"
+            borderWidth="base"
+            borderColor="base"
+          >
+            <s-stack>
+              {/* PREVIEW HEADING */}
+              <Typography size='base' text="Preview" style={{ padding: "10px 20px",  }}/>
 
-                    <s-stack rowGap="small">
-                      <CustomTextfield
-                        label="Horizontal Position On Screen"
-                        type="number"
-                        currentValue={horizontalPosVal}
-                        onChange={setHorizontalPosVal}
-                        min={0}
-                        max={100}
-                        suffix="px"
-                        inputMode="numeric"
-                      />
-                      <s-text color="subdued">
-                        Add spacing from the left or right edge of the screen.
-                        (E.g. 20px pushes it inward)
-                      </s-text>
-                    </s-stack>
-                  </s-stack>
-                </s-box>
-              </s-stack>
-            </s-stack>
-
-            {/* PREVIEW AREA */}
-            <s-box
-              maxBlockSize="600px"
-              paddingBlockStart="large"
-              background="base"
-              borderRadius="base"
-              borderWidth="base"
-              borderColor="base"
-            >
-              <s-stack>
-                {/* PREVIEW HEADING */}
-                <text
-                  style={{
-                    fontSize: "1rem",
-                    fontWeight: "400",
-                    paddingInline: "20px",
-                  }}
-                >
-                  Preview
-                </text>
-
-                {/* BANNER */}
-                {bannerDisplay === "enabled" && (
-                  <div
-                    style={{
-                      backgroundColor: bannerBg,
-                      marginTop: "10px",
-                      paddingBlock: "10px",
-                      paddingInline: "8px",
-                    }}
-                  >
-                    <s-stack alignItems="center">
-                      <span
-                        style={{
-                          color: bannerTextColor,
-                          fontWeight: "bold",
-                          fontSize: "16px",
-                          textAlign: "center",
-                        }}
-                      >
-                        {inputValue}
-                      </span>
-                    </s-stack>
-                  </div>
-                )}
-
-                {/* CONTENT AREA */}
+              {/* BANNER */}
+              {currentSettings.bannerDisplay === "enabled" && (
                 <div
                   style={{
-                    position: "relative",
-                    paddingInline: "24px",
-                    paddingBlock: "48px",
-                    minHeight: "400px",
+                    backgroundColor: currentSettings.bannerBg,
+                    marginTop: "10px",
+                    paddingBlock: "10px",
+                    paddingInline: "8px",
                   }}
                 >
-                  {/* GIFT ICON */}
-                  {iconDisplay === "enabled" && (
-                    <GiftIcon
-                      top={vPercent}
-                      side={position}
-                      offset={hPx}
-                      bgColor={iconBg}
-                      iconColor={iconColor}
-                    />
-                  )}
+                  <s-stack alignItems="center">
+                    <span
+                      style={{
+                        color: currentSettings.bannerTextColor,
+                        fontWeight: "bold",
+                        fontSize: "16px",
+                        textAlign: "center",
+                      }}
+                    >
+                      {currentSettings.inputValue}
+                    </span>
+                  </s-stack>
                 </div>
-              </s-stack>
-            </s-box>
-          </s-grid>
-        </s-stack>
-      </Form>
+              )}
+
+              {/* CONTENT AREA */}
+              <div
+                style={{
+                  position: "relative",
+                  paddingInline: "24px",
+                  paddingBlock: "48px",
+                  minHeight: "400px",
+                }}
+              >
+                {/* GIFT ICON */}
+                {currentSettings.iconDisplay === "enabled" && (
+                  <GiftIcon
+                    top={vPercent}
+                    side={currentSettings.position}
+                    offset={hPx}
+                    bgColor={currentSettings.iconBg}
+                    iconColor={currentSettings.iconColor}
+                  />
+                )}
+              </div>
+            </s-stack>
+          </s-box>
+        </s-grid>
+      </s-stack>
+    </Form>
+  )
+
+  return (
+    <PageLayout title="Settings" primaryAction={actions.primary}>
+      {renderForm()}
+      <div style={{ display: 'none' }}>
+        <s-button
+          id="open-unsaved-modal"
+          commandFor="unsaved-modal-settings"
+          command="--show"
+        />
+      </div>
+      <s-modal id="unsaved-modal-settings" heading="Unsaved Changes">
+        <s-text>
+          You have unsaved changes. If you leave now, your changes will be lost.
+          Are you sure you want to continue without saving?
+        </s-text>
+        <s-button
+          slot="secondary-actions"
+          onClick={() => {
+            pendingBlocker?.reset?.();
+            setPendingBlocker(null);
+          }}
+          commandFor="unsaved-modal-settings"
+          command="--hide"
+        >
+          Cancel
+        </s-button>
+        <s-button
+          slot="primary-action"
+          tone={ToneValue.Critical}
+          variant={ButtonVariant.Primary}
+          onClick={() => {
+            pendingBlocker?.proceed?.();
+            setPendingBlocker(null);
+          }}
+          commandFor="unsaved-modal-settings"
+          command="--hide"
+        >
+          Leave
+        </s-button>
+      </s-modal>
     </PageLayout>
   );
 }

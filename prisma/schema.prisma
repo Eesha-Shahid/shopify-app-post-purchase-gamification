@@ -47,6 +47,7 @@ model Prize {
   discountCode            String?
   products                BigInt[]
   createdAt               DateTime @default(now())
+  deletedAt               DateTime?
 
   campaignID Int
   campaign   GamificationCampaign? @relation(fields: [campaignID], references: [id], onDelete: Cascade)

@@ -145,3 +145,26 @@ export const SEGMENT_OPTIONS = [
   { label: "Orders & Prizes Won", value: "orders", path: "/app/orders" },
   { label: "Settings", value: "settings", path: "/app/settings" },
 ];
+
+export const METRIC_CONFIG = [
+  {
+    key: "additionalRevenue",
+    title: "Additional Revenue Generated From Gamification Post Purchase.",
+    format: (v: number) => `SGD $${v}`,
+  },
+  {
+    key: "averageOrderValue",
+    title: "Average Order Value",
+    format: (v: number) => `SGD $${v}`,
+  },
+  {
+    key: "returningCustomerRate",
+    title: "Returning Customer Rate",
+    format: (v: number) => `${v}%`,
+  },
+  {
+    key: "averageCustomerLifetimeValue",
+    title: "Average Customer Lifetime Value",
+    format: (v: number) => `SGD $${v}`,
+  },
+] as const;

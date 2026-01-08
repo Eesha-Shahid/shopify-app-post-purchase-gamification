@@ -3,6 +3,7 @@ import { AcceptedFileType } from "app/constants/enums";
 import { isFileFormatValid } from "app/utils";
 import { EXTENSION_TO_MIME } from "app/constants";
 import { CustomDropZoneProps } from "./types";
+import { Typography } from "..";
 
 const CustomDropZone = ({
   label,
@@ -78,16 +79,18 @@ const CustomDropZone = ({
   };
 
   return (
-    <s-drop-zone
-      accept="image/*"
-      label={label}
-      onChange={handleDropZoneDrop}
-      error={internalError ?? error}
-    >
-      {value
-        ? renderThumbnailImage(value as string | null)
-        : file && renderThumbnailImage(file)}
-    </s-drop-zone>
+    <s-stack gap="small">
+      {label && <Typography text={label} size='small' />}
+      <s-drop-zone
+        accept="image/*"
+        onChange={handleDropZoneDrop}
+        error={internalError ?? error}
+      >
+        {value
+          ? renderThumbnailImage(value as string | null)
+          : file && renderThumbnailImage(file)}
+      </s-drop-zone>
+    </s-stack>
   );
 };
 

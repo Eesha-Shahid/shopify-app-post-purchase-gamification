@@ -163,6 +163,7 @@ export const ScratchGameProvider: React.FC<ScratchGameProviderProps> = ({
     resetGame,
     soundEnabled,
     toggleSound,
+    prizes
   };
   
   return (

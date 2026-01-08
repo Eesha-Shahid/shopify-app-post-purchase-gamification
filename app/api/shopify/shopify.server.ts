@@ -1,5 +1,5 @@
 import { FILE_TYPE_MAP } from "app/constants";
-import { GET_CURRENT_APP, GET_FILE, GET_WEBHOOK_SUBSCRIPTIONS } from "./query";
+import { GET_CURRENT_APP, GET_FILE, GET_METAFIELD_VALUE, GET_WEBHOOK_SUBSCRIPTIONS, SHOP_SHOW } from "./query";
 import { HttpError } from "app/utils/error";
 import {
   APP_SUBSCRIPTION_CREATE,
@@ -827,7 +827,6 @@ const appUsageRecordCreate = async (
   try {
     const [appResponse] = await resolveAll([admin.graphql(GET_CURRENT_APP)]);
     if (appResponse.error) throw new Error(appResponse.error);
-    // console.log({ usageRecords: appResponse.data.currentAppInstallation.activeSubscriptions[0].lineItems[0].usageRecords.nodes })
 
     const subscriptionLineItemId =
       appResponse.data.currentAppInstallation.activeSubscriptions[0].lineItems[0].id;
@@ -861,31 +860,65 @@ const appUsageRecordCreate = async (
   }
 };
 
-const appSubscriptionCreate = async(
-  admin: AdminApiContext,
-  shop: string,
-) => {
-  try {
-    const [ response ] = await resolveAll([ admin.graphql(APP_SUBSCRIPTION_CREATE, {
-      variables: {
-        name: "Super Duper Usage Plan",
-        returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/`,
-        lineItems: [{
-          plan: {
-            appUsagePricingDetails: {
-              terms: '1.9% of the total amount',
-              cappedAmount: {
-                amount: 500,
-                currencyCode: "USD",
-              }
-            }
-          }
-        }]
-      }
-    })])
+// const appSubscriptionCreate = async(
+//   admin: AdminApiContext,
+//   shop: string,
+// ) => {
+//   try {
+//     const [ response ] = await resolveAll([ admin.graphql(APP_SUBSCRIPTION_CREATE, {
+//       variables: {
+//         name: "Super Duper Usage Plan",
+//         returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/`,
+//         lineItems: [{
+//           plan: {
+//             appUsagePricingDetails: {
+//               terms: '1.9% of the total amount',
+//               cappedAmount: {
+//                 amount: 500,
+//                 currencyCode: "USD",
+//               }
+//             }
+//           }
+//         }]
+//       }
+//     })])
 
-  } catch (error) {
+//   } catch (error) {
     
+//   }
+// }
+
+const getMetafieldValue = async(admin: AdminApiContext, key: string) => {
+  try {
+    const [ response ] = await resolveAll([
+      admin.graphql(GET_METAFIELD_VALUE(key))
+    ])
+    if (response.error) {
+      throw new Error(response.error);
+    }
+    return prepareSuccessResponse(
+      response.data.currentAppInstallation.metafield?.value,
+      `Metafield Value of "${key}" Fetched Successfully`,
+    );
+  } catch (error) {
+    return prepareFailedResponse(error, `Failed to Fetch Metafield Value of "${key}"`)
+  }
+}
+
+const getShopDetails = async(admin: AdminApiContext) => {
+  try {
+    const [ response ] = await resolveAll([
+      admin.graphql(SHOP_SHOW)
+    ])
+    if (response.error) {
+      throw new Error(response.error);
+    }
+    return prepareSuccessResponse(
+      response.data.shop,
+      "Shop Details Fetched Successfully",
+    );
+  } catch (error) {
+    return prepareFailedResponse(error, "Failed to Fetch Shop Details")
   }
 }
 
@@ -896,4 +929,6 @@ export {
   createWebhookSubscription,
   deleteWebhookSubscription,
   appUsageRecordCreate,
+  getMetafieldValue,
+  getShopDetails
 };

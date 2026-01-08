@@ -25,7 +25,6 @@ const GoldBrick: React.FC = () => {
   // Animate gold brick appearance
   useEffect(() => {
     if (showGoldBrick && goldRef.current) {
-      console.log("Animating gold brick appearance");
 
       // Start from inside the box (lower position) and very small
       gsap.set(goldRef.current.position, { x: 0, y: -0.8, z: 0 });

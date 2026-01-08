@@ -1,14 +1,47 @@
 import { useCallback, useEffect, useState } from "react";
 import { HttpError } from "app/utils/error";
-import { ActionFunction, LoaderFunction, LoaderFunctionArgs, useActionData, useLoaderData, useNavigation, useSubmit } from "react-router";
-import { deleteGamificationCampaign, getGamificationCampaignById, getProductsList, updateGamificationCampaign } from "app/api";
-import { capitalize, parseDateTime, prepareFailedResponse, resolveAll, ResponsePayload, toDateTime } from "app/utils";
+import {
+  ActionFunction,
+  LoaderFunction,
+  LoaderFunctionArgs,
+  useActionData,
+  useLoaderData,
+  useNavigate,
+  useNavigation,
+  useRouteLoaderData,
+  useSubmit,
+} from "react-router";
+import {
+  deleteGamificationCampaign,
+  getGamificationCampaignById,
+  getProductsList,
+  getShopDetails,
+  updateGamificationCampaign,
+} from "app/api";
+import {
+  capitalize,
+  getShopLocalDateTimeStrings,
+  parseDateTime,
+  prepareFailedResponse,
+  resolveAll,
+  ResponsePayload,
+  toDateTime,
+} from "app/utils";
 import { GamificationCampaignForm, PageLayout } from "app/components";
-import { GamificationCampaignFormState, GamificationCampaignState } from "app/components/gamification-campaign/types";
+import {
+  GamificationCampaignFormState,
+  GamificationCampaignState,
+} from "app/components/gamification-campaign/types";
 import { ButtonVariant, ToneValue } from "app/constants/enums";
-import { CustomFile, ICouponPrize, IGamificationCampaign, IPrize } from "app/definitions/types";
+import {
+  CustomFile,
+  ICouponPrize,
+  IGamificationCampaign,
+  IPrize,
+} from "app/definitions/types";
 import { GamificationCampaignSchema } from "app/definitions/validators";
 import { authenticate } from "app/shopify.server";
+import { IRootData } from "../app";
 
 export const loader: LoaderFunction = async ({
   params,
@@ -32,7 +65,10 @@ export const loader: LoaderFunction = async ({
     if (products.error) throw new Error(products.error);
     if (campaign.error) throw new Error(campaign.error);
 
-    return { products: products.data, campaign: campaign.data }
+    return {
+      products: products.data,
+      campaign: campaign.data,
+    };
   } catch (error) {
     return prepareFailedResponse(
       error,
@@ -68,7 +104,9 @@ export const action: ActionFunction = async ({
         for (const [key, value] of formData.entries()) {
           if (key === "prizes") {
             campaign[key] = JSON.parse(value as string);
-          } else if (["id", "status", "gameType", "creditPerAmount"].includes(key)) {
+          } else if (
+            ["id", "status", "gameType", "creditPerAmount"].includes(key)
+          ) {
             campaign[key] = Number(value);
           } else if (key === "setEndDate") {
             campaign[key] = value === "true";
@@ -144,22 +182,18 @@ export const action: ActionFunction = async ({
 };
 
 export default function GamificationCampaign() {
+  const navigate = useNavigate();
   const navigation = useNavigation();
   const submit = useSubmit();
   const isSubmitting = navigation.state === "submitting";
   const actionData = useActionData();
 
-  const { campaign } =
-    useLoaderData<{ campaign: IGamificationCampaign }>();
+  const { campaign } = useLoaderData<{
+    campaign: IGamificationCampaign;
+  }>();
+  const { ianaTimezone } = useRouteLoaderData("routes/app") as IRootData;
 
-  const [state, setState] = useState<GamificationCampaignState>({
-    validation: null,
-    modalVisibility: false,
-    bannerState: {
-      content: null,
-      visible: false,
-    },
-  });
+  const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
 
   const [editedData, setEditedData] =
     useState<GamificationCampaignFormState | null>(
@@ -169,23 +203,35 @@ export default function GamificationCampaign() {
             startDate:
               campaign && campaign.start
                 ? parseDateTime(new Date(campaign.start)).dateStr
-                : parseDateTime(new Date()).dateStr,
+                : now.dateStr,
             startTime:
               campaign && campaign.start
                 ? parseDateTime(new Date(campaign.start)).timeStr
-                : parseDateTime(new Date()).timeStr,
+                : now.timeStr,
             endDate:
               campaign && campaign.end
                 ? parseDateTime(new Date(campaign.end)).dateStr
-                : parseDateTime(new Date()).dateStr,
+                : now.dateStr,
             endTime:
               campaign && campaign.end
                 ? parseDateTime(new Date(campaign.end)).timeStr
-                : parseDateTime(new Date()).timeStr,
+                : now.timeStr,
             setEndDate: campaign.end ?? false,
           } as GamificationCampaignFormState)
         : null,
     );
+
+  const [state, setState] = useState<GamificationCampaignState>({
+    initialData: editedData,
+    validation: null,
+    modalVisibility: false,
+    bannerState: {
+      content: null,
+      visible: false,
+    },
+    isDirty: false,
+    leaveDirty: false,
+  });
 
   const handleChange = useCallback(
     (value: unknown, fieldName: keyof GamificationCampaignState | string) => {
@@ -210,7 +256,6 @@ export default function GamificationCampaign() {
 
   const handleSubmit = () => {
     const validation = GamificationCampaignSchema.safeParse(editedData);
-
     if (!validation.success) {
       handleChange(validation, "validation");
       return;
@@ -278,13 +323,21 @@ export default function GamificationCampaign() {
       onClick: () => handleSubmit(),
       loading: isSubmitting,
     },
-    secondary: {
-      content: "Delete",
-      tone: ToneValue.Critical as 'critical',
-      accessibilityLabel: "Delete action label",
-      commandFor: 'delete-modal',
-      loading: isSubmitting,
-    },
+    secondary: [
+      {
+        content: "Discard",
+        accessibilityLabel: "Discard action label",
+        commandFor: "unsaved-modal",
+        command: "--show" as "--show",
+      },
+      {
+        content: "Delete ",
+        tone: ToneValue.Critical as "critical",
+        accessibilityLabel: "Delete action label",
+        commandFor: "delete-modal",
+        loading: isSubmitting,
+      },
+    ],
   };
 
   if (!editedData) return null;
@@ -295,20 +348,19 @@ export default function GamificationCampaign() {
       primaryAction={actions.primary}
       secondaryAction={actions.secondary}
     >
-     <GamificationCampaignForm
+      <GamificationCampaignForm
         data={editedData ?? []}
-        setData={setEditedData as React.Dispatch<
-          React.SetStateAction<GamificationCampaignFormState>
-        >}
+        setData={
+          setEditedData as React.Dispatch<
+            React.SetStateAction<GamificationCampaignFormState>
+          >
+        }
         isSubmitting={isSubmitting}
         bannerState={state.bannerState}
         setBannerState={(value) => handleChange(value, "bannerState")}
         validation={state.validation}
-      /> 
-      <s-modal
-        id="delete-modal"
-        heading={`Delete Campaign`}
-      >
+      />
+      <s-modal id="delete-modal" heading={`Delete Campaign`}>
         <s-text>{`Are you sure you want to delete this campaign? This action cannot be undone.`}</s-text>
         <s-button
           slot="secondary-actions"
@@ -326,6 +378,29 @@ export default function GamificationCampaign() {
           onClick={() => handleDelete()}
         >
           Delete
+        </s-button>
+      </s-modal>
+      <s-modal id="unsaved-modal" heading="Unsaved Changes">
+        <s-text>
+          You have unsaved changes. If you leave now, your changes will be lost.
+          Are you sure you want to continue without saving?
+        </s-text>
+        <s-button
+          slot="secondary-actions"
+          commandFor="unsaved-modal"
+          command="--hide"
+        >
+          Cancel
+        </s-button>
+        <s-button
+          slot="primary-action"
+          variant={ButtonVariant.Primary}
+          tone={ToneValue.Critical}
+          commandFor="unsaved-modal"
+          command="--hide"
+          onClick={() => navigate("/app/gamification-campaigns")}
+        >
+          Leave
         </s-button>
       </s-modal>
     </PageLayout>

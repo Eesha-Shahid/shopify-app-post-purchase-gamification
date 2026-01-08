@@ -34,6 +34,8 @@ import {
   appUsageRecordCreate,
   createWebhookSubscription,
   deleteWebhookSubscription,
+  getMetafieldValue,
+  getShopDetails,
 } from "./shopify/shopify.server";
 
 import { getDashboardMetrics } from "./analytics.server";
@@ -97,5 +99,11 @@ export {
   deleteWebhookSubscription,
 
   // Billing
-  appUsageRecordCreate
+  appUsageRecordCreate,
+
+  // Metafield
+  getMetafieldValue,
+
+  // Shop
+  getShopDetails
 };

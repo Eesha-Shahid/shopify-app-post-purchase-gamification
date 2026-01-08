@@ -300,3 +300,8 @@ export enum PageSize {
   Base = 'base',
   Large = 'large'
 }
+
+export enum ScreenPosition {
+  Left = 'left',
+  Right = 'right'
+}

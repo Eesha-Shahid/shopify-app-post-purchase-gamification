@@ -1,4 +1,5 @@
 import { PageSize, ButtonVariant, ToneValue } from "app/constants/enums";
+import { Typography } from "..";
 
 interface PageAction {
   content: string;
@@ -8,12 +9,13 @@ interface PageAction {
   tone?: "auto" | "neutral" | "critical";
   loading?: boolean;
   commandFor?: string;
+  command?: "--auto" | "--show" | "--hide" | "--toggle" | "--copy";
 }
 
 interface PageLayoutProps {
   title: string;
   primaryAction?: PageAction;
-  secondaryAction?: PageAction;
+  secondaryAction?: PageAction | PageAction[]; 
   actionsRender?: React.ReactNode;
   children: React.ReactNode;
 }
@@ -25,6 +27,12 @@ const PageLayout = ({
   actionsRender,
   children,
 }: PageLayoutProps) => {
+  const secondaryActionsArray = Array.isArray(secondaryAction)
+    ? secondaryAction
+    : secondaryAction
+    ? [secondaryAction]
+    : [];
+    
   return (
     <s-page heading={title} inlineSize={PageSize.Large}>
       <s-stack rowGap="base">
@@ -34,41 +42,37 @@ const PageLayout = ({
           justifyContent="space-between"
           alignItems="center"
         >
-          <text style={{ fontSize: "1.25rem", fontWeight: 400 }}>{title}</text>
+          <Typography text={title} size='large' />
 
           {/* Actions */}
           {actionsRender ? (
             actionsRender
           ) : (
             <s-stack direction="inline" columnGap="small">
-              {secondaryAction && (
+              {secondaryActionsArray.map((action, idx) => (
                 <s-button
-                  href={secondaryAction.href}
-                  commandFor={secondaryAction.commandFor}
-                  tone={secondaryAction.tone ?? "neutral"}
-                  onClick={() => {
-                    console.log(`clicked ${secondaryAction.content}`);
-                    secondaryAction.onClick?.();
-                  }}
-                  accessibilityLabel={secondaryAction.accessibilityLabel}
-                  loading={secondaryAction.loading}
+                  key={idx}
+                  href={action.href}
+                  commandFor={action.commandFor}
+                  command={action.command}
+                  tone={action.tone ?? "neutral"}
+                  onClick={() => action.onClick?.()}
+                  accessibilityLabel={action.accessibilityLabel}
+                  loading={action.loading}
                   variant={
-                    secondaryAction.tone === "critical"
+                    action.tone === "critical"
                       ? ButtonVariant.Primary
                       : ButtonVariant.Secondary
                   }
                 >
-                  {secondaryAction.content}
+                  {action.content}
                 </s-button>
-              )}
+              ))}
 
               {primaryAction && (
                 <s-button
                   href={primaryAction.href}
-                  onClick={() => {
-                    console.log(`clicked ${primaryAction.content}`);
-                    primaryAction.onClick?.();
-                  }}
+                  onClick={() => primaryAction.onClick?.()}
                   accessibilityLabel={primaryAction.accessibilityLabel}
                   loading={primaryAction.loading}
                   variant={ButtonVariant.Primary}
