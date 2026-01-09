@@ -9,21 +9,21 @@ datasource db {
 }
 
 model Session {
-  id            String    @id
-  shop          String
-  state         String
-  isOnline      Boolean   @default(false)
-  scope         String?
-  expires       DateTime?
-  accessToken   String
-  userId        BigInt?
-  firstName     String?
-  lastName      String?
-  email         String?
-  accountOwner  Boolean   @default(false)
-  locale        String?
-  collaborator  Boolean?  @default(false)
-  emailVerified Boolean?  @default(false)
+  id                  String    @id
+  shop                String
+  state               String
+  isOnline            Boolean   @default(false)
+  scope               String?
+  expires             DateTime?
+  accessToken         String
+  userId              BigInt?
+  firstName           String?
+  lastName            String?
+  email               String?
+  accountOwner        Boolean   @default(false)
+  locale              String?
+  collaborator        Boolean?  @default(false)
+  emailVerified       Boolean?  @default(false)
   refreshToken        String?
   refreshTokenExpires DateTime?
 }
@@ -36,17 +36,17 @@ model File {
 }
 
 model Prize {
-  id                      Int      @id @default(autoincrement())
+  id                      Int       @id @default(autoincrement())
   name                    String
   message                 String?
   type                    Int
   winningProbabilityMode  Int
   winningProbabilityValue Int
-  imageFileID             String?  @unique
-  imageFile               File?    @relation("Prize", fields: [imageFileID], references: [id])
+  imageFileID             String?   @unique
+  imageFile               File?     @relation("Prize", fields: [imageFileID], references: [id])
   discountCode            String?
   products                BigInt[]
-  createdAt               DateTime @default(now())
+  createdAt               DateTime  @default(now())
   deletedAt               DateTime?
 
   campaignID Int
@@ -105,4 +105,15 @@ model OrderAndPrize {
   campaign   GamificationCampaign? @relation(fields: [campaignID], references: [id], onDelete: Cascade)
 
   @@index([campaignID])
+}
+
+model WidgetSettings {
+  id               Int    @id @default(autoincrement())
+  shop             String @unique
+  iconDisplay      String
+  iconBg           String
+  iconColor        String
+  position         String
+  verticalPosVal   Int
+  horizontalPosVal Int
 }

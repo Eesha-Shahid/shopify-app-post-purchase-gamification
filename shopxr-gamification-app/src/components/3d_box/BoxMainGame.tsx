@@ -547,6 +547,7 @@ const ShakeDisplay: React.FC = () => {
 
 const BoxMainGame: React.FC = () => {
   const gameSession = useGameStore(s => s.gameSession);
+  const widgetSettings = useGameStore((s) => s.widgetSettings);
   const { prizes, chances, gameStarted, startGame, gameOver, showWinModal } = useBox3D();
 
   //* State for instruction modal
@@ -622,14 +623,16 @@ const BoxMainGame: React.FC = () => {
       />
 
        {/* Game Prize Instructions */}
-      <GiftIcon
-        top={10}
-        offset={20}
-        side='right'
-        bgColor='#ffffff'
-        iconColor="#000000"
-        onClick={() => setShowInstructions(!showInstructions)}
-      />
+      {widgetSettings && widgetSettings.iconDisplay && (
+        <GiftIcon
+          top={widgetSettings?.verticalPosVal}
+          offset={widgetSettings?.horizontalPosVal}
+          side={widgetSettings.position}
+          bgColor={widgetSettings.iconBg}
+          iconColor={widgetSettings.iconColor}
+          onClick={() => setShowInstructions(!showInstructions)}
+        />
+      )}
 
       {showInstructions && <InstructionModal/>}
 

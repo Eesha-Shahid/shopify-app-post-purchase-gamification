@@ -15,6 +15,7 @@ const TreasureBoxGame = () => {
   const endGameSession = useGameStore(s => s.endGameSession)
   const startGameSession = useGameStore(s => s.startGameSession);
   const addPrizeWon = useGameStore(s => s.addPrizeWon);
+  const widgetSettings = useGameStore((s) => s.widgetSettings);
 
   const { state, dispatch } = useGameContext();
   const { generatePrize, getPrizeInfo } = useTreasureLogic(prizes, playCount!);
@@ -270,9 +271,8 @@ const TreasureBoxGame = () => {
           </div>
         </div>
       </div>
-
-    )
-  }
+    );
+  };
 
   return (
     <>
@@ -295,19 +295,21 @@ const TreasureBoxGame = () => {
             Treasure Box Game
           </h1>
           <p className="!text-lg md:!text-xl text-white !drop-shadow-md">
-            You have {state.chances-1} chances. Select to start.
+            You have {state.chances - 1} chances. Select to start.
           </p>
         </div>
 
         {/* Game Prize Instructions */}
-        <GiftIcon
-          top={10}
-          offset={20}
-          side='right'
-          bgColor='#ffffff'
-          iconColor="#000000"
-          onClick={() => setShowInstructions(!showInstructions)}
-        />
+        {widgetSettings && widgetSettings.iconDisplay && (
+          <GiftIcon
+            top={widgetSettings?.verticalPosVal}
+            offset={widgetSettings?.horizontalPosVal}
+            side={widgetSettings.position}
+            bgColor={widgetSettings.iconBg}
+            iconColor={widgetSettings.iconColor}
+            onClick={() => setShowInstructions(!showInstructions)}
+          />
+        )}
 
         {/* Game Prize Info Modal */}
         {showInstructionModal()}

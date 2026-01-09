@@ -1,3 +1,5 @@
+import type { ScreenPosition } from "@src/constants/enums";
+
 export interface CustomFile {
   id: string | null;
   url: File | string | null;
@@ -39,3 +41,12 @@ export type IPrize =
   | IFreeProductPrize
   | ICustomPrize
   | INoPrize;
+
+export interface IWidgetSettings {
+  iconDisplay: boolean;
+  iconBg: string;
+  iconColor: string;
+  position: ScreenPosition;
+  verticalPosVal: number;
+  horizontalPosVal: number;
+}

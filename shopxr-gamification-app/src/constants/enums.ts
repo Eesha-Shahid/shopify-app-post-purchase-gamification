@@ -4,3 +4,8 @@ export enum PrizeType {
   CustomPrize = 'custom prize',
   NoPrize = 'no prize'
 }
+
+export enum ScreenPosition {
+  Left = 'left',
+  Right = 'right'
+}

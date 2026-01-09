@@ -34,7 +34,6 @@ import {
   appUsageRecordCreate,
   createWebhookSubscription,
   deleteWebhookSubscription,
-  getMetafieldValue,
   getShopDetails,
 } from "./shopify/shopify.server";
 
@@ -44,6 +43,7 @@ import { getProductsList } from "./product.server";
 import { addPrizeToOrder, getPrizeByID } from "./prize.server";
 import { sendGamificationCampaignLink } from "./resend/resend.server";
 import { getCustomerGameData } from "./proxy.server";
+import { getWidgetSettings, createWidgetSettings, updateWidgetSettings } from "./widget.server";
 
 export {
   // Product
@@ -101,9 +101,11 @@ export {
   // Billing
   appUsageRecordCreate,
 
-  // Metafield
-  getMetafieldValue,
-
   // Shop
-  getShopDetails
+  getShopDetails,
+
+  // Widget
+  getWidgetSettings,
+  createWidgetSettings,
+  updateWidgetSettings
 };

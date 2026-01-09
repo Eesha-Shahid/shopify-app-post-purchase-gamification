@@ -310,8 +310,9 @@ export default function DateRangePicker({
               {/* <s-text type="strong">Quick ranges</s-text> */}
               <s-stack direction="block" gap="small-100">
                 <>
-                  {Object.values(QuickRangeKey).map((range) => (
+                  {Object.values(QuickRangeKey).map((range, index) => (
                     <s-button
+                      key={index}
                       variant={
                         selectedQuickRange === range
                           ? ButtonVariant.Primary

@@ -18,6 +18,7 @@ const ScratchGame: React.FC = () => {
     prizes,
   } = useScratchGame();
 
+  const widgetSettings = useGameStore(s => s.widgetSettings);
   const gameSession = useGameStore(s => s.gameSession);
   //* State for instruction modal
   const [showInstructions, setShowInstructions] = useState<boolean>(false);
@@ -57,7 +58,7 @@ const ScratchGame: React.FC = () => {
         </div>
 
         {/* Bottom text */}
-        <div className="mt-auto flex flex-col gap-3">
+        <div className="mt-auto flex flex-col gap-3 text-left">
           <span className="text-lg font-bold">
             The more you shop, the more chances you get to win!
           </span>
@@ -204,15 +205,17 @@ const ScratchGame: React.FC = () => {
 
               {gameState === "revealed" && <ScratchPrizeReveal />}
                
-               {/* Game Prize Instructions */}
+              {/* Game Prize Instructions */}
+              {widgetSettings && widgetSettings.iconDisplay && (
                 <GiftIcon
-                  top={10}
-                  offset={20}
-                  side='right'
-                  bgColor='#ffffff'
-                  iconColor="#000000"
+                  top={widgetSettings?.verticalPosVal}
+                  offset={widgetSettings?.horizontalPosVal}
+                  side={widgetSettings.position}
+                  bgColor={widgetSettings.iconBg}
+                  iconColor={widgetSettings.iconColor}
                   onClick={() => setShowInstructions(!showInstructions)}
                 />
+              )}
                 
               {showInstructions && <InstructionModal/> }
 

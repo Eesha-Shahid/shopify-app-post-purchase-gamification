@@ -2,6 +2,8 @@ import {
   addPrizeToOrderAndPrize,
   getOrderAndPrizeByToken,
   startGameSession,
+  getActiveGamificationCampaign,
+  getWidgetSettings,
 } from "app/api";
 import {
   authenticateExternal,
@@ -48,7 +50,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       throw new HttpError(
         orderAndPrizeResult.error,
         orderAndPrizeResponse.status === 400 ||
-        orderAndPrizeResponse.status === 404
+          orderAndPrizeResponse.status === 404
           ? 401
           : orderAndPrizeResponse.status,
       );
@@ -59,8 +61,21 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     if (mode) {
       // Return Details At Start
       if (mode && mode === "start") {
+        const [campaign, widgetResponse] = await resolveAll([
+          getActiveGamificationCampaign(shop),
+          getWidgetSettings(shop),
+        ]);
+        if (campaign.error) throw new Error(campaign.error);
+        if (widgetResponse.error) throw new Error(widgetResponse.error);
         return prepareSuccessResponse(
-          orderAndPrize,
+          {
+            gameDetails: orderAndPrize,
+            widgetSettings: {
+              ...widgetResponse.data,
+              iconDisplay:
+                campaign.data && widgetResponse.data.iconDisplay === "enabled",
+            },
+          },
           "Game Details Fetched Successfully.",
         );
 

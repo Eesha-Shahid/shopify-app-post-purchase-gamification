@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { getGameData, startGameSession } from "@src/api";
 import { addPrizeWon } from "@src/api/game";
+import type { IWidgetSettings } from "@src/types";
+import { ScreenPosition } from "@src/constants/enums";
 
 interface GameState {
   gameData: {
@@ -14,6 +16,7 @@ interface GameState {
   initialized: boolean;
   remainingCredit: number | null;
   prizes: any[];
+  widgetSettings: IWidgetSettings | null;
   playCount: number | null;
   selectedGame: number | null;
   expired: boolean;
@@ -40,6 +43,7 @@ export const useGameStore = create<GameState>((set) => ({
   initialized: false,
   remainingCredit: null,
   prizes: [],
+  widgetSettings: null,
   playCount: null,
   selectedGame: null,
   expired: false,
@@ -58,15 +62,30 @@ export const useGameStore = create<GameState>((set) => ({
     if (game.error) {
       set({ gameData: { loading: false, error: game.error as string }});
     } else {
+      const { gameDetails, widgetSettings } = game.data;
       set({
-        selectedGame: game.data.selectedGame,
-        remainingCredit: game.data.remainingCredit,
-        prizes: game.data.prizes,
-        playCount: game.data.playCount,
-        expired: game.data.expired,
+        selectedGame: gameDetails.selectedGame,
+        remainingCredit: gameDetails.remainingCredit,
+        prizes: gameDetails.prizes,
+        playCount: gameDetails.playCount,
+        expired: gameDetails.expired,
         gameData: {
           loading: false,
-        }
+        },
+        widgetSettings: {
+          iconDisplay: widgetSettings ? widgetSettings.iconDisplay : "enabled",
+          iconBg: widgetSettings ? widgetSettings.iconBg : "#000000",
+          iconColor: widgetSettings ? widgetSettings.iconColor : "#ffffff",
+          position: widgetSettings
+            ? widgetSettings.position
+            : ScreenPosition.Right,
+          verticalPosVal: widgetSettings
+            ? Number(widgetSettings.verticalPosVal)
+            : 10,
+          horizontalPosVal: widgetSettings
+            ? Number(widgetSettings.horizontalPosVal)
+            : 20,
+        },
       });
     }
   },

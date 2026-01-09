@@ -1,3 +1,14 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useAppBridge } from "@shopify/app-bridge-react";
+import { authenticate } from "app/shopify.server";
+import { ButtonVariant, ScreenPosition, ToneValue } from "app/constants/enums";
+import { capitalize, resolveAll } from "app/utils";
+import {
+  getWidgetSettings,
+  updateWidgetSettings,
+} from "app/api";
+import GiftIcon from "app/components/settings/GiftIcon";
+
 import {
   CustomColorPicker,
   CustomSelect,
@@ -7,34 +18,19 @@ import {
   SectionLayout,
   Typography,
 } from "app/components";
-import GiftIcon from "app/components/settings/GiftIcon";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useAppBridge } from "@shopify/app-bridge-react";
+
 import {
   ActionFunctionArgs,
   Form,
   LoaderFunctionArgs,
-  useActionData,
   useBeforeUnload,
   useBlocker,
   useFetcher,
   useLoaderData,
 } from "react-router";
-import { authenticate } from "app/shopify.server";
-import { ButtonVariant, ScreenPosition, ToneValue } from "app/constants/enums";
-import { capitalize, resolveAll } from "app/utils";
-import { CREATE_APP_METAFIELD } from "app/api/shopify/mutation";
-import { GET_METAFIELD_VALUE } from "app/api/shopify/query";
-import { getMetafieldValue } from "app/api";
 
 // Types
 interface SettingsData {
-  // Announcement bar
-  bannerDisplay: string;
-  inputValue: string;
-  bannerBg: string;
-  bannerTextColor: string;
-
   // Widget
   iconDisplay: string;
   iconBg: string;
@@ -44,33 +40,46 @@ interface SettingsData {
   horizontalPosVal: string;
 }
 
+const defaultSettings: SettingsData = {
+  iconDisplay: "enabled",
+  iconBg: "#000000",
+  iconColor: "#ffffff",
+  position: ScreenPosition.Right,
+  verticalPosVal: "10",
+  horizontalPosVal: "20",
+};
+
 // Loader function to fetch saved settings from metafields
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { admin } = await authenticate.admin(request);
+  const { admin, session } = await authenticate.admin(request);
 
   try {
-    const [announcementResponse, widgetResponse] = await resolveAll([
-      getMetafieldValue(admin, "announcement_bar_settings"),
-      getMetafieldValue(admin, "widget_settings"),
+    const [widgetResponse] = await resolveAll([
+      getWidgetSettings(session.shop),
     ]);
-    if (announcementResponse.error) throw new Error(announcementResponse.error);
-    else if (widgetResponse.error) throw new Error(widgetResponse.error);
+    if (widgetResponse.error) throw new Error(widgetResponse.error);
 
-    const parsedAnnouncementSettings = JSON.parse(announcementResponse.data);
-    const parsedWidgetSettings = JSON.parse(widgetResponse.data);
+    const parsedWidgetSettings = widgetResponse.data;
 
     const settings: SettingsData = {
-      bannerDisplay: parsedAnnouncementSettings.bannerDisplay ?? "enabled",
-      inputValue: parsedAnnouncementSettings.inputValue ?? "Shop, Play and Win",
-      bannerBg: parsedAnnouncementSettings.bannerBg ?? "#000000",
-      bannerTextColor: parsedAnnouncementSettings.bannerTextColor ?? "#ffffff",
-
-      iconDisplay: parsedWidgetSettings.iconDisplay ?? "enabled",
-      iconBg: parsedWidgetSettings.iconBg ?? "#000000",
-      iconColor: parsedWidgetSettings.iconColor ?? "#ffffff",
-      position: parsedWidgetSettings.position ?? ScreenPosition.Right,
-      verticalPosVal: parsedWidgetSettings.verticalPosVal ?? "10",
-      horizontalPosVal: parsedWidgetSettings.horizontalPosVal ?? "20",
+      iconDisplay: parsedWidgetSettings
+        ? parsedWidgetSettings.iconDisplay
+        : defaultSettings.iconDisplay,
+      iconBg: parsedWidgetSettings
+        ? parsedWidgetSettings.iconBg
+        : defaultSettings.iconBg,
+      iconColor: parsedWidgetSettings
+        ? parsedWidgetSettings.iconColor
+        : defaultSettings.iconColor,
+      position: parsedWidgetSettings
+        ? parsedWidgetSettings.position
+        : defaultSettings.position,
+      verticalPosVal: parsedWidgetSettings
+        ? parsedWidgetSettings.verticalPosVal
+        : defaultSettings.verticalPosVal,
+      horizontalPosVal: parsedWidgetSettings
+        ? parsedWidgetSettings.horizontalPosVal
+        : defaultSettings.horizontalPosVal,
     };
 
     return {
@@ -82,112 +91,32 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     return {
       success: false,
       message: "An error occurred while fetching settings.",
-      settings: {
-        bannerDisplay: "enabled",
-        inputValue: "Shop, Play and Win",
-        bannerBg: "#000000",
-        bannerTextColor: "#ffffff",
-
-        iconDisplay: "enabled",
-        iconBg: "#000000",
-        iconColor: "#ffffff",
-        position: ScreenPosition.Right,
-        verticalPosVal: "10",
-        horizontalPosVal: "20",
-      },
+      settings: defaultSettings,
     };
   }
 };
 
 // Action function runs when Save button is clicked.
 export const action = async ({ request }: ActionFunctionArgs) => {
-  const { admin } = await authenticate.admin(request);
+  const { session } = await authenticate.admin(request);
 
   try {
-    // Fetch the app Installation ID
-    const appQuery = `
-      query {
-        currentAppInstallation {
-          id
-        }
-      }
-    `;
-    const appResponse = await admin.graphql(appQuery);
-
-    if (!appResponse.ok) {
-      throw new Error(
-        `Failed to fetch app installation ID. Status: ${appResponse.status}`,
-      );
-    }
-
-    const appResult = await appResponse.json();
-    const ownerId = appResult.data.currentAppInstallation.id;
     const formData = await request.formData();
     const settingsData = JSON.parse(formData.get("settings") as string);
 
-    // Object for announcement bar settings
-    const announcementSettings = {
-      bannerDisplay: settingsData.bannerDisplay,
-      inputValue: settingsData.inputValue,
-      bannerBg: settingsData.bannerBg,
-      bannerTextColor: settingsData.bannerTextColor,
-    };
+    const [widgetResponse] = await resolveAll([
+        updateWidgetSettings(session.shop, {
+        ...settingsData,
+        verticalPosVal: Number(settingsData.verticalPosVal),
+        horizontalPosVal: Number(settingsData.horizontalPosVal),
+      }),
+    ]);
 
-    // Object for widget settings
-    const widgetSettings = {
-      iconDisplay: settingsData.iconDisplay,
-      iconBg: settingsData.iconBg,
-      iconColor: settingsData.iconColor,
-      position: settingsData.position,
-      verticalPosVal: settingsData.verticalPosVal,
-      horizontalPosVal: settingsData.horizontalPosVal,
-    };
-
-    // Save to Shopify Metafields using GraphQl
-    const announcementResponse = await admin.graphql(CREATE_APP_METAFIELD, {
-      variables: {
-        metafields: [
-          {
-            namespace: "gamification_app",
-            key: "announcement_bar_settings",
-            type: "json",
-            value: JSON.stringify(announcementSettings),
-            ownerId: ownerId,
-          },
-        ],
-      },
-    });
-
-    const announcementResult = await announcementResponse.json();
-
-    const widgetResponse = await admin.graphql(CREATE_APP_METAFIELD, {
-      variables: {
-        metafields: [
-          {
-            namespace: "gamification_app",
-            key: "widget_settings",
-            type: "json",
-            value: JSON.stringify(widgetSettings),
-            ownerId: ownerId,
-          },
-        ],
-      },
-    });
-
-    const widgetResult = await widgetResponse.json();
-
-    const errors =
-      announcementResult.data.metafieldsSet.userErrors.length > 0
-        ? announcementResult.data.metafieldsSet.userErrors
-        : widgetResult.data.metafieldsSet.userErrors.length > 0
-          ? widgetResult.data.metafieldsSet.userErrors
-          : null;
-
-    if (errors) {
+    if (widgetResponse.error) {
       return {
         success: false,
         message: "Failed to save settings",
-        errors: errors,
+        errors: widgetResponse.error,
       };
     } else {
       return {
@@ -294,120 +223,79 @@ export default function Settings() {
     <Form>
       <s-stack direction="block" gap="base">
         <s-grid gridTemplateColumns="2fr 1fr" gap="base">
-          <s-stack rowGap="large-300">
-            {/* ANNOUNCEMENT SECTION */}
-            <SectionLayout title="Announcement Bar">
-              {/* BANNER DISPLAY CONTROL */}
-              <CustomSelect
-                label="Display"
-                width="200px"
-                currentValue={currentSettings.bannerDisplay}
-                onChange={(value) => handleChange(value, "bannerDisplay")}
-                options={[
-                  { label: "Enabled", value: "enabled" },
-                  { label: "Disabled", value: "disabled" },
-                ]}
-              />
+          {/* FLOATING WIDGET SETTINGS */}
+          <SectionLayout title="Mini Floating Widget">
+            {/* GIFT ICON DISPLAY CONTROL */}
+            <CustomSelect
+              label="Display"
+              width="200px"
+              currentValue={currentSettings.iconDisplay}
+              onChange={(value) => handleChange(value, 'iconDisplay')}
+              options={[
+                { label: "Enabled", value: "enabled" },
+                { label: "Disabled", value: "disabled" },
+              ]}
+            />
 
-              {/* BANNER INNER TEXT */}
+            {/* GIFT ICON BACKGROUND COLOR */}
 
-              <CustomTextfield
-                label="Text"
-                currentValue={currentSettings.inputValue}
-                onInput={(value) => handleChange(value, 'inputValue')}
-              />
+            <CustomColorPicker
+              label="Background Color"
+              color={currentSettings.iconBg}
+              onChange={(value) => handleChange(value, 'iconBg')}
+            />
 
-              {/* BANNER BACKGROUND COLOR */}
+            {/* GIFT ICON COLOR */}
 
-              <CustomColorPicker
-                label="Background Color"
-                color={currentSettings.bannerBg}
-                onChange={(value) => handleChange(value, 'bannerBg')}
-              />
+            <CustomColorPicker
+              label="Icon Color"
+              color={currentSettings.iconColor}
+              onChange={(value) => handleChange(value, 'iconColor')}
+            />
 
-              {/* BANNER TEXT COLOR */}
+            {/* GIFT ICON Position CONTROLS */}
+            <CustomTabs
+              label="Position On Screen"
+              options={Object.values(ScreenPosition).map((position) => ({
+                label: capitalize(position),
+                value: position,
+              }))}
+              currentValue={currentSettings.position}
+              onChange={(value) => handleChange(value as ScreenPosition, 'position')}
+            />
 
-              <CustomColorPicker
-                label="Text Color"
-                color={currentSettings.bannerTextColor}
-                onChange={(value) => handleChange(value, 'bannerTextColor')}
-              />
-            </SectionLayout>
+            {/* GIFT ICON VERTICAL POSITION CONTROL */}
 
-            {/* FLOATING WIDGET SETTINGS */}
-            <SectionLayout title="Mini Floating Widget">
-              {/* GIFT ICON DISPLAY CONTROL */}
-              <CustomSelect
-                label="Display"
-                width="200px"
-                currentValue={currentSettings.iconDisplay}
-                onChange={(value) => handleChange(value, 'iconDisplay')}
-                options={[
-                  { label: "Enabled", value: "enabled" },
-                  { label: "Disabled", value: "disabled" },
-                ]}
-              />
+            <CustomTextfield
+              label="Vertical Position On Screen"
+              detail="Set how high or low the widget appears on the screen.
+              (0% is top, 100% is bottom)"
+              width="140px"
+              type="number"
+              currentValue={currentSettings.verticalPosVal}
+              onChange={(value) => handleChange(value, 'verticalPosVal')}
+              min={0}
+              max={100}
+              suffix="%"
+              inputMode="numeric"
+            />
 
-              {/* GIFT ICON BACKGROUND COLOR */}
+            {/* GIFT ICON HORIZONTAL POSITION CONTROL */}
 
-              <CustomColorPicker
-                label="Background Color"
-                color={currentSettings.iconBg}
-                onChange={(value) => handleChange(value, 'iconBg')}
-              />
-
-              {/* GIFT ICON COLOR */}
-
-              <CustomColorPicker
-                label="Icon Color"
-                color={currentSettings.iconColor}
-                onChange={(value) => handleChange(value, 'iconColor')}
-              />
-
-              {/* GIFT ICON Position CONTROLS */}
-              <CustomTabs
-                label="Position On Screen"
-                options={Object.values(ScreenPosition).map((position) => ({
-                  label: capitalize(position),
-                  value: position,
-                }))}
-                currentValue={currentSettings.position}
-                onChange={(value) => handleChange(value as ScreenPosition, 'position')}
-              />
-
-              {/* GIFT ICON VERTICAL POSITION CONTROL */}
-
-              <CustomTextfield
-                label="Vertical Position On Screen"
-                detail="Set how high or low the widget appears on the screen.
-                (0% is top, 100% is bottom)"
-                width="140px"
-                type="number"
-                currentValue={currentSettings.verticalPosVal}
-                onChange={(value) => handleChange(value, 'verticalPosVal')}
-                min={0}
-                max={100}
-                suffix="%"
-                inputMode="numeric"
-              />
-
-              {/* GIFT ICON HORIZONTAL POSITION CONTROL */}
-
-              <CustomTextfield
-                label="Horizontal Position On Screen"
-                detail="Add spacing from the left or right edge of the screen.
-                (E.g. 20px pushes it inward)"
-                width="140px"
-                type="number"
-                currentValue={currentSettings.horizontalPosVal}
-                onChange={(value) => handleChange(value, 'horizontalPosVal')}
-                min={0}
-                max={100}
-                suffix="px"
-                inputMode="numeric"
-              />
-            </SectionLayout>
-          </s-stack>
+            <CustomTextfield
+              label="Horizontal Position On Screen"
+              detail="Add spacing from the left or right edge of the screen.
+              (E.g. 20px pushes it inward)"
+              width="140px"
+              type="number"
+              currentValue={currentSettings.horizontalPosVal}
+              onChange={(value) => handleChange(value, 'horizontalPosVal')}
+              min={0}
+              max={100}
+              suffix="px"
+              inputMode="numeric"
+            />
+          </SectionLayout>
 
           {/* PREVIEW AREA */}
           <s-box
@@ -421,31 +309,6 @@ export default function Settings() {
             <s-stack>
               {/* PREVIEW HEADING */}
               <Typography size='base' text="Preview" style={{ padding: "10px 20px",  }}/>
-
-              {/* BANNER */}
-              {currentSettings.bannerDisplay === "enabled" && (
-                <div
-                  style={{
-                    backgroundColor: currentSettings.bannerBg,
-                    marginTop: "10px",
-                    paddingBlock: "10px",
-                    paddingInline: "8px",
-                  }}
-                >
-                  <s-stack alignItems="center">
-                    <span
-                      style={{
-                        color: currentSettings.bannerTextColor,
-                        fontWeight: "bold",
-                        fontSize: "16px",
-                        textAlign: "center",
-                      }}
-                    >
-                      {currentSettings.inputValue}
-                    </span>
-                  </s-stack>
-                </div>
-              )}
 
               {/* CONTENT AREA */}
               <div

@@ -42,53 +42,70 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
 
   const [sortValue, setSortValue] = useState(sortOptions[0].value);
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredOrders = orders.filter(
     (
-      o: Pick<IOrderAndPrize, "remainingCredit" | "order"> &
-        Pick<IOrder, "orderNumber">,
-    ) =>
-      o.orderNumber.toString().includes(searchQuery) ||
-      o.order.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      o.order.amountSpent.toString().includes(searchQuery) ||
-      o.remainingCredit.toString().includes(searchQuery),
+      o: Pick<IOrderAndPrize, "remainingCredit" | "order" | "prizes"> &
+        Pick<IOrder, "orderNumber">
+    ) => {
+      const query = normalizedQuery.toLowerCase();
+      const prizeText = Array.isArray(o.prizes) && o.prizes.length > 0
+        ? o.prizes.join(", ").toLowerCase()
+        : "none";
+
+      return (
+        o.orderNumber.toString().includes(query) ||
+        o.order.customerName.toLowerCase().includes(query) ||
+        o.order.amountSpent.toString().includes(query) ||
+        prizeText.includes(query) ||
+        o.remainingCredit.toString().includes(query)
+      );
+    }
   );
 
-  const sortedOrders = [...filteredOrders].sort((a, b) => {
-    const [field, direction] = (sortValue || "order asc").split(" ");
+  const sortedOrders = [...filteredOrders].sort(
+    (
+      a: Pick<IOrderAndPrize, "remainingCredit" | "order"> &
+        Pick<IOrder, "orderNumber">,
+      b: Pick<IOrderAndPrize, "remainingCredit" | "order"> &
+        Pick<IOrder, "orderNumber">,
+    ) => {
+      const [field, direction] = (sortValue || "order asc").split(" ");
 
-    let aValue: number | string;
-    let bValue: number | string;
+      let aValue: number | string;
+      let bValue: number | string;
 
-    switch (field) {
-      case "order":
-        aValue = Number(a.orderNumber);
-        bValue = Number(b.orderNumber);
-        break;
+      switch (field) {
+        case "order":
+          aValue = Number(a.orderNumber);
+          bValue = Number(b.orderNumber);
+          break;
 
-      case "customer":
-        aValue = a.order.customerName.toLowerCase();
-        bValue = b.order.customerName.toLowerCase();
-        break;
+        case "customer":
+          aValue = a.order.customerName.toLowerCase();
+          bValue = b.order.customerName.toLowerCase();
+          break;
 
-      case "amount":
-        aValue = a.order.amountSpent;
-        bValue = b.order.amountSpent;
-        break;
+        case "amount":
+          aValue = a.order.amountSpent;
+          bValue = b.order.amountSpent;
+          break;
 
-      case "credit":
-        aValue = a.remainingCredit;
-        bValue = b.remainingCredit;
-        break;
+        case "credit":
+          aValue = a.remainingCredit;
+          bValue = b.remainingCredit;
+          break;
 
-      default:
-        aValue = "";
-        bValue = "";
-    }
+        default:
+          aValue = "";
+          bValue = "";
+      }
 
-    if (aValue < bValue) return direction === "asc" ? -1 : 1;
-    if (aValue > bValue) return direction === "asc" ? 1 : -1;
-    return 0;
-  });
+      if (aValue < bValue) return direction === "asc" ? -1 : 1;
+      if (aValue > bValue) return direction === "asc" ? 1 : -1;
+      return 0;
+    },
+  );
 
   return (
     <s-section padding="none">
@@ -97,7 +114,7 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
           {/* Search Field */}
           <s-text-field
             value={searchQuery}
-            onInput={(e) => setSearchQuery(e.currentTarget.value)}
+            onInput={(e) => setSearchQuery((e.target as HTMLInputElement).value)}
             placeholder="Search orders"
             labelAccessibilityVisibility="exclusive"
             icon="search"
@@ -110,13 +127,13 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
             justifyContent="end"
           >
             {/* Filter icon button → tooltip + filter popover */}
-            <s-button
+            {/* <s-button
               icon="filter"
               variant="secondary"
               accessibilityLabel="Filter"
               interestFor="filter-tooltip"
               commandFor="filter-popover"
-            />
+            /> */}
 
             {/* Sort icon button → tooltip + sort popover */}
             <s-button
@@ -128,7 +145,7 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
             />
 
             {/* FILTER POPOVER */}
-            <s-popover id="filter-popover">
+            {/* <s-popover id="filter-popover">
               <s-stack gap="none">
                 <s-box padding="small">
                   <s-choice-list label="Status" name="Status">
@@ -152,7 +169,7 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
                   </s-choice-list>
                 </s-box>
               </s-stack>
-            </s-popover>
+            </s-popover> */}
 
             {/* SORT POPOVER */}
             <s-popover id="sort-popover">
@@ -162,7 +179,7 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
                     label="Sort by"
                     name="Sort by"
                     onChange={(e) =>
-                      setSortValue((e.target as HTMLInputElement).value)
+                      setSortValue((e.currentTarget).values[0])
                     }
                   >
                     {sortOptions.map((option) => (

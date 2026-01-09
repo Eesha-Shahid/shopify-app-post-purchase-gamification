@@ -1,5 +1,5 @@
 import { FILE_TYPE_MAP } from "app/constants";
-import { GET_CURRENT_APP, GET_FILE, GET_METAFIELD_VALUE, GET_WEBHOOK_SUBSCRIPTIONS, SHOP_SHOW } from "./query";
+import { GET_CURRENT_APP, GET_FILE, GET_WEBHOOK_SUBSCRIPTIONS, SHOP_SHOW } from "./query";
 import { HttpError } from "app/utils/error";
 import {
   APP_SUBSCRIPTION_CREATE,
@@ -888,23 +888,6 @@ const appUsageRecordCreate = async (
 //   }
 // }
 
-const getMetafieldValue = async(admin: AdminApiContext, key: string) => {
-  try {
-    const [ response ] = await resolveAll([
-      admin.graphql(GET_METAFIELD_VALUE(key))
-    ])
-    if (response.error) {
-      throw new Error(response.error);
-    }
-    return prepareSuccessResponse(
-      response.data.currentAppInstallation.metafield?.value,
-      `Metafield Value of "${key}" Fetched Successfully`,
-    );
-  } catch (error) {
-    return prepareFailedResponse(error, `Failed to Fetch Metafield Value of "${key}"`)
-  }
-}
-
 const getShopDetails = async(admin: AdminApiContext) => {
   try {
     const [ response ] = await resolveAll([
@@ -929,6 +912,5 @@ export {
   createWebhookSubscription,
   deleteWebhookSubscription,
   appUsageRecordCreate,
-  getMetafieldValue,
-  getShopDetails
+  getShopDetails,
 };

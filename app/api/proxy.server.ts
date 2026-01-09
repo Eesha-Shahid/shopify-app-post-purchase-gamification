@@ -17,7 +17,7 @@ const getCustomerGameData = async(customerID: number) => {
 
     return prepareSuccessResponse({
       credits: data.remainingCredit,
-      link: `${process.env.VITE_APP_URL}/?token=${data.gameToken}`,
+      link: `${process.env.VITE_APP_URL}/?token=${data.gameToken}&hmac=${data.hmac}`,
     }, "Customer Game Data Fetched Successfully");
   } catch (error) {
     return prepareFailedResponse(error, "Failed To Fetch Customer Game Data")

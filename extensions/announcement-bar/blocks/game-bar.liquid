@@ -26,7 +26,7 @@
   document.addEventListener("DOMContentLoaded", async () => {
     try {
       let customerID = {{ customer.id | default: "null" | json }};
-      {% comment %} customerID = 8712467415216; // testing override {% endcomment %}
+      {% comment %} customerID = 8834506817712; // testing override {% endcomment %}
 
       const response = await fetch(`/apps/proxy?block=game_bar&id=${customerID}`);
       const result = await response.json();

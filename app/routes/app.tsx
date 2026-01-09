@@ -1,9 +1,7 @@
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import {
-  Link,
   Outlet,
   useLoaderData,
-  useNavigate,
   useNavigation,
   useRouteError,
 } from "react-router";

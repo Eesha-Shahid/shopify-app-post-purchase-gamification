@@ -299,14 +299,3 @@ export const GET_CUSTOMER_BY_ID = (customerID: number) => `
     }
   }
 `
-
-export const GET_METAFIELD_VALUE = (key: string) => `#graphql
-  query {
-    currentAppInstallation {
-      id
-      metafield(namespace: "gamification_app", key: "${key}") {
-        value  
-      }
-    }
-  }
-`

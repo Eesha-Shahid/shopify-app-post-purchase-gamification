@@ -267,17 +267,3 @@ export const APP_SUBSCRIPTION_CREATE =  `
     }
   }
 `
-
-export const CREATE_APP_METAFIELD = `
-  mutation CreateAppDataMetafield($metafields: [MetafieldsSetInput!]!) {
-    metafieldsSet(metafields: $metafields) {
-      metafields {
-        id
-      }
-      userErrors {
-        field
-        message
-      }
-    }
-  }
-`
