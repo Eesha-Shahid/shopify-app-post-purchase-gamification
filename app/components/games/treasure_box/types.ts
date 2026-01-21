@@ -1,5 +1,6 @@
 import { IPrize } from "app/definitions/types";
 import { ReactNode } from "react";
+import { IWidgetSettings } from "../types";
 
 /* ---------- Base Types ---------- */
 export type GamePhase = "initial" | "boxSelected" | "gameOver";
@@ -43,4 +44,5 @@ export interface GameProviderProps {
 export interface TreasureBoxGameProps {
   prizes: IPrize[];
   playCount: number;
+  widgetSettings: IWidgetSettings | null;
 }

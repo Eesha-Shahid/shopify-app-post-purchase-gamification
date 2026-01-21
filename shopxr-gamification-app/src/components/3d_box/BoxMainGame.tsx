@@ -515,7 +515,7 @@ const ChanceDisplay: React.FC = () => {
   return (
     <div className="absolute top-8 left-1/2 transform -translate-x-1/2 z-10 text-center mb-8 bg-gray-600/40 px-5 py-2 rounded-lg">
       <h1 className="!text-2xl md:!text-4xl !font-bold text-white !mb-4 !drop-shadow-lg">
-        Break the 3D Treasure Box
+        3D Treasure Box
       </h1>
       <p className="!text-lg md:!text-xl text-white !drop-shadow-md">
         You have {chances} chances. Shake the box to find the treasure!

@@ -11,7 +11,12 @@ import { getGamificationCampaigns } from "app/api";
 import { authenticate } from "app/shopify.server";
 import { CustomEmptyState, PageLayout, Typography } from "app/components";
 import { GAME_LABELS, STATUS_LABELS } from "app/constants";
-import { ButtonVariant, PageSize, PlanType, ToneValue } from "app/constants/enums";
+import {
+  ButtonVariant,
+  PageSize,
+  PlanType,
+  ToneValue,
+} from "app/constants/enums";
 import { IGamificationCampaign } from "app/definitions/types";
 import {
   capitalize,
@@ -51,7 +56,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
     const { session } = await authenticate.admin(request);
-    const [ campaigns ] = await resolveAll([ getGamificationCampaigns(session.shop) ])
+    const [campaigns] = await resolveAll([
+      getGamificationCampaigns(session.shop),
+    ]);
     if (campaigns.error) throw new Error(campaigns.error);
     return { campaigns: campaigns.data };
   } catch (error) {
@@ -87,15 +94,12 @@ export default function GamificationCampaigns() {
       if (filterValue === "disabled") return c.status === 4;
       return true;
     })
-    .filter((c) =>
-      c.name.toLowerCase().includes(searchQuery.toLowerCase()),
-    )
+    .filter((c) => c.name.toLowerCase().includes(searchQuery.toLowerCase()))
     .sort((a, b) => {
       if (!sortValue || !sortType) return 0;
 
       let fieldA: string | number = "";
       let fieldB: string | number = "";
-
 
       switch (sortValue) {
         case "campaign":
@@ -137,16 +141,20 @@ export default function GamificationCampaigns() {
     return (
       <s-page inlineSize={PageSize.Large}>
         <s-section padding="base">
-          <s-box paddingBlock='large-200'>
+          <s-box paddingBlock="large-200">
             <s-stack
               direction="block"
               alignItems="center"
-              alignContent='center'
+              alignContent="center"
               justifyContent="center"
               gap="small"
               blockSize="100%"
             >
-              <s-box maxInlineSize="200px" maxBlockSize="200px" overflow="hidden">
+              <s-box
+                maxInlineSize="200px"
+                maxBlockSize="200px"
+                overflow="hidden"
+              >
                 <s-image
                   alt="Access denied icon"
                   src="https://cdn-icons-png.flaticon.com/512/10309/10309213.png"
@@ -156,12 +164,12 @@ export default function GamificationCampaigns() {
                 ></s-image>
               </s-box>
 
-              <Typography text='Access Restricted' size='base' />
+              <Typography type="heading" text="Access Restricted" size="base" />
 
               <s-stack direction="block" alignItems="center" rowGap="small">
                 <s-text>
-                  This page is inaccessible because your account does not have an
-                  active subscription.
+                  This page is inaccessible because your account does not have
+                  an active subscription.
                 </s-text>
 
                 <s-stack direction="block" alignItems="center">
@@ -197,15 +205,18 @@ export default function GamificationCampaigns() {
     <>
       {!hasUsageSubscription ? (
         <AccessRestricted />
-      ) : 
+      ) : (
         <PageLayout
           title="Gamification Post Purchase Campaign"
           primaryAction={actions.primary}
         >
           <s-section padding="none">
             <s-table>
-              <s-grid slot="filters" gap="small-200" gridTemplateColumns="1fr auto">
-
+              <s-grid
+                slot="filters"
+                gap="small-200"
+                gridTemplateColumns="1fr auto"
+              >
                 {/* Filters */}
                 <s-stack gap="small" direction="inline">
                   <button
@@ -263,7 +274,9 @@ export default function GamificationCampaigns() {
                       <s-choice-list
                         label="Sort by"
                         name="Sort by"
-                        onChange={(e) => setSortValue(e.currentTarget.values[0])}
+                        onChange={(e) =>
+                          setSortValue(e.currentTarget.values[0])
+                        }
                       >
                         {[
                           "campaign",
@@ -315,48 +328,61 @@ export default function GamificationCampaigns() {
 
               {/* Table Body */}
               <s-table-body>
-                {filteredCampaigns.map((campaign) => (
-                  <s-table-row key={campaign.id}>
-                    <s-table-cell>
-                      <s-clickable
-                        href={`/app/gamification-campaign/${campaign.id}`}
-                      >
-                        <s-text>{campaign.name}</s-text>
-                      </s-clickable>
-                    </s-table-cell>
-                    <s-table-cell>
-                      <s-badge
-                        color="base"
-                        tone={
-                          campaign.status === 4
-                            ? undefined
-                            : ((getToneForLabel(
-                                STATUS_LABELS[campaign.status] as string,
-                              ) as `${ToneValue}`) ?? "info")
-                        }
-                      >
-                        {capitalize(STATUS_LABELS[campaign.status])}
-                      </s-badge>
-                    </s-table-cell>
-                    <s-table-cell>
-                      {formatDateString(campaign.start as string)}
-                    </s-table-cell>
-                    <s-table-cell>
-                      {campaign.end
-                        ? formatDateString(campaign.end as string)
-                        : "Not set"}
-                    </s-table-cell>
-                    <s-table-cell>
-                      {capitalize(GAME_LABELS[campaign.gameType])}
-                    </s-table-cell>
-                  </s-table-row>
-                ))}
+                {filteredCampaigns.map((campaign) => {
+                  const rowDelegateId = `campaign-${campaign.id}-link`;
+                  return (
+                    <s-table-row
+                      key={campaign.id}
+                      clickDelegate={rowDelegateId}
+                    >
+                      <s-table-cell>
+                          <s-link
+                            id={rowDelegateId}
+                            href={`/app/gamification-campaign/${campaign.id}`}
+                            tone="neutral"
+                          >
+                            <s-text>{campaign.name}</s-text>
+                          </s-link>
+                      </s-table-cell>
+                      <s-table-cell>
+                        <s-badge
+                          color="base"
+                          tone={
+                            campaign.status === 4
+                              ? undefined
+                              : ((getToneForLabel(
+                                  STATUS_LABELS[campaign.status] as string,
+                                ) as `${ToneValue}`) ?? "info")
+                          }
+                        >
+                          {capitalize(STATUS_LABELS[campaign.status])}
+                        </s-badge>
+                      </s-table-cell>
+                      <s-table-cell>
+                        {formatDateString(campaign.start as string)}
+                      </s-table-cell>
+                      <s-table-cell>
+                        {campaign.end
+                          ? formatDateString(campaign.end as string)
+                          : "Not set"}
+                      </s-table-cell>
+                      <s-table-cell>
+                        {capitalize(GAME_LABELS[campaign.gameType])}
+                      </s-table-cell>
+                    </s-table-row>
+                  );
+                })}
               </s-table-body>
             </s-table>
-            {campaigns.length === 0 && <CustomEmptyState keyword="campaigns" />}
+            {campaigns.length === 0 && (
+              <CustomEmptyState
+                keyword="campaigns"
+                message="Try changing the filters, search items or create a new gamification campaign"
+              />
+            )}
           </s-section>
         </PageLayout>
-      }
+      )}
     </>
   );
 }

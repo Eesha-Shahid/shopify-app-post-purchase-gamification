@@ -1,4 +1,4 @@
-const CustomEmptyState = ({ keyword }: { keyword: string }) => {
+const CustomEmptyState = ({ keyword, message }: { keyword: string, message?: string }) => {
   return (
     <s-section accessibilityLabel="Empty state section">
       <s-grid gap="base" justifyItems="center" paddingBlock="large-400">
@@ -9,11 +9,11 @@ const CustomEmptyState = ({ keyword }: { keyword: string }) => {
             alt="A stylized graphic of four characters, each holding a puzzle piece"
           />
         </s-box> */}
-        <s-grid justifyItems="center" maxInlineSize="450px" gap="base">
+        <s-grid justifyItems="center" gap="base">
           <s-stack alignItems="center">
             <s-heading>No {keyword} found</s-heading>
             <s-paragraph>
-              Try changing the filters or search items
+              {message ?? "Try changing the filters or search items"}
             </s-paragraph>
           </s-stack>
         </s-grid>

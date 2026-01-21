@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { capitalize } from "app/utils";
 import { CustomEmptyState, CustomInlineError, CustomTextfield } from "..";
 import { ConnectedItemsProps, ConnectedItemsState, ItemProps } from "./types";
 
 function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
+  const modalRef = useRef<HTMLElement | null>(null);
+
   const [state, setState] = useState<ConnectedItemsState<ItemProps>>({
     emptyPlaceholder: {
       items: undefined,
@@ -33,16 +35,16 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
   );
 
   useEffect(() => {
-    if (state.modalVisibility) {
-      setState((prev) => ({
-        ...prev,
-        items: {
-          ...prev.items,
-          selected: props.connectedItems,
-        },
-      }));
-    }
-  }, [props.connectedItems, state.modalVisibility]);
+    modalRef.current = document.getElementById("connect-modal") as any;
+  }, []);
+
+  const openModal = useCallback(() => {
+    (modalRef.current as any)?.showOverlay?.();
+  }, []);
+
+  const closeModal = useCallback(() => {
+    (modalRef.current as any)?.hideOverlay?.();
+  }, []);
 
   useEffect(() => {
     if (props.connectedItems) {
@@ -108,35 +110,42 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
     <s-stack rowGap="small">
       <s-section padding="none">
         <s-stack gap="small-200">
-          <s-grid
-            alignItems="center"
-            paddingInline="base"
-            paddingBlockStart="base"
-          >
+          <s-grid alignItems="center">
             <s-grid
               gridTemplateColumns="1fr auto"
               gap="small-200"
               alignItems="center"
             >
-              <CustomTextfield
-                icon="search"
-                placeholder={state.query.placeholder}
-                currentValue={state.query.connectedItems}
-                onChange={(value: string) =>
-                  setState((prev) => ({
-                    ...prev,
-                    query: {
-                      ...prev.query,
-                      connectedItems: value,
-                    },
-                  }))
-                }
-              />
-              <s-button
-                variant="secondary"
-                commandFor="connect-modal"
-                onClick={() => handleChange(true, "modalVisibility")}
+              {/* Wrapper: handle click/tap without giving focus to the input */}
+              <div
+                onMouseDown={(e) => {
+                  if (e.button !== 0) return; // only left-click
+                  e.preventDefault(); // prevent input focus
+
+                  openModal();
+                }}
               >
+                <CustomTextfield
+                  icon="search"
+                  onFocus={() => {
+                    // Keyboard Tab focus should open the modal
+                    openModal();
+                  }}
+                  placeholder={state.query.placeholder}
+                  currentValue={state.query.connectedItems}
+                  onChange={(value: string) =>
+                    setState((prev) => ({
+                      ...prev,
+                      query: {
+                        ...prev.query,
+                        connectedItems: value,
+                      },
+                    }))
+                  }
+                />
+              </div>
+
+              <s-button variant="secondary" onClick={openModal}>
                 Browse
               </s-button>
             </s-grid>
@@ -160,7 +169,7 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
                     <s-thumbnail
                       alt={`Thumbnail for ${item.title}`}
                       src={item.url ?? undefined}
-                    ></s-thumbnail>
+                    />
                     <s-heading>{item.title}</s-heading>
                   </s-stack>
                   <s-button
@@ -175,10 +184,21 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
           </s-stack>
         </s-stack>
       </s-section>
-      <CustomInlineError error={props.error}/>
+
+      <CustomInlineError error={props.error} />
+
       <s-modal
         id="connect-modal"
         heading={`Connect ${capitalize(props.resourceName.plural)}`}
+        onShow={() => {
+          setState((prev) => ({
+            ...prev,
+            items: {
+              ...prev.items,
+              selected: props.connectedItems,
+            },
+          }));
+        }}
       >
         <s-section padding="none">
           <s-stack gap="small-200">
@@ -186,7 +206,7 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
               icon="search"
               placeholder={state.query.placeholder}
               currentValue={state.query.items}
-              onChange={(value: string) =>
+              onInput={(value: string) =>
                 setState((prev) => ({
                   ...prev,
                   query: {
@@ -198,7 +218,7 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
             />
             {state.emptyPlaceholder.items ?? (
               <s-stack>
-                {props.items.map((item, index) => (
+                {state.items.filtered.map((item, index) => (
                   <s-clickable
                     key={index}
                     borderStyle="solid none none none"
@@ -206,9 +226,10 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
                     paddingInline="base"
                     paddingBlock="small"
                     onClick={() => {
-                      const checked = state.items.selected.find(
+                      const checked =
+                        state.items.selected.find(
                           (selectedItem) => selectedItem.id === item.id,
-                        ) !== undefined
+                        ) !== undefined;
                       setState((prev) => {
                         const selected = prev.items.selected ?? [];
                         return {
@@ -240,15 +261,16 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
                             ) !== undefined
                           }
                           onInput={(e) => {
-                            e.stopPropagation(); // prevent bubbling to s-clickable
+                            e.stopPropagation();
 
                             const checked = e.currentTarget.checked;
                             setState((prev) => {
                               const selected = prev.items.selected ?? [];
-                              const isAlreadySelected = selected.some((i) => i.id === item.id);
+                              const isAlreadySelected = selected.some(
+                                (i) => i.id === item.id,
+                              );
 
                               if (checked && !isAlreadySelected) {
-                                // only add if not already selected
                                 return {
                                   ...prev,
                                   items: {
@@ -259,17 +281,17 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
                               }
 
                               if (!checked && isAlreadySelected) {
-                                // remove if unchecked
                                 return {
                                   ...prev,
                                   items: {
                                     ...prev.items,
-                                    selected: selected.filter((i) => i.id !== item.id),
+                                    selected: selected.filter(
+                                      (i) => i.id !== item.id,
+                                    ),
                                   },
                                 };
                               }
 
-                              // no change needed
                               return prev;
                             });
                           }}
@@ -277,7 +299,7 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
                         <s-thumbnail
                           alt={`Thumbnail for ${item.title}`}
                           src={item.url ?? undefined}
-                        ></s-thumbnail>
+                        />
                         <s-heading>{item.title}</s-heading>
                       </s-stack>
                     </s-grid>
@@ -288,22 +310,15 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
           </s-stack>
         </s-section>
 
-        <s-button
-          slot="secondary-actions"
-          commandFor="connect-modal"
-          command="--hide"
-          onClick={() => handleChange(false, "modalVisibility")}
-        >
+        <s-button slot="secondary-actions" onClick={closeModal}>
           Close
         </s-button>
         <s-button
           slot="primary-action"
           variant="primary"
-          commandFor="connect-modal"
-          command="--hide"
           onClick={() => {
-            handleChange(false, "modalVisibility");
             props.action.onSave(state.items.selected as T[]);
+            closeModal();
           }}
         >
           Save

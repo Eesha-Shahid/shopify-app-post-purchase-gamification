@@ -279,7 +279,7 @@ export default function Dashboard() {
                 ></s-image>
               </s-box>
 
-              <Typography text="Access Restricted" size="base" />
+              <Typography type="heading" text="Access Restricted" size="base" />
 
               <s-stack direction="block" alignItems="center" rowGap="small">
                 <s-text>
@@ -318,7 +318,7 @@ export default function Dashboard() {
 
   if (isNewUser) {
     return (
-      <s-box paddingBlock="large">
+      <s-box paddingBlock="large" paddingInline='large'>
         <WelcomeMessage
           title="Welcome!"
           subtitle="New to Gamification Post Purchase?"

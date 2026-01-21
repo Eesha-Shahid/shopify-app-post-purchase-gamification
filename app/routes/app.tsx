@@ -82,6 +82,7 @@ export default function App() {
 
   const isLoading =
     navigation.state !== "idle" &&
+    navigation.formAction === undefined && 
     navigation.location?.pathname !== "/app/dashboard";
 
   return (
@@ -94,6 +95,7 @@ export default function App() {
         </s-link>
         <s-link href="/app/orders">Orders & Prizes Won</s-link>
         <s-link href="/app/settings">Settings</s-link>
+        <s-link href="/app/support">Support</s-link>
       </s-app-nav>
       {isLoading ? (
         <s-page>

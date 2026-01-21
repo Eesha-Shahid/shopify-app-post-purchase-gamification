@@ -1,5 +1,6 @@
+import { CallbackEvent } from "@shopify/polaris-types";
 import { AcceptedFileType, StatusType, ToneValue } from "app/constants/enums";
-import { CSSProperties } from "react";
+import { CSSProperties, ReactNode } from "react";
 
 // /* ---------- Base Types ---------- */
 export type ItemProps = {
@@ -15,6 +16,17 @@ type BannerState = {
   content: string | null;
   visible: boolean;
 };
+
+type PageAction = {
+  content: string;
+  accessibilityLabel: string;
+  onClick?: () => void;
+  href?: string;
+  tone?: "auto" | "neutral" | "critical";
+  loading?: boolean;
+  commandFor?: string;
+  command?: "--auto" | "--show" | "--hide" | "--toggle" | "--copy";
+}
 
 // /* ---------- Form State ---------- */
 interface ConnectedItemsState<T extends ItemProps> {
@@ -36,6 +48,13 @@ interface ConnectedItemsState<T extends ItemProps> {
 }
 
 // /* ---------- Props ---------- */
+interface AccordionProps {
+  items: {
+    title: string;
+    content: React.ReactNode;
+  }[];
+}
+
 interface ConnectedItemsProps<T extends ItemProps> {
   error?: string;
   showEmptyPlaceholder?: boolean;
@@ -592,17 +611,17 @@ interface CustomTabsProps {
 
 interface CustomTextfieldProps {
   label?: string;
-  type?: "text" | "number" | "textarea";
+  type?: "text" | "number" | "textarea" | "email" | "tel";
   detail?: string;
   currentValue: string;
   onChange?: (value: string) => void;
   onInput?: (value: string) => void;
+  onFocus?: ((event: CallbackEvent<"s-text-field">) => void) | null | undefined
   error?: string;
   placeholder?: string;
-  // size?: 'base' | 'small';
+  size?: 'base' | 'small';
   icon?: string;
   required?: boolean;
-  width?: SizeUnitsOrNone | undefined;
 
   // number-only props
   prefix?: string;
@@ -610,6 +629,7 @@ interface CustomTextfieldProps {
   min?: number;
   max?: number;
   inputMode?: "decimal" | "numeric";
+  includeNeg?: boolean;
 }
 
 interface CustomTimepickerProps {
@@ -626,15 +646,26 @@ interface ErrorBannerProps {
   onDismiss: (payload: BannerState) => void;
 }
 
+interface PageLayoutProps {
+  title?: string;
+  primaryAction?: PageAction;
+  secondaryAction?: PageAction | PageAction[]; 
+  actionsRender?: React.ReactNode;
+  children: React.ReactNode;
+  showFooterPrimaryAction?: boolean;
+}
+
 interface TypographyProps {
-  text: string;
-  size: "small" | "base" | "large";
-  tone?: ToneValue;
+  text: string | ReactNode;
+  type: 'heading' | 'paragraph'
+  size: "xs" | "sm" | "base" | "lg" | 'xl' | '2xl';
+  tone?: ToneValue | 'subdued';
   style?: CSSProperties;
 }
 
 export type {
   // Props
+  AccordionProps,
   ConnectedItemsProps,
   CustomDropZoneProps,
   CustomInlineErrorProps,
@@ -643,6 +674,7 @@ export type {
   CustomTextfieldProps,
   CustomTimepickerProps,
   ErrorBannerProps,
+  PageLayoutProps,
   TypographyProps,
 
   // States

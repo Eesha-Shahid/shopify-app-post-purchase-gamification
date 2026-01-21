@@ -79,7 +79,7 @@ export const GamificationCampaignSchema = z
       if (total !== 100) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: `Winning probabilities must add up to 100% (currently ${total}%)`,
+          message: `The total prize winning probability must add up to 100% (currently ${total}%). Please adjust the winning probability percentage.`,
           path: ["prizes", -1, "prizes"],
         });
       }

@@ -1,8 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import { useScratchGame } from "./ScratchGameContext";
-import { Frown, Gift, Heart, RotateCcw, Volume2, VolumeX } from "lucide-react";
+import { Frown, Gift, Heart, RotateCcw, Volume2, VolumeX, XIcon } from "lucide-react";
 import ScratchCard from "./ScratchCard";
 import ScratchPrizeReveal from "./ScratchPrizeReveal";
+import { IPrize } from "app/definitions/types";
+import { GiftIcon } from "app/components/settings";
 
 const ScratchGame: React.FC = () => {
   const {
@@ -13,7 +15,61 @@ const ScratchGame: React.FC = () => {
     resetGame,
     soundEnabled,
     toggleSound,
+    prizes,
+    widgetSettings
   } = useScratchGame();
+
+  //* State for instruction modal
+  const [showInstructions, setShowInstructions] = useState<boolean>(false);
+
+  const InstructionModal = () => (
+    <div className="absolute inset-0 bg-black/80 flex items-center justify-center p-3 z-100">
+      <div className="bg-white text-black p-10 rounded-3xl max-w-sm w-full min-h-[500px] flex flex-col gap-6">
+        {/* Header */}
+        <div className="flex justify-between items-center">
+          <p className="text-lg font-bold">Prizes You Can Win</p>
+          <XIcon
+            className="text-sm cursor-pointer"
+            onClick={() => setShowInstructions(false)}
+          />
+        </div>
+
+        {/* Prize list */}
+        <div className="flex flex-col gap-2">
+          {prizes.map((prize: IPrize, index: number) => {
+            if (prize.type === 4) return null;
+
+            return (
+              <div key={index} className="flex items-center gap-2">
+                <img
+                  src={
+                    (prize.imageFile?.url as string) ??
+                    "/game_assets/treasure_box/box_prize1.png"
+                  }
+                  alt={prize.name}
+                  className="w-18 h-18 object-contain"
+                />
+                <p className="text-md">{prize.name}</p>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Bottom text */}
+        <div className="mt-auto flex flex-col gap-3 text-left">
+          <span className="text-md font-bold">
+            The more you shop, the more chances you get to win!
+          </span>
+          <span className="text-md">
+            For every <strong>$100 spent</strong>, you’ll earn{" "}
+            <strong>1 Game Credit</strong>. Use your Game Credits to unlock
+            exciting games and stand a chance to win exclusive prizes with every
+            play.
+          </span>
+        </div>
+      </div>
+    </div>
+  );
 
   return (
     <div
@@ -141,6 +197,20 @@ const ScratchGame: React.FC = () => {
                   </div>
                 </div>
               )}
+
+              {/* Game Prize Instructions */}
+              {widgetSettings && widgetSettings.iconDisplay === 'enabled' && (
+                <GiftIcon
+                  top={widgetSettings?.verticalPosVal}
+                  offset={widgetSettings?.horizontalPosVal}
+                  side={widgetSettings.position}
+                  bgColor={widgetSettings.iconBg}
+                  iconColor={widgetSettings.iconColor}
+                  onClick={() => setShowInstructions(!showInstructions)}
+                />
+              )}
+
+              {showInstructions && <InstructionModal/> }
 
               {remainingChances === 0 && gameState === "ready" && (
                 <div className="bg-white rounded-xl p-8 shadow-lg">

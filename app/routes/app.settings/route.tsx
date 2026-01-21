@@ -3,17 +3,14 @@ import { useAppBridge } from "@shopify/app-bridge-react";
 import { authenticate } from "app/shopify.server";
 import { ButtonVariant, ScreenPosition, ToneValue } from "app/constants/enums";
 import { capitalize, resolveAll } from "app/utils";
-import {
-  getWidgetSettings,
-  updateWidgetSettings,
-} from "app/api";
-import GiftIcon from "app/components/settings/GiftIcon";
+import { getWidgetSettings, updateWidgetSettings } from "app/api";
 
 import {
   CustomColorPicker,
   CustomSelect,
   CustomTabs,
   CustomTextfield,
+  GamePreview,
   PageLayout,
   SectionLayout,
   Typography,
@@ -30,7 +27,7 @@ import {
 } from "react-router";
 
 // Types
-interface SettingsData {
+export interface SettingsData {
   // Widget
   iconDisplay: string;
   iconBg: string;
@@ -40,7 +37,7 @@ interface SettingsData {
   horizontalPosVal: string;
 }
 
-const defaultSettings: SettingsData = {
+export const defaultSettings: SettingsData = {
   iconDisplay: "enabled",
   iconBg: "#000000",
   iconColor: "#ffffff",
@@ -51,7 +48,7 @@ const defaultSettings: SettingsData = {
 
 // Loader function to fetch saved settings from metafields
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { admin, session } = await authenticate.admin(request);
+  const { session } = await authenticate.admin(request);
 
   try {
     const [widgetResponse] = await resolveAll([
@@ -105,7 +102,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     const settingsData = JSON.parse(formData.get("settings") as string);
 
     const [widgetResponse] = await resolveAll([
-        updateWidgetSettings(session.shop, {
+      updateWidgetSettings(session.shop, {
         ...settingsData,
         verticalPosVal: Number(settingsData.verticalPosVal),
         horizontalPosVal: Number(settingsData.horizontalPosVal),
@@ -139,18 +136,17 @@ export default function Settings() {
   const fetcher = useFetcher<typeof action>();
   const shopify = useAppBridge();
   const { settings } = useLoaderData<{ settings: SettingsData }>();
-  const [currentSettings, setCurrentSettings] = useState<SettingsData>(settings);
+  const [currentSettings, setCurrentSettings] =
+    useState<SettingsData>(settings);
   const [savedSettings, setSavedSettings] = useState<SettingsData>(settings);
 
   const isSubmitting =
     ["submitting"].includes(fetcher.state) && fetcher.formMethod === "POST";
 
-  // Clamp & parse user inputs for horizontal & vertical icon position
-  const vPercent = Math.min(100, Math.max(0, Number(currentSettings.verticalPosVal) || 0));
-  const hPx = Math.max(0, Number(currentSettings.horizontalPosVal) || 0);
-
   // For handling navigation in case of DIRTY
-  const [pendingBlocker, setPendingBlocker] = useState<ReturnType<typeof useBlocker> | null>(null);
+  const [pendingBlocker, setPendingBlocker] = useState<ReturnType<
+    typeof useBlocker
+  > | null>(null);
 
   const isDirty = useMemo(
     () => JSON.stringify(currentSettings) !== JSON.stringify(savedSettings),
@@ -173,28 +169,25 @@ export default function Settings() {
     if (isDirty) {
       event.preventDefault();
       event.returnValue = "";
-    }     
+    }
   });
 
   const handleChange = useCallback(
-      (value: unknown, fieldName: keyof SettingsData) => {
-        setCurrentSettings((prev) => ({
-          ...prev,
-          [fieldName]: value as any,
-        }));
-      },
-      [],
-    );
+    (value: unknown, fieldName: keyof SettingsData) => {
+      setCurrentSettings((prev) => ({
+        ...prev,
+        [fieldName]: value as any,
+      }));
+    },
+    [],
+  );
 
   // Save Button Logic
   const handleSave = useCallback(() => {
     const formData = new FormData();
     formData.append("settings", JSON.stringify(currentSettings));
     fetcher.submit(formData, { method: "POST" });
-  }, [
-    currentSettings,
-    fetcher,
-  ]);
+  }, [currentSettings, fetcher]);
 
   // Use Effect to show the toast when actionData is present
   useEffect(() => {
@@ -230,7 +223,7 @@ export default function Settings() {
               label="Display"
               width="200px"
               currentValue={currentSettings.iconDisplay}
-              onChange={(value) => handleChange(value, 'iconDisplay')}
+              onChange={(value) => handleChange(value, "iconDisplay")}
               options={[
                 { label: "Enabled", value: "enabled" },
                 { label: "Disabled", value: "disabled" },
@@ -242,7 +235,7 @@ export default function Settings() {
             <CustomColorPicker
               label="Background Color"
               color={currentSettings.iconBg}
-              onChange={(value) => handleChange(value, 'iconBg')}
+              onChange={(value) => handleChange(value, "iconBg")}
             />
 
             {/* GIFT ICON COLOR */}
@@ -250,7 +243,7 @@ export default function Settings() {
             <CustomColorPicker
               label="Icon Color"
               color={currentSettings.iconColor}
-              onChange={(value) => handleChange(value, 'iconColor')}
+              onChange={(value) => handleChange(value, "iconColor")}
             />
 
             {/* GIFT ICON Position CONTROLS */}
@@ -261,7 +254,9 @@ export default function Settings() {
                 value: position,
               }))}
               currentValue={currentSettings.position}
-              onChange={(value) => handleChange(value as ScreenPosition, 'position')}
+              onChange={(value) =>
+                handleChange(value as ScreenPosition, "position")
+              }
             />
 
             {/* GIFT ICON VERTICAL POSITION CONTROL */}
@@ -270,10 +265,10 @@ export default function Settings() {
               label="Vertical Position On Screen"
               detail="Set how high or low the widget appears on the screen.
               (0% is top, 100% is bottom)"
-              width="140px"
+              size="small"
               type="number"
               currentValue={currentSettings.verticalPosVal}
-              onChange={(value) => handleChange(value, 'verticalPosVal')}
+              onChange={(value) => handleChange(value, "verticalPosVal")}
               min={0}
               max={100}
               suffix="%"
@@ -286,10 +281,10 @@ export default function Settings() {
               label="Horizontal Position On Screen"
               detail="Add spacing from the left or right edge of the screen.
               (E.g. 20px pushes it inward)"
-              width="140px"
+              size="small"
               type="number"
               currentValue={currentSettings.horizontalPosVal}
-              onChange={(value) => handleChange(value, 'horizontalPosVal')}
+              onChange={(value) => handleChange(value, "horizontalPosVal")}
               min={0}
               max={100}
               suffix="px"
@@ -297,50 +292,31 @@ export default function Settings() {
             />
           </SectionLayout>
 
-          {/* PREVIEW AREA */}
-          <s-box
-            maxBlockSize="600px"
-            paddingBlockStart="large"
-            background="base"
-            borderRadius="base"
-            borderWidth="base"
-            borderColor="base"
-          >
-            <s-stack>
-              {/* PREVIEW HEADING */}
-              <Typography size='base' text="Preview" style={{ padding: "10px 20px",  }}/>
-
-              {/* CONTENT AREA */}
-              <div
-                style={{
-                  position: "relative",
-                  paddingInline: "24px",
-                  paddingBlock: "48px",
-                  minHeight: "400px",
-                }}
-              >
-                {/* GIFT ICON */}
-                {currentSettings.iconDisplay === "enabled" && (
-                  <GiftIcon
-                    top={vPercent}
-                    side={currentSettings.position}
-                    offset={hPx}
-                    bgColor={currentSettings.iconBg}
-                    iconColor={currentSettings.iconColor}
-                  />
-                )}
-              </div>
-            </s-stack>
-          </s-box>
+          <SectionLayout>
+            <GamePreview
+              playCount={1}
+              selectedGame={1}
+              prizes={[]}
+              settings={{
+                ...currentSettings,
+                verticalPosVal: Number(currentSettings.verticalPosVal),
+                horizontalPosVal: Number(currentSettings.horizontalPosVal),
+              }}
+            />
+          </SectionLayout>
         </s-grid>
       </s-stack>
     </Form>
-  )
+  );
 
   return (
-    <PageLayout title="Settings" primaryAction={actions.primary}>
+    <PageLayout
+      title="Settings"
+      primaryAction={actions.primary}
+      showFooterPrimaryAction
+    >
       {renderForm()}
-      <div style={{ display: 'none' }}>
+      <div style={{ display: "none" }}>
         <s-button
           id="open-unsaved-modal"
           commandFor="unsaved-modal-settings"

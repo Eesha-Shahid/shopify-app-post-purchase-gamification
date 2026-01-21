@@ -9,7 +9,7 @@ const CustomTabs = ({
 }: CustomTabsProps) => {
   return (
     <s-stack rowGap="small">
-      {label && <Typography text={label} size='small' />}
+      {label && <Typography type="heading" text={label} size='sm' />}
       <s-stack direction="inline" columnGap="large">
         {options.map((option, index) => (
           <button

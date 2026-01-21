@@ -1,20 +1,20 @@
 import {
+  getGamificationCampaigns,
   createGamificationCampaign,
   deleteGamificationCampaign,
-  getActiveGamificationCampaign,
-  getGamificationCampaignById,
-  getGamificationCampaigns,
   updateGamificationCampaign,
+  getGamificationCampaignById,
+  getActiveGamificationCampaign,
 } from "./gamification-campaign.server";
 
 import {
+  startGameSession,
+  getOrdersAndPrizes,
   createOrderAndPrize,
   getOrderAndPrizeByID,
   getOrderAndPrizeByToken,
-  getOrdersAndPrizesByCampaignID,
-  startGameSession,
   addPrizeToOrderAndPrize,
-  getOrdersAndPrizes,
+  getOrdersAndPrizesByCampaignID,
 } from "./order-and-prize.server";
 
 import {
@@ -26,24 +26,33 @@ import {
 } from "./order.server";
 
 import {
+  getShopDetails,
+  appUsageRecordCreate,
+  createWebhookSubscription,
+  deleteWebhookSubscription,
+} from "./shopify/shopify.server";
+
+import {
+  getWidgetSettings,
+  createWidgetSettings,
+  updateWidgetSettings,
+} from "./widget.server";
+
+import {
   getReturningCustomerRate,
   getAverageCustomerLifetimeValue,
 } from "./customer.server";
 
 import {
-  appUsageRecordCreate,
-  createWebhookSubscription,
-  deleteWebhookSubscription,
-  getShopDetails,
-} from "./shopify/shopify.server";
+  sendSupportRequest,
+  sendGamificationCampaignLink,
+} from "./resend/resend.server";
 
+import { getProductsList } from "./product.server";
+import { getCustomerGameData } from "./proxy.server";
 import { getDashboardMetrics } from "./analytics.server";
 import { deleteFiles, uploadFile } from "./file.server";
-import { getProductsList } from "./product.server";
 import { addPrizeToOrder, getPrizeByID } from "./prize.server";
-import { sendGamificationCampaignLink } from "./resend/resend.server";
-import { getCustomerGameData } from "./proxy.server";
-import { getWidgetSettings, createWidgetSettings, updateWidgetSettings } from "./widget.server";
 
 export {
   // Product
@@ -83,6 +92,7 @@ export {
 
   // Resend
   sendGamificationCampaignLink,
+  sendSupportRequest,
 
   // Dashboard Analytics
   getDashboardMetrics,
@@ -107,5 +117,5 @@ export {
   // Widget
   getWidgetSettings,
   createWidgetSettings,
-  updateWidgetSettings
+  updateWidgetSettings,
 };

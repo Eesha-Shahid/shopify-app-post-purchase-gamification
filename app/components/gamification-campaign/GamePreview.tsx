@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { InlineBanner, ScratchGame, TreasureBoxGame, Typography } from "app/components";
+import {
+  InlineBanner,
+  ScratchGame,
+  TreasureBoxGame,
+  Typography,
+} from "app/components";
 import { GameProvider } from "../games/treasure_box/GameContext";
 import { ScratchGameProvider } from "../games/scratch_card/ScratchGameContext";
 import { ToneValue } from "app/constants/enums";
@@ -37,11 +42,11 @@ const dummyPrizes: IPrize[] = [
   },
 ];
 
-
 const GamePreview = ({
   selectedGame,
   prizes,
   playCount,
+  settings,
 }: GamePreviewProps) => {
   const [error, setError] = useState<string | null>(null);
 
@@ -61,7 +66,11 @@ const GamePreview = ({
       0,
     );
 
-    if ((!prizes || prizes.length < 1) || (probabilityModePrizes.length > 0 && totalProbability !== 100)) {
+    if (
+      !prizes ||
+      prizes.length < 1 ||
+      (probabilityModePrizes.length > 0 && totalProbability !== 100)
+    ) {
       validPrizes = dummyPrizes;
     }
 
@@ -69,12 +78,20 @@ const GamePreview = ({
       case 1:
         return (
           <GameProvider>
-            <TreasureBoxGame prizes={validPrizes} playCount={playCount} />
+            <TreasureBoxGame
+              prizes={validPrizes}
+              playCount={playCount}
+              widgetSettings={settings}
+            />
           </GameProvider>
         );
       case 2:
         return (
-          <BlindBoxProvider prizes={validPrizes} playCount={playCount}>
+          <BlindBoxProvider
+            prizes={validPrizes}
+            playCount={playCount}
+            widgetSettings={settings}
+          >
             <div className="">
               {/* Main Game Interface */}
               <BlindBoxGame />
@@ -90,27 +107,43 @@ const GamePreview = ({
               backgroundSize: "cover",
             }}
           >
-            <Box3DProvider prizes={validPrizes} playCount={playCount}>
+            <Box3DProvider
+              prizes={validPrizes}
+              playCount={playCount}
+              widgetSettings={settings}
+            >
               <BoxMainGame />
             </Box3DProvider>
           </div>
         );
       case 4:
         return (
-          <ScratchGameProvider prizes={validPrizes} playCount={playCount}> 
+          <ScratchGameProvider
+            prizes={validPrizes}
+            playCount={playCount}
+            widgetSettings={settings}
+          >
             <ScratchGame />
           </ScratchGameProvider>
         );
       default:
         return (
-          <InlineBanner message={'Please select a game to preview.'} tone={ToneValue.Critical} />
+          <InlineBanner
+            message={"Please select a game to preview."}
+            tone={ToneValue.Critical}
+          />
         );
     }
   };
 
   return (
-    <s-stack justifyContent='center' alignItems='center' alignContent="center" gap="base">
-      <Typography text='Preview' size='base' />
+    <s-stack
+      justifyContent="center"
+      alignItems="center"
+      alignContent="center"
+      gap="base"
+    >
+      <Typography type="heading" text="Preview" size="base" />
       <s-divider />
       {error ? (
         <InlineBanner message={error} tone={ToneValue.Critical} />

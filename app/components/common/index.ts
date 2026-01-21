@@ -1,3 +1,4 @@
+import Accordion from "./Accordion";
 import CustomDropzone from "./CustomDropzone";
 import CustomInlineError from "./CustomInlineError";
 import CustomTextfield from "./CustomTextfield";
@@ -15,6 +16,7 @@ import SegmentedControl from "./SegmentedControl";
 import Typography from "./Typography";
 
 export {
+  Accordion,
   CustomInlineError,
   CustomTextfield,
   CustomDropzone,

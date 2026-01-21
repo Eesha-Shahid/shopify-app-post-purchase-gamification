@@ -3,6 +3,7 @@ import { ErrorPayload } from "app/utils";
 import { GamificationCampaignSchema } from "app/definitions/validators";
 import z, { ZodSafeParseResult } from "zod";
 import { BannerState } from "../common/types";
+import { IWidgetSettings } from "../games/types";
 
 // /* ---------- Base Types ---------- */
 type ValidationResult = ZodSafeParseResult<z.infer<typeof GamificationCampaignSchema>>;
@@ -32,8 +33,6 @@ interface GamificationCampaignState {
   > | null,
   modalVisibility: boolean;
   bannerState: BannerState;
-  isDirty: boolean; 
-  leaveDirty: boolean;
 }
 
 // /* ---------- Props ---------- */
@@ -78,6 +77,7 @@ interface GamePreviewProps {
   selectedGame?: number;
   prizes: IPrize[];
   playCount: number;
+  settings: IWidgetSettings | null;
 }
 
 /* ---------- Exports ---------- */

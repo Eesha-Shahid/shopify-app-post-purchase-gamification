@@ -83,6 +83,7 @@ export function BlindBoxProvider({
   children,
   prizes,
   playCount,
+  widgetSettings
 }: BlindBoxProviderProps): JSX.Element {
   const [state, dispatch] = useReducer(gameReducer, initialState);
 
@@ -173,6 +174,8 @@ export function BlindBoxProvider({
   const contextValue: BlindBoxContextType = {
     ...state,
     PRIZE_DETAILS,
+    prizes,
+    widgetSettings,
     selectBox,
     playAgain,
     resetGame,

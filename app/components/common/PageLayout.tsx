@@ -1,24 +1,6 @@
 import { PageSize, ButtonVariant, ToneValue } from "app/constants/enums";
 import { Typography } from "..";
-
-interface PageAction {
-  content: string;
-  accessibilityLabel: string;
-  onClick?: () => void;
-  href?: string;
-  tone?: "auto" | "neutral" | "critical";
-  loading?: boolean;
-  commandFor?: string;
-  command?: "--auto" | "--show" | "--hide" | "--toggle" | "--copy";
-}
-
-interface PageLayoutProps {
-  title: string;
-  primaryAction?: PageAction;
-  secondaryAction?: PageAction | PageAction[]; 
-  actionsRender?: React.ReactNode;
-  children: React.ReactNode;
-}
+import { PageLayoutProps } from "./types";
 
 const PageLayout = ({
   title,
@@ -26,23 +8,40 @@ const PageLayout = ({
   secondaryAction,
   actionsRender,
   children,
+  showFooterPrimaryAction,
 }: PageLayoutProps) => {
   const secondaryActionsArray = Array.isArray(secondaryAction)
     ? secondaryAction
     : secondaryAction
-    ? [secondaryAction]
-    : [];
-    
+      ? [secondaryAction]
+      : [];
+
+  const renderPrimaryAction = () => {
+    return (
+      primaryAction && (
+        <s-button
+          href={primaryAction.href}
+          onClick={() => primaryAction.onClick?.()}
+          accessibilityLabel={primaryAction.accessibilityLabel}
+          loading={primaryAction.loading}
+          variant={ButtonVariant.Primary}
+        >
+          {primaryAction.content}
+        </s-button>
+      )
+    );
+  };
+
   return (
     <s-page heading={title} inlineSize={PageSize.Large}>
-      <s-stack rowGap="base">
+      <s-stack rowGap="base" paddingBlockEnd="large-500">
         {/* Header */}
         <s-stack
           direction="inline"
           justifyContent="space-between"
           alignItems="center"
         >
-          <Typography text={title} size='large' />
+          {title && <Typography type="heading" text={title} size="lg" />}
 
           {/* Actions */}
           {actionsRender ? (
@@ -69,23 +68,24 @@ const PageLayout = ({
                 </s-button>
               ))}
 
-              {primaryAction && (
-                <s-button
-                  href={primaryAction.href}
-                  onClick={() => primaryAction.onClick?.()}
-                  accessibilityLabel={primaryAction.accessibilityLabel}
-                  loading={primaryAction.loading}
-                  variant={ButtonVariant.Primary}
-                >
-                  {primaryAction.content}
-                </s-button>
-              )}
+              {renderPrimaryAction()}
             </s-stack>
           )}
         </s-stack>
 
         {/* Page Content */}
         {children}
+
+        {/* Footer */}
+        {showFooterPrimaryAction && primaryAction && (
+          <s-stack
+            direction="inline"
+            justifyContent="end"
+            paddingBlockStart="large-400"
+          >
+            {renderPrimaryAction()}
+          </s-stack>
+        )}
       </s-stack>
     </s-page>
   );

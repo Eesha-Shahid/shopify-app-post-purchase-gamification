@@ -1,3 +1,6 @@
+import { IPrize } from "app/definitions/types";
+import { IWidgetSettings } from "../types";
+
 /* ---------- Base Types ---------- */
 export interface Prize {
   name: string;
@@ -20,6 +23,8 @@ export interface ScratchGameContextType {
   resetGame: () => void;
   soundEnabled: boolean;
   toggleSound: () => void;
+  prizes: IPrize[];
+  widgetSettings: IWidgetSettings | null;
 }
 
 export interface PrizeDisplay {

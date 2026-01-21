@@ -1,21 +1,27 @@
 import { prepareFailedResponse, prepareSuccessResponse, resolveAll } from 'app/utils';
 import { Resend } from 'resend';
+import { generateGamificationLinkEmail } from './templates/gamification-campaign-link';
+import { SupportFormType } from 'app/definitions/types';
+import { HttpError } from 'app/utils/error';
+import { generateSupportRequestEmail } from './templates/support-form';
 
 interface EmailData {
   to: string;
   subject: string;
   html: string;
+  replyTo?: string | string[];
 }
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-const sendEmail = async ({ to, subject, html }: EmailData) => {
+const sendEmail = async ({ to, subject, replyTo, html }: EmailData) => {
   try {
     const msg = {
       to,
       from: "ShopXR Team <noreply@shopxr.org>",
       subject: subject,
-      html: html
+      html: html,
+      replyTo
     }
     const data = await resend.emails.send(msg)
     return prepareSuccessResponse(null, "Email Sent Successfully")
@@ -23,28 +29,6 @@ const sendEmail = async ({ to, subject, html }: EmailData) => {
     return prepareFailedResponse(error, "Failed to Send Email", 400)
   }
 }
-
-const generateGamificationLinkEmail = (link: string, name: string) => {
-  return `
-    <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.5;">
-      <h2 style="color: #000;">🎉 You’ve Got Game Credits!</h2>
-      <p>Hi ${name}</p>
-      <p>We’re excited to let you know that your order has earned you credits to play our exclusive gamification campaign.</p>
-      <p>
-        <a href="${link}" target="_blank" 
-          style="display: inline-block; background: #9dd3d4; color: #fff; 
-                 padding: 10px 20px; border-radius: 5px; text-decoration: none; font-weight: bold;">
-          Play Now
-        </a>
-      </p>
-      <hr />
-      <p style="font-size: 12px; color: #999;">
-        Thanks for shopping with ShopXR!<br/>
-        – The ShopXR Team
-      </p>
-    </div>
-  `;
-};
 
 const sendGamificationCampaignLink = async({ link, name, email }: { link: string, name: string, email: string }) => {
   try {
@@ -61,6 +45,38 @@ const sendGamificationCampaignLink = async({ link, name, email }: { link: string
     return prepareFailedResponse(error, "Failed to Send Gamification Campaign Link")
   }
 }
+
+export const sendSupportRequest = async (
+  supportRequestData: SupportFormType & { shop: string },
+) => {
+  const { firstName, lastName, email, phone, message, shop } =
+    supportRequestData;
+  try {
+      if (!firstName || !lastName || !email || !phone || !message || !shop) {
+      throw new HttpError("Missing Required Fields", 400);
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      throw new HttpError("Invalid Email Format", 400);
+    }
+
+    const { html, text } = generateSupportRequestEmail(supportRequestData);
+    await sendEmail({
+      subject: `ShopXR Support Request`,
+      to: 'eesha@shopxr.org',
+      replyTo: email,
+      html,
+    });
+    return prepareSuccessResponse(null, "New Support Request sent successfully");
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return prepareFailedResponse(error.message, null, error.status);
+    }
+    return prepareFailedResponse(error, "Failed to Send New Support Request");
+  }
+};
+
 
 export {
   sendEmail,

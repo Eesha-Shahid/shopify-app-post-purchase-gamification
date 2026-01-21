@@ -2,6 +2,7 @@ import { PRIZE_LABELS } from "app/constants";
 import { INoPrize, IPrize } from "app/definitions/types";
 import React, { createContext, useContext, useState, ReactNode } from "react";
 import { GameState, PrizeDisplay, ScratchGameContextType } from "./types";
+import { IWidgetSettings } from "../types";
 
 //* Prize Logic
 const mapPrizeToDisplay = (prize: IPrize): PrizeDisplay => {
@@ -87,10 +88,11 @@ interface ScratchGameProviderProps {
   children: ReactNode;
   prizes: IPrize[];
   playCount: number;
+  widgetSettings: IWidgetSettings | null;
 }
 
 export const ScratchGameProvider: React.FC<ScratchGameProviderProps> = ({
-  children, prizes, playCount
+  children, prizes, playCount, widgetSettings
 }) => {
   // Initial Game States
   const [remainingChances, setRemainingChances] = useState<number>(3);
@@ -140,6 +142,8 @@ export const ScratchGameProvider: React.FC<ScratchGameProviderProps> = ({
     resetGame,
     soundEnabled,
     toggleSound,
+    prizes, 
+    widgetSettings
   };
   
   return (

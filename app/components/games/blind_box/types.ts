@@ -1,5 +1,6 @@
 import { IPrize } from "app/definitions/types";
 import { ReactNode } from "react";
+import { IWidgetSettings } from "../types";
 
 /* ---------- Base Types ---------- */
 export type GamePhase =
@@ -32,6 +33,8 @@ export type GameAction =
 
 export interface BlindBoxContextType extends GameState {
   PRIZE_DETAILS: Record<number, PrizeDetail>;
+  prizes: IPrize[];
+  widgetSettings: IWidgetSettings | null;
   selectBox: (boxIndex: number) => void;
   playAgain: () => void;
   resetGame: () => void;
@@ -43,6 +46,7 @@ export interface BlindBoxProviderProps {
   children: ReactNode;
   prizes: IPrize[];
   playCount: number;
+  widgetSettings: IWidgetSettings | null;
 }
 
 export interface BlindBoxProps {

@@ -1,4 +1,5 @@
 import {
+  Accordion,
   CustomDropzone,
   CustomInlineError,
   CustomTextfield,
@@ -13,10 +14,20 @@ import {
   PageLayout,
   SectionLayout,
   SegmentedControl,
-  Typography
+  Typography,
 } from "./common";
 import { WelcomeMessage } from "./dashboard";
-import { BlindBox, BoxMain, ClawGame, Flappy, Lane3D, ScratchGame, TreasureBoxGame, WhackAMole } from "./games";
+
+import {
+  BlindBox,
+  BoxMain,
+  ClawGame,
+  Flappy,
+  Lane3D,
+  ScratchGame,
+  TreasureBoxGame,
+  WhackAMole,
+} from "./games";
 
 import {
   DateScheduler,
@@ -26,11 +37,12 @@ import {
 } from "./gamification-campaign";
 
 import { IndexTablePrizes } from "./orders_and_prizes";
-import CustomColorPicker from "./settings/CustomColorPicker";
-import GiftIcon from "./settings/GiftIcon";
+import { CustomColorPicker, GiftIcon } from "./settings";
+import { SupportForm } from "./support";
 
 export {
-//   // Common
+  // Common
+  Accordion,
   CustomInlineError,
   CustomTextfield,
   CustomDropzone,
@@ -71,5 +83,8 @@ export {
 
   // Settings
   CustomColorPicker,
-  GiftIcon
+  GiftIcon,
+
+  // Support
+  SupportForm,
 };

@@ -57,6 +57,9 @@ type Pages = {
   "/app/settings": {
     params: {};
   };
+  "/app/support": {
+    params: {};
+  };
   "/app/orders": {
     params: {};
   };
@@ -68,7 +71,7 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/webhooks/app/orders/create" | "/webhooks/app/scopes_update" | "/webhooks/app/uninstalled" | "/api/checkout" | "/auth/login" | "/api/game" | "/auth/*" | "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/dashboard" | "/app/settings" | "/app/orders" | "/app/proxy";
+    page: "/" | "/webhooks/app/orders/create" | "/webhooks/app/scopes_update" | "/webhooks/app/uninstalled" | "/api/checkout" | "/auth/login" | "/api/game" | "/auth/*" | "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy";
   };
   "routes/webhooks.app.orders.create.tsx": {
     id: "routes/webhooks.app.orders.create";
@@ -104,7 +107,7 @@ type RouteFiles = {
   };
   "routes/app.tsx": {
     id: "routes/app";
-    page: "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/dashboard" | "/app/settings" | "/app/orders" | "/app/proxy";
+    page: "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy";
   };
   "routes/app.create-gamification-campaign/route.tsx": {
     id: "routes/app.create-gamification-campaign";
@@ -125,6 +128,10 @@ type RouteFiles = {
   "routes/app.settings/route.tsx": {
     id: "routes/app.settings";
     page: "/app/settings";
+  };
+  "routes/app.support/route.tsx": {
+    id: "routes/app.support";
+    page: "/app/support";
   };
   "routes/app.orders/route.tsx": {
     id: "routes/app.orders";
@@ -156,6 +163,7 @@ type RouteModules = {
   "routes/app.gamification-campaigns": typeof import("./app/routes/app.gamification-campaigns/route.tsx");
   "routes/app.dashboard": typeof import("./app/routes/app.dashboard/route.tsx");
   "routes/app.settings": typeof import("./app/routes/app.settings/route.tsx");
+  "routes/app.support": typeof import("./app/routes/app.support/route.tsx");
   "routes/app.orders": typeof import("./app/routes/app.orders/route.tsx");
   "routes/app._index": typeof import("./app/routes/app._index/route.tsx");
   "routes/app.proxy": typeof import("./app/routes/app.proxy/route.ts");

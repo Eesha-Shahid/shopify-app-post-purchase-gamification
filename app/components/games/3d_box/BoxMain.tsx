@@ -1,8 +1,12 @@
 import React, { FC } from "react";
 import { Box3DProvider } from "./Box3DContext";
 import BoxMainGame from "./BoxMainGame";
+import { useRouteLoaderData } from "react-router";
+import { IWidgetSettings } from "../types";
 
 const BoxMain: FC = () => {
+  const { settings } = useRouteLoaderData('app/settings') as { settings: IWidgetSettings };
+
   return (
     <div
       className="w-full h-screen bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900"
@@ -13,6 +17,7 @@ const BoxMain: FC = () => {
     >
       <Box3DProvider
         playCount={0}
+        widgetSettings={settings}
         prizes={[
           {
             id: 1,

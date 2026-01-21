@@ -4,14 +4,17 @@ interface GiftIconProps {
   offset: number; // px
   bgColor: string;
   iconColor: string;
+  onClick: () => void;
 }
 
-const GiftIcon = ({ top, side, offset, bgColor, iconColor }: GiftIconProps) => {
+const GiftIcon = ({ onClick, top, side, offset, bgColor, iconColor }: GiftIconProps) => {
+  const topClamped = Math.min(Math.max(top, 3), 97);
   return (
     <div
+      onClick={onClick}
+      className="absolute cursor-pointer"
       style={{
-        position: "absolute",
-        top: `${top}%`,
+        top: `${topClamped}vh`,
         transform: "translateY(-50%)",
         ...(side === "left"
           ? { left: `${offset}px`, right: "auto" }

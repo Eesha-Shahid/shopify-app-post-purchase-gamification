@@ -1,11 +1,9 @@
 import { prepareFailedResponse, prepareSuccessResponse, resolveAll } from "app/utils";
-import { authenticate } from "../shopify.server";
 import { GET_PRODUCTS_LIST } from "./shopify/query";
 import { IProductVariant } from "app/definitions/types";
+import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 
-const getProductsList = async(request: Request): Promise<Response> => {
-  const { admin } = await authenticate.admin(request);
-
+const getProductsList = async(admin: AdminApiContext): Promise<Response> => {
   try {
     let hasNextPage = true;
     let endCursor: string | null = null;

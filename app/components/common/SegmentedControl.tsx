@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 
 type Option = {
@@ -14,21 +15,37 @@ export default function SegmentedControl({ options }: SegmentedControlProps) {
   const navigate = useNavigate();
 
   // Default span for large screens
-  const span = options.length > 0 ? Math.max(1, Math.floor(12 / options.length)) : 12;
+  const [columns, setColumns] = useState(`repeat(${options.length}, 1fr)`);
+
+  useEffect(() => {
+    const updateColumns = () => {
+      const width = window.innerWidth;
+
+      if (width <= 964) {
+        setColumns("repeat(1, 1fr)");
+      } else if (width <= 1456) {
+        setColumns("repeat(2, 1fr)");
+      } else if (width <= 1600) {
+        setColumns("repeat(3, 1fr)");
+      } else {
+        // Desktop: evenly divide by option count
+        setColumns(`repeat(${options.length}, 1fr)`);
+      }
+    };
+
+    updateColumns();
+    window.addEventListener("resize", updateColumns);
+    return () => window.removeEventListener("resize", updateColumns);
+  }, [options.length]);
 
   return (
     <s-box padding="base">
       <s-section padding="base">
-        <s-grid gridTemplateColumns="repeat(12, 1fr)" gap="small">
+        <s-grid gridTemplateColumns={columns} gap="small">
           {options.map((option, index) => (
-            <div
-              key={index}
-              className="segmented-grid-item"
-              style={{ gridColumn: `span ${span}` }}
-            >
+            <div key={index}>
               <button
                 type="button"
-                style={{ fontWeight: '600', fontSize: '0.9rem' }}
                 className={`segmented-control ${
                   location.pathname === option.path ? "active" : ""
                 }`}
@@ -38,7 +55,6 @@ export default function SegmentedControl({ options }: SegmentedControlProps) {
               </button>
             </div>
           ))}
-
           <style>
             {`
               .segmented-control {
@@ -60,20 +76,6 @@ export default function SegmentedControl({ options }: SegmentedControlProps) {
 
               .segmented-control.active {
                 background: #EBEBEB;
-              }
-
-              /* <= 600px: full width */
-              @media (max-width: 650px) {
-                .segmented-grid-item {
-                  grid-column: span 12 !important;
-                }
-              }
-
-              /* 601px - 900px: two per row */
-              @media (min-width: 651px) and (max-width: 1300px) {
-                .segmented-grid-item {
-                  grid-column: span 6 !important;
-                }
               }
             `}
           </style>

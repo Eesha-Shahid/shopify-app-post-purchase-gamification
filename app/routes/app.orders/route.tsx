@@ -139,7 +139,7 @@ export default function OrdersAndPrizesWon() {
                 ></s-image>
               </s-box>
 
-              <Typography text='Access Restricted' size='base' />
+              <Typography type="heading" text='Access Restricted' size='base' />
 
               <s-stack direction="block" alignItems="center" rowGap="small">
                 <s-text>

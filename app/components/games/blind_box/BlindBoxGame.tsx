@@ -1,8 +1,10 @@
 import React, { useState, useRef, useEffect } from "react";
 import { gsap } from "gsap";
 import { useBlindBox } from "./BlindBoxContext";
-import { X, RotateCcw } from "lucide-react";
+import { X, RotateCcw, XIcon } from "lucide-react";
 import { GameOverModalProps, TreasureBoxProps } from "./types";
+import { IPrize } from "app/definitions/types";
+import { GiftIcon } from "app/components/settings";
 
 function GameOverModal({
   isOpen,
@@ -75,6 +77,8 @@ export default function BlindBoxGame(): JSX.Element {
   const {
     remainingChances,
     totalChances,
+    prizes,
+    widgetSettings,
     gamePhase,
     selectedBoxIndex,
     currentPrize,
@@ -87,6 +91,9 @@ export default function BlindBoxGame(): JSX.Element {
   } = useBlindBox();
 
   const [showGameOverModal, setShowGameOverModal] = useState<boolean>(false);
+
+  //* State for instruction modal
+  const [showInstructions, setShowInstructions] = useState<boolean>(false);
 
   // Refs for animations
   const boxRefs = useRef<(HTMLDivElement | null)[]>([null, null, null]);
@@ -262,6 +269,55 @@ export default function BlindBoxGame(): JSX.Element {
     setShowGameOverModal(false);
   };
 
+  const InstructionModal = () => (
+    <div className="absolute inset-0 bg-white/80 flex items-center justify-center p-3 z-100">
+      <div className="bg-white text-black p-10 rounded-3xl max-w-sm w-full min-h-[500px] flex flex-col gap-6">
+        {/* Header */}
+        <div className="flex justify-between items-center">
+          <p className="text-lg font-bold">Prizes You Can Win</p>
+          <XIcon
+            className="text-sm cursor-pointer"
+            onClick={() => setShowInstructions(false)}
+          />
+        </div>
+
+        {/* Prize list */}
+        <div className="flex flex-col gap-2">
+          {prizes.map((prize: IPrize, index: number) => {
+            if (prize.type === 4) return null;
+
+            return (
+              <div key={index} className="flex items-center gap-2">
+                <img
+                  src={
+                    (prize.imageFile?.url as string) ??
+                    "/game_assets/treasure_box/box_prize1.png"
+                  }
+                  alt={prize.name}
+                  className="w-18 h-18 object-contain"
+                />
+                <p className="text-md">{prize.name}</p>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Bottom text */}
+        <div className="mt-auto flex flex-col gap-3">
+          <span className="text-md font-bold">
+            The more you shop, the more chances you get to win!
+          </span>
+          <span className="text-md">
+            For every <strong>$100 spent</strong>, you’ll earn{" "}
+            <strong>1 Game Credit</strong>. Use your Game Credits to unlock
+            exciting games and stand a chance to win exclusive prizes with every
+            play.
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div
       ref={containerRef}
@@ -279,6 +335,18 @@ export default function BlindBoxGame(): JSX.Element {
 
       {/* Game content */}
       <div className="relative z-10 flex flex-col h-full ">
+        {/* Game Prize Instructions */}
+        {widgetSettings && widgetSettings.iconDisplay === 'enabled' && (
+          <GiftIcon
+            top={widgetSettings?.verticalPosVal}
+            offset={widgetSettings?.horizontalPosVal}
+            side={widgetSettings.position}
+            bgColor={widgetSettings.iconBg}
+            iconColor={widgetSettings.iconColor}
+            onClick={() => setShowInstructions(!showInstructions)}
+          />
+        )}
+
         {/* Header Instructions */}
         <div className="flex-shrink-0 text-center py-4 px-4 ">
           <h1 className="!text-2xl md:!text-3xl !font-bold text-white !mb-2">
@@ -306,16 +374,20 @@ export default function BlindBoxGame(): JSX.Element {
             (gamePhase === "boxSelected" || gamePhase === "prizeRevealed") && (
               <div
                 ref={prizeRef}
-                className='absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 
-                         opacity-0 scale-75 z-5 p-4 rounded-lg border-2 shadow-lg'
+                className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 
+                         opacity-0 scale-75 z-5 p-4 rounded-lg border-2 shadow-lg"
                 style={{
                   marginTop: "80px", // Position it below where the box will lift
                 }}
               >
                 {currentPrize && (
                   <div className="text-center">
-                    <div className="text-xl font-bold">{PRIZE_DETAILS[currentPrize.id]?.name}</div>
-                    <div className="text-sm text-gray-600">{PRIZE_DETAILS[currentPrize.id]?.description}</div>
+                    <div className="text-xl font-bold">
+                      {PRIZE_DETAILS[currentPrize.id]?.name}
+                    </div>
+                    <div className="text-sm text-gray-600">
+                      {PRIZE_DETAILS[currentPrize.id]?.description}
+                    </div>
                   </div>
                 )}
               </div>
@@ -341,9 +413,7 @@ export default function BlindBoxGame(): JSX.Element {
           {/* Prize Results - Shown after animation completes */}
           {gamePhase === "prizeRevealed" && currentPrize && (
             <div className="absolute bottom-10 left-1/2 transform -translate-x-1/2 text-center space-y-2">
-              <div
-                className="!text-3xl md:!text-4xl !font-bold"
-              >
+              <div className="!text-3xl md:!text-4xl !font-bold">
                 {PRIZE_DETAILS[currentPrize.id]?.name}
               </div>
               <div className="!text-lg text-white bg-black bg-opacity-50 px-4 py-2 rounded-lg">
@@ -389,6 +459,8 @@ export default function BlindBoxGame(): JSX.Element {
           </div>
         )}
       </div>
+
+      {showInstructions && <InstructionModal/>}
 
       {/* Game Over Modal */}
       <GameOverModal

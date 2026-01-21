@@ -1,13 +1,13 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useBox3D } from "./Box3DContext";
 import { OrbitControls, useGLTF } from "@react-three/drei";
 import { Canvas, useFrame, ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
-import { Play, RotateCcw } from "lucide-react";
+import { Play, RotateCcw, XIcon } from "lucide-react";
 import gsap from "gsap";
 import { Group } from "three";
-import { IPrize } from "app/definitions/types";
 import { PRIZE_LABELS } from "app/constants";
+import { GiftIcon } from "app/components/settings";
 
 interface GLTFResult {
   scene: THREE.Group;
@@ -487,7 +487,55 @@ const ChanceDisplay: React.FC = () => {
 };
 
 const BoxMainGame: React.FC = () => {
-  const { chances, gameStarted, gameOver, showWinModal } = useBox3D();
+  const { prizes, widgetSettings, chances, gameStarted, gameOver, showWinModal } = useBox3D();
+
+  //* State for instruction modal
+  const [showInstructions, setShowInstructions] = useState<boolean>(false);
+
+  const InstructionModal = () => (
+    <div className="absolute inset-0 bg-white/80 flex items-center justify-center p-3 z-100">
+      <div className="bg-white text-black p-10 rounded-3xl max-w-sm w-full min-h-[500px] flex flex-col gap-6">
+        {/* Header */}
+        <div className="flex justify-between items-center">
+          <p className="text-lg font-bold">Prizes You Can Win</p>
+          <XIcon className="text-sm cursor-pointer" onClick={() => setShowInstructions(false)}/>
+        </div>
+
+        {/* Prize list */}
+        <div className="flex flex-col gap-2">
+          {prizes.map((prize, index) => {
+            if (prize.type === 4) return null;
+
+            return (
+              <div key={index} className="flex items-center gap-2">
+                <img
+                  src={prize.imageFile?.url as string ?? "/game_assets/treasure_box/box_prize1.png"}
+                  alt={prize.name}
+                  className="w-18 h-18 object-contain"
+                />
+                <p className="text-md">
+                  {prize.name}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Bottom text */}
+        <div className="mt-auto flex flex-col gap-3">
+          <span className="text-md font-bold">
+            The more you shop, the more chances you get to win!
+          </span>
+          <span className="text-md">
+            For every <strong>$100 spent</strong>, you’ll earn{" "}
+            <strong>1 Game Credit</strong>. Use your Game Credits to unlock exciting
+            games and stand a chance to win exclusive prizes with every play.
+          </span>
+        </div>
+      </div>
+    </div>
+  )
+  
   return (
     <div className="relative w-full h-screen overflow-hidden">
       <div
@@ -498,6 +546,21 @@ const BoxMainGame: React.FC = () => {
         }}
       >
       <Scene3D />
+
+      {/* Game Prize Instructions */}
+      {widgetSettings && widgetSettings.iconDisplay === 'enabled' && (
+        <GiftIcon
+          top={widgetSettings?.verticalPosVal}
+          offset={widgetSettings?.horizontalPosVal}
+          side={widgetSettings.position}
+          bgColor={widgetSettings.iconBg}
+          iconColor={widgetSettings.iconColor}
+          onClick={() => setShowInstructions(!showInstructions)}
+        />
+      )}
+
+      {/* Instruction Modal */}
+      {showInstructions && <InstructionModal/>}
 
       {/* Chances Display */}
       {gameStarted && !gameOver && <ChanceDisplay />}

@@ -130,3 +130,11 @@ export interface IShopifyOrder {
   totalDiscountsSet: IShopifyPriceSet;
   totalRefundedSet: IShopifyPriceSet;
 }
+
+export interface SupportFormType {
+  firstName: string,
+  lastName: string,
+  email: string,
+  phone: string,
+  message: string
+}

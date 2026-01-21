@@ -16,9 +16,10 @@ import {
   ErrorBanner,
   CustomInlineError,
 } from "app/components";
-import { Form } from "react-router";
+import { Form, useLocation, useRouteLoaderData } from "react-router";
 import { useEffect, useState } from "react";
 import { GamificationCampaignFormProps } from "./types";
+import { IWidgetSettings } from "../games/types";
 
 const GamificationCampaignForm = ({
   data,
@@ -28,6 +29,15 @@ const GamificationCampaignForm = ({
   setBannerState,
   validation,
 }: GamificationCampaignFormProps) => {
+  const location = useLocation();
+  const routeId = location.pathname.includes(
+    "/app/create-gamification-campaign",
+  )
+    ? "routes/app.create-gamification-campaign"
+    : "routes/app.gamification-campaign.$id";
+
+  const { settings } = useRouteLoaderData(routeId) as { settings: IWidgetSettings };
+  
   const [errorPayload, setErrorPayload] = useState<ErrorPayload | null>(null);
 
   enum ColumnKey {
@@ -53,14 +63,13 @@ const GamificationCampaignForm = ({
         };
       }
       setErrorPayload(errorPayload);
-      setTimeout(() => setErrorPayload(null), 3000);
+      setTimeout(() => setErrorPayload(null), 5000);
     }
   }, [validation]);
 
   const sectionOneMarkup = () => (
     <s-stack rowGap="large-300">
       <SectionLayout
-        // title={data.name.trim() === "" ? "[Campaign Name]" : data.name}
         title={data.name}
         onBack="/app/gamification-campaigns"
       >
@@ -109,8 +118,9 @@ const GamificationCampaignForm = ({
       <SectionLayout title="Game Credit System">
         <CustomTextfield
           type="number"
-          width="140px"
+          size="small"
           label="Every $XX Spend = 1 Game Credit"
+          min={0}
           currentValue={(data.creditPerAmount as number)?.toString()}
           prefix="$"
           onInput={(value) =>
@@ -239,6 +249,7 @@ const GamificationCampaignForm = ({
           playCount={data.playCount}
           selectedGame={data.gameType}
           prizes={data.prizes}
+          settings={settings}
         />
       </SectionLayout>
     </s-stack>

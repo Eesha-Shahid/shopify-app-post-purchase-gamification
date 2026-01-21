@@ -80,7 +80,7 @@ const CustomDropZone = ({
 
   return (
     <s-stack gap="small">
-      {label && <Typography text={label} size='small' />}
+      {label && <Typography type="heading" text={label} size='sm' />}
       <s-drop-zone
         accept="image/*"
         onChange={handleDropZoneDrop}

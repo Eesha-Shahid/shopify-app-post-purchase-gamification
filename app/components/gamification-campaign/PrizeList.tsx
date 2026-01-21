@@ -72,18 +72,39 @@ const PrizeList = (props: PrizeListProps) => {
         label="Prize Type"
         options={Object.values(PrizeType).map((type, index) => ({
           label: capitalize(type),
-          value: (index + 1).toString()
+          value: (index + 1).toString(),
         }))}
         currentValue={item.type.toString()}
-        onChange={(value) =>
+        onChange={(value) => {
+          const newType = Number(value);
+
           props.setPrizes((prev) =>
-            prev.map((p) => (p.id === item.id ? { ...p, type: Number(value) } : p)),
-          )}
+            prev.map((p) =>
+              p.id === item.id
+                ? {
+                    ...p,
+                    type: newType,
+                    ...(newType === 1
+                      ? { discountCode: "", products: [] }
+                      : {}),
+                    ...(newType === 2
+                      ? { discountCode: null, products: [] }
+                      : {}),
+                  }
+                : p,
+            ),
+          );
+        }}
       />
+
       {item.type === 1 ? (
         <CustomTextfield
           required
-          width="200px"
+          size="small"
+          detail={
+            PRIZE_VALUES[PRIZE_LABELS[item.type] as unknown as PrizeType]
+              .description
+          }
           error={
             props.error &&
             props.error.field === PrizeKey.DiscountCode &&
@@ -101,60 +122,69 @@ const PrizeList = (props: PrizeListProps) => {
           }
         />
       ) : item.type === 2 ? (
-        <ConnectedItems<IProduct>
-          resourceName={{
-            singular: "product",
-            plural: "products",
-          }}
-          items={products}
-          error={
-            props.error &&
-            props.error.field === PrizeKey.Products &&
-            item.id === props.prizes[props.error.index].id
-              ? props.error.error
-              : undefined
-          }
-          connectedItems={
-            ((item as IFreeProductPrize).products
-              ?.map((productId) => products.find((p) => p.id === productId))
-              .filter((p): p is IProduct => Boolean(p)) as IProduct[]) ?? []
-          }
-          action={{
-            onRemove: (id: number) => {
-              props.setPrizes((prev) =>
-                prev.map((prize) =>
-                  prize.id === item.id
-                    ? {
-                        ...prize,
-                        products: (item as IFreeProductPrize).products?.filter(
-                          (productId) => productId !== id,
-                        ),
-                      }
-                    : prize,
-                ),
-              );
-            },
-            onSave: (products: IProduct[]) => {
-              props.setPrizes((prev) =>
-                prev.map((prize) =>
-                  prize.id === item.id
-                    ? ({
-                        ...prize,
-                        products: products.map((product) => product.id),
-                      } as IFreeProductPrize)
-                    : prize,
-                ),
-              );
-            },
-          }}
-        />
-      ) : null}
-      <s-text color="subdued">
-        {
-          PRIZE_VALUES[PRIZE_LABELS[item.type] as unknown as PrizeType]
-            .description
-        }
-      </s-text>
+        <s-stack>
+          <ConnectedItems<IProduct>
+            resourceName={{
+              singular: "product",
+              plural: "products",
+            }}
+            items={products}
+            error={
+              props.error &&
+              props.error.field === PrizeKey.Products &&
+              item.id === props.prizes[props.error.index].id
+                ? props.error.error
+                : undefined
+            }
+            connectedItems={
+              ((item as IFreeProductPrize).products
+                ?.map((productId) => products.find((p) => p.id === productId))
+                .filter((p): p is IProduct => Boolean(p)) as IProduct[]) ?? []
+            }
+            action={{
+              onRemove: (id: number) => {
+                props.setPrizes((prev) =>
+                  prev.map((prize) =>
+                    prize.id === item.id
+                      ? {
+                          ...prize,
+                          products: (
+                            item as IFreeProductPrize
+                          ).products?.filter((productId) => productId !== id),
+                        }
+                      : prize,
+                  ),
+                );
+              },
+              onSave: (products: IProduct[]) => {
+                props.setPrizes((prev) =>
+                  prev.map((prize) =>
+                    prize.id === item.id
+                      ? ({
+                          ...prize,
+                          products: products.map((product) => product.id),
+                        } as IFreeProductPrize)
+                      : prize,
+                  ),
+                );
+              },
+            }}
+          />
+          <s-text color="subdued">
+            {
+              PRIZE_VALUES[PRIZE_LABELS[item.type] as unknown as PrizeType]
+                .description
+            }
+          </s-text>
+        </s-stack>
+      ): 
+        <s-text color="subdued">
+            {
+              PRIZE_VALUES[PRIZE_LABELS[item.type] as unknown as PrizeType]
+                .description
+            }
+          </s-text>
+      }
     </s-stack>
   );
 
@@ -162,10 +192,12 @@ const PrizeList = (props: PrizeListProps) => {
     <s-stack rowGap="small">
       <CustomTabs
         label="Winning Probability"
-        options={Object.values(WinningProbabilityMode).map((probability, index) => ({
-          label: capitalize(probability),
-          value: (index + 1).toString()
-        }))}
+        options={Object.values(WinningProbabilityMode).map(
+          (probability, index) => ({
+            label: capitalize(probability),
+            value: (index + 1).toString(),
+          }),
+        )}
         currentValue={item.winningProbability.mode.toString()}
         onChange={(value) =>
           props.setPrizes((prev) =>
@@ -180,12 +212,18 @@ const PrizeList = (props: PrizeListProps) => {
                 },
               };
             }),
-          )}
+          )
+        }
       />
       <CustomTextfield
         required
         type="number"
-        width="140px"
+        size="small"
+        detail={
+          WINNING_PROBABILITY_VALUES[
+            WINNING_PROBABILITY_LABELS[item.winningProbability.mode]
+          ].description
+        }
         currentValue={item.winningProbability.value?.toString() || ""}
         min={0}
         max={item.winningProbability.mode === 1 ? 100 : undefined}
@@ -212,13 +250,6 @@ const PrizeList = (props: PrizeListProps) => {
           );
         }}
       />
-      <s-text color="subdued">
-        {
-          WINNING_PROBABILITY_VALUES[
-            WINNING_PROBABILITY_LABELS[item.winningProbability.mode]
-          ].description
-        }
-      </s-text>
     </s-stack>
   );
 
@@ -339,7 +370,9 @@ const PrizeList = (props: PrizeListProps) => {
           <CustomTextfield
             type="textarea"
             label="Congratulatory Message (Optional)"
-            placeholder="Congratulations! You’ve won a free coupon code. Save it and use it on your next order to enjoy a surprise reward at checkout!"
+            placeholder={
+              PRIZE_VALUES[PRIZE_LABELS[item.type]].congratulatory_message
+            }
             currentValue={item.message ?? ""}
             onChange={(value) => onChange({ message: value })}
           />
@@ -409,34 +442,34 @@ const PrizeList = (props: PrizeListProps) => {
         border="base"
         paddingInline="base"
         paddingBlock="small"
+        onClick={() => {
+          const newPrize: IPrize = {
+            id:
+              props.prizes.length > 0
+                ? props.prizes[props.prizes.length - 1].id + 1
+                : 0,
+            name: "",
+            type: 1,
+            discountCode: "",
+            message: "",
+            products: [],
+            winningProbability: {
+              mode: 1,
+              value: 0,
+            },
+            imageFile: {
+              id: null,
+              url: null,
+            },
+          };
+          props.setPrizes((prev) => [...prev, newPrize]);
+          handleChange(newPrize.id, "activeId");
+        }}
       >
         <s-button
           icon="plus-circle"
           variant={ButtonVariant.Tertiary}
           accessibilityLabel="Add Action for Prizes"
-          onClick={() => {
-            const newPrize: IPrize = {
-              id:
-                props.prizes.length > 0
-                  ? props.prizes[props.prizes.length - 1].id + 1
-                  : 0,
-              name: "",
-              type: 1,
-              discountCode: "",
-              message: "",
-              products: [],
-              winningProbability: {
-                mode: 1,
-                value: 0,
-              },
-              imageFile: {
-                id: null,
-                url: null,
-              },
-            };
-            props.setPrizes((prev) => [...prev, newPrize]);
-            handleChange(newPrize.id, "activeId");
-          }}
         >
           Add Prizes
         </s-button>
@@ -446,7 +479,7 @@ const PrizeList = (props: PrizeListProps) => {
 
   return (
     <s-stack rowGap="large-200">
-      <Typography text='Prizes & Probability (Coupon)' size='base' />
+      <Typography type="heading" text="Prizes & Probability" size="base" />
       <s-section padding="none">
         {listMarkup()}
         {footerMarkup()}

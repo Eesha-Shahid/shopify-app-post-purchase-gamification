@@ -9,7 +9,7 @@ interface ColorPickerProps {
 const CustomColorPicker = ({ label, color, onChange }: ColorPickerProps) => {
   return (
     <s-stack rowGap="small">
-      <Typography text={label} size="small" />
+      <Typography type="heading" text={label} size="sm" />
       <s-stack
         direction="inline"
         columnGap='base'

@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   getShopLocalDateTimeStrings,
-  parseDateTime,
   prepareFailedResponse,
   resolveAll,
   toDateTime,
@@ -11,7 +10,8 @@ import {
   LoaderFunction,
   LoaderFunctionArgs,
   useActionData,
-  useLoaderData,
+  useBeforeUnload,
+  useBlocker,
   useNavigate,
   useNavigation,
   useRouteLoaderData,
@@ -31,20 +31,28 @@ import { GamificationCampaignForm, PageLayout } from "app/components";
 import {
   createGamificationCampaign,
   getProductsList,
-  getShopDetails,
+  getWidgetSettings,
 } from "app/api";
 import { GamificationCampaignSchema } from "app/definitions/validators";
 import { authenticate } from "app/shopify.server";
 import { ButtonVariant, ToneValue } from "app/constants/enums";
 import { IRootData } from "../app";
+import { defaultSettings, SettingsData } from "../app.settings/route";
 
 export const loader: LoaderFunction = async ({
   request,
 }: LoaderFunctionArgs) => {
+  const { admin, session } = await authenticate.admin(request);
   try {
-    const [products] = await resolveAll([getProductsList(request)]);
+    const [products, widgetSettings] = await resolveAll([
+      getProductsList(admin),
+      getWidgetSettings(session.shop),
+    ]);
     if (products.error) throw new Error(products.error);
-    return { products: products.data };
+    if (widgetSettings.error) throw new Error(widgetSettings.error);
+
+    const settings: SettingsData = widgetSettings.data ?? defaultSettings;
+    return { products: products.data, settings };
   } catch (error) {
     return { error };
   }
@@ -172,8 +180,35 @@ export default function CreateGammifcationCampaign() {
       content: null,
       visible: false,
     },
-    isDirty: false,
-    leaveDirty: false,
+  });
+
+  // For handling navigation in case of DIRTY
+  const [pendingBlocker, setPendingBlocker] = useState<ReturnType<
+    typeof useBlocker
+  > | null>(null);
+
+  const isDirty = useMemo(
+    () => JSON.stringify(formState) !== JSON.stringify(state.initialData),
+    [formState, state.initialData],
+  );
+
+  // Block internal navigation
+  const blocker = useBlocker(isDirty);
+  useEffect(() => {
+    if (blocker.state === "blocked") {
+      setPendingBlocker(blocker);
+
+      const openBtn = document.getElementById("open-unsaved-modal") as any;
+      openBtn?.click();
+    }
+  }, [blocker]);
+
+  // Warn on browser unload
+  useBeforeUnload((event) => {
+    if (isDirty) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
   });
 
   const handleChange = useCallback(
@@ -264,14 +299,14 @@ export default function CreateGammifcationCampaign() {
     secondary: {
       content: "Discard",
       accessibilityLabel: "Discard action label",
-      commandFor: "unsaved-modal",
-      command: "--show" as "--show",
+      href: "/app/gamification-campaigns",
     },
   };
 
   return (
     <PageLayout
       title="Gamification Post Purchase Campaign"
+      showFooterPrimaryAction
       primaryAction={actions.primary}
       secondaryAction={actions.secondary}
     >
@@ -283,25 +318,39 @@ export default function CreateGammifcationCampaign() {
         setBannerState={(value) => handleChange(value, "bannerState")}
         validation={state.validation}
       />
-      <s-modal id="unsaved-modal" heading="Unsaved Changes">
+      <div style={{ display: "none" }}>
+        <s-button
+          id="open-unsaved-modal"
+          commandFor="unsaved-modal-settings"
+          command="--show"
+        />
+      </div>
+      <s-modal id="unsaved-modal-settings" heading="Unsaved Changes">
         <s-text>
           You have unsaved changes. If you leave now, your changes will be lost.
           Are you sure you want to continue without saving?
         </s-text>
         <s-button
           slot="secondary-actions"
-          commandFor="unsaved-modal"
+          onClick={() => {
+            pendingBlocker?.reset?.();
+            setPendingBlocker(null);
+          }}
+          commandFor="unsaved-modal-settings"
           command="--hide"
         >
           Cancel
         </s-button>
         <s-button
           slot="primary-action"
-          variant={ButtonVariant.Primary}
           tone={ToneValue.Critical}
-          commandFor="unsaved-modal"
+          variant={ButtonVariant.Primary}
+          onClick={() => {
+            pendingBlocker?.proceed?.();
+            setPendingBlocker(null);
+          }}
+          commandFor="unsaved-modal-settings"
           command="--hide"
-          onClick={() => navigate("/app/gamification-campaigns")}
         >
           Leave
         </s-button>

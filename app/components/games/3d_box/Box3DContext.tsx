@@ -1,5 +1,6 @@
 import { INoPrize, IPrize } from "app/definitions/types";
 import { createContext, useContext, useState, ReactNode, FC } from "react";
+import { IWidgetSettings } from "../types";
 
 export interface Box3DContextType {
   // Game states
@@ -7,6 +8,9 @@ export interface Box3DContextType {
   gameStarted: boolean;
   gameOver: boolean;
   boxAnimationActive: boolean;
+
+  widgetSettings: IWidgetSettings | null;
+  prizes: IPrize[];
 
   // Box Shaking States
   shakeCount: number;
@@ -40,11 +44,13 @@ interface Box3DProviderProps {
   children: ReactNode;
   prizes: IPrize[];
   playCount: number;
+  widgetSettings: IWidgetSettings | null;
 }
 
 export const Box3DProvider: FC<Box3DProviderProps> = ({ 
-  children, prizes, playCount
+  children, prizes, playCount, widgetSettings
 }) => {
+  
   //* Game's initial states
   const [chances, setChances] = useState<number>(3);
   const [gameStarted, setGameStarted] = useState<boolean>(false);
@@ -255,6 +261,8 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({
     quitGame,
     startGame,
     resetGame,
+    prizes,
+    widgetSettings
   };
 
   return (

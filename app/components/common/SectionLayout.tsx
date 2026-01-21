@@ -24,16 +24,16 @@ const SectionLayout = ({ title, children, onBack }: SectionLayoutProps) => {
         (onBack ? (
           <s-stack direction="inline" alignItems="center" columnGap="small">
             {renderOnBack()}
-            <Typography text={title} size='base' />
+            <Typography type="heading" text={title} size='base' />
           </s-stack>
         ) : (
-          <Typography text={title} size='base' />
+          <Typography type="heading" text={title} size='base' />
         ))
       : (onBack && renderOnBack())}
       <s-box
         padding="large-200"
         background="base"
-        borderRadius="base"
+        borderRadius='large'
         borderWidth="base"
         borderColor="base"
       >

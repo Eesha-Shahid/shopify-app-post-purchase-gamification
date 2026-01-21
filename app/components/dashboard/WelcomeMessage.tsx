@@ -20,7 +20,7 @@ const WelcomeMessage: FC<WelcomeMessageProps> = ({
   return (
     <div style={{ marginBlock: "1rem" }}>
       <s-stack alignItems="center" gap="large-400 base">
-        <Typography text={title} size='large' />
+        <Typography type="heading" text={title} size='lg' />
         <s-stack alignItems="center" gap="base">
           <s-text>{subtitle}</s-text>
           <s-text>{message}</s-text>

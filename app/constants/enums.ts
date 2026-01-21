@@ -17,7 +17,7 @@ export enum StatusType {
 export enum GameType {
   TreasureBox = '3-treasure box',
   BlindBox = '3-blind box',
-  BreakThe3DTreausreBox = 'break the 3d treasure box',
+  ThreeDTreausreBox = '3d treasure box',
   ScratchTheCard = 'scratch the card'
 }
 
@@ -304,4 +304,9 @@ export enum PageSize {
 export enum ScreenPosition {
   Left = 'left',
   Right = 'right'
+}
+
+export enum BlockHandle {
+  GameBar = 'game_bar',
+  IconWidget = 'icon_widget'
 }

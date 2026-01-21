@@ -1,47 +1,55 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { IRootData } from "../app";
 import { HttpError } from "app/utils/error";
+import { authenticate } from "app/shopify.server";
+import { ButtonVariant, ToneValue } from "app/constants/enums";
+import { GamificationCampaignForm, PageLayout } from "app/components";
+
 import {
+  getProductsList,
+  getWidgetSettings,
+  deleteGamificationCampaign,
+  updateGamificationCampaign,
+  getGamificationCampaignById,
+} from "app/api";
+
+import {
+  capitalize,
+  resolveAll,
+  toDateTime,
+  parseDateTime,
+  prepareFailedResponse,
+  getShopLocalDateTimeStrings,
+} from "app/utils";
+
+import {
+  useSubmit,
+  useNavigate,
+  useActionData,
+  useLoaderData,
+  useNavigation,
   ActionFunction,
   LoaderFunction,
   LoaderFunctionArgs,
-  useActionData,
-  useLoaderData,
-  useNavigate,
-  useNavigation,
   useRouteLoaderData,
-  useSubmit,
+  useBlocker,
+  useBeforeUnload,
 } from "react-router";
+
+// Types
+import { GamificationCampaignSchema } from "app/definitions/validators";
+
 import {
-  deleteGamificationCampaign,
-  getGamificationCampaignById,
-  getProductsList,
-  getShopDetails,
-  updateGamificationCampaign,
-} from "app/api";
-import {
-  capitalize,
-  getShopLocalDateTimeStrings,
-  parseDateTime,
-  prepareFailedResponse,
-  resolveAll,
-  ResponsePayload,
-  toDateTime,
-} from "app/utils";
-import { GamificationCampaignForm, PageLayout } from "app/components";
-import {
-  GamificationCampaignFormState,
   GamificationCampaignState,
+  GamificationCampaignFormState,
 } from "app/components/gamification-campaign/types";
-import { ButtonVariant, ToneValue } from "app/constants/enums";
+
 import {
+  IPrize,
   CustomFile,
   ICouponPrize,
   IGamificationCampaign,
-  IPrize,
 } from "app/definitions/types";
-import { GamificationCampaignSchema } from "app/definitions/validators";
-import { authenticate } from "app/shopify.server";
-import { IRootData } from "../app";
 
 export const loader: LoaderFunction = async ({
   params,
@@ -55,19 +63,22 @@ export const loader: LoaderFunction = async ({
       throw new HttpError("Missing or Invalid Campaign ID", 400);
     }
 
-    const { session } = await authenticate.admin(request);
+    const { admin, session } = await authenticate.admin(request);
 
-    const [products, campaign] = await resolveAll([
-      getProductsList(request),
+    const [products, widgetSettings, campaign] = await resolveAll([
+      getProductsList(admin),
+      getWidgetSettings(session.shop),
       getGamificationCampaignById(numericId, session.shop),
     ]);
 
     if (products.error) throw new Error(products.error);
+    if (widgetSettings.error) throw new Error(widgetSettings.error);
     if (campaign.error) throw new Error(campaign.error);
 
     return {
       products: products.data,
       campaign: campaign.data,
+      settings: widgetSettings.data
     };
   } catch (error) {
     return prepareFailedResponse(
@@ -87,7 +98,6 @@ export const action: ActionFunction = async ({
   const { admin, redirect, session } = await authenticate.admin(request);
   const formData = await request.formData();
   try {
-    let response: ResponsePayload<IGamificationCampaign> | null = null;
     switch (formData.get("formAction")) {
       case "delete":
         if (!numericId || isNaN(numericId)) {
@@ -96,8 +106,8 @@ export const action: ActionFunction = async ({
         const [deleteResponse] = await resolveAll([
           deleteGamificationCampaign(admin, numericId, session.shop),
         ]);
-        response = deleteResponse;
-        break;
+        if (deleteResponse?.error) throw new Error(deleteResponse.error);
+        return redirect('app/gamification-campaign')
 
       case "update":
         let campaign: Record<string, any> = {};
@@ -167,12 +177,9 @@ export const action: ActionFunction = async ({
             })[];
           }),
         ]);
-        response = updateResponse;
+        if (updateResponse?.error) throw new Error(updateResponse.error);
+        return { success: true, message: updateResponse?.message }
     }
-
-    if (response?.error) throw new Error(response.error);
-
-    return redirect("/app/gamification-campaigns");
   } catch (error) {
     return prepareFailedResponse(
       error,
@@ -182,7 +189,6 @@ export const action: ActionFunction = async ({
 };
 
 export default function GamificationCampaign() {
-  const navigate = useNavigate();
   const navigation = useNavigation();
   const submit = useSubmit();
   const isSubmitting = navigation.state === "submitting";
@@ -229,8 +235,35 @@ export default function GamificationCampaign() {
       content: null,
       visible: false,
     },
-    isDirty: false,
-    leaveDirty: false,
+  });
+
+  // For handling navigation in case of DIRTY
+  const [pendingBlocker, setPendingBlocker] = useState<ReturnType<
+    typeof useBlocker
+  > | null>(null);
+
+  const isDirty = useMemo(
+    () => JSON.stringify(editedData) !== JSON.stringify(state.initialData),
+    [editedData, state.initialData],
+  );
+
+  // Block internal navigation
+  const blocker = useBlocker(isDirty);
+  useEffect(() => {
+    if (blocker.state === "blocked") {
+      setPendingBlocker(blocker);
+
+      const openBtn = document.getElementById("open-unsaved-modal") as any;
+      openBtn?.click();
+    }
+  }, [blocker]);
+
+  // Warn on browser unload
+  useBeforeUnload((event) => {
+    if (isDirty) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
   });
 
   const handleChange = useCallback(
@@ -293,7 +326,13 @@ export default function GamificationCampaign() {
   };
 
   useEffect(() => {
-    if (actionData?.error) {
+    if (actionData?.success) {
+      shopify.toast.show(actionData.message, {
+        duration: 3000,
+        isError: !actionData.success,
+      });
+    }
+    else if (actionData?.error) {
       handleChange(
         {
           content: actionData.error as string,
@@ -327,8 +366,7 @@ export default function GamificationCampaign() {
       {
         content: "Discard",
         accessibilityLabel: "Discard action label",
-        commandFor: "unsaved-modal",
-        command: "--show" as "--show",
+        href: "/app/gamification-campaigns",
       },
       {
         content: "Delete ",
@@ -345,6 +383,7 @@ export default function GamificationCampaign() {
   return (
     <PageLayout
       title="Gamification Post Purchase Campaign"
+      showFooterPrimaryAction
       primaryAction={actions.primary}
       secondaryAction={actions.secondary}
     >
@@ -380,25 +419,39 @@ export default function GamificationCampaign() {
           Delete
         </s-button>
       </s-modal>
-      <s-modal id="unsaved-modal" heading="Unsaved Changes">
+      <div style={{ display: "none" }}>
+        <s-button
+          id="open-unsaved-modal"
+          commandFor="unsaved-modal-settings"
+          command="--show"
+        />
+      </div>
+      <s-modal id="unsaved-modal-settings" heading="Unsaved Changes">
         <s-text>
           You have unsaved changes. If you leave now, your changes will be lost.
           Are you sure you want to continue without saving?
         </s-text>
         <s-button
           slot="secondary-actions"
-          commandFor="unsaved-modal"
+          onClick={() => {
+            pendingBlocker?.reset?.();
+            setPendingBlocker(null);
+          }}
+          commandFor="unsaved-modal-settings"
           command="--hide"
         >
           Cancel
         </s-button>
         <s-button
           slot="primary-action"
-          variant={ButtonVariant.Primary}
           tone={ToneValue.Critical}
-          commandFor="unsaved-modal"
+          variant={ButtonVariant.Primary}
+          onClick={() => {
+            pendingBlocker?.proceed?.();
+            setPendingBlocker(null);
+          }}
+          commandFor="unsaved-modal-settings"
           command="--hide"
-          onClick={() => navigate("/app/gamification-campaigns")}
         >
           Leave
         </s-button>

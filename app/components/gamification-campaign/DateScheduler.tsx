@@ -190,7 +190,7 @@ export const PopoverDateField: React.FC<PopoverDateFieldProps> = ({
 const DateScheduler = (props: DateSchedulerProps) => {
   return (
     <s-stack rowGap="small" padding="small">
-      <Typography size="small" text="Active Dates" />
+      <Typography type="heading" size="sm" text="Active Dates" />
       <s-stack direction="inline" gap="base">
         <PopoverDateField
           label="Start date"

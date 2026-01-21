@@ -17,11 +17,12 @@ const CustomSelect = ({
 
   const renderLabel = () => (
     <s-stack direction="inline" alignItems='center'>
-      {label && <Typography text={label} size='small' />}
+      {label && <Typography type="heading" text={label} size='sm' />}
       {required && (
         <Typography
+          type="heading"
           text="*"
-          size="small"
+          size="sm"
           tone={ToneValue.Critical}
           style={{ marginLeft: "0.2rem" }}
         />

@@ -4,8 +4,15 @@ import { useTreasureLogic } from "./TreasureBoxLogic";
 import { gsap } from "gsap";
 import { FaBox } from "react-icons/fa";
 import { TreasureBoxGameProps } from "./types";
+import { GiftIcon } from "app/components/settings";
+import { XIcon } from "lucide-react";
+import { IPrize } from "app/definitions/types";
 
-const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({ prizes, playCount }) => {
+const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
+  prizes,
+  playCount,
+  widgetSettings,
+}) => {
   const { state, dispatch } = useGameContext();
   const { generatePrize, getPrizeInfo } = useTreasureLogic(prizes, playCount);
 
@@ -201,6 +208,55 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({ prizes, playCount }) 
     });
   };
 
+  const InstructionModal = () => (
+    <div className="absolute inset-0 bg-white/80 flex items-center justify-center p-3 z-100">
+      <div className="bg-white text-black p-10 rounded-3xl max-w-sm w-full min-h-[500px] flex flex-col gap-6">
+        {/* Header */}
+        <div className="flex justify-between items-center">
+          <p className="text-lg font-bold">Prizes You Can Win</p>
+          <XIcon
+            className="text-sm cursor-pointer"
+            onClick={() => setShowInstructions(false)}
+          />
+        </div>
+
+        {/* Prize list */}
+        <div className="flex flex-col gap-2">
+          {prizes.map((prize: IPrize, index: number) => {
+            if (prize.type === 4) return null;
+
+            return (
+              <div key={index} className="flex items-center gap-2">
+                <img
+                  src={
+                    (prize.imageFile?.url as string) ??
+                    "/game_assets/treasure_box/box_prize1.png"
+                  }
+                  alt={prize.name}
+                  className="w-18 h-18 object-contain"
+                />
+                <p className="text-md">{prize.name}</p>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Bottom text */}
+        <div className="mt-auto flex flex-col gap-3">
+          <span className="text-md font-bold">
+            The more you shop, the more chances you get to win!
+          </span>
+          <span className="text-md">
+            For every <strong>$100 spent</strong>, you’ll earn{" "}
+            <strong>1 Game Credit</strong>. Use your Game Credits to unlock
+            exciting games and stand a chance to win exclusive prizes with every
+            play.
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <>
       <div
@@ -225,72 +281,20 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({ prizes, playCount }) 
           <FaBox color="#ffffff" size={27} />
         </div>
 
-        {/* Game Prize Info Modal */}
-        {showInstructions && (
-          <div className="absolute inset-0 bg-black/80 flex items-center justify-center p-4 z-10">
-            <div
-              className="bg-white rounded-lg py-2 px-5"
-              ref={(el) => {
-                if (el && showInstructions) {
-                  gsap.fromTo(
-                    el,
-                    {
-                      scale: 0,
-                      opacity: 0,
-                    },
-                    {
-                      scale: 1,
-                      opacity: 1,
-                      duration: 0.4,
-                      ease: "power2.out",
-                    },
-                  );
-                }
-              }}
-            >
-              <div className=" flex justify-end">
-                <button
-                  onClick={() => setShowInstructions(false)}
-                  className="text-gray-500 hover:text-gray-700 transition-colors duration-200 cursor-pointer"
-                >
-                  <svg
-                    className="w-6 h-6"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M6 18L18 6M6 6l12 12"
-                    />
-                  </svg>
-                </button>
-              </div>
-              <h3 className="!text-2xl !font-medium text-center !mt-1">
-                Prizes you can win!!
-              </h3>
-              <div className="mt-3">
-                {/* Prize boxes list */}
-                {prizes.map((prize, index) => {
-                  const { text, imageUrl } = getPrizeInfo(prize);
-
-                  return (
-                    <div key={index} className="flex items-center gap-3">
-                      <img
-                        src={imageUrl}
-                        alt={text}
-                        className="w-16 h-16 object-contain"
-                      />
-                      <p className="!font-bold !text-lg">{text}</p>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+        {/* Game Prize Instructions */}
+        {widgetSettings && widgetSettings.iconDisplay === "enabled" && (
+          <GiftIcon
+            top={widgetSettings?.verticalPosVal}
+            offset={widgetSettings?.horizontalPosVal}
+            side={widgetSettings.position}
+            bgColor={widgetSettings.iconBg}
+            iconColor={widgetSettings.iconColor}
+            onClick={() => setShowInstructions(!showInstructions)}
+          />
         )}
+
+        {/* Game Prize Info Modal */}
+        {showInstructions && <InstructionModal />}
 
         {/* Game Area */}
         <div className="flex-1 flex items-center justify-center w-full max-w-4xl">
@@ -320,24 +324,31 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({ prizes, playCount }) 
             // Box selected state: Show enlarged selected box with GSAP animation
             <div className="flex flex-col items-center justify-center">
               <div ref={selectedBoxRef} className="mb-8">
-                {state.selectedBox !== null && state.boxResults[state.selectedBox] && (
-                  <img
-                    src={getPrizeInfo(state.boxResults[state.selectedBox]!).imageUrl}
-                    alt={getPrizeInfo(state.boxResults[state.selectedBox]!).text}
-                    className="w-40 h-40 md:w-64 md:h-64 lg:w-80 lg:h-80 object-contain drop-shadow-2xl"
-                />
-                )}
+                {state.selectedBox !== null &&
+                  state.boxResults[state.selectedBox] && (
+                    <img
+                      src={
+                        getPrizeInfo(state.boxResults[state.selectedBox]!)
+                          .imageUrl
+                      }
+                      alt={
+                        getPrizeInfo(state.boxResults[state.selectedBox]!).text
+                      }
+                      className="w-40 h-40 md:w-64 md:h-64 lg:w-80 lg:h-80 object-contain drop-shadow-2xl"
+                    />
+                  )}
               </div>
 
               {/* Prize Result Display */}
               <div ref={prizeResultRef} className="text-center mb-8">
-                {state.selectedBox !== null && state.boxResults[state.selectedBox] && (
-                  <h2
-                    className={`!text-xl md:!text-3xl lg:!text-4xl !font-bold !mb-4 !drop-shadow-lg`}
-                  >
-                    {getPrizeInfo(state.boxResults[state.selectedBox]!).text}
-                  </h2>
-                )}
+                {state.selectedBox !== null &&
+                  state.boxResults[state.selectedBox] && (
+                    <h2
+                      className={`!text-xl md:!text-3xl lg:!text-4xl !font-bold !mb-4 !drop-shadow-lg`}
+                    >
+                      {getPrizeInfo(state.boxResults[state.selectedBox]!).text}
+                    </h2>
+                  )}
                 <p className="text-white !text-lg md:!text-xl !drop-shadow-md">
                   Chances left: {state.chances - 1}
                 </p>
