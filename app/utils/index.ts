@@ -5,6 +5,7 @@ import z, { ZodSafeParseResult } from "zod";
 import crypto from "node:crypto";
 import { HttpError } from "./error";
 import { cors } from "remix-utils/cors";
+import { error } from "./logger";
 
 export type ResponsePayload<T> = {
   data: T;
@@ -38,7 +39,7 @@ export const prepareFailedResponse = (
   );
 };
 
-const getStatusText = (status: number): string => {
+export const getStatusText = (status: number): string => {
   switch (status) {
     case 400:
       return "Bad Request";
@@ -147,21 +148,37 @@ export const parseDateTime = (
   const month = String(date.getUTCMonth() + 1).padStart(2, "0");
   const day = String(date.getUTCDate()).padStart(2, "0");
 
-  const hours = String(date.getUTCHours()).padStart(2, "0");
+  const utcHours = date.getUTCHours();
   const minutes = String(date.getUTCMinutes()).padStart(2, "0");
+
+  const period = utcHours >= 12 ? "PM" : "AM";
+  const hours12 = utcHours % 12 || 12; // 0 → 12
+  const hours = String(hours12).padStart(2, "0");
+
+  // console.log({ date, dateStr: `${year}-${month}-${day}`,
+  //   timeStr: `${hours}:${minutes} ${period}` })
 
   return {
     dateStr: `${year}-${month}-${day}`,
-    timeStr: `${hours}:${minutes}`,
+    timeStr: `${hours}:${minutes} ${period}`,
   };
 };
 
+
 export const toDateTime = (dateStr: string, timeStr: string): Date => {
   const [year, month, day] = dateStr.split("-").map(Number);
-  const [hours, minutes] = timeStr.split(":").map(Number);
 
-  const date = new Date(Date.UTC(year, month - 1, day, hours, minutes, 0, 0));
-  return date;
+  const [time, modifier] = timeStr.split(" ");
+  let [hours, minutes] = time.split(":").map(Number);
+
+  if (modifier === "PM" && hours !== 12) {
+    hours += 12;
+  }
+  if (modifier === "AM" && hours === 12) {
+    hours = 0;
+  }
+
+  return new Date(Date.UTC(year, month - 1, day, hours, minutes, 0, 0));
 };
 
 export const formatDateString = (dateTimeStr: string): string => {
@@ -207,12 +224,40 @@ export const getShopLocalDateTimeStrings = (timeZone: string, date = new Date())
 
   const hours = timeParts.find(p => p.type === "hour")?.value ?? "00";
   const minutes = timeParts.find(p => p.type === "minute")?.value ?? "00";
+  const dayPeriod = timeParts.find(p => p.type === "dayPeriod")?.value.toUpperCase() ?? "AM"; // Get AM/PM
 
   return {
     dateStr: `${year}-${month}-${day}`, // "YYYY-MM-DD"
-    timeStr: `${hours}:${minutes}`,     // "HH:MM"
+    timeStr: `${hours}:${minutes} ${dayPeriod}`,     // "HH:MM AM/PM"
   };
 }
+
+export const formatDBTime = (
+  dbDate: string | null | undefined
+): string => {
+  if (!dbDate) return "";
+
+  // Remove Z and milliseconds if present
+  const cleaned = dbDate.replace(/(\.000Z|Z)$/, "");
+
+  // Split into date and time
+  const [datePart, timePart] = cleaned.split(/[T ]/);
+  const [year, month, day] = datePart.split("-").map(Number);
+  const [hour, minute, second] = (timePart || "00:00:00").split(":").map(Number);
+
+  // Build a local Date — JS will treat this as wall-clock in local TZ
+  const localDate = new Date(year, month - 1, day, hour, minute, second);
+
+  // Format as Jan 20 2026 01:38:00 AM
+  return localDate.toLocaleString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  }).replace(",", "");
+};
 
 export const updateState = <T extends object>(
   prevState: T,
@@ -358,7 +403,23 @@ export async function authenticateExternal(request: Request): Promise<Response> 
     }
     return prepareFailedResponse(error, "Failed To Authenticate External Request") 
   }
+}
 
+export async function authenticateCron(request: Request): Promise<Response> {
+  const ctx = "cron/sync-analytics.ts";
+  try {
+    const secret = request.headers.get("x-cron-secret");
+    if (secret !== process.env.CRON_SECRET) {
+      error(ctx, `Missing CRON Secret 401 ${getStatusText(401)}`);
+      throw new HttpError("Missing CRON Secret", 401);
+    }
+    return prepareSuccessResponse(null, "Cron Job Request Authenticated")
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return prepareFailedResponse(error.message, null, error.status);
+    }
+    return prepareFailedResponse(error, "Failed To Authenticate Cron Job Request") 
+  }
 }
 
 export function signGameToken(token: string) {
@@ -370,4 +431,19 @@ export function signGameToken(token: string) {
 
 export function buildGameLink(token: string, hmac: string) {
   return `${process.env.VITE_APP_URL}?token=${token}&hmac=${hmac}`
+}
+
+export function getMonthDateRange(year: number, month: number) {
+  const start = new Date(Date.UTC(year, month - 1, 1));
+  const end = new Date(Date.UTC(year, month, 0));
+
+  const formatDate = (d: Date) =>
+    `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(
+      d.getUTCDate()
+    ).padStart(2, "0")}`;
+
+  return {
+    startDate: formatDate(start),
+    endDate: formatDate(end),
+  };
 }

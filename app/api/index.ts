@@ -21,7 +21,7 @@ import {
   getOrderByID,
   getOrdersList,
   getAverageOrderValue,
-  getAdditionalRevenue,
+  getRevenueDistribution,
   addFreeProductsToOrder,
 } from "./order.server";
 
@@ -86,7 +86,7 @@ export {
   // Order
   getOrderByID,
   getOrdersList,
-  getAdditionalRevenue,
+  getRevenueDistribution,
   getAverageOrderValue,
   addFreeProductsToOrder,
 

@@ -25,6 +25,7 @@ const PageLayout = ({
           accessibilityLabel={primaryAction.accessibilityLabel}
           loading={primaryAction.loading}
           variant={ButtonVariant.Primary}
+          disabled={primaryAction.disabled}
         >
           {primaryAction.content}
         </s-button>
@@ -58,6 +59,7 @@ const PageLayout = ({
                   onClick={() => action.onClick?.()}
                   accessibilityLabel={action.accessibilityLabel}
                   loading={action.loading}
+                  disabled={action.disabled}
                   variant={
                     action.tone === "critical"
                       ? ButtonVariant.Primary

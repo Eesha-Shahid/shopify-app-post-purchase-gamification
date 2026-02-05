@@ -102,6 +102,7 @@ export interface IOrder {
   customerID: number;
   gameToken: string;
   hmac: string;
+  gameLink: string;
   amountSpent: string;
   customerName: string;
 }

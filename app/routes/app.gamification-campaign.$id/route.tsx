@@ -24,7 +24,6 @@ import {
 
 import {
   useSubmit,
-  useNavigate,
   useActionData,
   useLoaderData,
   useNavigation,
@@ -32,8 +31,8 @@ import {
   LoaderFunction,
   LoaderFunctionArgs,
   useRouteLoaderData,
-  useBlocker,
   useBeforeUnload,
+  useNavigate,
 } from "react-router";
 
 // Types
@@ -78,7 +77,7 @@ export const loader: LoaderFunction = async ({
     return {
       products: products.data,
       campaign: campaign.data,
-      settings: widgetSettings.data
+      settings: widgetSettings.data,
     };
   } catch (error) {
     return prepareFailedResponse(
@@ -107,7 +106,7 @@ export const action: ActionFunction = async ({
           deleteGamificationCampaign(admin, numericId, session.shop),
         ]);
         if (deleteResponse?.error) throw new Error(deleteResponse.error);
-        return redirect('app/gamification-campaign')
+        return redirect("app/gamification-campaigns");
 
       case "update":
         let campaign: Record<string, any> = {};
@@ -136,12 +135,13 @@ export const action: ActionFunction = async ({
           endTime,
           setEndDate,
           createdAt,
+          timeZone,
           formAction,
           ...rest
         } = campaign;
 
         const [updateResponse] = await resolveAll([
-          updateGamificationCampaign(admin, session.shop, {
+          updateGamificationCampaign(admin, session.shop, timeZone, {
             ...rest,
             start: toDateTime(campaign.startDate, campaign.startTime),
             end: campaign.setEndDate
@@ -178,7 +178,7 @@ export const action: ActionFunction = async ({
           }),
         ]);
         if (updateResponse?.error) throw new Error(updateResponse.error);
-        return { success: true, message: updateResponse?.message }
+        return { success: true, message: updateResponse?.message };
     }
   } catch (error) {
     return prepareFailedResponse(
@@ -189,6 +189,7 @@ export const action: ActionFunction = async ({
 };
 
 export default function GamificationCampaign() {
+  const navigate = useNavigate();
   const navigation = useNavigation();
   const submit = useSubmit();
   const isSubmitting = navigation.state === "submitting";
@@ -222,7 +223,7 @@ export default function GamificationCampaign() {
               campaign && campaign.end
                 ? parseDateTime(new Date(campaign.end)).timeStr
                 : now.timeStr,
-            setEndDate: campaign.end ?? false,
+            setEndDate: Boolean(campaign.end),
           } as GamificationCampaignFormState)
         : null,
     );
@@ -238,9 +239,9 @@ export default function GamificationCampaign() {
   });
 
   // For handling navigation in case of DIRTY
-  const [pendingBlocker, setPendingBlocker] = useState<ReturnType<
-    typeof useBlocker
-  > | null>(null);
+  // const [pendingBlocker, setPendingBlocker] = useState<ReturnType<
+  //   typeof useBlocker
+  // > | null>(null);
 
   const isDirty = useMemo(
     () => JSON.stringify(editedData) !== JSON.stringify(state.initialData),
@@ -248,15 +249,15 @@ export default function GamificationCampaign() {
   );
 
   // Block internal navigation
-  const blocker = useBlocker(isDirty);
-  useEffect(() => {
-    if (blocker.state === "blocked") {
-      setPendingBlocker(blocker);
+  // const blocker = useBlocker(isDirty);
+  // useEffect(() => {
+  //   if (blocker.state === "blocked") {
+  //     setPendingBlocker(blocker);
 
-      const openBtn = document.getElementById("open-unsaved-modal") as any;
-      openBtn?.click();
-    }
-  }, [blocker]);
+  //     const openBtn = document.getElementById("open-unsaved-modal") as any;
+  //     openBtn?.click();
+  //   }
+  // }, [blocker]);
 
   // Warn on browser unload
   useBeforeUnload((event) => {
@@ -288,9 +289,17 @@ export default function GamificationCampaign() {
   );
 
   const handleSubmit = () => {
+    console.log({  editedData})
     const validation = GamificationCampaignSchema.safeParse(editedData);
     if (!validation.success) {
       handleChange(validation, "validation");
+      shopify.toast.show(
+        validation.error.toString(),
+        {
+          duration: 3000,
+          isError: true,
+        },
+      );
       return;
     }
 
@@ -307,6 +316,7 @@ export default function GamificationCampaign() {
         formData.append(key, value);
       }
     }
+    formData.append("timeZone", ianaTimezone);
 
     editedData?.prizes.forEach((prize, index) => {
       const fileUrl = prize.imageFile
@@ -325,14 +335,32 @@ export default function GamificationCampaign() {
     submit(formData, { method: "post", encType: "multipart/form-data" });
   };
 
+  const handleDiscard = () => {
+    if (isDirty) {
+      const openBtn = document.getElementById("open-unsaved-modal") as any;
+      openBtn?.click();
+    } else {
+      navigate("/app/gamification-campaigns");
+    }
+  };
+
   useEffect(() => {
     if (actionData?.success) {
       shopify.toast.show(actionData.message, {
         duration: 3000,
-        isError: !actionData.success,
       });
-    }
-    else if (actionData?.error) {
+      setState((prev) => ({
+        ...prev,
+        initialData: editedData,
+      }));
+    } else if (actionData?.error) {
+      shopify.toast.show(
+        "Couldn’t save. Please fix the errors on the page and try again.",
+        {
+          duration: 3000,
+          isError: true,
+        },
+      );
       handleChange(
         {
           content: actionData.error as string,
@@ -344,8 +372,8 @@ export default function GamificationCampaign() {
       const timeout = setTimeout(() => {
         handleChange(
           {
-            content: actionData.error as string,
-            visible: true,
+            content: null,
+            visible: false,
           },
           "bannerState",
         );
@@ -361,12 +389,14 @@ export default function GamificationCampaign() {
       accessibilityLabel: "Save action label",
       onClick: () => handleSubmit(),
       loading: isSubmitting,
+      disabled: !isDirty,
     },
     secondary: [
       {
         content: "Discard",
         accessibilityLabel: "Discard action label",
-        href: "/app/gamification-campaigns",
+        onClick: () => handleDiscard(),
+        disabled: !isDirty,
       },
       {
         content: "Delete ",
@@ -433,10 +463,6 @@ export default function GamificationCampaign() {
         </s-text>
         <s-button
           slot="secondary-actions"
-          onClick={() => {
-            pendingBlocker?.reset?.();
-            setPendingBlocker(null);
-          }}
           commandFor="unsaved-modal-settings"
           command="--hide"
         >
@@ -446,10 +472,7 @@ export default function GamificationCampaign() {
           slot="primary-action"
           tone={ToneValue.Critical}
           variant={ButtonVariant.Primary}
-          onClick={() => {
-            pendingBlocker?.proceed?.();
-            setPendingBlocker(null);
-          }}
+          onClick={() => navigate("/app/gamification-campaigns")}
           commandFor="unsaved-modal-settings"
           command="--hide"
         >

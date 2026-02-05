@@ -9,7 +9,7 @@ export interface Box3DContextType {
   gameOver: boolean;
   boxAnimationActive: boolean;
 
-  widgetSettings: IWidgetSettings | null;
+  widgetSettings: IWidgetSettings & { creditPerAmount: number } | null;
   prizes: IPrize[];
 
   // Box Shaking States
@@ -44,7 +44,7 @@ interface Box3DProviderProps {
   children: ReactNode;
   prizes: IPrize[];
   playCount: number;
-  widgetSettings: IWidgetSettings | null;
+  widgetSettings: IWidgetSettings & { creditPerAmount: number } | null;
 }
 
 export const Box3DProvider: FC<Box3DProviderProps> = ({ 

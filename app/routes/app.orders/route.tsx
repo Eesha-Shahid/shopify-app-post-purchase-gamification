@@ -80,7 +80,15 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         ),
       ]);
       if (ordersResult.error) throw new Error(ordersResult.error);
-      orders = ordersResult;
+      const baseUrl = process.env.VITE_APP_URL;
+      orders = {
+        data: ordersResult.data.map((order: any) => ({
+          ...order,
+          gameLink: order.gameToken && order.hmac
+            ? `${baseUrl}/?token=${order.gameToken}&hmac=${order.hmac}`
+            : null,
+        })),
+      };
     }
 
     return {
@@ -205,7 +213,7 @@ export default function OrdersAndPrizesWon() {
               orders as unknown as (IOrderAndPrize &
                 Pick<
                   IOrder,
-                  "orderNumber" | "gameToken" | "hmac"
+                  "orderNumber" | "gameToken" | "hmac" | "gameLink"
                 >)[]
             }
           />

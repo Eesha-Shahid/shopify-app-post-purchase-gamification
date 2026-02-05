@@ -247,7 +247,7 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
             The more you shop, the more chances you get to win!
           </span>
           <span className="text-md">
-            For every <strong>$100 spent</strong>, you’ll earn{" "}
+            For every <strong>${widgetSettings?.creditPerAmount} spent</strong>, you’ll earn{" "}
             <strong>1 Game Credit</strong>. Use your Game Credits to unlock
             exciting games and stand a chance to win exclusive prizes with every
             play.
@@ -271,14 +271,6 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
           <p className="!text-lg md:!text-xl text-white !drop-shadow-md">
             You have {state.chances} chances. Select to start.
           </p>
-        </div>
-
-        {/* Game Prize Instructions */}
-        <div
-          onClick={() => setShowInstructions(!showInstructions)}
-          className="absolute top-8 right-8 cursor-pointer"
-        >
-          <FaBox color="#ffffff" size={27} />
         </div>
 
         {/* Game Prize Instructions */}

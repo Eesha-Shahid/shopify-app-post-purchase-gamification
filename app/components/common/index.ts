@@ -7,6 +7,7 @@ import CustomSelect from "./CustomSelect";
 import CustomTabs from "./CustomTabs";
 import CustomEmptyState from "./CustomEmptyState";
 import PageLayout from "./PageLayout";
+import PopoverDateField from "./PopoverDateField";
 import SectionLayout from "./SectionLayout";
 import CustomTimepicker from "./CustomTimepicker";
 import ErrorBanner from "./ErrorBanner";
@@ -30,6 +31,7 @@ export {
   SegmentedControl,
   CustomEmptyState,
   PageLayout,
+  PopoverDateField,
   SectionLayout,
   Typography
 }

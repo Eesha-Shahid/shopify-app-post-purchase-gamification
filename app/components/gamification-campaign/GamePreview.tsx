@@ -14,6 +14,7 @@ import { Box3DProvider } from "../games/3d_box/Box3DContext";
 import BoxMainGame from "../games/3d_box/BoxMainGame";
 import { GamePreviewProps } from "./types";
 import { IPrize } from "app/definitions/types";
+import { IWidgetSettings } from "../games/types";
 
 const dummyPrizes: IPrize[] = [
   {
@@ -47,8 +48,14 @@ const GamePreview = ({
   prizes,
   playCount,
   settings,
+  creditPerAmount = 100,
 }: GamePreviewProps) => {
   const [error, setError] = useState<string | null>(null);
+
+  const widgetSettings = {
+    ...settings,
+    creditPerAmount
+  } as IWidgetSettings & { creditPerAmount: number }
 
   useEffect(() => {
     setError(null);
@@ -81,7 +88,7 @@ const GamePreview = ({
             <TreasureBoxGame
               prizes={validPrizes}
               playCount={playCount}
-              widgetSettings={settings}
+              widgetSettings={widgetSettings}
             />
           </GameProvider>
         );
@@ -90,7 +97,7 @@ const GamePreview = ({
           <BlindBoxProvider
             prizes={validPrizes}
             playCount={playCount}
-            widgetSettings={settings}
+            widgetSettings={widgetSettings}
           >
             <div className="">
               {/* Main Game Interface */}
@@ -110,7 +117,7 @@ const GamePreview = ({
             <Box3DProvider
               prizes={validPrizes}
               playCount={playCount}
-              widgetSettings={settings}
+              widgetSettings={widgetSettings}
             >
               <BoxMainGame />
             </Box3DProvider>
@@ -121,7 +128,7 @@ const GamePreview = ({
           <ScratchGameProvider
             prizes={validPrizes}
             playCount={playCount}
-            widgetSettings={settings}
+            widgetSettings={widgetSettings}
           >
             <ScratchGame />
           </ScratchGameProvider>

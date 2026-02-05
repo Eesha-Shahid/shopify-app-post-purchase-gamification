@@ -3,6 +3,7 @@ export const generateGamificationLinkEmail = (link: string, name: string) => {
     <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.5;">
       <h2 style="color: #000;">🎉 You’ve Got Game Credits!</h2>
       <p>Hi ${name}</p>
+      <p>Thanks for shopping with ShopXR!</p>
       <p>We’re excited to let you know that your order has earned you credits to play our exclusive gamification campaign.</p>
       <p>
         <a href="${link}" target="_blank" 
@@ -13,8 +14,7 @@ export const generateGamificationLinkEmail = (link: string, name: string) => {
       </p>
       <hr />
       <p style="font-size: 12px; color: #999;">
-        Thanks for shopping with ShopXR!<br/>
-        – The ShopXR Team
+        Game powered by ShopXR Post Purchase Gamification
       </p>
     </div>
   `;

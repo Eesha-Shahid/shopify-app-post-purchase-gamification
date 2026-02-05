@@ -11,7 +11,6 @@ import {
   LoaderFunctionArgs,
   useActionData,
   useBeforeUnload,
-  useBlocker,
   useNavigate,
   useNavigation,
   useRouteLoaderData,
@@ -62,6 +61,7 @@ export const action: ActionFunction = async ({
   request,
 }: LoaderFunctionArgs) => {
   try {
+    console.log("in action");
     const { admin, redirect, session } = await authenticate.admin(request);
     const formData = await request.formData();
 
@@ -81,6 +81,8 @@ export const action: ActionFunction = async ({
         campaign[key] = value;
       }
     }
+
+    console.log({ campaign });
 
     const { id, startDate, endDate, startTime, endTime, setEndDate, ...rest } =
       campaign;
@@ -183,9 +185,9 @@ export default function CreateGammifcationCampaign() {
   });
 
   // For handling navigation in case of DIRTY
-  const [pendingBlocker, setPendingBlocker] = useState<ReturnType<
-    typeof useBlocker
-  > | null>(null);
+  // const [pendingBlocker, setPendingBlocker] = useState<ReturnType<
+  //   typeof useBlocker
+  // > | null>(null);
 
   const isDirty = useMemo(
     () => JSON.stringify(formState) !== JSON.stringify(state.initialData),
@@ -193,15 +195,15 @@ export default function CreateGammifcationCampaign() {
   );
 
   // Block internal navigation
-  const blocker = useBlocker(isDirty);
-  useEffect(() => {
-    if (blocker.state === "blocked") {
-      setPendingBlocker(blocker);
+  // const blocker = useBlocker(isDirty);
+  // useEffect(() => {
+  //   if (blocker.state === "blocked") {
+  //     setPendingBlocker(blocker);
 
-      const openBtn = document.getElementById("open-unsaved-modal") as any;
-      openBtn?.click();
-    }
-  }, [blocker]);
+  //     const openBtn = document.getElementById("open-unsaved-modal") as any;
+  //     openBtn?.click();
+  //   }
+  // }, [blocker]);
 
   // Warn on browser unload
   useBeforeUnload((event) => {
@@ -235,23 +237,40 @@ export default function CreateGammifcationCampaign() {
   const handleSubmit = () => {
     const validation = GamificationCampaignSchema.safeParse(formState);
     if (!validation.success) {
-      handleChange(validation, "validation");
+      shopify.toast.show(
+        validation.error.toString(),
+        {
+          duration: 3000,
+          isError: true,
+        },
+      );
+      shopify.toast.show(
+        "Couldn’t save. Please fix the errors on the page and try again.",
+        {
+          duration: 3000,
+          isError: true,
+        },
+      );
       return;
     }
 
     const formData = new FormData();
     for (const [key, value] of Object.entries(formState)) {
-      if (value instanceof File) {
-        formData.append(key, (value as any).url as string);
-      } else if (Array.isArray(value) && typeof value[0] === "object") {
+      if (value === null || value === undefined) {
+        formData.append(key, "null");
+      } else if (typeof value === "object" && !Array.isArray(value)) {
+        formData.append(key, JSON.stringify(value));
+      } else if (Array.isArray(value)) {
         formData.append(key, JSON.stringify(value));
       } else {
-        formData.append(key, value);
+        formData.append(key, String(value));
       }
     }
 
     formState.prizes.forEach((prize, index) => {
-      const fileUrl = (prize.imageFile as CustomFile).url;
+      const fileUrl = prize.imageFile
+        ? (prize.imageFile as CustomFile).url
+        : null;
       if (fileUrl) {
         formData.append(`imageFiles[${index}]`, fileUrl as Blob);
       }
@@ -260,8 +279,24 @@ export default function CreateGammifcationCampaign() {
     submit(formData, { method: "post", encType: "multipart/form-data" });
   };
 
+  const handleDiscard = () => {
+    if (isDirty) {
+      const openBtn = document.getElementById("open-unsaved-modal") as any;
+      openBtn?.click();
+    } else {
+      navigate("/app/gamification-campaigns");
+    }
+  };
+
   useEffect(() => {
     if (actionData?.error) {
+      shopify.toast.show(
+        "Couldn’t save. Please fix the errors on the page and try again.",
+        {
+          duration: 3000,
+          isError: true,
+        },
+      );
       handleChange(
         {
           content: actionData.error as string,
@@ -273,8 +308,8 @@ export default function CreateGammifcationCampaign() {
       const timeout = setTimeout(() => {
         handleChange(
           {
-            content: actionData.error as string,
-            visible: true,
+            content: null,
+            visible: false,
           },
           "bannerState",
         );
@@ -282,24 +317,21 @@ export default function CreateGammifcationCampaign() {
 
       return () => clearTimeout(timeout);
     }
-  }, [actionData]);
+  }, [actionData.error]);
 
   const actions = {
-    back: {
-      content: "Discard",
-      accessibilityLabel: "Back to gamification campaigns",
-      commandFor: "unsaved-modal",
-    },
     primary: {
       content: "Save",
       accessibilityLabel: "Save action label",
       onClick: () => handleSubmit(),
       loading: isSubmitting,
+      disabled: !isDirty,
     },
     secondary: {
       content: "Discard",
       accessibilityLabel: "Discard action label",
-      href: "/app/gamification-campaigns",
+      onClick: () => handleDiscard(),
+      disabled: !isDirty,
     },
   };
 
@@ -332,10 +364,6 @@ export default function CreateGammifcationCampaign() {
         </s-text>
         <s-button
           slot="secondary-actions"
-          onClick={() => {
-            pendingBlocker?.reset?.();
-            setPendingBlocker(null);
-          }}
           commandFor="unsaved-modal-settings"
           command="--hide"
         >
@@ -345,10 +373,7 @@ export default function CreateGammifcationCampaign() {
           slot="primary-action"
           tone={ToneValue.Critical}
           variant={ButtonVariant.Primary}
-          onClick={() => {
-            pendingBlocker?.proceed?.();
-            setPendingBlocker(null);
-          }}
+          onClick={() => navigate("/app/gamification-campaigns")}
           commandFor="unsaved-modal-settings"
           command="--hide"
         >

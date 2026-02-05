@@ -117,3 +117,108 @@ model WidgetSettings {
   verticalPosVal   Int
   horizontalPosVal Int
 }
+
+model User {
+  id            String    @id
+  name          String
+  email         String
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now()) @updatedAt
+  sessions      UserSession[]
+  accounts      Account[]
+
+  @@unique([email])
+  @@map("user")
+}
+
+model UserSession {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@map("user_session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@map("verification")
+}
+
+model ShopAnalytics {
+  id Int @id @default(autoincrement())
+
+  shop String
+
+  aov               Float?   
+  rcr               Float?
+  averageClv        Float?
+  additionalRevenue Float?
+  shopxrRevenue     Float?
+  monthlyRevenue    Float
+
+  year  Int
+  month Int
+
+  createdAt DateTime @default(now())
+
+  @@index([shop])
+  @@unique([shop, year, month])
+}
+
+model CronLog {
+  id        Int      @id @default(autoincrement())
+
+  jobName   String
+  shop      String?
+
+  year      Int
+  month     Int
+
+  status    String
+  message   String?
+  error     String?
+
+  startedAt DateTime @default(now())
+  finishedAt DateTime?
+
+  @@index([jobName])
+  @@index([shop])
+  @@index([year, month])
+  @@index([shop, year, month])
+
+  @@map("cron_log")
+}

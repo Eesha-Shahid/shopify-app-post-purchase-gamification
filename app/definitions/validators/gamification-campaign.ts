@@ -56,6 +56,7 @@ export const GamificationCampaignSchema = z
     endDate: z.string().optional(),
     endTime: z.string().optional(),
     prizes: z.array(PrizeSchema),
+    setEndDate: z.boolean().optional()
   })
   .superRefine((data, ctx) => {
     if (data.prizes.length === 0) {
@@ -86,6 +87,7 @@ export const GamificationCampaignSchema = z
     }
 
     if (
+      data.setEndDate && 
       (data as IGamificationCampaign).endDate &&
       (data as IGamificationCampaign).endTime
     ) {

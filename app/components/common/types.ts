@@ -26,6 +26,7 @@ type PageAction = {
   loading?: boolean;
   commandFor?: string;
   command?: "--auto" | "--show" | "--hide" | "--toggle" | "--copy";
+  disabled?: boolean;
 }
 
 // /* ---------- Form State ---------- */
@@ -655,6 +656,13 @@ interface PageLayoutProps {
   showFooterPrimaryAction?: boolean;
 }
 
+interface PopoverDateFieldProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+}
+
 interface TypographyProps {
   text: string | ReactNode;
   type: 'heading' | 'paragraph'
@@ -675,6 +683,7 @@ export type {
   CustomTimepickerProps,
   ErrorBannerProps,
   PageLayoutProps,
+  PopoverDateFieldProps,
   TypographyProps,
 
   // States

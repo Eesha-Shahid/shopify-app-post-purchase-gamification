@@ -1,11 +1,11 @@
 import {
   areOverlappingDates,
   extractPrismaError,
-  parseDateTime,
   prepareFailedResponse,
   prepareSuccessResponse,
   resolveAll,
   calculateCampaignStatus,
+  formatDBTime,
 } from "app/utils";
 import {
   CustomFile,
@@ -145,26 +145,33 @@ const createGamificationCampaign = async (
     ]);
     if (existingCampaigns.error) throw new Error(existingCampaigns.error);
 
-    (existingCampaigns.data as IGamificationCampaign[]).forEach((existingCampaign: IGamificationCampaign) => {
-      if (areOverlappingDates(
-        campaign.start!,
-        campaign.end as string,
-        existingCampaign.start!,
-        existingCampaign.end as string,
-      ) && campaign.status !== 2) {
-        const conflictingStart = parseDateTime(new Date(existingCampaign.start as string));
+    if (campaign.status !== 2) {
+      const conflictingCampaign = existingCampaigns.data.find(
+        (existing: IGamificationCampaign) =>
+          existing.status !== 2 && // skip existing drafts
+          areOverlappingDates(
+            campaign.start!,
+            campaign.end as string,
+            existing.start!,
+            existing.end as string
+          )
+      );
+
+      if (conflictingCampaign) {
+        const conflictingStart = formatDBTime(conflictingCampaign.start);
         
         // Only parse end if it exists
-        const conflictingEnd = existingCampaign.end
-          ? parseDateTime(new Date(existingCampaign.end as string))
+        const conflictingEnd = conflictingCampaign.end
+          ? formatDBTime(conflictingCampaign.end)
           : null;
 
         throw new HttpError(
-          `The selected campaign period conflicts with another campaign (${conflictingStart.dateStr} ${conflictingStart.timeStr} ${
-            conflictingEnd ? ` - ${conflictingEnd.dateStr} ${conflictingEnd.timeStr}` : ""
+          `The selected campaign period conflicts with another campaign (${conflictingStart} ${
+            conflictingEnd ? ` - ${conflictingEnd}` : ""
           }).`,
           400,
-      )}});
+      )};
+    }
 
     const processedPrizes = await Promise.all(
       campaign.prizes.map(async (prize) => {
@@ -231,6 +238,7 @@ const createGamificationCampaign = async (
 const updateGamificationCampaign = async (
   admin: AdminApiContext,
   shop: string,
+  timeZone: string,
   campaign: Omit<
     IGamificationCampaign,
     "startDate" | "startTime" | "endDate" | "endTime" | "prizes"
@@ -247,23 +255,35 @@ const updateGamificationCampaign = async (
     ]);
     if (existingCampaigns.error) throw new Error(existingCampaigns.error);
 
-    (existingCampaigns.data as IGamificationCampaign[])
-      .filter((existingCampaign) => existingCampaign.id !== campaign.id)
-      .forEach((existingCampaign: IGamificationCampaign) => {
-        if (areOverlappingDates(
-          campaign.start!,
-          campaign.end as string,
-          existingCampaign.start!,
-          existingCampaign.end as string,
-        )) {
-        const conflictingStart = parseDateTime(new Date(existingCampaign.start as string));
-        const conflictingEnd = parseDateTime(new Date(existingCampaign.end as string));
+    if (campaign.status !== 2) {
+      const conflictingCampaign = existingCampaigns.data.find(
+        (existing: IGamificationCampaign) =>
+          existing.status !== 2 &&
+          existing.id !== campaign.id &&
+          areOverlappingDates(
+            campaign.start!,
+            campaign.end as string,
+            existing.start!,
+            existing.end as string
+          )
+      );
+      if (conflictingCampaign) {
+        console.log({ timeZone, start: conflictingCampaign.start, end: conflictingCampaign.end  })
+        const conflictingStart = formatDBTime(conflictingCampaign.start);
+        
+        // Only parse end if it exists
+        const conflictingEnd = conflictingCampaign.end
+          ? formatDBTime(conflictingCampaign.end)
+          : null;
+
         throw new HttpError(
-          `The selected campaign period conflicts with another campaign (${conflictingStart.dateStr} ${conflictingStart.timeStr} ${
-            conflictingEnd ? ` - ${conflictingEnd.dateStr} ${conflictingEnd.timeStr}` : ""
+          `The selected campaign period conflicts with another campaign (${conflictingStart} - ${
+            conflictingEnd ?? "Present"
           }).`,
           400,
-      )}});
+        );
+      }
+    }
 
     const [existingCampaign] = await resolveAll([
       getGamificationCampaignById(campaign.id, shop),

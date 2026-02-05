@@ -187,7 +187,7 @@ const getOrderAndPrizeByToken = async (shop: string, token: string) => {
 
 const createOrderAndPrize = async (
   shop: string,
-  order: Omit<IOrder, "customerName" | "remainingCredit">,
+  order: Omit<IOrder, "customerName" | "remainingCredit" | "gameLink">,
 ): Promise<Response> => {
   try {
     const [campaign] = await resolveAll([getActiveGamificationCampaign(shop)]);

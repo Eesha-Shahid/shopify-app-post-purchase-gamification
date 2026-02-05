@@ -81,10 +81,10 @@ export const useGameStore = create<GameState>((set) => ({
             : ScreenPosition.Right,
           verticalPosVal: widgetSettings
             ? Number(widgetSettings.verticalPosVal)
-            : 10,
+            : 25,
           horizontalPosVal: widgetSettings
             ? Number(widgetSettings.horizontalPosVal)
-            : 20,
+            : 25,
         },
       });
     }

@@ -28,10 +28,20 @@ const CustomTextfield: React.FC<CustomTextfieldProps> = ({
   const handleEvent = (e: any) => {
     let value = e.target.value;
 
-    if (type === "number" && value !== "" && !includeNeg) {
+    if (type === "number" && value !== "" ) {
       const num = Number(value);
-      if (!Number.isNaN(num) && num < 0) {
-        value = "0";
+      if (!includeNeg) {
+        if (!Number.isNaN(num) && num < 0) {
+          value = "0";
+          e.target.value = value;
+        }
+      }
+      if (max && num > max) {
+        value = max;
+        e.target.value = value;
+      }
+      else if (min && num < min) {
+        value = min;
         e.target.value = value;
       }
     }
@@ -62,12 +72,12 @@ const CustomTextfield: React.FC<CustomTextfieldProps> = ({
     if (size === "small" && detail) {
       return (
         <s-stack rowGap="small">
-          <s-stack maxInlineSize="150px">{field}</s-stack>
+          <s-stack maxInlineSize="140px">{field}</s-stack>
           <s-text color="subdued">{detail}</s-text>
         </s-stack>
       );
     } else if (size === "small") {
-      return <s-stack maxInlineSize="150px">{field}</s-stack>;
+      return <s-stack maxInlineSize="140px">{field}</s-stack>;
     } else if (detail) {
       return (
         <s-stack rowGap="small">

@@ -108,7 +108,8 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
 
   return (
     <s-stack rowGap="small">
-      <s-section padding="none">
+      {/* <div> */}
+      {/* <s-section padding="none"> */}
         <s-stack gap="small-200">
           <s-grid alignItems="center">
             <s-grid
@@ -183,7 +184,7 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
             ))}
           </s-stack>
         </s-stack>
-      </s-section>
+      {/* </div> */}
 
       <CustomInlineError error={props.error} />
 
@@ -200,7 +201,7 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
           }));
         }}
       >
-        <s-section padding="none">
+        {/* <s-section padding="none"> */}
           <s-stack gap="small-200">
             <CustomTextfield
               icon="search"
@@ -308,7 +309,7 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
               </s-stack>
             )}
           </s-stack>
-        </s-section>
+        {/* </s-section> */}
 
         <s-button slot="secondary-actions" onClick={closeModal}>
           Close

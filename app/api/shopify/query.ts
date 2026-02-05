@@ -95,7 +95,7 @@ export const SHOP_SHOW = `
       url
       weightUnit
     }
-  }`
+  }`;
 
 export const GET_PRODUCTS_LIST = `
   query GetProducts($first: Int!, $after: String) {
@@ -103,6 +103,7 @@ export const GET_PRODUCTS_LIST = `
       nodes {
         id
         title
+        status
         onlineStorePreviewUrl
         vendor
         variants(first: 10) {
@@ -191,9 +192,9 @@ export const GET_ORDER = (orderID: number) => `#graphql
 export const GET_ORDERS_LIST = (
   endCursor?: string | null,
   startDate?: string,
-  endDate?: string
+  endDate?: string,
 ) => {
-  let after = endCursor ? `, after: ${endCursor}` : '';
+  let after = endCursor ? `, after: ${endCursor}` : "";
   let query = "";
   if (startDate && endDate) {
     query = `, query: "created_at:>=${startDate}T00:00:00Z AND created_at:<=${endDate}T23:59:59Z"`;
@@ -203,7 +204,7 @@ export const GET_ORDERS_LIST = (
     query = `, query: "created_at:<=${endDate}T23:59:59Z"`;
   }
 
-  return (`
+  return `
     query {
       orders(first: 250${after}${query}) {
         edges {
@@ -237,8 +238,7 @@ export const GET_ORDERS_LIST = (
           endCursor
         }
       }
-    }`
-  )
+    }`;
 };
 
 export const GET_WEBHOOK_SUBSCRIPTIONS = `
@@ -263,7 +263,7 @@ export const GET_WEBHOOK_SUBSCRIPTIONS = `
       }
     }
   }
-`
+`;
 
 export const GET_CUSTOMER_BY_ID = (customerID: number) => `
   query {
@@ -298,4 +298,47 @@ export const GET_CUSTOMER_BY_ID = (customerID: number) => `
       canDelete
     }
   }
-`
+`;
+
+export const GET_APP_USAGE_RECORDS = `
+  query AppUsageRecordsForShop(
+    $subscriptionsFirst: Int!
+    $subscriptionsAfter: String
+    $usageRecordsFirst: Int!
+  ) {
+    currentAppInstallation {
+      allSubscriptions(first: $subscriptionsFirst, after: $subscriptionsAfter) {
+        edges {
+          node {
+            id
+            status
+            lineItems {
+              id
+              usageRecords(first: $usageRecordsFirst) {
+                edges {
+                  node {
+                    id
+                    description
+                    createdAt
+                    price {
+                      amount
+                      currencyCode
+                    }
+                  }
+                }
+                pageInfo {
+                  hasNextPage
+                  endCursor
+                }
+              }
+            }
+          }
+        }
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+      }
+    }
+  }
+`;

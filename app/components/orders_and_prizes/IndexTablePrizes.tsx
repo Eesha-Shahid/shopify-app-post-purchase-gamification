@@ -3,10 +3,11 @@ import { useState } from "react";
 import { CustomEmptyState } from "..";
 import { ButtonVariant } from "app/constants/enums";
 import { useAppBridge } from "@shopify/app-bridge-react";
+import { buildGameLink } from "app/utils";
 
 interface IndexTablePrizesProps {
   orders: (IOrderAndPrize &
-    Pick<IOrder, "orderNumber" | "gameToken" | "hmac">)[];
+    Pick<IOrder, "orderNumber" | "gameToken" | "hmac" | "gameLink">)[];
 }
 
 const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
@@ -46,12 +47,13 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
   const filteredOrders = orders.filter(
     (
       o: Pick<IOrderAndPrize, "remainingCredit" | "order" | "prizes"> &
-        Pick<IOrder, "orderNumber">
+        Pick<IOrder, "orderNumber">,
     ) => {
       const query = normalizedQuery.toLowerCase();
-      const prizeText = Array.isArray(o.prizes) && o.prizes.length > 0
-        ? o.prizes.join(", ").toLowerCase()
-        : "none";
+      const prizeText =
+        Array.isArray(o.prizes) && o.prizes.length > 0
+          ? o.prizes.join(", ").toLowerCase()
+          : "none";
 
       return (
         o.orderNumber.toString().includes(query) ||
@@ -60,7 +62,7 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
         prizeText.includes(query) ||
         o.remainingCredit.toString().includes(query)
       );
-    }
+    },
   );
 
   const sortedOrders = [...filteredOrders].sort(
@@ -114,7 +116,9 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
           {/* Search Field */}
           <s-text-field
             value={searchQuery}
-            onInput={(e) => setSearchQuery((e.target as HTMLInputElement).value)}
+            onInput={(e) =>
+              setSearchQuery((e.target as HTMLInputElement).value)
+            }
             placeholder="Search orders"
             labelAccessibilityVisibility="exclusive"
             icon="search"
@@ -144,33 +148,6 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
               commandFor="sort-popover"
             />
 
-            {/* FILTER POPOVER */}
-            {/* <s-popover id="filter-popover">
-              <s-stack gap="none">
-                <s-box padding="small">
-                  <s-choice-list label="Status" name="Status">
-                    <s-choice value="all" selected>
-                      All
-                    </s-choice>
-                    <s-choice value="high-orders">High orders</s-choice>
-                    <s-choice value="low-orders">Low orders</s-choice>
-                  </s-choice-list>
-                </s-box>
-
-                <s-divider />
-
-                <s-box padding="small">
-                  <s-choice-list label="Email verified" name="Email verified">
-                    <s-choice value="any" selected>
-                      Any
-                    </s-choice>
-                    <s-choice value="verified">Verified</s-choice>
-                    <s-choice value="unverified">Unverified</s-choice>
-                  </s-choice-list>
-                </s-box>
-              </s-stack>
-            </s-popover> */}
-
             {/* SORT POPOVER */}
             <s-popover id="sort-popover">
               <s-stack gap="none">
@@ -178,9 +155,7 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
                   <s-choice-list
                     label="Sort by"
                     name="Sort by"
-                    onChange={(e) =>
-                      setSortValue((e.currentTarget).values[0])
-                    }
+                    onChange={(e) => setSortValue(e.currentTarget.values[0])}
                   >
                     {sortOptions.map((option) => (
                       <s-choice
@@ -232,17 +207,12 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
               </s-table-cell>
               {item.gameToken && item.hmac && (
                 <s-table-cell>
-                  {/* <s-button variant="primary">
-                    Share Link To Claim Game Credits
-                  </s-button> */}
                   <s-button
                     disabled={item.remainingCredit === 0}
                     variant={ButtonVariant.Primary}
                     onClick={() => {
                       if (item.remainingCredit > 0) {
-                        navigator.clipboard.writeText(
-                          `${import.meta.env.VITE_APP_URL}/?token=${item.gameToken}&hmac=${item.hmac}`,
-                        );
+                        navigator.clipboard.writeText(item.gameLink);
                         shopify.toast.show("Link Copied!");
                       }
                     }}

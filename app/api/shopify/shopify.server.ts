@@ -1,5 +1,11 @@
 import { FILE_TYPE_MAP } from "app/constants";
-import { GET_CURRENT_APP, GET_FILE, GET_WEBHOOK_SUBSCRIPTIONS, SHOP_SHOW } from "./query";
+import {
+  GET_APP_USAGE_RECORDS,
+  GET_CURRENT_APP,
+  GET_FILE,
+  GET_WEBHOOK_SUBSCRIPTIONS,
+  SHOP_SHOW,
+} from "./query";
 import { HttpError } from "app/utils/error";
 import {
   APP_SUBSCRIPTION_CREATE,
@@ -312,10 +318,7 @@ const deleteFromStorage = async (
   }
 };
 
-const beginOrderEdit = async (
-  admin: AdminApiContext,
-  orderID: number,
-) => {
+const beginOrderEdit = async (admin: AdminApiContext, orderID: number) => {
   try {
     const [response] = await resolveAll([
       admin.graphql(ORDER_EDIT_BEGIN, {
@@ -602,9 +605,7 @@ const addVariantsToOrder = async (
   }
 };
 
-export const getWebhookSubscriptions = async (
-  admin: AdminApiContext,
-) => {
+export const getWebhookSubscriptions = async (admin: AdminApiContext) => {
   try {
     const [response] = await resolveAll([
       admin.graphql(GET_WEBHOOK_SUBSCRIPTIONS),
@@ -696,7 +697,7 @@ const updateWebhookSubscription = async (
       `Failed To Update Webhook Subscription [${webhookID.split("/").pop()}]`,
     );
   }
-}; 
+};
 
 const deleteWebhookSubscription = async (
   admin: AdminApiContext,
@@ -819,6 +820,81 @@ const createWebhookSubscription = async (
   }
 };
 
+const getAppUsageRecords = async (
+  admin: AdminApiContext,
+  dateRange: { startDate: string; endDate: string },
+) => {
+  try {
+    const allUsageRecords = [];
+
+    let subscriptionsAfter = null;
+    const subscriptionsFirst = 250;
+    const usageRecordsFirst = 250;
+
+    while (true) {
+      const [records] = await resolveAll([
+        admin.graphql(GET_APP_USAGE_RECORDS, {
+          variables: {
+            subscriptionsFirst,
+            subscriptionsAfter,
+            usageRecordsFirst,
+          },
+        }),
+      ]);
+
+      if (records.error) throw new Error(records.error);
+
+      const { allSubscriptions } = records.data.currentAppInstallation;
+
+      for (const subEdge of allSubscriptions.edges) {
+        const subscription = subEdge.node;
+
+        for (const lineItem of subscription.lineItems) {
+          const usageConnection = lineItem.usageRecords;
+
+          for (const usageEdge of usageConnection.edges) {
+            const record = usageEdge.node;
+
+            allUsageRecords.push({
+              subscriptionId: subscription.id,
+              subscriptionStatus: subscription.status,
+              lineItemId: lineItem.id,
+              usageRecordId: record.id,
+              description: record.description,
+              createdAt: record.createdAt,
+              amount: Number(record.price.amount),
+              currencyCode: record.price.currencyCode,
+            });
+          }
+        }
+      }
+
+      // Pagination for subscriptions
+      if (!allSubscriptions.pageInfo.hasNextPage) {
+        break;
+      }
+
+      subscriptionsAfter = allSubscriptions.pageInfo.endCursor;
+    }
+
+    // Filter by dateRange
+    const start = new Date(`${dateRange.startDate}T00:00:00Z`).getTime();
+    const end = new Date(`${dateRange.endDate}T23:59:59Z`).getTime();
+
+    const result = allUsageRecords.filter((record: { createdAt: Date }) => {
+      const createdAt = new Date(record.createdAt).getTime();
+      return createdAt >= start && createdAt <= end;
+    }) as {}[];
+
+    return prepareSuccessResponse(
+      result,
+      "App Usage Records Fetched Successfully",
+    );
+  } catch (error) {
+    return prepareFailedResponse(error, "Failed to Fetch App Usage Records");
+  }
+};
+
 const appUsageRecordCreate = async (
   admin: AdminApiContext,
   amount: number,
@@ -829,7 +905,8 @@ const appUsageRecordCreate = async (
     if (appResponse.error) throw new Error(appResponse.error);
 
     const subscriptionLineItemId =
-      appResponse.data.currentAppInstallation.activeSubscriptions[0].lineItems[0].id;
+      appResponse.data.currentAppInstallation.activeSubscriptions[0]
+        .lineItems[0].id;
 
     const [createResponse] = await resolveAll([
       admin.graphql(APP_USAGE_RECORD_CREATE, {
@@ -884,15 +961,13 @@ const appUsageRecordCreate = async (
 //     })])
 
 //   } catch (error) {
-    
+
 //   }
 // }
 
-const getShopDetails = async(admin: AdminApiContext) => {
+const getShopDetails = async (admin: AdminApiContext) => {
   try {
-    const [ response ] = await resolveAll([
-      admin.graphql(SHOP_SHOW)
-    ])
+    const [response] = await resolveAll([admin.graphql(SHOP_SHOW)]);
     if (response.error) {
       throw new Error(response.error);
     }
@@ -901,9 +976,9 @@ const getShopDetails = async(admin: AdminApiContext) => {
       "Shop Details Fetched Successfully",
     );
   } catch (error) {
-    return prepareFailedResponse(error, "Failed to Fetch Shop Details")
+    return prepareFailedResponse(error, "Failed to Fetch Shop Details");
   }
-}
+};
 
 export {
   uploadToStorage,
@@ -911,6 +986,7 @@ export {
   addVariantsToOrder,
   createWebhookSubscription,
   deleteWebhookSubscription,
+  getAppUsageRecords,
   appUsageRecordCreate,
   getShopDetails,
 };

@@ -88,7 +88,7 @@ interface ScratchGameProviderProps {
   children: ReactNode;
   prizes: IPrize[];
   playCount: number;
-  widgetSettings: IWidgetSettings | null;
+  widgetSettings: IWidgetSettings & { creditPerAmount: number } | null;
 }
 
 export const ScratchGameProvider: React.FC<ScratchGameProviderProps> = ({

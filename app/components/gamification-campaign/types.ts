@@ -49,6 +49,7 @@ interface PrizeListProps {
   prizes: IPrize[];
   setPrizes: React.Dispatch<React.SetStateAction<IPrize[]>>;
   isSubmitting: boolean;
+  inlineError?: boolean;
   error?: Omit<ErrorPayload, "field" | "index"> & {
     field: string;
     index: number;
@@ -74,6 +75,7 @@ interface DateSchedulerProps {
 }
 
 interface GamePreviewProps {
+  creditPerAmount?: number;
   selectedGame?: number;
   prizes: IPrize[];
   playCount: number;

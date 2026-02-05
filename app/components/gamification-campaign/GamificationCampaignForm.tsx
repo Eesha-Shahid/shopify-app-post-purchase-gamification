@@ -4,7 +4,7 @@ import {
   GAME_VALUES,
   STATUS_VALUES,
 } from "app/constants";
-import { ButtonVariant, GameType, StatusType } from "app/constants/enums";
+import { GameType, StatusType } from "app/constants/enums";
 import { capitalize, ErrorPayload, parseError, updateState } from "app/utils";
 import {
   CustomTextfield,
@@ -36,8 +36,10 @@ const GamificationCampaignForm = ({
     ? "routes/app.create-gamification-campaign"
     : "routes/app.gamification-campaign.$id";
 
-  const { settings } = useRouteLoaderData(routeId) as { settings: IWidgetSettings };
-  
+  const { settings } = useRouteLoaderData(routeId) as {
+    settings: IWidgetSettings;
+  };
+
   const [errorPayload, setErrorPayload] = useState<ErrorPayload | null>(null);
 
   enum ColumnKey {
@@ -53,6 +55,7 @@ const GamificationCampaignForm = ({
   useEffect(() => {
     if (validation && !validation.success) {
       let errorPayload = parseError(validation);
+      console.log({ errorPayload })
       const { key, error, index } = errorPayload;
       if (key === "startDate" || key === "endDate") {
         errorPayload = {
@@ -69,10 +72,7 @@ const GamificationCampaignForm = ({
 
   const sectionOneMarkup = () => (
     <s-stack rowGap="large-300">
-      <SectionLayout
-        title={data.name}
-        onBack="/app/gamification-campaigns"
-      >
+      <SectionLayout title={data.name} onBack="/app/gamification-campaigns">
         <CustomTextfield
           label="Name"
           currentValue={data.name}
@@ -146,6 +146,12 @@ const GamificationCampaignForm = ({
                 typeof updater === "function" ? updater(prev.prizes) : updater,
             }))
           }
+          inlineError={Boolean(
+            errorPayload &&
+            errorPayload.field === ColumnKey.Prizes &&
+            errorPayload.key === ColumnKey.Prizes &&
+            errorPayload.index === -1,
+          )}
           error={
             errorPayload &&
             errorPayload.index !== undefined &&
@@ -250,6 +256,7 @@ const GamificationCampaignForm = ({
           selectedGame={data.gameType}
           prizes={data.prizes}
           settings={settings}
+          creditPerAmount={data.creditPerAmount as number}
         />
       </SectionLayout>
     </s-stack>

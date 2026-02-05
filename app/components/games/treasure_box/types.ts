@@ -44,5 +44,5 @@ export interface GameProviderProps {
 export interface TreasureBoxGameProps {
   prizes: IPrize[];
   playCount: number;
-  widgetSettings: IWidgetSettings | null;
+  widgetSettings: IWidgetSettings & { creditPerAmount: number } | null;
 }

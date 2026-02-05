@@ -64,6 +64,7 @@ export default function SegmentedControl({ options }: SegmentedControlProps) {
                 padding: 10px 0;
                 border-radius: 0.5rem;
                 // fontSize: 1rem;
+                font-weight: 600;
                 text-align: center;
                 white-space: nowrap;
                 transition: background 0.15s ease;

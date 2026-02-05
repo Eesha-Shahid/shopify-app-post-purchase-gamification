@@ -23,6 +23,9 @@ type Pages = {
   "/webhooks/app/uninstalled": {
     params: {};
   };
+  "/api/cron/sync-analytics": {
+    params: {};
+  };
   "/api/checkout": {
     params: {};
   };
@@ -71,7 +74,7 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/webhooks/app/orders/create" | "/webhooks/app/scopes_update" | "/webhooks/app/uninstalled" | "/api/checkout" | "/auth/login" | "/api/game" | "/auth/*" | "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy";
+    page: "/" | "/webhooks/app/orders/create" | "/webhooks/app/scopes_update" | "/webhooks/app/uninstalled" | "/api/cron/sync-analytics" | "/api/checkout" | "/auth/login" | "/api/game" | "/auth/*" | "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy";
   };
   "routes/webhooks.app.orders.create.tsx": {
     id: "routes/webhooks.app.orders.create";
@@ -84,6 +87,10 @@ type RouteFiles = {
   "routes/webhooks.app.uninstalled.tsx": {
     id: "routes/webhooks.app.uninstalled";
     page: "/webhooks/app/uninstalled";
+  };
+  "routes/api.cron.sync-analytics.tsx": {
+    id: "routes/api.cron.sync-analytics";
+    page: "/api/cron/sync-analytics";
   };
   "routes/api.checkout.tsx": {
     id: "routes/api.checkout";
@@ -152,6 +159,7 @@ type RouteModules = {
   "routes/webhooks.app.orders.create": typeof import("./app/routes/webhooks.app.orders.create.tsx");
   "routes/webhooks.app.scopes_update": typeof import("./app/routes/webhooks.app.scopes_update.tsx");
   "routes/webhooks.app.uninstalled": typeof import("./app/routes/webhooks.app.uninstalled.tsx");
+  "routes/api.cron.sync-analytics": typeof import("./app/routes/api.cron.sync-analytics.tsx");
   "routes/api.checkout": typeof import("./app/routes/api.checkout.tsx");
   "routes/auth.login": typeof import("./app/routes/auth.login/route.tsx");
   "routes/api.game": typeof import("./app/routes/api.game.tsx");

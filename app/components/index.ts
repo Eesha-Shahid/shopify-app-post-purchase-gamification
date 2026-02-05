@@ -12,6 +12,7 @@ import {
   InlineBanner,
   CustomEmptyState,
   PageLayout,
+  PopoverDateField,
   SectionLayout,
   SegmentedControl,
   Typography,
@@ -56,6 +57,7 @@ export {
   SegmentedControl,
   CustomEmptyState,
   PageLayout,
+  PopoverDateField,
   SectionLayout,
   Typography,
 

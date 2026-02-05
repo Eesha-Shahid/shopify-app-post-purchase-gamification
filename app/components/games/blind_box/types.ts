@@ -34,7 +34,7 @@ export type GameAction =
 export interface BlindBoxContextType extends GameState {
   PRIZE_DETAILS: Record<number, PrizeDetail>;
   prizes: IPrize[];
-  widgetSettings: IWidgetSettings | null;
+  widgetSettings: (IWidgetSettings & { creditPerAmount: number }) | null;
   selectBox: (boxIndex: number) => void;
   playAgain: () => void;
   resetGame: () => void;
@@ -46,7 +46,7 @@ export interface BlindBoxProviderProps {
   children: ReactNode;
   prizes: IPrize[];
   playCount: number;
-  widgetSettings: IWidgetSettings | null;
+  widgetSettings: IWidgetSettings & { creditPerAmount: number } | null;
 }
 
 export interface BlindBoxProps {

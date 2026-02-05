@@ -42,8 +42,8 @@ export const defaultSettings: SettingsData = {
   iconBg: "#000000",
   iconColor: "#ffffff",
   position: ScreenPosition.Right,
-  verticalPosVal: "10",
-  horizontalPosVal: "20",
+  verticalPosVal: "25",
+  horizontalPosVal: "25",
 };
 
 // Loader function to fetch saved settings from metafields

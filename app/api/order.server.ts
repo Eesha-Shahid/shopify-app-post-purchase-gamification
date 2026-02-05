@@ -102,7 +102,7 @@ const getTotalRevenue = async (orders: IShopifyOrder[]): Promise<Response> => {
   }
 };
 
-const getAdditionalRevenue = async (
+const getRevenueDistribution = async (
   orders: IShopifyOrder[],
   ordersAndPrizes: IOrderAndPrize[],
 ): Promise<Response> => {
@@ -115,17 +115,23 @@ const getAdditionalRevenue = async (
       (ordersAndPrizes || []).map((o) => o.id),
     );
 
-    const gamificationOrders = orders.filter((order) => {
+    const gamifiedOrders = orders.filter((order) => {
       const shopifyOrderId = Number(order.id.split("/").pop());
       return gamificationOrderIDs.has(shopifyOrderId);
     });
 
-    const [totalRevenue] = await resolveAll([
-      getTotalRevenue(gamificationOrders),
+    const [gamificationRevenue, normalRevenue] = await resolveAll([
+      getTotalRevenue(gamifiedOrders),
+      getTotalRevenue(orders),
     ]);
+    if (gamificationRevenue.error) throw new Error(gamificationRevenue.error);
+    if (normalRevenue.error) throw new Error(normalRevenue.error);
 
     return prepareSuccessResponse(
-      totalRevenue.data,
+      {
+        gamificationRevenue: gamificationRevenue.data,
+        normalRevenue: normalRevenue.data,
+      },
       "Additional Revenue Fetched Successfully",
     );
   } catch (error) {
@@ -192,7 +198,7 @@ const addFreeProductsToOrder = async (
 export {
   getOrderByID,
   getOrdersList,
-  getAdditionalRevenue,
+  getRevenueDistribution,
   getAverageOrderValue,
   addFreeProductsToOrder,
 };

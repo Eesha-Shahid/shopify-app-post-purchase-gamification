@@ -308,7 +308,7 @@ export default function BlindBoxGame(): JSX.Element {
             The more you shop, the more chances you get to win!
           </span>
           <span className="text-md">
-            For every <strong>$100 spent</strong>, you’ll earn{" "}
+            For every <strong>${widgetSettings?.creditPerAmount} spent</strong>, you’ll earn{" "}
             <strong>1 Game Credit</strong>. Use your Game Credits to unlock
             exciting games and stand a chance to win exclusive prizes with every
             play.

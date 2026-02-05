@@ -177,14 +177,14 @@ const PrizeList = (props: PrizeListProps) => {
             }
           </s-text>
         </s-stack>
-      ): 
+      ) : (
         <s-text color="subdued">
-            {
-              PRIZE_VALUES[PRIZE_LABELS[item.type] as unknown as PrizeType]
-                .description
-            }
-          </s-text>
-      }
+          {
+            PRIZE_VALUES[PRIZE_LABELS[item.type] as unknown as PrizeType]
+              .description
+          }
+        </s-text>
+      )}
     </s-stack>
   );
 
@@ -286,11 +286,10 @@ const PrizeList = (props: PrizeListProps) => {
     }
 
     return (
-      <s-clickable
-        borderStyle="solid none none none"
-        border="base"
-        paddingInline="base"
-        paddingBlock="small"
+      <div
+        className={`py-4 ps-4 pe-8 ${
+          index === 0 ? "rounded-tl-[10px] rounded-tr-[10px]" : "rounded-none"
+        }`}
       >
         <s-grid gridTemplateColumns="1fr auto" gap="base" alignItems="center">
           <s-stack
@@ -327,7 +326,7 @@ const PrizeList = (props: PrizeListProps) => {
             />
           </s-stack>
         </s-grid>
-      </s-clickable>
+      </div>
     );
   };
 
@@ -407,7 +406,7 @@ const PrizeList = (props: PrizeListProps) => {
     return (
       <>
         {props.prizes.map((item, index) => (
-          <s-stack key={item.id}>
+          <div key={item.id}>
             {state.activeId === item.id ? (
               <ActiveItem
                 item={item}
@@ -429,7 +428,7 @@ const PrizeList = (props: PrizeListProps) => {
               />
             )}
             {props.prizes && index !== props.prizes.length - 1 && <s-divider />}
-          </s-stack>
+          </div>
         ))}
       </>
     );
@@ -437,50 +436,60 @@ const PrizeList = (props: PrizeListProps) => {
 
   const footerMarkup = () => {
     return (
-      <s-clickable
-        borderStyle="solid none none none"
-        border="base"
-        paddingInline="base"
-        paddingBlock="small"
-        onClick={() => {
-          const newPrize: IPrize = {
-            id:
-              props.prizes.length > 0
-                ? props.prizes[props.prizes.length - 1].id + 1
-                : 0,
-            name: "",
-            type: 1,
-            discountCode: "",
-            message: "",
-            products: [],
-            winningProbability: {
-              mode: 1,
-              value: 0,
-            },
-            imageFile: {
-              id: null,
-              url: null,
-            },
-          };
-          props.setPrizes((prev) => [...prev, newPrize]);
-          handleChange(newPrize.id, "activeId");
-        }}
-      >
-        <s-button
-          icon="plus-circle"
-          variant={ButtonVariant.Tertiary}
-          accessibilityLabel="Add Action for Prizes"
+      <div>
+        {props.prizes.length > 0 && <s-divider />}
+        <div
+          className={`px-6 py-4 cursor-pointer ${
+            props.prizes.length === 0
+              ? "rounded-bl-[12px] rounded-br-[12px]"
+              : "rounded-none"
+          }`}
+          onClick={() => {
+            const newPrize: IPrize = {
+              id:
+                props.prizes.length > 0
+                  ? props.prizes[props.prizes.length - 1].id + 1
+                  : 0,
+              name: "",
+              type: 1,
+              discountCode: "",
+              message: "",
+              products: [],
+              winningProbability: {
+                mode: 1,
+                value: 0,
+              },
+              imageFile: {
+                id: null,
+                url: null,
+              },
+            };
+            props.setPrizes((prev) => [...prev, newPrize]);
+            handleChange(newPrize.id, "activeId");
+          }}
         >
-          Add Prizes
-        </s-button>
-      </s-clickable>
+          <s-button
+            icon="plus-circle"
+            variant={ButtonVariant.Tertiary}
+            accessibilityLabel="Add Action for Prizes"
+          >
+            Add Prizes
+          </s-button>
+        </div>
+      </div>
     );
   };
 
   return (
     <s-stack rowGap="large-200">
       <Typography type="heading" text="Prizes & Probability" size="base" />
-      <s-section padding="none">
+      <div
+        className={`flex flex-col rounded-[12px] border-[0.66px] ${
+          props.inlineError
+            ? "border-[rgba(142,11,33,1)] bg-[rgba(254,209,215,1)]"
+            : "border-[rgba(227,227,227,1)] bg-white"
+        }`}
+      >
         {listMarkup()}
         {footerMarkup()}
         <s-modal id="confirmation-modal" heading={`Delete Prize`}>
@@ -509,7 +518,7 @@ const PrizeList = (props: PrizeListProps) => {
             Delete
           </s-button>
         </s-modal>
-      </s-section>
+      </div>
     </s-stack>
   );
 };
