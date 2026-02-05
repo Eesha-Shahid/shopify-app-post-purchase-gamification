@@ -7,6 +7,7 @@ import {
 } from "app/api";
 import {
   authenticateExternal,
+  getStatusText,
   prepareFailedResponse,
   prepareSuccessResponse,
   resolveAll,
@@ -14,8 +15,14 @@ import {
 import { HttpError } from "app/utils/error";
 import type { LoaderFunctionArgs } from "react-router";
 import { unauthenticated } from "../shopify.server";
+import { error, log } from "app/utils/logger";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
+  const ctx = "api/game.tsx";
+  log(ctx, "Incoming External Game Request", {
+    allowedOrigin: process.env.VITE_APP_URL,
+    origin: request.headers.get("origin"),
+  });
   if (request.method === "OPTIONS") {
     return new Response(null, {
       status: 200,
@@ -29,8 +36,10 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   }
 
   // Getting context from requests that dont come from Shopify
-  const [authenticate] = await resolveAll([authenticateExternal(request)]);
-  if (authenticate.error) throw new Error(authenticate.error);
+  const authenticateResponse = await authenticateExternal(request);
+  const authenticate = await authenticateResponse.json();
+
+  if (authenticate.error) throw new HttpError(authenticate.error, authenticateResponse.status);
 
   const { shop, token } = authenticate.data;
   const { admin } = await unauthenticated.admin(shop);
@@ -41,7 +50,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
   try {
     if (!mode && !prize)
-      throw new HttpError("Missing Parameters In External Game Request");
+      throw new HttpError("Missing Parameters In External Game Request", 400);
 
     // Fetch Details Using Token
     const orderAndPrizeResponse = await getOrderAndPrizeByToken(shop, token);
@@ -81,32 +90,27 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
         // Update credits and playcount At Play
       } else if (mode && mode === "play") {
-        const [result] = await resolveAll([
-          startGameSession(shop, orderAndPrize),
-        ]);
-        if (result.error) throw new Error(result.error);
+        const playResponse = await startGameSession(shop, orderAndPrize);
+        const playResult = await playResponse.json();
+        if (playResult.error) throw new HttpError(playResult.error, playResponse.status);
         return prepareSuccessResponse(
-          result.data,
+          playResult.data,
           "Game Session Started Successfully",
         );
       }
       // CASE 2 = PRIZE
     } else if (prize) {
       // Add prize to db and shopify
-      const [addResponse] = await resolveAll([
-        addPrizeToOrderAndPrize(admin, shop, orderAndPrize.id, Number(prize)),
-      ]);
-      if (addResponse.error) throw new Error(addResponse.error);
+      const addResponse = await addPrizeToOrderAndPrize(admin, shop, orderAndPrize.id, Number(prize));
+      const addResult = await addResponse.json();
+      if (addResult.error) throw new HttpError(addResult.error, addResponse.status);
 
       return prepareSuccessResponse(
-        addResponse.data,
+        addResult.data,
         "Prize Added Successfully",
       );
     }
-  } catch (error) {
-    if (error instanceof HttpError) {
-      return prepareFailedResponse(error.message, null, error.status);
-    }
+  } catch (err) {
     const message = `Failed to ${
       mode === "start"
         ? "Fetch Game Details"
@@ -114,6 +118,15 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
           ? "Start Game Session"
           : "Add Prize"
     }`;
-    return prepareFailedResponse(error, message);
+    if (err instanceof HttpError) {
+      error(
+        ctx,
+        message,
+        `${err.message} ${err.status} ${getStatusText(err.status)}`,
+      );
+      return prepareFailedResponse(err.message, null, err.status);
+    }
+    error(ctx, message, `${err} ${500} ${getStatusText(500)}`);
+    return prepareFailedResponse(err, message);
   }
 };

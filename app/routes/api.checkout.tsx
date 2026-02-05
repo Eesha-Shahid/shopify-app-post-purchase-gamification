@@ -1,5 +1,6 @@
 import {
   buildGameLink,
+  getStatusText,
   prepareFailedResponse,
   prepareSuccessResponse,
   resolveAll,
@@ -8,8 +9,14 @@ import {
 import { getActiveGamificationCampaign, getOrderAndPrizeByID } from "app/api";
 import { authenticate } from "../shopify.server";
 import { HttpError } from "app/utils/error";
+import { error, log } from "app/utils/logger";
 
 export const loader = async ({ request }: { request: Request }) => {
+  const ctx = "api/checkout.tsx";
+  log(ctx, "Incoming Checkout Request", {
+    allowedOrigin: "https://extensions.shopifycdn.com",
+    origin: request.headers.get("origin"),
+  });
   try {
     if (request.method === "OPTIONS") {
       return new Response(null, {
@@ -61,16 +68,20 @@ export const loader = async ({ request }: { request: Request }) => {
         "Checkout Request Completed Successfully",
       ),
     );
-  } catch (error) {
-    if (error instanceof HttpError) {
+  } catch (err) {
+    const errMsg = "Failed to Complete Checkout Request";
+    if (err instanceof HttpError) {
+      error(
+        ctx,
+        errMsg,
+        `${err.message} ${err.status} ${getStatusText(err.status)}`,
+      );
       return await withCors(
         request,
-        prepareFailedResponse(error.message, null, error.status),
+        prepareFailedResponse(err.message, null, err.status),
       );
     }
-    return await withCors(
-      request,
-      prepareFailedResponse(error, "Failed to Complete Checkout Request"),
-    );
+    error(ctx, errMsg, `${err} ${500} ${getStatusText(500)}`);
+    return await withCors(request, prepareFailedResponse(err, errMsg));
   }
 };
