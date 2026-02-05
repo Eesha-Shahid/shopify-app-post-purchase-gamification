@@ -16,6 +16,21 @@ import { HttpError } from "app/utils/error";
 import type { LoaderFunctionArgs } from "react-router";
 import { unauthenticated } from "../shopify.server";
 import { error, log } from "app/utils/logger";
+import { cors } from "remix-utils/cors";
+
+export function withCors(request: Request, response: Response) {
+  return cors(request, response, {
+    methods: ["GET", "OPTIONS"],
+    allowedHeaders: [
+      "Content-Type",
+      "Accept",
+      "Authorization",
+      "X-Requested-With",
+      "X-Game-Hmac",
+    ],
+    origin: process.env.VITE_APP_URL,
+  });
+}
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const ctx = "api/game.tsx";
@@ -39,7 +54,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const authenticateResponse = await authenticateExternal(request);
   const authenticate = await authenticateResponse.json();
 
-  if (authenticate.error) throw new HttpError(authenticate.error, authenticateResponse.status);
+  if (authenticate.error)
+    throw new HttpError(authenticate.error, authenticateResponse.status);
 
   const { shop, token } = authenticate.data;
   const { admin } = await unauthenticated.admin(shop);
@@ -76,38 +92,52 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         ]);
         if (campaign.error) throw new Error(campaign.error);
         if (widgetResponse.error) throw new Error(widgetResponse.error);
-        return prepareSuccessResponse(
-          {
-            gameDetails: orderAndPrize,
-            widgetSettings: {
-              ...widgetResponse.data,
-              iconDisplay:
-                campaign.data && widgetResponse.data.iconDisplay === "enabled",
+        return await withCors(
+          request,
+          prepareSuccessResponse(
+            {
+              gameDetails: orderAndPrize,
+              widgetSettings: {
+                ...widgetResponse.data,
+                iconDisplay:
+                  campaign.data &&
+                  widgetResponse.data.iconDisplay === "enabled",
+              },
             },
-          },
-          "Game Details Fetched Successfully.",
+            "Game Details Fetched Successfully.",
+          ),
         );
 
         // Update credits and playcount At Play
       } else if (mode && mode === "play") {
         const playResponse = await startGameSession(shop, orderAndPrize);
         const playResult = await playResponse.json();
-        if (playResult.error) throw new HttpError(playResult.error, playResponse.status);
-        return prepareSuccessResponse(
-          playResult.data,
-          "Game Session Started Successfully",
+        if (playResult.error)
+          throw new HttpError(playResult.error, playResponse.status);
+        return await withCors(
+          request,
+          prepareSuccessResponse(
+            playResult.data,
+            "Game Session Started Successfully",
+          ),
         );
       }
       // CASE 2 = PRIZE
     } else if (prize) {
       // Add prize to db and shopify
-      const addResponse = await addPrizeToOrderAndPrize(admin, shop, orderAndPrize.id, Number(prize));
+      const addResponse = await addPrizeToOrderAndPrize(
+        admin,
+        shop,
+        orderAndPrize.id,
+        Number(prize),
+      );
       const addResult = await addResponse.json();
-      if (addResult.error) throw new HttpError(addResult.error, addResponse.status);
+      if (addResult.error)
+        throw new HttpError(addResult.error, addResponse.status);
 
-      return prepareSuccessResponse(
-        addResult.data,
-        "Prize Added Successfully",
+      return await withCors(
+        request,
+        prepareSuccessResponse(addResult.data, "Prize Added Successfully"),
       );
     }
   } catch (err) {
@@ -124,9 +154,12 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         message,
         `${err.message} ${err.status} ${getStatusText(err.status)}`,
       );
-      return prepareFailedResponse(err.message, null, err.status);
+      return await withCors(
+        request,
+        prepareFailedResponse(err.message, null, err.status),
+      );
     }
     error(ctx, message, `${err} ${500} ${getStatusText(500)}`);
-    return prepareFailedResponse(err, message);
+    return await withCors(request, prepareFailedResponse(err, message));
   }
 };
