@@ -46,7 +46,11 @@ export const loader = async ({ request }: { request: Request }) => {
     const [campaign] = await resolveAll([getActiveGamificationCampaign(shop)]);
     if (campaign.error) throw new Error(campaign.error);
     if (!campaign.data) {
-      return prepareSuccessResponse(null, "No Active Campaign Currently");
+      log(ctx, "No Active Campaign Currently");
+      return await withCors(
+        request,
+        prepareSuccessResponse(null, "No Active Campaign Currently"),
+      );
     }
 
     // Fetch order and prize
@@ -55,6 +59,14 @@ export const loader = async ({ request }: { request: Request }) => {
     ]);
     if (orderAndPrize.error) throw new Error(orderAndPrize.error);
     const { remainingCredit, gameToken, hmac } = orderAndPrize.data;
+
+    const result = orderAndPrize.data === null
+      ? null
+      : {
+          remainingCredit: remainingCredit,
+          link: buildGameLink(gameToken, hmac),
+        }
+    log(ctx, "Checkout Request Completed Successfully", result);
 
     return await withCors(
       request,
