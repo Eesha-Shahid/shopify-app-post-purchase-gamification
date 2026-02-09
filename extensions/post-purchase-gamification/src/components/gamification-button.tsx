@@ -29,7 +29,7 @@ const GamifcationButton = () => {
     const timer = setTimeout(() => {
       async function fetchGameDetails() { 
         const token = await api.sessionToken.get();
-        const appUrl = extractAppUrl(api);
+        const appUrl = "https://shopify-app-post-purchase-gamification.fly.dev";
         const result = await getGameDetails(appUrl, orderID, token);
 
         if (result.error) {
