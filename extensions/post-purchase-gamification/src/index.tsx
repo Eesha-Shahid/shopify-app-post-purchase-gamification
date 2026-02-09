@@ -1,7 +1,11 @@
-import { reactExtension } from "@shopify/ui-extensions-react/checkout";
+import { Banner, reactExtension } from "@shopify/ui-extensions-react/checkout";
 import GamificationButton from '@src/components/gamification-button';
 
-export const ThankYouExtension = reactExtension(
+export default reactExtension(
   "purchase.thank-you.block.render",
-  () => <GamificationButton />
+  () => <Extension />
 );
+
+function Extension() {
+  return <Banner>Your extension</Banner>;
+}
