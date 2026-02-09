@@ -22,7 +22,7 @@ const GamificationButton = () => {
 
   const api = useApi();
   const extensionApi = useExtensionApi();
-  const subscription = useSubscription((extensionApi as any).orderConfirmation);
+  const subscription = useSubscription((api as any).orderConfirmation);
   
   console.log('🔍 Extension loaded');
   console.log('📦 Subscription:', subscription);
@@ -51,7 +51,8 @@ const GamificationButton = () => {
           console.log('✅ Token received:', token ? 'YES' : 'NO');
           
           // const appUrl = extractAppUrl(api);
-          const appUrl = "https://shopify-app-post-purchase-gamification.fly.dev"
+          const appUrl = "https://chi-employer-ddr-idol.trycloudflare.com";
+          // const appUrl = "https://shopify-app-post-purchase-gamification.fly.dev"
           console.log('🔗 App URL:', appUrl);
           console.log('📞 Making API call...');
           
@@ -96,12 +97,12 @@ const GamificationButton = () => {
 
   if (loading) {
     console.log('⏳ Showing loading state');
-    return null;
+    // return null;
   }
   
   if ((credits !== null && credits < 1) || expired || credits === null) {
     console.log('🚫 Hiding banner - no credits');
-    return null;
+    // return null;
   }
   
   if (error) {
@@ -118,7 +119,9 @@ const GamificationButton = () => {
     <Banner title="🎉 Congratulations!" status="success">
       <BlockStack spacing="loose">
         <Text>
-          You earned <Text emphasis="bold">{credits} {credits === 1 ? 'credit' : 'credits'}</Text> with your order.
+          You earned 
+          {/* <Text emphasis="bold">{credits} {credits === 1 ? 'credit' : 'credits'}</Text> */}
+           with your order.
           Play now to claim a free reward!
         </Text>
         <Button appearance="monochrome" to={gameLink}>
