@@ -50,7 +50,8 @@ const GamificationButton = () => {
           const token = await api.sessionToken.get();
           console.log('✅ Token received:', token ? 'YES' : 'NO');
           
-          const appUrl = extractAppUrl(api);
+          // const appUrl = extractAppUrl(api);
+          const appUrl = "https://shopify-app-post-purchase-gamification.fly.dev"
           console.log('🔗 App URL:', appUrl);
           console.log('📞 Making API call...');
           
