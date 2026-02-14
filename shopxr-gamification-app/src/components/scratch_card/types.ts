@@ -34,6 +34,7 @@ export interface PrizeDisplay {
   icon: string;
   name: string;
   message: string;
+  image: string | null;
 }
 
 export interface AudioHook {

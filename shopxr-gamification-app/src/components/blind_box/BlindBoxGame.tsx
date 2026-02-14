@@ -4,7 +4,7 @@ import { useBlindBox } from "./BlindBoxContext";
 import { X, RotateCcw, XIcon } from "lucide-react";
 import type { GameOverModalProps, TreasureBoxProps } from "./types";
 import { useGameStore } from "@src/stores/useGameStore";
-import { GameCheckpoint, GiftIcon, Loader } from "@src/components";
+import { GameCheckpoint, BlindBoxIcon, Loader } from "@src/components";
 
 function GameOverModal({
   isOpen,
@@ -54,16 +54,17 @@ function TreasureBox({
   disabled,
   boxRef,
 }: TreasureBoxProps): JSX.Element {
+  const tiltDirection = index % 2 === 0 ? "hover:-rotate-8" : "hover:rotate-8";
   return (
     <div
       ref={boxRef}
-      className={`cursor-pointer transition-transform duration-200 hover:scale-105
+      className={`cursor-pointer transition-transform duration-200 hover:scale-135 ${tiltDirection}
                  ${disabled ? "cursor-not-allowed opacity-50" : ""}
                  ${isSelected ? "z-20" : "z-10"}`}
       onClick={() => !disabled && onClick(index)}
     >
       <img
-        src="/game_assets/blind_box/blind_box.png"
+        src="/game_assets/blind_box/blind_box2.webp"
         alt={`Treasure Box ${index + 1}`}
         className="w-36 h-36 md:w-48 md:h-48 object-contain drop-shadow-lg"
         draggable={false}
@@ -91,8 +92,8 @@ export default function BlindBoxGame(): JSX.Element {
     PRIZE_DETAILS,
   } = useBlindBox();
 
-  const gameSession = useGameStore(s => s.gameSession);
-  const widgetSettings = useGameStore(s => s.widgetSettings)
+  const gameSession = useGameStore((s) => s.gameSession);
+  const widgetSettings = useGameStore((s) => s.widgetSettings);
   const [showGameOverModal, setShowGameOverModal] = useState<boolean>(false);
 
   //* State for instruction modal
@@ -186,7 +187,7 @@ export default function BlindBoxGame(): JSX.Element {
         ease: "power2.inOut",
         position: "absolute",
         left: "50%",
-        top: "35%",
+        top: "45%",
         xPercent: -50,
         yPercent: -50,
         delay: 1,
@@ -324,12 +325,15 @@ export default function BlindBoxGame(): JSX.Element {
     if (!showInstructions) return null;
 
     return (
-      <div className="absolute inset-0 bg-white/80 flex items-center justify-center p-4 z-100">
+      <div className="absolute inset-0 bg-black/70 flex items-center justify-center p-4 z-100">
         <div className="bg-white text-black p-10 rounded-4xl max-w-lg w-full min-h-[600px] flex flex-col gap-6">
           {/* Header */}
           <div className="flex justify-between items-center">
             <p className="text-2xl font-bold">Prizes You Can Win</p>
-            <XIcon className="cursor-pointer" onClick={() => setShowInstructions(false)}/>
+            <XIcon
+              className="cursor-pointer"
+              onClick={() => setShowInstructions(false)}
+            />
           </div>
 
           {/* Prize list */}
@@ -340,13 +344,14 @@ export default function BlindBoxGame(): JSX.Element {
               return (
                 <div key={index} className="flex items-center gap-3">
                   <img
-                    src={prize.imageFile?.url as string ?? "/game_assets/treasure_box/box_prize1.png"}
+                    src={
+                      (prize.imageFile?.url as string) ??
+                      "/game_assets/treasure_box/box_prize1.png"
+                    }
                     alt={prize.name}
                     className="w-20 h-20 object-contain"
                   />
-                  <p className="text-xl">
-                    {prize.name}
-                  </p>
+                  <p className="text-xl">{prize.name}</p>
                 </div>
               );
             })}
@@ -358,19 +363,19 @@ export default function BlindBoxGame(): JSX.Element {
               The more you shop, the more chances you get to win!
             </span>
             <span className="text-lg">
-              For every <strong>$100 spent</strong>, you’ll earn{" "}
-              <strong>1 Game Credit</strong>. Use your Game Credits to unlock exciting
-              games and stand a chance to win exclusive prizes with every play.
+              For every <strong>${widgetSettings?.creditPerAmount} spent</strong>, you’ll earn{" "}
+              <strong>1 Game Credit</strong>. Use your Game Credits to unlock
+              exciting games and stand a chance to win exclusive prizes with
+              every play.
             </span>
           </div>
         </div>
       </div>
+    );
+  };
 
-    )
-  }
-
-  if (gameSession.status === 'loading') {
-    return <Loader/>
+  if (gameSession.status === "loading") {
+    return <Loader />;
   }
 
   return (
@@ -378,7 +383,7 @@ export default function BlindBoxGame(): JSX.Element {
       ref={containerRef}
       className="w-full h-screen flex flex-col relative overflow-hidden bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900"
       style={{
-        backgroundImage: 'url("/game_assets/blind_box/blind_bg2.png")',
+        backgroundImage: 'url("/game_assets/blind_box/blind_bg.webp")',
         backgroundSize: "cover",
         backgroundPosition: "center",
         backgroundRepeat: "no-repeat",
@@ -386,31 +391,32 @@ export default function BlindBoxGame(): JSX.Element {
       }}
     >
       {/* Background overlay for better text readability */}
-      <div className="absolute inset-0 bg-black/50" />
+      <div className="absolute inset-0 bg-black/10" />
+
+      {/* Game Prize Instructions */}
+      {widgetSettings && widgetSettings.iconDisplay && (
+        <BlindBoxIcon
+          top={widgetSettings?.verticalPosVal}
+          offset={widgetSettings?.horizontalPosVal}
+          side={widgetSettings.position}
+          bgColor={widgetSettings.iconBg}
+          iconColor={widgetSettings.iconColor}
+          onClick={() => setShowInstructions(!showInstructions)}
+        />
+      )}
 
       <GameCheckpoint
         game={{
-          name: 'Treasure Box Game',
-          detail: 'Click on the treasure box to open it! You have 3 chances to find the treasure.',
-          status: gameStart ? 'started' : 'idle',
-          onStart: startGame
+          name: "Treasure Box Game",
+          detail:
+            "Click on the treasure box to open it! You have 3 chances to find the treasure.",
+          status: gameStart ? "started" : "idle",
+          onStart: startGame,
         }}
       />
 
       {/* Game content */}
       <div className="relative z-10 flex flex-col h-full ">
-         {/* Game Prize Instructions */}
-        {widgetSettings && widgetSettings.iconDisplay && (
-          <GiftIcon
-            top={widgetSettings?.verticalPosVal}
-            offset={widgetSettings?.horizontalPosVal}
-            side={widgetSettings.position}
-            bgColor={widgetSettings.iconBg}
-            iconColor={widgetSettings.iconColor}
-            onClick={() => setShowInstructions(!showInstructions)}
-          />
-        )}
-
         {/* Header Instructions */}
         <div className="flex-shrink-0 text-center py-4">
           <div className="inline-block mx-auto bg-gray-600/40 px-6 py-3 rounded-lg">
@@ -420,7 +426,8 @@ export default function BlindBoxGame(): JSX.Element {
 
             {(gamePhase === "initial" || gamePhase === "prizeRevealed") && (
               <p className="text-lg text-white">
-                You have <span className="font-bold">{remainingChances}</span> chances. Select to start!
+                You have <span className="font-bold">{remainingChances}</span>{" "}
+                chances. Select to start!
               </p>
             )}
           </div>
@@ -433,16 +440,20 @@ export default function BlindBoxGame(): JSX.Element {
             (gamePhase === "boxSelected" || gamePhase === "prizeRevealed") && (
               <div
                 ref={prizeRef}
-                className='absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 
-                         opacity-0 scale-75 z-5 p-4 rounded-lg border-2 shadow-lg'
+                className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 
+                         opacity-0 scale-75 z-5 p-4 rounded-lg border-2 shadow-lg"
                 style={{
                   marginTop: "80px", // Position it below where the box will lift
                 }}
               >
                 {currentPrize && (
                   <div className="text-center">
-                    <div className="text-xl font-bold">{PRIZE_DETAILS[currentPrize.id]?.name}</div>
-                    <div className="text-sm text-gray-600">{PRIZE_DETAILS[currentPrize.id]?.description}</div>
+                    <div className="text-xl font-bold">
+                      {PRIZE_DETAILS[currentPrize.id]?.name}
+                    </div>
+                    <div className="text-sm text-gray-600">
+                      {PRIZE_DETAILS[currentPrize.id]?.description}
+                    </div>
                   </div>
                 )}
               </div>
@@ -459,7 +470,10 @@ export default function BlindBoxGame(): JSX.Element {
                 index={index}
                 isSelected={selectedBoxIndex === index}
                 onClick={handleBoxClick}
-                disabled={isAnimating || (gamePhase !== "initial" && gamePhase !== "prizeRevealed")}
+                disabled={
+                  isAnimating ||
+                  (gamePhase !== "initial" && gamePhase !== "prizeRevealed")
+                }
                 boxRef={(el) => (boxRefs.current[index] = el)}
               />
             ))}
@@ -477,32 +491,51 @@ export default function BlindBoxGame(): JSX.Element {
 
               {/* Decorative sparkles */}
               <div className="absolute -top-2 left-1/2 transform -translate-x-1/2 flex gap-4">
-                <span className="text-yellow-300 text-2xl animate-bounce">✨</span>
-                <span className="text-yellow-300 text-2xl animate-bounce" style={{ animationDelay: '0.2s' }}>⭐</span>
-                <span className="text-yellow-300 text-2xl animate-bounce" style={{ animationDelay: '0.4s' }}>✨</span>
+                <span className="text-yellow-300 text-2xl animate-bounce">
+                  ✨
+                </span>
+                <span
+                  className="text-yellow-300 text-2xl animate-bounce"
+                  style={{ animationDelay: "0.2s" }}
+                >
+                  ⭐
+                </span>
+                <span
+                  className="text-yellow-300 text-2xl animate-bounce"
+                  style={{ animationDelay: "0.4s" }}
+                >
+                  ✨
+                </span>
               </div>
 
               {/* Coupon Code */}
-              {currentPrize.type === 1 && (currentPrize as any).discountCode && (
-                <div className="space-y-2">
-                  <p className="text-yellow-200 text-sm md:text-base font-semibold">
-                    Your Discount Code:
-                  </p>
-                  <div
-                    className="inline-flex items-center justify-center bg-gray-50/30 text-black font-bold px-8 py-3 
+              {currentPrize.type === 1 &&
+                (currentPrize as any).discountCode && (
+                  <div className="space-y-2">
+                    <p className="text-yellow-200 text-sm md:text-base font-semibold">
+                      Your Discount Code:
+                    </p>
+                    <div
+                      className="inline-flex items-center justify-center bg-gray-50/30 text-black font-bold px-8 py-3 
                               rounded-xl text-xl md:text-3xl tracking-wider shadow-lg cursor-pointer
                               hover:scale-105 transition-transform duration-200"
-                  >
-                    {(currentPrize as any).discountCode}
+                    >
+                      {(currentPrize as any).discountCode}
+                    </div>
+                    <p className="text-yellow-200 text-xs opacity-70">
+                      Click to copy
+                    </p>
                   </div>
-                  <p className="text-yellow-200 text-xs opacity-70">Click to copy</p>
-                </div>
                 )}
 
               {/* Action Button */}
               <div className="flex flex-col md:flex-row items-center justify-center gap-4 mt-6">
                 <button
-                  onClick={remainingChances > 0 ? handlePlayAgain : () => setShowGameOverModal(true)}
+                  onClick={
+                    remainingChances > 0
+                      ? handlePlayAgain
+                      : () => setShowGameOverModal(true)
+                  }
                   onMouseEnter={handleButtonMouseEnter}
                   onMouseLeave={handleButtonMouseLeave}
                   className="flex items-center justify-center h-14 px-8 
@@ -511,7 +544,7 @@ export default function BlindBoxGame(): JSX.Element {
                             rounded-xl border border-yellow-300! shadow-lg 
                             cursor-pointer transition-all duration-200 
                             min-w-[230px] text-center"
-                  >
+                >
                   {remainingChances > 0 ? "Play Again" : "Close Game"}
                 </button>
               </div>
@@ -521,21 +554,23 @@ export default function BlindBoxGame(): JSX.Element {
 
         <footer className="w-full py-4 flex justify-center">
           <div className="flex items-center justify-center gap-2">
-            <span className="text-white text-xs md:text-base font-normal">Powered by</span>
-            <img 
-              src="/logos/logo-white.png" 
-              alt="ShopXR Logo" 
+            <span className="text-white text-xs md:text-base font-normal">
+              Powered by
+            </span>
+            <img
+              src="/logos/logo-white.png"
+              alt="ShopXR Logo"
               className="h-4 md:h-6 object-contain"
             />
           </div>
         </footer>
 
         {/* Loading indicator during animations */}
-        {isAnimating && 
+        {isAnimating && (
           <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-30 z-30">
-            <Loader/>
+            <Loader />
           </div>
-        }
+        )}
       </div>
 
       {showInstructionModal()}

@@ -25,7 +25,6 @@ const GoldBrick: React.FC = () => {
   // Animate gold brick appearance
   useEffect(() => {
     if (showGoldBrick && goldRef.current) {
-
       // Start from inside the box (lower position) and very small
       gsap.set(goldRef.current.position, { x: 0, y: -0.8, z: 0 });
       gsap.set(goldRef.current.scale, { x: 0.1, y: 0.1, z: 0.1 });
@@ -398,10 +397,9 @@ const WinModal: React.FC = () => {
             🎉 Congratulations! 🎉
           </h2>
           <p className="!text-xl text-gray-700 !mb-4 !font-semibold">
-            {currentPrize?.message && currentPrize.message.trim() !== "" 
+            {currentPrize?.message && currentPrize.message.trim() !== ""
               ? currentPrize.message
-              : `You won a ${PRIZE_LABELS[currentPrize!?.type]}!`
-            }
+              : `You won a ${PRIZE_LABELS[currentPrize!?.type]}!`}
           </p>
           <p className="text-gray-600 !mb-6">
             {isLastChance
@@ -465,29 +463,49 @@ const GameOverModal: React.FC = () => {
 
 //* Chance Display Component - Updated to show shake progress
 const ChanceDisplay: React.FC = () => {
-  const { chances, shakeCount, requiredShakes } = useBox3D();
+  const { chances } = useBox3D();
   return (
-    <div className="absolute top-8 left-1/2 transform -translate-x-1/2 z-10">
-      <div className="bg-white/90 backdrop-blur-sm rounded-lg px-6 py-3 shadow-lg">
-        <p className="!text-xl !font-semibold text-gray-800">
-          You have <span className="text-blue-600 font-bold">{chances} </span>
-          chances left
-        </p>
-        {requiredShakes > 0 && (
-          <p className="!text-sm text-gray-600 !mt-1">
-            Shakes:{" "}
-            <span className="font-medium">
-              {shakeCount}/{requiredShakes}
-            </span>
-          </p>
-        )}
+    <div className="absolute top-8 inset-x-0 z-0 text-center bg-gray-600/40 px-5 py-2 rounded-lg mx-2">
+      <h1 className="text-2xl !font-bold text-white !mb-4 !drop-shadow-lg">
+        3D Treasure Box
+      </h1>
+      <p className="text-xl text-white !drop-shadow-md">
+        You have {chances} chances. Shake the box to find the treasure!
+      </p>
+    </div>
+  );
+};
+
+// * Shake Display Component
+const ShakeDisplay: React.FC = () => {
+  const { shakeCount, requiredShakes, showWinModal, gameOver } = useBox3D();
+  if (showWinModal || gameOver) return null;
+  return (
+    <div
+      className="absolute bottom-50 left-1/2 -translate-x-1/2 
+                 bg-yellow-300/20 border border-yellow-400/30 
+                 rounded-lg bord text-yellow-200 px-4 py-2
+                 text-sm md:text-base shadow-md backdrop-blur-md mt-4"
+    >
+      <div className="flex justify-center items-center gap-2 mt-1 text-white text-sm md:text-base">
+        <span className="opacity-80">Shakes:</span>
+        <span className="font-semibold">
+          {shakeCount}/{requiredShakes}
+        </span>
       </div>
     </div>
   );
 };
 
 const BoxMainGame: React.FC = () => {
-  const { prizes, widgetSettings, chances, gameStarted, gameOver, showWinModal } = useBox3D();
+  const {
+    prizes,
+    widgetSettings,
+    chances,
+    gameStarted,
+    gameOver,
+    showWinModal,
+  } = useBox3D();
 
   //* State for instruction modal
   const [showInstructions, setShowInstructions] = useState<boolean>(false);
@@ -498,7 +516,10 @@ const BoxMainGame: React.FC = () => {
         {/* Header */}
         <div className="flex justify-between items-center">
           <p className="text-lg font-bold">Prizes You Can Win</p>
-          <XIcon className="text-sm cursor-pointer" onClick={() => setShowInstructions(false)}/>
+          <XIcon
+            className="text-sm cursor-pointer"
+            onClick={() => setShowInstructions(false)}
+          />
         </div>
 
         {/* Prize list */}
@@ -509,13 +530,14 @@ const BoxMainGame: React.FC = () => {
             return (
               <div key={index} className="flex items-center gap-2">
                 <img
-                  src={prize.imageFile?.url as string ?? "/game_assets/treasure_box/box_prize1.png"}
+                  src={
+                    (prize.imageFile?.url as string) ??
+                    "/game_assets/treasure_box/box_prize1.png"
+                  }
                   alt={prize.name}
                   className="w-18 h-18 object-contain"
                 />
-                <p className="text-md">
-                  {prize.name}
-                </p>
+                <p className="text-md">{prize.name}</p>
               </div>
             );
           })}
@@ -527,61 +549,80 @@ const BoxMainGame: React.FC = () => {
             The more you shop, the more chances you get to win!
           </span>
           <span className="text-md">
-            For every <strong>${widgetSettings?.creditPerAmount} spent</strong>, you’ll earn{" "}
-            <strong>1 Game Credit</strong>. Use your Game Credits to unlock exciting
-            games and stand a chance to win exclusive prizes with every play.
+            For every <strong>${widgetSettings?.creditPerAmount} spent</strong>,
+            you’ll earn <strong>1 Game Credit</strong>. Use your Game Credits to
+            unlock exciting games and stand a chance to win exclusive prizes
+            with every play.
           </span>
         </div>
       </div>
     </div>
-  )
-  
+  );
+
   return (
     <div className="relative w-full h-screen overflow-hidden">
       <div
         style={{
-          background: chances === 3 || showWinModal || gameOver ? "rgba(0,0,0,0.5)" : "transparent",
+          background:
+            chances === 3 || showWinModal || gameOver
+              ? "rgba(0,0,0,0.5)"
+              : "transparent",
           borderRadius: "0.5rem",
           height: "100%",
         }}
       >
-      <Scene3D />
+        <Scene3D />
+        <ShakeDisplay/>
 
-      {/* Game Prize Instructions */}
-      {widgetSettings && widgetSettings.iconDisplay === 'enabled' && (
-        <GiftIcon
-          top={widgetSettings?.verticalPosVal}
-          offset={widgetSettings?.horizontalPosVal}
-          side={widgetSettings.position}
-          bgColor={widgetSettings.iconBg}
-          iconColor={widgetSettings.iconColor}
-          onClick={() => setShowInstructions(!showInstructions)}
-        />
-      )}
+        {/* Game Prize Instructions */}
+        {widgetSettings && widgetSettings.iconDisplay === "enabled" && (
+          <GiftIcon
+            top={widgetSettings?.verticalPosVal}
+            offset={widgetSettings?.horizontalPosVal}
+            side={widgetSettings.position}
+            bgColor={widgetSettings.iconBg}
+            iconColor={widgetSettings.iconColor}
+            onClick={() => setShowInstructions(!showInstructions)}
+          />
+        )}
 
-      {/* Instruction Modal */}
-      {showInstructions && <InstructionModal/>}
+        {/* Instruction Modal */}
+        {showInstructions && <InstructionModal />}
 
-      {/* Chances Display */}
-      {gameStarted && !gameOver && <ChanceDisplay />}
+        {/* Chances Display */}
+        {gameStarted && !gameOver && <ChanceDisplay />}
 
-      {/* Start Game Modal */}
-      {!gameStarted && <StartGameModal />}
+        {/* Start Game Modal */}
+        {!gameStarted && <StartGameModal />}
 
-      {/* Win Modal */}
-      {showWinModal && <WinModal />}
+        {/* Win Modal */}
+        {showWinModal && <WinModal />}
 
-      {/* Game Over Modal */}
-      {gameOver && <GameOverModal />}
+        {/* Game Over Modal */}
+        {gameOver && <GameOverModal />}
 
-      {/* Instructions */}
-      {gameStarted && !gameOver && (
-        <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 z-10">
-          <div className="bg-black bg-opacity-70 text-white rounded-lg px-4 py-2">
-            <p className="text-sm">Click on the treasure box to open it!</p>
+        {/* Footer */}
+        <footer className="absolute bottom-8 left-1/2 transform -translate-x-1/2 z-10 w-full py-4 flex justify-center">
+          <div className="flex items-center justify-center gap-2">
+            <span className="text-white text-xs md:text-base font-normal">
+              Powered by
+            </span>
+            <img
+              src="/logos/logo-white.png"
+              alt="ShopXR Logo"
+              className="h-4 md:h-6 object-contain"
+            />
           </div>
-        </div>
-      )}
+        </footer>
+
+        {/* Instructions */}
+        {gameStarted && !gameOver && (
+          <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 z-10">
+            <div className="bg-black bg-opacity-70 text-white rounded-lg px-4 py-2">
+              <p className="text-sm">Click on the treasure box to open it!</p>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

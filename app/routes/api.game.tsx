@@ -99,6 +99,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
               gameDetails: orderAndPrize,
               widgetSettings: {
                 ...widgetResponse.data,
+                creditPerAmount: orderAndPrize.creditPerAmount,
                 iconDisplay:
                   campaign.data &&
                   widgetResponse.data.iconDisplay === "enabled",

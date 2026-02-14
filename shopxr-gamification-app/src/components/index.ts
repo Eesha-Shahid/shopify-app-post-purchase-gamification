@@ -1,11 +1,22 @@
-import BoxMain from "./3d_box/BoxMain";
 import BaseModal from "./BaseModal";
-import BlindBox from "./blind_box/BlindBox";
 import ErrorBanner from "./ErrorBanner";
 import GameCheckpoint from "./GameCheckpoint";
 import GiftIcon from "./GiftIcon";
 import Loader from "./Loader";
+
+// 3D Box Game
+import BoxMain from "./3d_box/BoxMain";
+
+// Blind Box Game
+import BlindBox from "./blind_box/BlindBox";
+import BlindBoxIcon from "./blind_box/BlingBoxIcon";
+
+// Scratch Game
 import ScratchGame from "./scratch_card/ScratchGame";
+import ScratchCardIcon from "./scratch_card/ScratchCardIcon";
+
+// Treasure Box Game
+import TreasureBoxIcon from "./treasure_box/TreasureBoxIcon";
 import TreasureBoxGame from "./treasure_box/TreasureBoxGame";
 
 export {
@@ -17,5 +28,8 @@ export {
   BaseModal,
   GameCheckpoint,
   ErrorBanner,
-  GiftIcon
+  GiftIcon,
+  TreasureBoxIcon,
+  BlindBoxIcon,
+  ScratchCardIcon
 }

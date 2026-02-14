@@ -157,6 +157,7 @@ const getOrderAndPrizeByToken = async (shop: string, token: string) => {
       {
         id: Number(data?.id),
         campaignID: data.campaignID,
+        creditPerAmount: data.campaign?.creditPerAmount,
         selectedGame: data.campaign?.gameType,
         playCount: data.campaign?.playCount,
         prizes: data.campaign?.prizes.map((prize) => ({

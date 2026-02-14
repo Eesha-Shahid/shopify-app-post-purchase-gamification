@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { getGameData, startGameSession } from "@src/api";
 import { addPrizeWon } from "@src/api/game";
-import type { IWidgetSettings } from "@src/types";
+import type { IPrize, IWidgetSettings } from "@src/types";
 import { ScreenPosition } from "@src/constants/enums";
 
 interface GameState {
@@ -56,38 +56,82 @@ export const useGameStore = create<GameState>((set) => ({
     ),
 
   fetchGameData: async () => {
-    set({ gameData: { loading: true, error: null }});
-    const game = await getGameData();
+    set({ gameData: { loading: true, error: null } });
 
-    if (game.error) {
-      set({ gameData: { loading: false, error: game.error as string }});
-    } else {
-      const { gameDetails, widgetSettings } = game.data;
-      set({
-        selectedGame: gameDetails.selectedGame,
-        remainingCredit: gameDetails.remainingCredit,
-        prizes: gameDetails.prizes,
-        playCount: gameDetails.playCount,
-        expired: gameDetails.expired,
-        gameData: {
-          loading: false,
+    // 🔹 Dummy prizes
+    const dummyPrizes: IPrize[] = [
+      {
+        id: 1,
+        type: 1,
+        name: "10% OFF Coupon",
+        message: "You won a discount!",
+        winningProbability: {
+          mode: 1,
+          value: 0,
         },
-        widgetSettings: {
-          iconDisplay: widgetSettings ? widgetSettings.iconDisplay : "enabled",
-          iconBg: widgetSettings ? widgetSettings.iconBg : "#000000",
-          iconColor: widgetSettings ? widgetSettings.iconColor : "#ffffff",
-          position: widgetSettings
-            ? widgetSettings.position
-            : ScreenPosition.Right,
-          verticalPosVal: widgetSettings
-            ? Number(widgetSettings.verticalPosVal)
-            : 25,
-          horizontalPosVal: widgetSettings
-            ? Number(widgetSettings.horizontalPosVal)
-            : 25,
+        imageFile: null,
+        discountCode: "SAVE10",
+      },
+      {
+        id: 2,
+        type: 2,
+        name: "Free IPhone",
+        message: "Enjoy your free item!",
+        winningProbability: {
+          mode: 1,
+          value: 100,
         },
-      });
-    }
+        imageFile: {
+          id: "1",
+          url: "https://www.freeiconspng.com/uploads/apple-iphone-x-pictures-5.png"
+        },
+        products: [101, 102],
+      },
+      {
+        id: 3,
+        type: 3,
+        name: "Better Luck Next Time",
+        message: "Try again!",
+        winningProbability: {
+          mode: 1,
+          value: 0,
+        },
+        imageFile: null,
+      },
+    ];
+
+    // 🔹 Simulated game response
+    const dummyGameDetails = {
+      selectedGame: 3,
+      remainingCredit: 50,
+      prizes: dummyPrizes,
+      playCount: 0,
+      expired: false,
+    };
+
+    const dummyWidgetSettings: IWidgetSettings = {
+      creditPerAmount: 100,
+      iconDisplay: true,
+      iconBg: "#000000",
+      iconColor: "#ffffff",
+      position: ScreenPosition.Right,
+      verticalPosVal: 25,
+      horizontalPosVal: 25,
+    };
+
+    // 🔹 Set state
+    set({
+      selectedGame: dummyGameDetails.selectedGame,
+      remainingCredit: dummyGameDetails.remainingCredit,
+      prizes: dummyGameDetails.prizes,
+      playCount: dummyGameDetails.playCount,
+      expired: dummyGameDetails.expired,
+      gameData: {
+        loading: false,
+        error: null,
+      },
+      widgetSettings: dummyWidgetSettings,
+    });
   },
 
   startGameSession: async () => {

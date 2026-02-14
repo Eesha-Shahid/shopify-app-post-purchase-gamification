@@ -86,7 +86,7 @@ const ScratchOverlay: React.FC<ScratchOverlayProps> = ({ onScratchUpdate }) => {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     // Add scratch texture
-    ctx.fillStyle = "#9ca3af";
+    ctx.fillStyle = "#7D7D7D00";
     for (let i = 0; i < 50; i++) {
       ctx.fillRect(
         Math.random() * canvas.width,
@@ -97,16 +97,16 @@ const ScratchOverlay: React.FC<ScratchOverlayProps> = ({ onScratchUpdate }) => {
     }
 
     // Add "SCRATCH HERE" text
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = "#e6e3e3";
     ctx.font = "bold 24px Arial";
     ctx.textAlign = "center";
-    ctx.fillText("SCRATCH HERE", canvas.width / 2, canvas.height / 2);
+    // ctx.fillText("Scratch Here", canvas.width / 2, canvas.height / 2);
     ctx.font = "16px Arial";
-    ctx.fillText(
-      "Use mouse or finger",
-      canvas.width / 2,
-      canvas.height / 2 + 30,
-    );
+    // ctx.fillText(
+    //   "Use mouse or finger",
+    //   canvas.width / 2,
+    //   canvas.height / 2 + 30,
+    // );
   }, [gameState]);
 
   const calculateScratchedArea = (): number => {

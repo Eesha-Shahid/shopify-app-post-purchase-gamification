@@ -40,6 +40,7 @@ const mapPrizeToDisplay = (prize: IPrize): PrizeDisplay => {
     discountCode: (prize as ICouponPrize).discountCode,
     name: defaultName,
     message,
+    image: prize.imageFile?.url as string ?? null,
   };
 };
 

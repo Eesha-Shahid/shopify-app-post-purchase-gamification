@@ -1,10 +1,18 @@
 import React, { useState } from "react";
 import { useScratchGame } from "./ScratchGameContext";
-import { Frown, Gift, Heart, RotateCcw, Volume2, VolumeX, XIcon } from "lucide-react";
+import {
+  Frown,
+  Gift,
+  Heart,
+  RotateCcw,
+  Volume2,
+  VolumeX,
+  XIcon,
+} from "lucide-react";
 import ScratchCard from "./ScratchCard";
 import ScratchPrizeReveal from "./ScratchPrizeReveal";
 import { IPrize } from "app/definitions/types";
-import { GiftIcon } from "app/components/settings";
+import ScratchCardIcon from "./ScratchCardIcon";
 
 const ScratchGame: React.FC = () => {
   const {
@@ -16,15 +24,15 @@ const ScratchGame: React.FC = () => {
     soundEnabled,
     toggleSound,
     prizes,
-    widgetSettings
+    widgetSettings,
   } = useScratchGame();
 
   //* State for instruction modal
   const [showInstructions, setShowInstructions] = useState<boolean>(false);
 
   const InstructionModal = () => (
-    <div className="absolute inset-0 bg-black/80 flex items-center justify-center p-3 z-100">
-      <div className="bg-white text-black p-10 rounded-3xl max-w-sm w-full min-h-[500px] flex flex-col gap-6">
+    <div className="absolute inset-0 top-[50%] flex items-center justify-center p-3 z-100">
+      <div className="bg-[#232323] text-white p-10 rounded-3xl max-w-sm w-full min-h-[500px] flex flex-col gap-6">
         {/* Header */}
         <div className="flex justify-between items-center">
           <p className="text-lg font-bold">Prizes You Can Win</p>
@@ -61,7 +69,7 @@ const ScratchGame: React.FC = () => {
             The more you shop, the more chances you get to win!
           </span>
           <span className="text-md">
-            For every <strong>$100 spent</strong>, you’ll earn{" "}
+            For every <strong>${widgetSettings?.creditPerAmount} spent</strong>, you’ll earn{" "}
             <strong>1 Game Credit</strong>. Use your Game Credits to unlock
             exciting games and stand a chance to win exclusive prizes with every
             play.
@@ -74,36 +82,34 @@ const ScratchGame: React.FC = () => {
   return (
     <div
       style={{
-        background: isScratchedEnough || gameState == "revealed" 
-          ? "rgba(0,0,0,0.5)" 
-          : "transparent",
+        background:
+          isScratchedEnough || gameState == "revealed"
+            ? "rgba(0,0,0,0.5)"
+            : "transparent",
         borderRadius: "0.5rem",
         height: "100%",
       }}
     >
       <div
-        className="min-h-screen bg-gradient-to-br from-blue-200 to-purple-600 p-4"
+        className="min-h-screen p-4"
         style={{
           backgroundImage: "none",
           position: "relative",
         }}
       >
-          {/* Pseudo-element for blurred background */}
-          <div
-            className="absolute inset-0"
-            style={{
-              backgroundImage: "url('/game_assets/scratch/red3.jpg')",
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-              filter: "blur(5px)", // Apply blur to background image
-              zIndex: "-1", // Ensure it stays behind content
-            }}
-          ></div>
+        {/* Pseudo-element for blurred background */}
+        <div className="absolute inset-0 z-0">
+          <img
+            src="/game_assets/scratch/scratch_bg.webp"
+            alt="bg"
+            className="w-full h-full object-cover blur-md"
+          />
+        </div>
+        <div className="relative z-10">
           <div className="max-w-2xl mx-auto">
             {/* Header */}
-            <div className="text-center mb-8">
+            <div className="text-center mb-8 bg-gray-600/40 px-5 py-2 rounded-lg">
               <h1 className="!text-4xl !font-bold text-gray-100 !mb-2 flex items-center justify-center gap-3">
-                {/* <Gift className="text-purple-600" /> */}
                 Scratch & Win
               </h1>
               <p className="text-gray-100 !text-xl !font-medium shadow-2xl">
@@ -113,50 +119,39 @@ const ScratchGame: React.FC = () => {
               </p>
             </div>
 
-            {/* Game Stats */}
-            {/* <div className="flex justify-between items-center mb-8 bg-white rounded-lg p-4 shadow-md">
-              <div className="flex items-center gap-2">
-                <Heart className="text-red-500" />
-                <span className="font-medium">Chances: {remainingChances}</span>
-              </div>
-              <div className="flex items-center gap-4">
-                <button
-                  onClick={toggleSound}
-                  className="text-gray-500 hover:text-gray-700 flex items-center gap-1 transition-colors cursor-pointer"
-                  title={soundEnabled ? "Disable Sound" : "Enable Sound"}
-                >
-                  {soundEnabled ? (
-                    <Volume2 className="w-5 h-5" />
-                  ) : (
-                    <VolumeX className="w-5 h-5" />
-                  )}
-                </button>
-                <button
-                  onClick={resetGame}
-                  className="text-sm text-gray-500 hover:text-gray-700 flex items-center gap-1"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                  Reset Game
-                </button>
-              </div>
-            </div> */}
-
             {/* Game Area */}
             <div className="text-center">
               {gameState === "ready" && (
                 <div className="space-y-6">
-                  <div className="bg-white rounded-xl p-8 shadow-lg">
-                    <Gift className="w-16 h-16 text-red-500 mx-auto mb-4" />
-                    <h2 className="!text-2xl !font-bold text-gray-800 !mb-4">
+                  <div
+                    className="rounded-xl p-8 shadow-lg text-center"
+                    style={{
+                      background:
+                        "linear-gradient(#232323, #232323) padding-box, linear-gradient(180deg, #FF0BFF 0%, #6859FF 47.12%, #6EFFFF 100%) border-box",
+                      border: "2px solid transparent",
+                    }}
+                  >
+                    {/* <Gift className="w-16 h-16 text-red-500 mx-auto mb-4" /> */}
+                    <img
+                      src="/game_assets/scratch/gift_box2.webp"
+                      alt="Gift Box"
+                      className="w-28 h-28 md:w-36 md:h-36 mx-auto mb-4 object-contain"
+                    />
+                    <h2 className="!text-2xl !font-bold text-white !mb-4">
                       Ready to Play?
                     </h2>
-                    <p className="text-gray-600 !mb-6">
+                    <p className="text-gray-100 !mb-6">
                       Click the button below to get your scratch card!
                     </p>
                     <button
                       onClick={startNewGame}
                       disabled={remainingChances === 0}
-                      className="bg-red-500 hover:bg-red-600 disabled:bg-gray-400 text-white py-3 px-8 rounded-lg !font-medium transition-colors cursor-pointer"
+                      // className="bg-red-500 hover:bg-red-600 disabled:bg-gray-400 text-white py-3 px-8 rounded-lg !font-medium transition-colors cursor-pointer"
+                      className="w-full md:w-auto text-white !py-2 !px-20 !rounded-4xl !font-semibold transition-transform hover:scale-105 active:scale-95 disabled:bg-gray-600 disabled:cursor-not-allowed cursor-pointer shadow-md"
+                      style={{
+                        backgroundImage:
+                          "linear-gradient(111.55deg, #FF0BFF 8.04%, #6853FF 50.47%, #6EFFFF 88.27%)",
+                      }}
                     >
                       Get Scratch Card
                     </button>
@@ -165,42 +160,57 @@ const ScratchGame: React.FC = () => {
               )}
 
               {(gameState === "scratching" || gameState === "revealed") && (
-                <div className="rounded-xl p-8 flex justify-center">
+                <div className="flex justify-center">
                   <div
-                    className="rounded-lg max-w-xs shadow-2xl py-4 border-2 border-gray-800"
+                    className="
+                      relative
+                      w-[70vw] 
+                      max-w-[320px]
+                      sm:w-[75vw]
+                      sm:max-w-[380px]
+                      md:max-w-[480px]
+                      lg:max-w-[550px]
+                      aspect-[3/5]
+                      rounded-xl
+                      bg-center bg-contain bg-no-repeat
+                      flex flex-col items-center justify-center text-center
+                      p-4 sm:p-6
+                    "
                     style={{
-                      backgroundImage: "url('/game_assets/scratch/red4.jpg')",
-                      backgroundPosition: "center",
+                      backgroundImage:
+                        "url('/game_assets/scratch/scratch_card.png')",
                     }}
                   >
-                    <h1 className="scratch-font !text-6xl text-amber-400 pb-2">
-                      Scratch & Win!
-                    </h1>
-                    <ScratchCard />
-                    <div className="flex justify-center gap-7 pt-10">
-                      <img
-                        src="/game_assets/scratch/coin.png"
-                        alt="coin1"
-                        width="80px"
-                      />
-                      <img
-                        src="/game_assets/scratch/coin.png"
-                        alt="coin2"
-                        width="80px"
-                      />
-                      <img
-                        src="/game_assets/scratch/coin.png"
-                        alt="coin3"
-                        width="80px"
-                      />
+                    {/* Content */}
+                    <div className="relative z-10 flex flex-col items-center gap-4">
+                      <span
+                        className="
+                          font-bold
+                          pb-2
+                          text-xl
+                          sm:text-2xl
+                          md:text-4xl
+                          lg:text-5xl
+                          bg-gradient-to-r
+                          from-[#FF0BFF]
+                          via-[#8725FF]
+                          to-[#69FFFF]
+                          bg-clip-text
+                          text-transparent
+                        "
+                      >
+                        Scratch & Win!
+                      </span>
+
+                      <ScratchCard />
                     </div>
                   </div>
                 </div>
               )}
 
               {/* Game Prize Instructions */}
-              {widgetSettings && widgetSettings.iconDisplay === 'enabled' && (
-                <GiftIcon
+              {widgetSettings && widgetSettings.iconDisplay === "enabled" && (
+                <ScratchCardIcon
                   top={widgetSettings?.verticalPosVal}
                   offset={widgetSettings?.horizontalPosVal}
                   side={widgetSettings.position}
@@ -210,7 +220,7 @@ const ScratchGame: React.FC = () => {
                 />
               )}
 
-              {showInstructions && <InstructionModal/> }
+              {showInstructions && <InstructionModal />}
 
               {remainingChances === 0 && gameState === "ready" && (
                 <div className="bg-white rounded-xl p-8 shadow-lg">
@@ -232,7 +242,7 @@ const ScratchGame: React.FC = () => {
               )}
             </div>
           </div>
-        
+        </div>
       </div>
       {/* Prize Reveal Modal */}
       <ScratchPrizeReveal />

@@ -2,11 +2,10 @@ import React, { useEffect, useRef, useState } from "react";
 import { useGameContext } from "./GameContext";
 import { useTreasureLogic } from "./TreasureBoxLogic";
 import { gsap } from "gsap";
-import { FaBox } from "react-icons/fa";
 import { TreasureBoxGameProps } from "./types";
-import { GiftIcon } from "app/components/settings";
 import { XIcon } from "lucide-react";
-import { IPrize } from "app/definitions/types";
+import { ICouponPrize, IPrize } from "app/definitions/types";
+import TreasureBoxIcon from "./TreasureBoxIcon";
 
 const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
   prizes,
@@ -192,8 +191,8 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
   //* Handle box hover animations
   const handleBoxMouseEnter = (e: React.MouseEvent<HTMLDivElement>): void => {
     gsap.to(e.currentTarget, {
-      scale: 1.05,
-      rotation: 2,
+      scale: 1.2,
+      // rotation: 2,
       duration: 0.3,
       ease: "power2.out",
     });
@@ -209,8 +208,8 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
   };
 
   const InstructionModal = () => (
-    <div className="absolute inset-0 bg-white/80 flex items-center justify-center p-3 z-100">
-      <div className="bg-white text-black p-10 rounded-3xl max-w-sm w-full min-h-[500px] flex flex-col gap-6">
+    <div className="absolute inset-0 bg-white/40 flex items-center justify-center p-3 z-100">
+      <div className="bg-[#101010] text-white p-10 rounded-3xl max-w-sm w-full min-h-[500px] flex flex-col gap-6">
         {/* Header */}
         <div className="flex justify-between items-center">
           <p className="text-lg font-bold">Prizes You Can Win</p>
@@ -230,7 +229,7 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
                 <img
                   src={
                     (prize.imageFile?.url as string) ??
-                    "/game_assets/treasure_box/box_prize1.png"
+                    "/game_assets/treasure_box/box_prize1.webp"
                   }
                   alt={prize.name}
                   className="w-18 h-18 object-contain"
@@ -261,7 +260,9 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
     <>
       <div
         className="min-h-screen w-full flex flex-col items-center justify-center p-4 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: "url(/game_assets/treasure_box/box_bg.png)" }}
+        style={{
+          backgroundImage: "url(/game_assets/treasure_box/box_bg.webp)",
+        }}
       >
         {/* Game Instructions */}
         <div className="text-center mb-8 bg-gray-600/40 px-5 py-2 rounded-lg">
@@ -275,7 +276,7 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
 
         {/* Game Prize Instructions */}
         {widgetSettings && widgetSettings.iconDisplay === "enabled" && (
-          <GiftIcon
+          <TreasureBoxIcon
             top={widgetSettings?.verticalPosVal}
             offset={widgetSettings?.horizontalPosVal}
             side={widgetSettings.position}
@@ -305,7 +306,7 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
                   onMouseLeave={handleBoxMouseLeave}
                 >
                   <img
-                    src="/game_assets/treasure_box/box_closed.png"
+                    src="/game_assets/treasure_box/box_closed.webp"
                     alt={`Treasure Box ${boxIndex + 1}`}
                     className="w-32 h-32 md:w-48 md:h-48 lg:w-56 lg:h-56 object-contain drop-shadow-2xl"
                   />
@@ -332,18 +333,68 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
               </div>
 
               {/* Prize Result Display */}
-              <div ref={prizeResultRef} className="text-center mb-8">
+              <div ref={prizeResultRef} className="text-center my-8 space-y-6">
                 {state.selectedBox !== null &&
                   state.boxResults[state.selectedBox] && (
-                    <h2
-                      className={`!text-xl md:!text-3xl lg:!text-4xl !font-bold !mb-4 !drop-shadow-lg`}
-                    >
-                      {getPrizeInfo(state.boxResults[state.selectedBox]!).text}
-                    </h2>
+                    <div className="flex flex-col gap-6">
+                      <div className="relative">
+                        <h2 className="!text-2xl md:!text-4xl lg:!text-5xl !font-black !mb-3 !drop-shadow-2xl animate-pulse">
+                          <span className="bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent">
+                            {
+                              getPrizeInfo(state.boxResults[state.selectedBox]!)
+                                .text
+                            }
+                          </span>
+                        </h2>
+
+                        {/* Decorative sparkles */}
+                        <div className="absolute -top-2 left-1/2 transform -translate-x-1/2 flex gap-4">
+                          <span className="text-yellow-300 text-2xl animate-bounce">
+                            ✨
+                          </span>
+                          <span
+                            className="text-yellow-300 text-2xl animate-bounce"
+                            style={{ animationDelay: "0.2s" }}
+                          >
+                            ⭐
+                          </span>
+                          <span
+                            className="text-yellow-300 text-2xl animate-bounce"
+                            style={{ animationDelay: "0.4s" }}
+                          >
+                            ✨
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Coupon Code */}
+                      {state.boxResults[state.selectedBox]!.type === 1 &&
+                        (state.boxResults[state.selectedBox]! as ICouponPrize)
+                          .discountCode && (
+                          <div className="space-y-2">
+                            <p className="text-yellow-200 text-sm md:text-base font-semibold">
+                              Your Discount Code:
+                            </p>
+                            <div
+                              className="inline-flex items-center justify-center bg-gray-50/30 text-black font-bold px-8 py-3 
+                                    rounded-xl text-xl md:text-3xl tracking-wider shadow-lg cursor-pointer
+                                    hover:scale-105 transition-transform duration-200"
+                            >
+                              {
+                                (
+                                  state.boxResults[
+                                    state.selectedBox
+                                  ]! as ICouponPrize
+                                ).discountCode
+                              }
+                            </div>
+                            <p className="text-yellow-200 text-xs opacity-70">
+                              Click to copy
+                            </p>
+                          </div>
+                        )}
+                    </div>
                   )}
-                <p className="text-white !text-lg md:!text-xl !drop-shadow-md">
-                  Chances left: {state.chances - 1}
-                </p>
               </div>
 
               {/* Action Buttons */}
@@ -372,6 +423,20 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
             </div>
           )}
         </div>
+
+        {/* Footer */}
+        <footer className="w-full py-4 flex justify-center">
+          <div className="flex items-center justify-center gap-2">
+            <span className="text-white text-xs md:text-base font-normal">
+              Powered by
+            </span>
+            <img
+              src="/assets/logos/logo-white.png"
+              alt="ShopXR Logo"
+              className="h-4 md:h-6 object-contain"
+            />
+          </div>
+        </footer>
 
         {/* Game Over Modal */}
         {state.showModal && (

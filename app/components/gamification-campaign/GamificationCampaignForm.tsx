@@ -264,7 +264,7 @@ const GamificationCampaignForm = ({
 
   return (
     <Form>
-      <s-stack rowGap="small">
+      <s-stack gap="small">
         <ErrorBanner
           content={bannerState.content as string}
           visible={bannerState.visible}

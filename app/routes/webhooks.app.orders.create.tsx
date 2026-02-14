@@ -51,16 +51,16 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       }
 
       // Only sends link to email if the email exists
-      // if (payload.contact_email) {
-      //   const [emailResponse] = await resolveAll([
-      //     sendGamificationCampaignLink({
-      //       name: payload.billing_address.name,
-      //       email: payload.contact_email,
-      //       link: buildGameLink(gameToken, hmac),
-      //     }),
-      //   ]);
-      //   if (emailResponse.error) throw new Error(emailResponse.error);
-      // }
+      if (payload.contact_email) {
+        const [emailResponse] = await resolveAll([
+          sendGamificationCampaignLink({
+            name: payload.billing_address.name,
+            email: payload.contact_email,
+            link: buildGameLink(gameToken, hmac),
+          }),
+        ]);
+        if (emailResponse.error) throw new Error(emailResponse.error);
+      }
     }
 
     return prepareSuccessResponse(

@@ -24,13 +24,16 @@ export interface ScratchGameContextType {
   soundEnabled: boolean;
   toggleSound: () => void;
   prizes: IPrize[];
-  widgetSettings: IWidgetSettings | null;
+  widgetSettings: IWidgetSettings & { creditPerAmount: number } | null;
 }
 
 export interface PrizeDisplay {
+  type: number;
+  discountCode: string | null;
   icon: string;
   name: string;
   message: string;
+  image: string | null;
 }
 
 export interface AudioHook {

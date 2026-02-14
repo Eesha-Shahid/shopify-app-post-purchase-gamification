@@ -6,7 +6,6 @@ export const useTreasureLogic = (
   prizes: IPrize[],
   playCount: number,
 ): TreasureLogicReturn => {
-
   const generatePrize = (): IPrize => {
     // Check game credit count (mode = 2)
     const match = prizes.find(
@@ -33,8 +32,7 @@ export const useTreasureLogic = (
     }
 
     return (
-      prizes.find((p) => p.type === 4) ||
-      prizes[0] // fallback to first prize
+      prizes.find((p) => p.type === 4) || prizes[0] // fallback to first prize
     );
   };
 
@@ -43,8 +41,8 @@ export const useTreasureLogic = (
     const imageUrl =
       getFileUrl(prize.imageFile) ??
       (prize.type === 4
-        ? "/game_assets/treasure_box/box_empty.png"
-        : "/game_assets/treasure_box/box_prize1.png");
+        ? "/game_assets/treasure_box/box_empty.webp"
+        : "/game_assets/treasure_box/box_prize1.webp");
 
     return {
       prize,

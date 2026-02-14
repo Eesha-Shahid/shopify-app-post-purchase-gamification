@@ -43,6 +43,7 @@ export type IPrize =
   | INoPrize;
 
 export interface IWidgetSettings {
+  creditPerAmount: number,
   iconDisplay: boolean;
   iconBg: string;
   iconColor: string;

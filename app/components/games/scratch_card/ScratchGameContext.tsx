@@ -1,5 +1,5 @@
 import { PRIZE_LABELS } from "app/constants";
-import { INoPrize, IPrize } from "app/definitions/types";
+import { ICouponPrize, INoPrize, IPrize } from "app/definitions/types";
 import React, { createContext, useContext, useState, ReactNode } from "react";
 import { GameState, PrizeDisplay, ScratchGameContextType } from "./types";
 import { IWidgetSettings } from "../types";
@@ -34,8 +34,13 @@ const mapPrizeToDisplay = (prize: IPrize): PrizeDisplay => {
 
   return {
     icon,
+    type: prize.type,
+    discountCode: (prize as ICouponPrize).discountCode,
     name: defaultName,
     message,
+    image: prize.imageFile?.url instanceof File
+    ? window.URL.createObjectURL(prize.imageFile?.url)
+    : (prize.imageFile?.url as string | null)
   };
 };
 
@@ -74,7 +79,7 @@ const getRandomPrize = (prizes: IPrize[], playCount: number): PrizeDisplay => {
     name: "No Prize",
     message: "",
     winningProbability: { mode: 1, value: 0 },
-    imageFile: null,
+    imageFile: null
   };
   return mapPrizeToDisplay(noPrize);
 };
