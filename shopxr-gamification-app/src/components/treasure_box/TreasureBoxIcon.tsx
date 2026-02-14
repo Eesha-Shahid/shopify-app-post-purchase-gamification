@@ -2,7 +2,7 @@ interface TreasureBoxIconProps {
   top: number; // percentage
   side: "left" | "right";
   offset: number; // px
-  bgColor: string;
+  // bgColor: string;
   iconColor: string;
   onClick: () => void;
 }
@@ -12,7 +12,7 @@ const TreasureBoxIcon = ({
   top,
   side,
   offset,
-  bgColor,
+  // bgColor,
   iconColor,
 }: TreasureBoxIconProps) => {
   return (

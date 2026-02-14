@@ -248,7 +248,7 @@ const ScratchGame: React.FC = () => {
                 top={widgetSettings?.verticalPosVal}
                 offset={widgetSettings?.horizontalPosVal}
                 side={widgetSettings.position}
-                bgColor={widgetSettings.iconBg}
+                // bgColor={widgetSettings.iconBg}
                 iconColor={widgetSettings.iconColor}
                 onClick={() => setShowInstructions(!showInstructions)}
               />

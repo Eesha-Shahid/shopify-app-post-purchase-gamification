@@ -2,7 +2,7 @@ interface ScratchCardIconProps {
   top: number; // percentage
   side: "left" | "right";
   offset: number; // px
-  bgColor: string;
+  // bgColor: string;
   iconColor: string;
   onClick: () => void;
 }
@@ -12,7 +12,7 @@ const ScratchCardIcon = ({
   top,
   side,
   offset,
-  bgColor,
+  // bgColor,
   iconColor,
 }: ScratchCardIconProps) => {
   return (
