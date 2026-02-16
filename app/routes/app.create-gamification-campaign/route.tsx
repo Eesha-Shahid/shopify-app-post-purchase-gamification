@@ -61,7 +61,6 @@ export const action: ActionFunction = async ({
   request,
 }: LoaderFunctionArgs) => {
   try {
-    console.log("in action");
     const { admin, redirect, session } = await authenticate.admin(request);
     const formData = await request.formData();
 
@@ -81,8 +80,6 @@ export const action: ActionFunction = async ({
         campaign[key] = value;
       }
     }
-
-    console.log({ campaign });
 
     const { id, startDate, endDate, startTime, endTime, setEndDate, ...rest } =
       campaign;
@@ -138,7 +135,7 @@ export default function CreateGammifcationCampaign() {
   const navigation = useNavigation();
   const submit = useSubmit();
   const isSubmitting = navigation.state === "submitting";
-  const actionData = useActionData();
+  const actionData = useActionData<{ error?: string }>();
   const { ianaTimezone } = useRouteLoaderData("routes/app") as IRootData;
 
   const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
@@ -289,35 +286,36 @@ export default function CreateGammifcationCampaign() {
   };
 
   useEffect(() => {
-    if (actionData?.error) {
-      shopify.toast.show(
-        "Couldn’t save. Please fix the errors on the page and try again.",
-        {
-          duration: 3000,
-          isError: true,
-        },
-      );
+    if (!actionData?.error) return;
+
+    shopify.toast.show(
+      "Couldn’t save. Please fix the errors on the page and try again.",
+      {
+        duration: 3000,
+        isError: true,
+      },
+    );
+
+    handleChange(
+      {
+        content: actionData.error,
+        visible: true,
+      },
+      "bannerState",
+    );
+
+    const timeout = setTimeout(() => {
       handleChange(
         {
-          content: actionData.error as string,
-          visible: true,
+          content: null,
+          visible: false,
         },
         "bannerState",
       );
+    }, 3000);
 
-      const timeout = setTimeout(() => {
-        handleChange(
-          {
-            content: null,
-            visible: false,
-          },
-          "bannerState",
-        );
-      }, 3000);
-
-      return () => clearTimeout(timeout);
-    }
-  }, [actionData.error]);
+    return () => clearTimeout(timeout);
+  }, [actionData?.error]);
 
   const actions = {
     primary: {

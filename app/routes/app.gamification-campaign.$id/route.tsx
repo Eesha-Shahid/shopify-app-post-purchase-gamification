@@ -193,7 +193,7 @@ export default function GamificationCampaign() {
   const navigation = useNavigation();
   const submit = useSubmit();
   const isSubmitting = navigation.state === "submitting";
-  const actionData = useActionData();
+  const actionData = useActionData<{ error?: string; success: boolean; message: string }>();
 
   const { campaign } = useLoaderData<{
     campaign: IGamificationCampaign;
@@ -289,7 +289,6 @@ export default function GamificationCampaign() {
   );
 
   const handleSubmit = () => {
-    console.log({  editedData})
     const validation = GamificationCampaignSchema.safeParse(editedData);
     if (!validation.success) {
       handleChange(validation, "validation");
