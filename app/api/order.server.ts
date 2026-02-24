@@ -5,23 +5,15 @@ import {
   prepareFailedResponse,
 } from "app/utils";
 import { HttpError } from "app/utils/error";
-import { authenticate } from "../shopify.server";
 import { GET_ORDER, GET_ORDERS_LIST } from "./shopify/query";
 import { addVariantsToOrder } from "./shopify/shopify.server";
-import { redirect } from "react-router";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 
 const getOrderByID = async (
-  request: Request,
+  admin: AdminApiContext,
   orderID: number,
 ): Promise<Response> => {
   try {
-    const { admin } = await authenticate.admin(request);
-
-    if (!admin) {
-      return redirect("/app/auth");
-    }
-
     if (!orderID) throw new HttpError("Missing Order ID", 400);
 
     const [response] = await resolveAll([admin.graphql(GET_ORDER(orderID))]);
@@ -35,6 +27,8 @@ const getOrderByID = async (
       orderNumber: Number(order.name.replace(/^#/, "")),
       amountSpent: order.totalPriceSet.presentmentMoney.amount,
       customerName: order.customer.displayName,
+      customerEmail: order.customer.defaultEmailAddress?.emailAddress,
+      customerPhone: order.customer.defaultPhoneNumber?.phoneNumber
     } as IOrder;
 
     return prepareSuccessResponse(data, "Fetched Order Successfully");
@@ -82,16 +76,14 @@ const getTotalRevenue = async (orders: IShopifyOrder[]): Promise<Response> => {
   try {
     let totalRevenue = 0;
     for (const order of orders) {
-      const gross = parseFloat(
+      // subtotal = gross - discounts
+      const subtotal = parseFloat(
         order.subtotalPriceSet?.shopMoney?.amount ?? "0",
-      );
-      const discounts = parseFloat(
-        order.totalDiscountsSet?.shopMoney?.amount ?? "0",
       );
       const refunded = parseFloat(
         order.totalRefundedSet?.shopMoney?.amount ?? "0",
       );
-      totalRevenue += gross - discounts - refunded;
+      totalRevenue += subtotal - refunded;
     }
     return prepareSuccessResponse(
       totalRevenue,

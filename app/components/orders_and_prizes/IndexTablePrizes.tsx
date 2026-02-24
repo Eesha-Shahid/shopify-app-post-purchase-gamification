@@ -3,7 +3,6 @@ import { useState } from "react";
 import { CustomEmptyState } from "..";
 import { ButtonVariant } from "app/constants/enums";
 import { useAppBridge } from "@shopify/app-bridge-react";
-import { buildGameLink } from "app/utils";
 
 interface IndexTablePrizesProps {
   orders: (IOrderAndPrize &
@@ -13,6 +12,11 @@ interface IndexTablePrizesProps {
 const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
   const shopify = useAppBridge();
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedOrder, setSelectedOrder] = useState<
+    | (IOrderAndPrize &
+        Pick<IOrder, "orderNumber" | "gameToken" | "hmac" | "gameLink">)
+    | null
+  >(null);
 
   const sortOptions = [
     { label: "Order", value: "order asc", directionLabel: "Ascending" },
@@ -41,7 +45,7 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
     },
   ];
 
-  const [sortValue, setSortValue] = useState(sortOptions[0].value);
+  const [sortValue, setSortValue] = useState(sortOptions[1].value);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredOrders = orders.filter(
@@ -72,7 +76,7 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
       b: Pick<IOrderAndPrize, "remainingCredit" | "order"> &
         Pick<IOrder, "orderNumber">,
     ) => {
-      const [field, direction] = (sortValue || "order asc").split(" ");
+      const [field, direction] = (sortValue || "order desc").split(" ");
 
       let aValue: number | string;
       let bValue: number | string;
@@ -108,6 +112,11 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
       return 0;
     },
   );
+
+  const handleOpen = () => {
+    const openBtn = document.getElementById("open-details-modal") as any;
+    openBtn?.click();
+  };
 
   return (
     <s-section padding="none">
@@ -185,47 +194,103 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
 
         {/* Table body */}
         <s-table-body>
-          {sortedOrders.map((item) => (
-            <s-table-row key={item.orderNumber}>
-              <s-table-cell># {item.orderNumber}</s-table-cell>
-              <s-table-cell>{item.order.customerName}</s-table-cell>
-              <s-table-cell>$ {item.order.amountSpent}</s-table-cell>
-              <s-table-cell>
-                {Array.isArray(item.prizes) && item.prizes.length > 0
-                  ? (() => {
-                      const text = item.prizes.join(", ");
-                      const maxLength = 30;
-                      return text.length > maxLength
-                        ? text.slice(0, maxLength) + "..."
-                        : text;
-                    })()
-                  : "None"}
-              </s-table-cell>
-              <s-table-cell>
-                {item.remainingCredit} Credit
-                {item.remainingCredit !== 1 ? "s" : ""}
-              </s-table-cell>
-              {item.gameToken && item.hmac && (
+          {sortedOrders.map((item) => {
+            const rowDelegateId = `order-${item.orderNumber}-link`;
+            return (
+              <s-table-row key={item.orderNumber} clickDelegate={rowDelegateId}>
+                <s-table-cell># {item.orderNumber}</s-table-cell>
                 <s-table-cell>
-                  <s-button
-                    disabled={item.remainingCredit === 0}
-                    variant={ButtonVariant.Primary}
+                  <text
+                    id={rowDelegateId}
+                    className="cursor-pointer"
                     onClick={() => {
-                      if (item.remainingCredit > 0) {
-                        navigator.clipboard.writeText(item.gameLink);
-                        shopify.toast.show("Link Copied!");
-                      }
+                      setSelectedOrder(item);
+                      handleOpen();
                     }}
                   >
-                    Share Link To Claim Game Credits
-                  </s-button>
+                    {item.order.customerName}
+                  </text>
                 </s-table-cell>
-              )}
-            </s-table-row>
-          ))}
+                <s-table-cell>$ {item.order.amountSpent}</s-table-cell>
+                <s-table-cell>
+                  {Array.isArray(item.prizes) && item.prizes.length > 0
+                    ? (() => {
+                        const text = item.prizes.join(", ");
+                        const maxLength = 30;
+                        return text.length > maxLength
+                          ? text.slice(0, maxLength) + "..."
+                          : text;
+                      })()
+                    : "None"}
+                </s-table-cell>
+                <s-table-cell>
+                  {item.remainingCredit} Credit
+                  {item.remainingCredit !== 1 ? "s" : ""}
+                </s-table-cell>
+                {item.gameToken && item.hmac && (
+                  <s-table-cell>
+                    <s-button
+                      disabled={item.remainingCredit === 0}
+                      variant={ButtonVariant.Primary}
+                      onClick={() => {
+                        if (item.remainingCredit > 0) {
+                          navigator.clipboard.writeText(item.gameLink);
+                          shopify.toast.show("Link Copied!");
+                        }
+                      }}
+                    >
+                      Share Link To Claim Game Credits
+                    </s-button>
+                  </s-table-cell>
+                )}
+              </s-table-row>
+            );
+          })}
         </s-table-body>
       </s-table>
       {orders.length === 0 && <CustomEmptyState keyword="orders" />}
+      <div style={{ display: "none" }}>
+        <s-button
+          id="open-details-modal"
+          commandFor="order-details"
+          command="--show"
+        />
+      </div>
+      <s-modal
+        id="order-details"
+        heading="Order Details"
+        onHide={() => setSelectedOrder(null)}
+      >
+        {selectedOrder ? (
+          <s-stack direction="block" gap="small">
+            <s-text><strong>Customer:</strong> {selectedOrder.order.customerName}</s-text>
+            <s-text><strong>Amount Spent: </strong>$ {selectedOrder.order.amountSpent}</s-text>
+            <s-text><strong>
+              Prizes Won: </strong>{" "}
+              {selectedOrder.prizes.length > 0
+                ? selectedOrder.prizes.join(", ")
+                : <i>None</i>}
+            </s-text>
+            <s-divider />
+            <s-stack direction="inline" justifyContent="space-between" alignItems="center">
+              <s-text>Remaining Credit: {selectedOrder.remainingCredit}</s-text>
+              {selectedOrder.gameLink && (
+                <s-button
+                  variant={ButtonVariant.Primary}
+                  onClick={() => {
+                    navigator.clipboard.writeText(selectedOrder.gameLink);
+                    shopify.toast.show("Game link copied!");
+                  }}
+                >
+                  Copy Game Link
+                </s-button>
+              )}
+            </s-stack>
+          </s-stack>
+        ) : (
+          <s-text>No order selected</s-text>
+        )}
+      </s-modal>
     </s-section>
   );
 };

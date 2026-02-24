@@ -55,7 +55,6 @@ const GamificationCampaignForm = ({
   useEffect(() => {
     if (validation && !validation.success) {
       let errorPayload = parseError(validation);
-      console.log({ errorPayload })
       const { key, error, index } = errorPayload;
       if (key === "startDate" || key === "endDate") {
         errorPayload = {
@@ -226,7 +225,7 @@ const GamificationCampaignForm = ({
           options={Object.values(StatusType)
             .filter(
               (status) =>
-                status !== StatusType.Inactive &&
+                status !== StatusType.Ended &&
                 status !== StatusType.Scheduled,
             )
             .map((status) => ({

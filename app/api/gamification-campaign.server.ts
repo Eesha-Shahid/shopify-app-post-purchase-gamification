@@ -18,21 +18,26 @@ import { HttpError } from "app/utils/error";
 import db from "../db.server";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 
-const getGamificationCampaigns = async (shop: string): Promise<Response> => {
+const getGamificationCampaigns = async (
+  shop: string,
+  includeDeleted: boolean = false,
+): Promise<Response> => {
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
     const campaigns = await db.gamificationCampaign.findMany({
-      where: { shop: 'test-store-gamification.myshopify.com' },
+      where: {
+        shop,
+        ...(includeDeleted ? {} : { deletedAt: null }),
+      },
     });
 
-    const data = campaigns
-      .map(campaign => ({
-        ...campaign,
-        status: calculateCampaignStatus(
-          campaign.status, 
-          campaign.start as unknown as string, 
-          campaign.end as unknown as string
-        ),
+    const data = campaigns.map((campaign) => ({
+      ...campaign,
+      status: calculateCampaignStatus(
+        campaign.status,
+        campaign.start as unknown as string,
+        campaign.end as unknown as string,
+      ),
     }));
 
     return prepareSuccessResponse(
@@ -52,13 +57,14 @@ const getGamificationCampaigns = async (shop: string): Promise<Response> => {
 
 // Only fetches non-deleted
 const getGamificationCampaignById = async (
-  campaignID: number, shop: string
+  campaignID: number,
+  shop: string,
 ): Promise<Response> => {
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
     if (!campaignID) throw new HttpError("Missing Campaign ID", 400);
-    let campaign = await db.gamificationCampaign.findUnique({
-      where: { id: campaignID, shop },
+    let campaign = await db.gamificationCampaign.findFirst({
+      where: { id: campaignID, shop, deletedAt: null },
       include: {
         prizes: {
           where: { deletedAt: null },
@@ -74,9 +80,9 @@ const getGamificationCampaignById = async (
     let data = {
       ...campaign,
       status: calculateCampaignStatus(
-        campaign.status, 
-        campaign.start as unknown as string, 
-        campaign.end as unknown as string
+        campaign.status,
+        campaign.start as unknown as string,
+        campaign.end as unknown as string,
       ),
       prizes: campaign?.prizes.map((prize) => ({
         ...prize,
@@ -103,16 +109,22 @@ const getGamificationCampaignById = async (
   }
 };
 
-const getActiveGamificationCampaign = async(shop: string) => {
+const getActiveGamificationCampaign = async (shop: string) => {
   try {
-    const [ campaigns ] = await resolveAll([ getGamificationCampaigns(shop) ])
-    if (campaigns.error) throw new Error(campaigns.error)
+    const [campaigns] = await resolveAll([getGamificationCampaigns(shop)]);
+    if (campaigns.error) throw new Error(campaigns.error);
 
-    const activeCampaign = (campaigns.data as IGamificationCampaign[])
-      .filter(campaign => calculateCampaignStatus(campaign.status, campaign.start as string, campaign.end) === 1)
+    const activeCampaign = (campaigns.data as IGamificationCampaign[]).find(
+      (campaign) =>
+        calculateCampaignStatus(
+          campaign.status,
+          campaign.start as string,
+          campaign.end,
+        ) === 1,
+    );
 
     return prepareSuccessResponse(
-      activeCampaign.length === 0 ? null : activeCampaign[0],
+      activeCampaign ?? null,
       "Current Gamification Campaign Fetched Successfully",
     );
   } catch (error) {
@@ -124,7 +136,7 @@ const getActiveGamificationCampaign = async(shop: string) => {
       "Failed to Fetch Current Gamification Campaign",
     );
   }
-}
+};
 
 const createGamificationCampaign = async (
   admin: AdminApiContext,
@@ -153,13 +165,13 @@ const createGamificationCampaign = async (
             campaign.start!,
             campaign.end as string,
             existing.start!,
-            existing.end as string
-          )
+            existing.end as string,
+          ),
       );
 
       if (conflictingCampaign) {
         const conflictingStart = formatDBTime(conflictingCampaign.start);
-        
+
         // Only parse end if it exists
         const conflictingEnd = conflictingCampaign.end
           ? formatDBTime(conflictingCampaign.end)
@@ -170,7 +182,8 @@ const createGamificationCampaign = async (
             conflictingEnd ? ` - ${conflictingEnd}` : ""
           }).`,
           400,
-      )};
+        );
+      }
     }
 
     const processedPrizes = await Promise.all(
@@ -264,13 +277,12 @@ const updateGamificationCampaign = async (
             campaign.start!,
             campaign.end as string,
             existing.start!,
-            existing.end as string
-          )
+            existing.end as string,
+          ),
       );
       if (conflictingCampaign) {
-        console.log({ timeZone, start: conflictingCampaign.start, end: conflictingCampaign.end  })
         const conflictingStart = formatDBTime(conflictingCampaign.start);
-        
+
         // Only parse end if it exists
         const conflictingEnd = conflictingCampaign.end
           ? formatDBTime(conflictingCampaign.end)
@@ -288,7 +300,7 @@ const updateGamificationCampaign = async (
     const [existingCampaign] = await resolveAll([
       getGamificationCampaignById(campaign.id, shop),
     ]);
-    if (existingCampaign.error) throw new Error(existingCampaign.error)
+    if (existingCampaign.error) throw new Error(existingCampaign.error);
 
     const updatedIds = new Set(
       (campaign.prizes as unknown as IPrize[])
@@ -359,7 +371,7 @@ const updateGamificationCampaign = async (
       });
 
     const result = await db.gamificationCampaign.update({
-      where: { id: campaign.id },
+      where: { id: campaign.id, deletedAt: null },
       data: {
         name: campaign.name,
         start: campaign.start as string,
@@ -380,7 +392,7 @@ const updateGamificationCampaign = async (
         deleteFromStorage: true,
       }),
     ]);
-    if (deleteResponse.error) throw new Error(deleteResponse.error)
+    if (deleteResponse.error) throw new Error(deleteResponse.error);
 
     return prepareSuccessResponse(
       result,
@@ -403,7 +415,7 @@ const updateGamificationCampaign = async (
 const deleteGamificationCampaign = async (
   admin: AdminApiContext,
   campaignID: number,
-  shop: string
+  shop: string,
 ): Promise<Response> => {
   try {
     const [campaign] = await resolveAll([
@@ -411,19 +423,12 @@ const deleteGamificationCampaign = async (
     ]);
     if (campaign.error) throw new Error(campaign.error);
 
-    const fileIdsToDelete: string[] = [];
-    for (const prize of campaign.data.prizes as IPrize[]) {
-      if (prize.imageFile?.id) fileIdsToDelete.push(prize.imageFile.id);
-    }
-
-    const response = await db.gamificationCampaign.delete({
+    const response = await db.gamificationCampaign.update({
       where: { id: campaignID },
+      data: {
+        deletedAt: new Date(),
+      },
     });
-
-    const [deleteResponse] = await resolveAll([
-      deleteFiles(admin, fileIdsToDelete),
-    ]);
-    if (deleteResponse.error) throw new Error(deleteResponse.error);
 
     return prepareSuccessResponse(
       response,

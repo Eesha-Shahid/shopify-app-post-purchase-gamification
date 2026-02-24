@@ -19,6 +19,7 @@ import {
 import { OrderAndPrize, Prize } from "@prisma/client";
 import db from "app/db.server";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
+import { sendDiscountCode } from "./resend/resend.server";
 
 const getOrdersAndPrizes = async (
   shop: string,
@@ -65,7 +66,7 @@ const getOrdersAndPrizes = async (
 };
 
 const getOrdersAndPrizesByCampaignID = async (
-  request: Request,
+  admin: AdminApiContext,
   shop: string,
   campaignID: number,
 ): Promise<Response> => {
@@ -80,7 +81,7 @@ const getOrdersAndPrizesByCampaignID = async (
     const data = await Promise.all(
       ordersAndPrizes.map(async (orderAndPrize) => {
         const [order] = await resolveAll([
-          getOrderByID(request, Number(orderAndPrize.id)),
+          getOrderByID(admin, Number(orderAndPrize.id)),
         ]);
         if (order.error) throw new Error(order.error);
         return {
@@ -144,14 +145,15 @@ const getOrderAndPrizeByToken = async (shop: string, token: string) => {
 
     const data = await db.orderAndPrize.findUnique({
       where: { gameToken: token, shop: shop },
-      include: { campaign: { include: { prizes: { where: { deletedAt: null } } } } },
+      include: {
+        campaign: { include: { prizes: { where: { deletedAt: null } } } },
+      },
     });
 
     if (!data) throw new HttpError("Order And Prize Not Found", 404);
 
     let expired =
-      data.campaign?.end !== null &&
-      new Date(data.campaign!.end).getTime() < Date.now();
+      data.campaign?.status === 2 || data.campaign?.deletedAt != null;
 
     return prepareSuccessResponse(
       {
@@ -188,7 +190,7 @@ const getOrderAndPrizeByToken = async (shop: string, token: string) => {
 
 const createOrderAndPrize = async (
   shop: string,
-  order: Omit<IOrder, "customerName" | "remainingCredit" | "gameLink">,
+  order: Omit<IOrder, "customerName" | "customerEmail" | "customerPhone" | "remainingCredit" | "gameLink">,
 ): Promise<Response> => {
   try {
     const [campaign] = await resolveAll([getActiveGamificationCampaign(shop)]);
@@ -207,8 +209,10 @@ const createOrderAndPrize = async (
         (campaign.data as IGamificationCampaign).creditPerAmount!,
     );
 
-    if (orderAndPrizeResult.data) throw new HttpError("Order And Prize Already Exists", 409)
-    else if (credit <= 0) throw new HttpError("Credit Not Sufficient Enough To Store", 422)
+    if (orderAndPrizeResult.data)
+      throw new HttpError("Order And Prize Already Exists", 409);
+    else if (credit <= 0)
+      throw new HttpError("Credit Not Sufficient Enough To Store", 422);
 
     const orderAndPrize = await db.orderAndPrize.create({
       data: {
@@ -293,28 +297,40 @@ const addPrizeToOrderAndPrize = async (
     if (!shop) throw new HttpError("Unauthorized Access", 401);
     if (!prizeID) throw new HttpError("Missing Prize ID", 400);
 
-    const [prizeResponse] = await resolveAll([
-      getPrizeByID(prizeID),
-    ]);
+    const [prizeResponse] = await resolveAll([getPrizeByID(prizeID)]);
     if (prizeResponse.error) throw new Error(prizeResponse.error);
 
     const prize = prizeResponse.data as Prize;
 
-    if (prize.type === 4) {
+    if (prize.type === 1) {
+      const [ orderResponse ] = await resolveAll([getOrderByID(admin, orderID)]);
+      if (orderResponse.error) throw new Error(orderResponse.error);
+      const order = orderResponse.data as IOrder;
+      if (!order) throw new HttpError("Order Not Found", 404);
+      if (order.customerEmail) {
+        await sendDiscountCode({
+          email: order.customerEmail,
+          discountCode: prize.discountCode!,
+        });
+        return prepareSuccessResponse(
+          null,
+          "Discount Code Sent to Customer's Email Successfully",
+        );
+      }
+    } else if (prize.type === 4) {
       return prepareSuccessResponse(
         null,
         "Empty Prize Not Added to Order and Prize",
       );
-    }
-    else if (prize.type === 2) {
+    } else if (prize.type === 2) {
       const [addShopifyResponse] = await resolveAll([
         addFreeProductsToOrder(
           admin,
           orderID,
-          (prize.products ?? []).map((productID: BigInt) => Number(productID))
+          (prize.products ?? []).map((productID: BigInt) => Number(productID)),
         ),
       ]);
-      if (addShopifyResponse.error) throw new Error(addShopifyResponse.error)
+      if (addShopifyResponse.error) throw new Error(addShopifyResponse.error);
     }
 
     await addPrizeToOrder(orderID, prizeID);

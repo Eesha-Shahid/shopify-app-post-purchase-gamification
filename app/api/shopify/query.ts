@@ -172,7 +172,15 @@ export const GET_ORDER = (orderID: number) => `#graphql
       }
       customer {
         id
+        firstName
+        lastName
         displayName
+        defaultEmailAddress {
+          emailAddress
+        }
+        defaultPhoneNumber {
+          phoneNumber
+        }
       }
       billingAddress {
         name

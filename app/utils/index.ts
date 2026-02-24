@@ -155,9 +155,6 @@ export const parseDateTime = (
   const hours12 = utcHours % 12 || 12; // 0 → 12
   const hours = String(hours12).padStart(2, "0");
 
-  // console.log({ date, dateStr: `${year}-${month}-${day}`,
-  //   timeStr: `${hours}:${minutes} ${period}` })
-
   return {
     dateStr: `${year}-${month}-${day}`,
     timeStr: `${hours}:${minutes} ${period}`,

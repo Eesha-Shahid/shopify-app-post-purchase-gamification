@@ -1,31 +1,47 @@
-import { getGroupedOrders, prepareFailedResponse, prepareSuccessResponse, resolveAll } from "app/utils";
+import {
+  getGroupedOrders,
+  prepareFailedResponse,
+  prepareSuccessResponse,
+  resolveAll,
+} from "app/utils";
 import { IShopifyOrder } from "app/definitions/types";
+import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
+import { getOrdersList } from ".";
 
 const getReturningCustomerRate = async (
-  orders: IShopifyOrder[],
-  startDate: Date,
-  endDate: Date,
+  admin: AdminApiContext,
+  startDate: string,
+  endDate: string,
 ) => {
   try {
-    const groupedOrders = getGroupedOrders(orders);
+    const [orders] = await resolveAll([getOrdersList(admin)]);
+    if (orders.error) throw new Error(orders.error);
+
+    const groupedOrders = getGroupedOrders(orders.data);
     const ordersCount = groupedOrders.size;
 
     if (ordersCount === 0) {
       return prepareSuccessResponse(0, "No orders found");
     }
 
+    const start = new Date(startDate);
+    start.setUTCHours(0, 0, 0, 0);
+
+    const end = new Date(endDate);
+    end.setUTCHours(23, 59, 59, 999);
+
+    let customersInPeriod = 0;
     let returningCustomers = 0;
     // Calculate returning customers
     for (const orders of groupedOrders.values()) {
       // Orders within the period
-      const periodOrders = orders.filter(
-        (d: Date) => d >= startDate && d <= endDate,
-      );
+      const periodOrders = orders.filter((d: Date) => d >= start && d <= end);
 
       if (periodOrders.length > 0) {
+        customersInPeriod++;
 
         // Did this customer have an order before the period?
-        const hadBefore = orders.some((d: Date) => d < startDate);
+        const hadBefore = orders.some((d: Date) => d < start);
         if (hadBefore) {
           returningCustomers++;
         }
@@ -34,7 +50,7 @@ const getReturningCustomerRate = async (
 
     const returningCustomerRate =
       ordersCount > 0 && returningCustomers > 0
-        ? ((returningCustomers / ordersCount) * 100).toFixed(2)
+        ? ((returningCustomers / customersInPeriod) * 100).toFixed(2)
         : 0;
 
     return prepareSuccessResponse(
@@ -51,13 +67,12 @@ const getReturningCustomerRate = async (
 
 const getAverageCustomerValue = async (
   averageOrderValue: number,
-  orderLength: number,
-  customerLength: number,
+  totalOrders: number,
+  totalCustomers: number,
 ) => {
   try {
-    const averagePurchaseValue = parseFloat(
-      (orderLength / customerLength).toFixed(2),
-    );
+    const averagePurchaseValue =
+      totalCustomers > 0 ? totalOrders / totalCustomers : 0;
     const averageCustomerValue = (
       averageOrderValue * averagePurchaseValue
     ).toFixed(2);
@@ -73,12 +88,11 @@ const getAverageCustomerValue = async (
   }
 };
 
-const getAverageCustomerLifespan = async(
-  groupedOrders: Map<string, Date[]>
+const getAverageCustomerLifespan = async (
+  groupedOrders: Map<string, Date[]>,
 ) => {
   try {
-    const ordersCount = groupedOrders.size;
-    if (!groupedOrders || ordersCount === 0) {
+    if (!groupedOrders || groupedOrders.size === 0) {
       return prepareSuccessResponse(0, "No orders found");
     }
 
@@ -86,34 +100,35 @@ const getAverageCustomerLifespan = async(
     let totalLifespanDays = 0;
 
     for (const dates of groupedOrders.values()) {
-      if (dates.length < 2) continue; // need at least 2 orders
-
-      let minTime = Infinity;
-      let maxTime = -Infinity;
-
-      for (const d of dates) {
-        const t = d.getTime();
-        if (t < minTime) minTime = t;
-        if (t > maxTime) maxTime = t;
+      if (dates.length < 2) {
+        totalLifespanDays += 1; // Single-order customer = 1 day
+        continue;
       }
 
-      totalLifespanDays += (maxTime - minTime) / DAY_MS;
+      const times = dates.map((d) => d.getTime());
+      const minTime = Math.min(...times);
+      const maxTime = Math.max(...times);
+
+      // Lifespan in days, at least 1 day
+      totalLifespanDays += Math.max(1, (maxTime - minTime) / DAY_MS);
     }
 
-    const averageCustomersLifespans = ordersCount > 0 
-      ? +(totalLifespanDays / ordersCount).toFixed(2)
-      : 0;
+    const averageCustomersLifespan =
+      totalLifespanDays / groupedOrders.size;
 
     return prepareSuccessResponse(
-      averageCustomersLifespans,
+      +averageCustomersLifespan.toFixed(2),
       "Average Customer Lifespan Fetched Successfully",
     );
   } catch (error) {
-    return prepareFailedResponse(error, "Failed to Fetch Average Customer Lifespan");
+    return prepareFailedResponse(
+      error,
+      "Failed to Fetch Average Customer Lifespan",
+    );
   }
-}
+};
 
-const getAverageCustomerLifetimeValue = async(
+const getAverageCustomerLifetimeValue = async (
   orders: IShopifyOrder[],
   averageOrderValue: number,
 ) => {
@@ -127,29 +142,25 @@ const getAverageCustomerLifetimeValue = async(
 
     let error: string | null;
     const [averageCustomerValue, averageCustomerLifespan] = await resolveAll([
-      getAverageCustomerValue(
-        averageOrderValue,
-        orders.length,
-        ordersCount,
-      ),
-      getAverageCustomerLifespan(
-        groupedOrders,
-      )
-    ])
+      getAverageCustomerValue(averageOrderValue, orders.length, ordersCount),
+      getAverageCustomerLifespan(groupedOrders),
+    ]);
     error = averageCustomerValue.error ?? averageCustomerLifespan.error;
     if (error) throw new Error(error);
 
-    const averageCustomerLifetimeValue = +(averageCustomerValue.data * averageCustomerLifespan.data).toFixed(2)
+    const averageCustomerLifetimeValue = +(
+      averageCustomerValue.data * averageCustomerLifespan.data
+    ).toFixed(2);
     return prepareSuccessResponse(
       averageCustomerLifetimeValue,
       "Average Customer Lifetime Value Fetched Successfully",
     );
   } catch (error) {
-    return prepareFailedResponse(error, "Failed to Fetch Average Customer Lifetime Value");
+    return prepareFailedResponse(
+      error,
+      "Failed to Fetch Average Customer Lifetime Value",
+    );
   }
-}
+};
 
-export {
-  getReturningCustomerRate,
-  getAverageCustomerLifetimeValue
-}
+export { getReturningCustomerRate, getAverageCustomerLifetimeValue };

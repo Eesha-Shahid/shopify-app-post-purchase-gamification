@@ -105,6 +105,8 @@ export interface IOrder {
   gameLink: string;
   amountSpent: string;
   customerName: string;
+  customerEmail: string | null;
+  customerPhone: string | null;
 }
 
 export interface IOrderAndPrize {

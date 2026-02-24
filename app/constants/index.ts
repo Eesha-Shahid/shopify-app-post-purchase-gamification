@@ -13,20 +13,20 @@ export const TABLE_LABELS: Record<string, { label: string; tone: string }> = {
   ACTIVE: { label: StatusType.Active, tone: ToneValue.Success },
   DRAFT: { label: StatusType.Draft, tone: ToneValue.Info },
   SCHEDULED: { label: StatusType.Scheduled, tone: ToneValue.Warning },
-  INACTIVE: { label: StatusType.Inactive, tone: ToneValue.Info },
+  ENDED: { label: StatusType.Ended, tone: ToneValue.Info },
 };
 
 export const STATUS_LABELS: Record<number, StatusType> = {
   1: StatusType.Active,
   2: StatusType.Draft,
   3: StatusType.Scheduled,
-  4: StatusType.Inactive,
+  4: StatusType.Ended,
 };
 
 export const STATUS_VALUES: Record<StatusType, number> = {
   [StatusType.Active]: 1,
   [StatusType.Draft]: 2,
-  [StatusType.Inactive]: 3,
+  [StatusType.Ended]: 3,
   [StatusType.Scheduled]: 4,
 };
 
@@ -151,16 +151,19 @@ export const SEGMENT_OPTIONS = [
   { label: "Support", value: "support", path: "/app/support" },
 ];
 
+
+const round = (v: number) => v ? Number(v.toFixed(2)) : '0';
+
 export const METRIC_CONFIG = [
   {
     key: "additionalRevenue",
-    title: "Additional Revenue Generated From Gamification Post Purchase.",
-    format: (v: number) => `SGD $${v}`,
+    title: "Additional Revenue Generated From Gamification Post Purchase",
+    format: (v: number) => `SGD $${round(v)}`,
   },
   {
     key: "averageOrderValue",
     title: "Average Order Value",
-    format: (v: number) => `SGD $${v}`,
+    format: (v: number) => `SGD $${round(v)}`,
   },
   {
     key: "returningCustomerRate",
@@ -170,6 +173,6 @@ export const METRIC_CONFIG = [
   {
     key: "averageCustomerLifetimeValue",
     title: "Average Customer Lifetime Value",
-    format: (v: number) => `SGD $${v}`,
+    format: (v: number) => `SGD $${round(v)}`,
   },
 ] as const;

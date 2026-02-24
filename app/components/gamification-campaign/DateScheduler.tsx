@@ -7,7 +7,6 @@ import {
 import { DateSchedulerProps } from "./types";
 
 const DateScheduler = (props: DateSchedulerProps) => {
-  // console.log({ start: props.start, end: props.end })
   return (
     <s-stack rowGap="small" padding="small">
       <Typography type="heading" size="sm" text="Active Dates" />

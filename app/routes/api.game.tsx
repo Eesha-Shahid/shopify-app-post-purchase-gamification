@@ -101,7 +101,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
                 ...widgetResponse.data,
                 creditPerAmount: orderAndPrize.creditPerAmount,
                 iconDisplay:
-                  campaign.data &&
+                  !orderAndPrize.expired &&
                   widgetResponse.data.iconDisplay === "enabled",
               },
             },

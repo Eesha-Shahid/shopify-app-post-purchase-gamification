@@ -108,7 +108,7 @@ export const action: ActionFunction = async ({
         if (deleteResponse?.error) throw new Error(deleteResponse.error);
         return redirect("app/gamification-campaigns");
 
-      case "update":
+      case "save":
         let campaign: Record<string, any> = {};
         for (const [key, value] of formData.entries()) {
           if (key === "prizes") {
@@ -193,6 +193,10 @@ export default function GamificationCampaign() {
   const navigation = useNavigation();
   const submit = useSubmit();
   const isSubmitting = navigation.state === "submitting";
+  const isSaving =
+    isSubmitting && navigation.formData?.get("formAction") === "save";
+  const isDeleting =
+    isSubmitting && navigation.formData?.get("formAction") === "delete";
   const actionData = useActionData<{ error?: string; success: boolean; message: string }>();
 
   const { campaign } = useLoaderData<{
@@ -293,9 +297,9 @@ export default function GamificationCampaign() {
     if (!validation.success) {
       handleChange(validation, "validation");
       shopify.toast.show(
-        validation.error.toString(),
+        "Couldn’t save. Please fix the errors on the page and try again.",
         {
-          duration: 3000,
+          duration: 5000,
           isError: true,
         },
       );
@@ -303,7 +307,7 @@ export default function GamificationCampaign() {
     }
 
     const formData = new FormData();
-    formData.append("formAction", "update");
+    formData.append("formAction", "save");
     for (const [key, value] of Object.entries(
       editedData as GamificationCampaignFormState,
     )) {
@@ -346,7 +350,7 @@ export default function GamificationCampaign() {
   useEffect(() => {
     if (actionData?.success) {
       shopify.toast.show(actionData.message, {
-        duration: 3000,
+        duration: 5000,
       });
       setState((prev) => ({
         ...prev,
@@ -356,7 +360,7 @@ export default function GamificationCampaign() {
       shopify.toast.show(
         "Couldn’t save. Please fix the errors on the page and try again.",
         {
-          duration: 3000,
+          duration: 5000,
           isError: true,
         },
       );
@@ -376,7 +380,7 @@ export default function GamificationCampaign() {
           },
           "bannerState",
         );
-      }, 3000);
+      }, 5000);
 
       return () => clearTimeout(timeout);
     }
@@ -387,22 +391,23 @@ export default function GamificationCampaign() {
       content: "Save",
       accessibilityLabel: "Save action label",
       onClick: () => handleSubmit(),
-      loading: isSubmitting,
-      disabled: !isDirty,
+      loading: isSaving,
+      disabled: !isDirty || isDeleting,
     },
     secondary: [
       {
         content: "Discard",
         accessibilityLabel: "Discard action label",
         onClick: () => handleDiscard(),
-        disabled: !isDirty,
+        disabled: isSaving || isDeleting,
       },
       {
-        content: "Delete ",
+        content: "Delete",
         tone: ToneValue.Critical as "critical",
         accessibilityLabel: "Delete action label",
         commandFor: "delete-modal",
-        loading: isSubmitting,
+        loading: isDeleting,
+        disabled: isSaving
       },
     ],
   };

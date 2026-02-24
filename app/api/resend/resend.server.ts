@@ -4,6 +4,7 @@ import { generateGamificationLinkEmail } from './templates/gamification-campaign
 import { SupportFormType } from 'app/definitions/types';
 import { HttpError } from 'app/utils/error';
 import { generateSupportRequestEmail } from './templates/support-form';
+import { generateDiscountCodeEmail } from './templates/discount-code';
 
 interface EmailData {
   to: string;
@@ -46,7 +47,7 @@ const sendGamificationCampaignLink = async({ link, name, email }: { link: string
   }
 }
 
-export const sendSupportRequest = async (
+const sendSupportRequest = async (
   supportRequestData: SupportFormType & { shop: string },
 ) => {
   const { firstName, lastName, email, phone, message, shop } =
@@ -64,7 +65,7 @@ export const sendSupportRequest = async (
     const { html, text } = generateSupportRequestEmail(supportRequestData);
     await sendEmail({
       subject: `ShopXR Support Request`,
-      to: 'eesha@shopxr.org',
+      to: 'info@shopxr.org',
       replyTo: email,
       html,
     });
@@ -77,8 +78,25 @@ export const sendSupportRequest = async (
   }
 };
 
+const sendDiscountCode = async({ email, discountCode }: { email: string, discountCode: string }) => {
+  try {
+    const [ response ] = await resolveAll([ 
+        sendEmail({
+        to: email,
+        subject: "You’ve Unlocked a Special Discount!",
+        html: generateDiscountCodeEmail(discountCode)
+      }) 
+    ])
+    if (response.error) throw new Error(response.error)
+    return prepareSuccessResponse(null, "Discount Code Sent successfully")
+  } catch (error) {
+    return prepareFailedResponse(error, "Failed to Send Discount Code")
+  }
+}
 
 export {
   sendEmail,
-  sendGamificationCampaignLink
+  sendGamificationCampaignLink,
+  sendSupportRequest,
+  sendDiscountCode
 }

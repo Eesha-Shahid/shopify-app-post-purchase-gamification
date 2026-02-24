@@ -40,7 +40,6 @@ interface ConnectedItemsState<T extends ItemProps> {
     connectedItems: string;
     placeholder: string;
   };
-  modalVisibility: boolean;
   items: {
     selected: T[];
     filteredConnected: T[];

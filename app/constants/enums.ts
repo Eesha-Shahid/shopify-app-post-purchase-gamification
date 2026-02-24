@@ -11,7 +11,7 @@ export enum StatusType {
   Active = 'active',
   Draft = 'draft',
   Scheduled = 'scheduled',
-  Inactive = 'inactive'
+  Ended = 'ended'
 }
 
 export enum GameType {

@@ -237,14 +237,14 @@ export default function CreateGammifcationCampaign() {
       shopify.toast.show(
         validation.error.toString(),
         {
-          duration: 3000,
+          duration: 5000,
           isError: true,
         },
       );
       shopify.toast.show(
         "Couldn’t save. Please fix the errors on the page and try again.",
         {
-          duration: 3000,
+          duration: 5000,
           isError: true,
         },
       );
@@ -291,7 +291,7 @@ export default function CreateGammifcationCampaign() {
     shopify.toast.show(
       "Couldn’t save. Please fix the errors on the page and try again.",
       {
-        duration: 3000,
+        duration: 5000,
         isError: true,
       },
     );
@@ -312,7 +312,7 @@ export default function CreateGammifcationCampaign() {
         },
         "bannerState",
       );
-    }, 3000);
+    }, 5000);
 
     return () => clearTimeout(timeout);
   }, [actionData?.error]);

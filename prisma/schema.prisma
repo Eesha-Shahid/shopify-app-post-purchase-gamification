@@ -84,6 +84,7 @@ model GamificationCampaign {
   creditPerAmount Int
   playCount       Int       @default(0)
   createdAt       DateTime  @default(now())
+  deletedAt       DateTime?
 
   prizes          Prize[]
   ordersAndPrizes OrderAndPrize[]

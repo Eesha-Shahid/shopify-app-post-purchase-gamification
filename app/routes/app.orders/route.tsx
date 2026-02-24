@@ -6,6 +6,7 @@ import {
   useLoaderData,
   useNavigate,
   useRouteLoaderData,
+  useSearchParams,
 } from "react-router";
 import { authenticate } from "app/shopify.server";
 import { CustomSelect, IndexTablePrizes, PageLayout, Typography } from "app/components";
@@ -51,12 +52,12 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
-    const { session } = await authenticate.admin(request);
+    const { admin, session } = await authenticate.admin(request);
     const url = new URL(request.url);
     const campaignId = url.searchParams.get("campaignId");
 
     const [campaigns] = await resolveAll([
-      getGamificationCampaigns(session.shop),
+      getGamificationCampaigns(session.shop, true),
     ]);
     if (campaigns.error) throw new Error(campaigns.error);
 
@@ -74,7 +75,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     if (targetCampaignId) {
       const [ordersResult] = await resolveAll([
         getOrdersAndPrizesByCampaignID(
-          request,
+          admin,
           session.shop,
           Number(targetCampaignId),
         ),
@@ -101,26 +102,26 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 };
 
 export default function OrdersAndPrizesWon() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const fetcher = useFetcher<{ confirmationUrl?: string }>();
+  
+  const isLoading = fetcher.state !== "idle";
+  const confirmationUrl = fetcher.data?.confirmationUrl;
+  
   const { hasUsageSubscription } = useRouteLoaderData(
     "routes/app",
   ) as IRootData;
-
-  const isLoading = fetcher.state !== "idle";
-  const confirmationUrl = fetcher.data?.confirmationUrl;
-
   const { campaigns, orders } = useLoaderData<{
     campaigns: IGamificationCampaign[];
     orders: IOrderAndPrize[];
   }>();
 
-  const navigate = useNavigate();
-  const [selectedCampaign, setSelectedCampaign] = useState<string | null>(
-    campaigns.length > 0 ? campaigns[0].id.toString() : null,
-  );
+  const selectedCampaign =
+    searchParams.get("campaignId") ||
+    (campaigns.length > 0 ? campaigns[0].id.toString() : null);
 
   const handleChange = (value: string) => {
-    setSelectedCampaign(value);
     navigate(`?campaignId=${value}`);
   };
 

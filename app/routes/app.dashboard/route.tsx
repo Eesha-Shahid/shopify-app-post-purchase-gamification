@@ -81,20 +81,15 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const startDate = url.searchParams.get("startDate");
     const endDate = url.searchParams.get("endDate");
 
-    const compareStart = url.searchParams.get("compareStart");
-    const compareEnd = url.searchParams.get("compareEnd");
-
-    if (!startDate || !endDate || !compareStart || !compareEnd) {
+    if (!startDate || !endDate) {
       return { metrics: null, success: false };
     }
 
     const [response] = await resolveAll([
-      getDashboardMetrics(
-        admin,
-        session.shop,
-        { startDate: startDate!, endDate: endDate! },
-        { startDate: compareStart!, endDate: compareEnd! },
-      ),
+      getDashboardMetrics(admin, session.shop, {
+        startDate: startDate!,
+        endDate: endDate!,
+      }),
     ]);
     if (response.error) throw new Error(response.error);
 
@@ -135,7 +130,6 @@ export default function Dashboard() {
     isNewUser: boolean;
   }>();
 
-  const [comparison, setComparison] = useState<string>("week");
   const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
   const [activeDateRange, setActiveDateRange] = useState<DateRange>({
     since: now.dateStr,
@@ -157,36 +151,11 @@ export default function Dashboard() {
   };
 
   useEffect(() => {
-    const sinceDate = new Date(activeDateRange.since);
-    const untilDate = new Date(activeDateRange.until);
-
-    let compareSince = new Date(sinceDate);
-    let compareUntil = new Date(untilDate);
-
-    if (comparison === "week") {
-      compareSince.setDate(sinceDate.getDate() - 7);
-      compareUntil.setDate(untilDate.getDate() - 1);
-    } else if (comparison === "month") {
-      compareSince.setMonth(sinceDate.getMonth() - 1);
-      compareUntil.setDate(untilDate.getDate() - 1);
-    } else if (comparison === "year") {
-      compareSince.setFullYear(sinceDate.getFullYear() - 1);
-      compareUntil.setDate(untilDate.getDate() - 1);
-    }
-
-    const nextParams = {
-      startDate: activeDateRange.since,
-      endDate: activeDateRange.until,
-      compareStart: compareSince.toISOString().split("T")[0],
-      compareEnd: compareUntil.toISOString().split("T")[0],
-    };
-
     navigate(
-      `?startDate=${nextParams.startDate}&endDate=${nextParams.endDate}` +
-        `&compareStart=${nextParams.compareStart}&compareEnd=${nextParams.compareEnd}`,
+      `?startDate=${activeDateRange.since}&endDate=${activeDateRange.until}`,
       { replace: true },
     );
-  }, [activeDateRange, comparison, navigate]);
+  }, [activeDateRange, navigate]);
 
   const renderMetrics = () => {
     return (
@@ -207,43 +176,10 @@ export default function Dashboard() {
                 >
                   {isMetricsLoading
                     ? "Loading..."
-                    : !data
+                    : data === null
                       ? "Undefined"
-                      : metric.format(data.value)}
+                      : metric.format(data)}
                 </s-text>
-
-                {isMetricsLoading || !data ? (
-                  <s-spinner />
-                ) : (
-                  <s-stack direction="inline">
-                    <div
-                      style={{
-                        display: "inline-flex",
-                        transform: data.difference.change
-                          ? "rotate(0deg)"
-                          : "rotate(90deg)",
-                      }}
-                    >
-                      <s-icon
-                        type="arrow-up-right"
-                        tone={
-                          data.difference.change
-                            ? ToneValue.Success
-                            : ToneValue.Critical
-                        }
-                      />
-                    </div>
-                    <s-text
-                      tone={
-                        data.difference.change
-                          ? ToneValue.Success
-                          : ToneValue.Critical
-                      }
-                    >
-                      {data.difference.percent}%
-                    </s-text>
-                  </s-stack>
-                )}
               </s-stack>
             </s-section>
           );
@@ -318,7 +254,7 @@ export default function Dashboard() {
 
   if (isNewUser) {
     return (
-      <s-box paddingBlock="large" paddingInline='large'>
+      <s-box paddingBlock="large" paddingInline="large">
         <WelcomeMessage
           title="Welcome!"
           subtitle="New to Gamification Post Purchase?"
@@ -341,17 +277,6 @@ export default function Dashboard() {
               since={activeDateRange.since}
               until={activeDateRange.until}
               onChange={handleDateRangeChange}
-            />
-            <CustomSelect
-              width="250px"
-              icon="calendar-compare"
-              options={[
-                { label: "Previous Week", value: "week" },
-                { label: "Previous Month", value: "month" },
-                { label: "Previous Year", value: "year" },
-              ]}
-              currentValue={comparison}
-              onChange={setComparison}
             />
           </s-stack>
           {renderMetrics()}
