@@ -1,7 +1,12 @@
 import "./App.css";
 import { useEffect } from "react";
 import { useGameStore } from "@src/stores/useGameStore";
-import { ErrorBanner, Loader, ScratchGame, TreasureBoxGame } from "@src/components";
+import {
+  ErrorBanner,
+  Loader,
+  ScratchGame,
+  TreasureBoxGame,
+} from "@src/components";
 import { Box3DProvider } from "./components/3d_box/Box3DContext";
 import BoxMainGame from "./components/3d_box/BoxMainGame";
 import { BlindBoxProvider } from "./components/blind_box/BlindBoxContext";
@@ -19,8 +24,8 @@ function App() {
   }, []);
 
   if (gameData.loading) {
-    return <Loader />
-  } 
+    return <Loader />;
+  }
 
   if (gameData.error) {
     return (
@@ -53,9 +58,17 @@ function App() {
       );
     case 3:
       return (
-        <Box3DProvider>
-          <BoxMainGame />
-        </Box3DProvider>
+        <div
+          className="w-full h-screen bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900"
+          style={{
+            backgroundImage: "url('/game_assets/3d_Box/dead-forest.webp')",
+            backgroundSize: "cover",
+          }}
+        >
+          <Box3DProvider>
+            <BoxMainGame />
+          </Box3DProvider>
+        </div>
       );
     case 4:
       return (

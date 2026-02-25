@@ -7,7 +7,7 @@ const BoxMain: FC = () => {
     <div
       className="w-full h-screen bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900"
       style={{
-        backgroundImage: "url('/game_assets/3d_Box/dead-forest.png')",
+        backgroundImage: "url('/game_assets/3d_Box/dead-forest.webp')",
         backgroundSize: "cover",
       }}
     >

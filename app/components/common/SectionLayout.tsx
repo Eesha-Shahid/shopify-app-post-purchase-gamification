@@ -4,14 +4,14 @@ import { Typography } from "..";
 interface SectionLayoutProps {
   title?: string;
   children: React.ReactNode;
-  onBack?: string;
+  onBack?: () => void;
 }
 
 const SectionLayout = ({ title, children, onBack }: SectionLayoutProps) => {
 
   const renderOnBack = () => (
     <s-button
-      href={onBack}
+      onClick={onBack}
       variant={ButtonVariant.Tertiary}
       icon="arrow-left"
       accessibilityLabel="Back button"

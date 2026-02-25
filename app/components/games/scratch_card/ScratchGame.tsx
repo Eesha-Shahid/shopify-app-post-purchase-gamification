@@ -52,10 +52,10 @@ const ScratchGame: React.FC = () => {
                 <img
                   src={
                     (prize.imageFile?.url as string) ??
-                    "/game_assets/treasure_box/box_prize1.png"
+                    "/game_assets/scratch/gift_box3.png"
                   }
                   alt={prize.name}
-                  className="w-18 h-18 object-contain"
+                  className="w-14 h-14 object-contain"
                 />
                 <p className="text-md">{prize.name}</p>
               </div>
@@ -115,7 +115,7 @@ const ScratchGame: React.FC = () => {
               <p className="text-gray-100 !text-xl !font-medium shadow-2xl">
                 You have{" "}
                 <span className="!font-bold !text-2xl">{remainingChances}</span>{" "}
-                chances. Scratch the card to reveal your prize!
+                game credits. Scratch the card and win your prize.
               </p>
             </div>
 
@@ -159,7 +159,7 @@ const ScratchGame: React.FC = () => {
                 </div>
               )}
 
-              {(gameState === "scratching" || gameState === "revealed") && (
+              {gameState === "scratching" && (
                 <div className="flex justify-center">
                   <div
                     className="
@@ -167,9 +167,7 @@ const ScratchGame: React.FC = () => {
                       w-[70vw] 
                       max-w-[320px]
                       sm:w-[75vw]
-                      sm:max-w-[380px]
-                      md:max-w-[480px]
-                      lg:max-w-[550px]
+                      sm:max-w-[360px]
                       aspect-[3/5]
                       rounded-xl
                       bg-center bg-contain bg-no-repeat
@@ -188,9 +186,7 @@ const ScratchGame: React.FC = () => {
                           font-bold
                           pb-2
                           text-xl
-                          sm:text-2xl
-                          md:text-4xl
-                          lg:text-5xl
+                          sm:text-3xl
                           bg-gradient-to-r
                           from-[#FF0BFF]
                           via-[#8725FF]

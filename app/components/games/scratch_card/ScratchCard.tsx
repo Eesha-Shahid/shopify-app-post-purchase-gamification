@@ -16,30 +16,15 @@ const ScratchCard: React.FC = () => {
         relative
         w-[150px] h-[80px]
         sm:w-[150px] sm:h-[80px]
-        md:w-[300px] md:h-[120px]
-        lg:w-[300px] lg:h-[120px]
+        md:w-[200px] md:h-[120px]
         mx-auto
       "
     >
       {/* Prize underneath */}
       <div className="absolute inset-0 rounded-xl flex flex-col items-center justify-center text-white shadow-lg">
-        {currentPrize?.image ? (
-          <img
-            src={currentPrize.image}
-            alt="Prize"
-            className="w-12 h-12 object-contain"
-          />
-        ) : currentPrize?.type === 2 || currentPrize?.type === 3 ? (
-          <img
-            src="/game_assets/scratch/gift_box3.png"
-            alt="Prize"
-            className="w-12 h-12 object-contain"
-          />
-        ) : (
-          <div className="text-9xl">
-            {currentPrize?.icon}
-          </div>
-        )}
+        <div className="text-7xl">
+          {currentPrize?.icon}
+        </div>
       </div>
 
       {/* Scratch overlay */}

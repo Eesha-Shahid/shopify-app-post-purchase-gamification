@@ -20,6 +20,7 @@ import {
   parseDateTime,
   prepareFailedResponse,
   getShopLocalDateTimeStrings,
+  parseError,
 } from "app/utils";
 
 import {
@@ -140,6 +141,20 @@ export const action: ActionFunction = async ({
           ...rest
         } = campaign;
 
+        const getCustomFile = (
+          index: number,
+        ): Omit<CustomFile, "id"> & { id: string | null } =>
+          ({
+            id:
+              formData.get(`imageFileId[${index}]`) === "null"
+                ? null
+                : formData.get(`imageFileId[${index}]`),
+            url: formData.get(`imageFileUrl[${index}]`) as
+              | File
+              | string
+              | null,
+          }) as any;
+
         const [updateResponse] = await resolveAll([
           updateGamificationCampaign(admin, session.shop, timeZone, {
             ...rest,
@@ -161,10 +176,7 @@ export const action: ActionFunction = async ({
                     : null,
                 winningProbabilityMode: winningProbability.mode,
                 winningProbabilityValue: winningProbability.value,
-                imageFile: {
-                  id: null,
-                  url: formData.get(`imageFiles[${index}]`) as File,
-                },
+                imageFile: getCustomFile(index)
               }),
             ),
           } as unknown as Omit<
@@ -197,7 +209,11 @@ export default function GamificationCampaign() {
     isSubmitting && navigation.formData?.get("formAction") === "save";
   const isDeleting =
     isSubmitting && navigation.formData?.get("formAction") === "delete";
-  const actionData = useActionData<{ error?: string; success: boolean; message: string }>();
+  const actionData = useActionData<{
+    error?: string;
+    success: boolean;
+    message: string;
+  }>();
 
   const { campaign } = useLoaderData<{
     campaign: IGamificationCampaign;
@@ -296,13 +312,12 @@ export default function GamificationCampaign() {
     const validation = GamificationCampaignSchema.safeParse(editedData);
     if (!validation.success) {
       handleChange(validation, "validation");
-      shopify.toast.show(
-        "Couldn’t save. Please fix the errors on the page and try again.",
-        {
-          duration: 5000,
-          isError: true,
-        },
-      );
+      let errorPayload = parseError(validation);
+      const { error } = errorPayload;
+      shopify.toast.show(`Couldn’t save. ${error}`, {
+        duration: 5000,
+        isError: true,
+      });
       return;
     }
 
@@ -322,11 +337,12 @@ export default function GamificationCampaign() {
     formData.append("timeZone", ianaTimezone);
 
     editedData?.prizes.forEach((prize, index) => {
-      const fileUrl = prize.imageFile
-        ? (prize.imageFile as CustomFile).url
-        : null;
+      const file = prize.imageFile as CustomFile;
+      const fileId = file ? file.id : null;
+      const fileUrl = file ? file.url : null;
       if (fileUrl) {
-        formData.append(`imageFiles[${index}]`, fileUrl as Blob);
+        formData.append(`imageFileId[${index}]`, fileId as string);
+        formData.append(`imageFileUrl[${index}]`, fileUrl as Blob);
       }
     });
     submit(formData, { method: "post", encType: "multipart/form-data" });
@@ -357,13 +373,10 @@ export default function GamificationCampaign() {
         initialData: editedData,
       }));
     } else if (actionData?.error) {
-      shopify.toast.show(
-        "Couldn’t save. Please fix the errors on the page and try again.",
-        {
-          duration: 5000,
-          isError: true,
-        },
-      );
+      shopify.toast.show(`Couldn’t save. ${actionData?.error}`, {
+        duration: 5000,
+        isError: true,
+      });
       handleChange(
         {
           content: actionData.error as string,
@@ -399,15 +412,16 @@ export default function GamificationCampaign() {
         content: "Discard",
         accessibilityLabel: "Discard action label",
         onClick: () => handleDiscard(),
-        disabled: isSaving || isDeleting,
+        disabled: isSaving || isDeleting || !isDirty,
       },
       {
+        content: "Delete",
         content: "Delete",
         tone: ToneValue.Critical as "critical",
         accessibilityLabel: "Delete action label",
         commandFor: "delete-modal",
         loading: isDeleting,
-        disabled: isSaving
+        disabled: isSaving,
       },
     ],
   };
@@ -432,6 +446,7 @@ export default function GamificationCampaign() {
         bannerState={state.bannerState}
         setBannerState={(value) => handleChange(value, "bannerState")}
         validation={state.validation}
+        onBack={handleDiscard}
       />
       <s-modal id="delete-modal" heading={`Delete Campaign`}>
         <s-text>{`Are you sure you want to delete this campaign? This action cannot be undone.`}</s-text>

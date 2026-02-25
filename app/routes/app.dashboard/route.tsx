@@ -1,6 +1,5 @@
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import {
-  CustomSelect,
   DateRangePicker,
   PageLayout,
   Typography,

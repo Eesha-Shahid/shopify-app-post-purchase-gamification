@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect  } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { AcceptedFileType } from "app/constants/enums";
 import { isFileFormatValid } from "app/utils";
 import { EXTENSION_TO_MIME } from "app/constants";
@@ -19,6 +19,11 @@ const CustomDropZone = ({
     acceptedTypes.includes(AcceptedFileType.PNG)
       ? "image"
       : "file";
+
+  const handleRemove = useCallback(() => {
+    setFile(null);
+    onChange?.(null);
+  }, [onChange]);
 
   const handleDropZoneDrop = useCallback(
     (event: any) => {
@@ -78,18 +83,42 @@ const CustomDropZone = ({
     );
   };
 
+  const hasValue = value || file;
+
   return (
     <s-stack gap="small">
-      {label && <Typography type="heading" text={label} size='sm' />}
-      <s-drop-zone
-        accept="image/*"
-        onChange={handleDropZoneDrop}
-        error={internalError ?? error}
-      >
-        {value
-          ? renderThumbnailImage(value as string | null)
-          : file && renderThumbnailImage(file)}
-      </s-drop-zone>
+      {label && <Typography type="heading" text={label} size="sm" />}
+      <div style={{ position: "relative" }}>
+        <s-drop-zone
+          accept="image/*"
+          onChange={handleDropZoneDrop}
+          error={internalError ?? error}
+        >
+          {value
+            ? renderThumbnailImage(value as string | null)
+            : file && renderThumbnailImage(file)}
+        </s-drop-zone>
+        {hasValue && (
+          <div
+            style={{
+              position: "absolute",
+              top: "20px",
+              right: "20px",
+              cursor: "pointer",
+              zIndex: 10,
+            }}
+          >
+            <s-button
+              type="button"
+              variant="tertiary"
+              tone="critical"
+              onClick={() => handleRemove()}
+            >
+              <s-icon type="delete" color="base" />
+            </s-button>
+          </div>
+        )}
+      </div>
     </s-stack>
   );
 };

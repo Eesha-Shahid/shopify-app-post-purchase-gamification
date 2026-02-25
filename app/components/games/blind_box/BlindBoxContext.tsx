@@ -1,10 +1,4 @@
-import React, {
-  createContext,
-  useContext,
-  useReducer,
-  ReactNode,
-  useMemo,
-} from "react";
+import { createContext, useContext, useReducer, useMemo } from "react";
 import { PRIZE_LABELS } from "app/constants";
 import { INoPrize, IPrize } from "app/definitions/types";
 import {
@@ -14,6 +8,7 @@ import {
   GameState,
   PrizeDetail,
 } from "./types";
+import { capitalize } from "app/utils";
 
 // Initial game state
 const initialState: GameState = {
@@ -158,12 +153,21 @@ export function BlindBoxProvider({
   const PRIZE_DETAILS = useMemo(
     () =>
       prizes.reduce<Record<number, PrizeDetail>>((acc, prize) => {
+        let description: string;
+
+        if (prize.type === 1 && (prize as any).discountCode) {
+          description = `You won a ${prize.name}. Use code ${(prize as any).discountCode}.`;
+        } else if (prize.type === 4) {
+          description = "Better Luck Next Time";
+        } else if (prize.message && prize.message.trim() !== "") {
+          description = prize.message;
+        } else {
+          description = `You won a ${capitalize(PRIZE_LABELS[prize.type])}!`;
+        }
+
         acc[prize.id] = {
           name: prize.name,
-          description:
-            prize.message && prize.message.trim() !== ""
-              ? prize.message
-              : `You won a ${PRIZE_LABELS[prize.type]}`,
+          description,
         };
         return acc;
       }, {}),

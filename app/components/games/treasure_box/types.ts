@@ -10,7 +10,6 @@ export interface GameState {
   gamePhase: GamePhase;
   selectedBox: number | null;
   boxResults: (IPrize | null)[];
-  showModal: boolean;
 }
 
 export type GameAction =

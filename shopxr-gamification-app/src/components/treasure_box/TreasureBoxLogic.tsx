@@ -45,14 +45,21 @@ export const useTreasureLogic = (
         ? "/game_assets/treasure_box/box_empty.webp"
         : "/game_assets/treasure_box/box_prize1.webp");
 
+    let text: string;
+
+    if (prize.type === 1 && (prize as any).discountCode) {
+      text = `You won a ${prize.name}. Use code ${(prize as any).discountCode}.`;
+    } else if (prize.type === 4) {
+      text = "Better Luck Next Time";
+    } else if (prize.message && prize.message.trim() !== "") {
+      text = prize.message;
+    } else {
+      text = `You won a ${capitalize(PRIZE_LABELS[prize.type])}!`;
+    }
+
     return {
       prize,
-      text:
-        prize.message && prize.message.trim() !== ""
-          ? prize.message
-          : prize.type === 4
-            ? "Better Luck Next Time"
-            : `You won a ${capitalize(PRIZE_LABELS[prize.type])}!`,
+      text,
       imageUrl,
     };
   };

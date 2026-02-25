@@ -268,6 +268,8 @@ const updateGamificationCampaign = async (
     ]);
     if (existingCampaigns.error) throw new Error(existingCampaigns.error);
 
+    console.log({ prize: campaign.prizes[0] })
+
     if (campaign.status !== 2) {
       const conflictingCampaign = existingCampaigns.data.find(
         (existing: IGamificationCampaign) =>
@@ -315,25 +317,29 @@ const updateGamificationCampaign = async (
     const processedPrizes = await Promise.all(
       campaign.prizes.map(async (prize) => {
         let uploadedImg: { id: string; url: string } | null = null;
+        const fileData = prize.imageFile as CustomFile;
 
-        if (prize.imageFile?.url instanceof File) {
-          const [imgResponse] = await resolveAll([
+        if (fileData.url && fileData.url instanceof File) {
+          if (fileData.id) {
+            fileIdsToDelete.push(fileData.id as string);
+          }
+          const [uploadedFile] = await resolveAll([
             uploadFile(
               admin,
-              (prize.imageFile as CustomFile).url as File,
+              fileData.url as File,
               "Image File",
               FileUploadType.Image,
             ),
           ]);
 
-          if (imgResponse.error) throw new Error(imgResponse.error);
-          uploadedImg = imgResponse.data;
-          fileIdsToDelete.push(prize.imageFile.id as string);
+          if (uploadedFile.error) throw new Error(uploadedFile.error);
+          uploadedImg = uploadedFile.data;
         }
 
         return {
           ...prize,
-          imageFileID: uploadedImg?.id ?? prize.imageFile?.id ?? null,
+          // imageFileID: uploadedImg?.id ?? prize.imageFile?.id ?? null,
+          imageFileID: uploadedImg?.id ?? fileData.id ?? undefined
         };
       }),
     );

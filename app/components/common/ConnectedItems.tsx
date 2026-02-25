@@ -96,7 +96,7 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
   }, [props.items, state.query.items]);
 
   return (
-    <s-stack rowGap="small">
+    <s-stack rowGap="base">
       <s-stack gap="small-200">
         <s-grid alignItems="center">
           <s-grid
@@ -114,6 +114,7 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
               }}
             >
               <CustomTextfield
+                id={props.id}
                 icon="search"
                 onFocus={() => {
                   // Keyboard Tab focus should open the modal
@@ -172,7 +173,7 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
         </s-stack>
       </s-stack>
 
-      <CustomInlineError error={props.error} />
+      {/* <CustomInlineError error={props.error} /> */}
 
       <s-modal
         id="connect-modal"

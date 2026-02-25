@@ -28,6 +28,7 @@ const GamificationCampaignForm = ({
   bannerState,
   setBannerState,
   validation,
+  onBack,
 }: GamificationCampaignFormProps) => {
   const location = useLocation();
   const routeId = location.pathname.includes(
@@ -52,6 +53,16 @@ const GamificationCampaignForm = ({
     GamePreview = "gamePreview",
   }
 
+  const scrollToError = (field?: string) => {
+    if (!field) return;
+
+    const el = document.getElementById(field);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      (el as HTMLElement).focus?.();
+    }
+  };
+
   useEffect(() => {
     if (validation && !validation.success) {
       let errorPayload = parseError(validation);
@@ -65,14 +76,44 @@ const GamificationCampaignForm = ({
         };
       }
       setErrorPayload(errorPayload);
+      setTimeout(() => {
+        // Prizes
+        if (errorPayload.key === ColumnKey.Prizes) {
+          if (errorPayload.index !== undefined) {
+            scrollToError(
+              `${ColumnKey.Prizes}-${errorPayload.field}-${errorPayload.index}`,
+            );
+            console.log({
+              field: `${ColumnKey.Prizes}-${errorPayload.field}-${errorPayload.index}`,
+            });
+          } else {
+            scrollToError(ColumnKey.Prizes);
+            console.log({ field: ColumnKey.Prizes });
+          }
+        }
+        // Date Scheduler
+        else if (errorPayload.key === ColumnKey.DateScheduler) {
+          scrollToError(`${ColumnKey.DateScheduler}-${errorPayload.field}`);
+          console.log({
+            field: `${ColumnKey.DateScheduler}-${errorPayload.field}`,
+          });
+        }
+
+        // Others
+        else {
+          scrollToError(errorPayload.key);
+          console.log({ field: errorPayload.key });
+        }
+      }, 0);
       setTimeout(() => setErrorPayload(null), 5000);
     }
   }, [validation]);
 
   const sectionOneMarkup = () => (
     <s-stack rowGap="large-300">
-      <SectionLayout title={data.name} onBack="/app/gamification-campaigns">
+      <SectionLayout title={data.name} onBack={onBack}>
         <CustomTextfield
+          id={ColumnKey.Name}
           label="Name"
           currentValue={data.name}
           onInput={(value) =>
@@ -87,6 +128,7 @@ const GamificationCampaignForm = ({
       </SectionLayout>
       <SectionLayout title="Game Selection">
         <CustomSelect
+          id={ColumnKey.GameType}
           width="250px"
           label="Game Options"
           detail={
@@ -116,6 +158,7 @@ const GamificationCampaignForm = ({
       </SectionLayout>
       <SectionLayout title="Game Credit System">
         <CustomTextfield
+          id={ColumnKey.CreditPerAmount}
           type="number"
           size="small"
           label="Every $XX Spend = 1 Game Credit"
@@ -221,12 +264,12 @@ const GamificationCampaignForm = ({
     <s-stack rowGap="large-300">
       <SectionLayout>
         <CustomSelect
+          id={ColumnKey.Status}
           label="Status"
           options={Object.values(StatusType)
             .filter(
               (status) =>
-                status !== StatusType.Ended &&
-                status !== StatusType.Scheduled,
+                status !== StatusType.Ended && status !== StatusType.Scheduled,
             )
             .map((status) => ({
               value: status,
@@ -269,10 +312,14 @@ const GamificationCampaignForm = ({
           visible={bannerState.visible}
           onDismiss={setBannerState}
         />
-        <s-grid gridTemplateColumns="2fr 1fr" gap="base">
-          {sectionOneMarkup()}
-          {sectionTwoMarkup()}
-        </s-grid>
+
+        <div className="flex flex-col gap-4 lg:flex-row lg:gap-4">
+          {/* Left column: 2fr */}
+          <div className="flex-2">{sectionOneMarkup()}</div>
+
+          {/* Right column: 1fr */}
+          <div className="flex-1">{sectionTwoMarkup()}</div>
+        </div>
       </s-stack>
     </Form>
   );

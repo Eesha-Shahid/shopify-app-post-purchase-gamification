@@ -6,12 +6,10 @@ export const GameContext = createContext<GameContextType | undefined>(
 );
 
 const initialState: GameState = {
-  chances: 3,
   gameStart: false,
   gamePhase: "initial",
   selectedBox: null,
   boxResults: [null, null, null],
-  showModal: false,
 };
 
 //* Game state reducer - handles all state changes
@@ -26,36 +24,11 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
           index === action.boxIndex ? action.result : result,
         ),
       };
-    case "PLAY_AGAIN":
-      return {
-        ...state,
-        chances: state.chances - 1,
-        gamePhase: "initial",
-        selectedBox: null,
-        boxResults: [null, null, null],
-      };
-    case "CLOSE_GAME":
-      return {
-        ...state,
-        showModal: true,
-        gameStart: false,
-      };
-    case "RESTART_GAME":
-      return {
-        ...initialState,
-        showModal: false,
-        gameStart: false,
-      };
     case "START_GAME":
       return {
         ...initialState,
         gameStart: true,
       }
-    case "CLOSE_MODAL":
-      return {
-        ...state,
-        showModal: false,
-      };
     default:
       return state;
   }

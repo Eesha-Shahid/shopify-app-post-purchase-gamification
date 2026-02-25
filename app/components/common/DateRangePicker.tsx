@@ -23,21 +23,6 @@ function isValidIsoDate(value: string): boolean {
   );
 }
 
-function formatDisplay(value: string): string {
-  if (!value) return "";
-  const [yearStr, monthStr, dayStr] = value.split("-");
-  const year = Number(yearStr);
-  const month = Number(monthStr) - 1;
-  const day = Number(dayStr);
-  const date = new Date(year, month, day);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-}
-
 function parseIsoToDate(value: string | null | undefined): Date | null {
   if (!value || !isValidIsoDate(value)) return null;
   const [yearStr, monthStr, dayStr] = value.split("-");
@@ -52,6 +37,31 @@ function toIso(d: Date): string {
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const dd = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${dd}`;
+}
+
+function isFutureIso(value: string): boolean {
+  const todayIso = toIso(new Date());
+  return value > todayIso;
+}
+
+/**
+ * Validate a date range for:
+ * - correct ISO format
+ * - no future dates
+ * - non-inverted order (since <= until)
+ */
+function validateRange(since: string, until: string): boolean {
+  if (!isValidIsoDate(since) || !isValidIsoDate(until)) {
+    return false;
+  }
+  if (isFutureIso(since) || isFutureIso(until)) {
+    return false;
+  }
+
+  const sinceDate = parseIsoToDate(since)!;
+  const untilDate = parseIsoToDate(until)!;
+
+  return sinceDate.getTime() <= untilDate.getTime();
 }
 
 interface DateRangePickerProps {
@@ -147,6 +157,16 @@ export default function DateRangePicker({
   onChange,
 }: DateRangePickerProps) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
+
+  const today = new Date();
+  const yyyy = today.getFullYear();
+  const mm = String(today.getMonth() + 1).padStart(2, "0");
+  const dd = String(today.getDate()).padStart(2, "0");
+  const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
+  const yyyyTomorrow = tomorrow.getFullYear();
+  const mmTomorrow = String(tomorrow.getMonth() + 1).padStart(2, "0");
+  const ddTomorrow = String(tomorrow.getDate()).padStart(2, "0");
+  const disallowFuture = `${yyyyTomorrow}-${mmTomorrow}-${ddTomorrow}--`;
 
   const [sinceInput, setSinceInput] = useState<string>(since ?? "");
   const [untilInput, setUntilInput] = useState<string>(until ?? "");
@@ -244,34 +264,41 @@ export default function DateRangePicker({
     onChange({ since: newSince, until: newUntil });
   };
 
-  const handleSinceBlur = () => {
-    const trimmed = sinceInput.trim();
-    if (!trimmed) {
-      onChange({ since: "", until });
-      setSelectedQuickRange(QuickRangeKey.Custom);
-      return;
-    }
-    if (isValidIsoDate(trimmed)) {
-      onChange({ since: trimmed, until });
-      setSelectedQuickRange(QuickRangeKey.Custom);
-    } else {
-      setSinceInput(since ?? "");
-    }
-  };
+  const handleRangeBlur = () => {
+    const trimmedSince = sinceInput.trim();
+    const trimmedUntil = untilInput.trim();
 
-  const handleUntilBlur = () => {
-    const trimmed = untilInput.trim();
-    if (!trimmed) {
-      onChange({ since, until: "" });
-      setSelectedQuickRange(QuickRangeKey.Custom);
+    // If both are empty, clear the range
+    if (!trimmedSince && !trimmedUntil) {
+      setSinceInput("");
+      setUntilInput("");
+      setSelectedQuickRange(null);
+      onChange({ since: "", until: "" });
       return;
     }
-    if (isValidIsoDate(trimmed)) {
-      onChange({ since, until: trimmed });
-      setSelectedQuickRange(QuickRangeKey.Custom);
-    } else {
+
+    // If only one side is filled in, treat as invalid and revert
+    if (!trimmedSince || !trimmedUntil) {
+      setSinceInput(since ?? "");
       setUntilInput(until ?? "");
+      // Remain on whatever quick range we had before
+      return;
     }
+
+    // Now both sides are non-empty; validate the range:
+    if (!validateRange(trimmedSince, trimmedUntil)) {
+      // Invalid: either bad format, future date, or inverted range
+      // Revert to the last valid range from props
+      setSinceInput(since ?? "");
+      setUntilInput(until ?? "");
+      return;
+    }
+
+    // Valid range: accept and mark as custom
+    setSinceInput(trimmedSince);
+    setUntilInput(trimmedUntil);
+    setSelectedQuickRange(QuickRangeKey.Custom);
+    onChange({ since: trimmedSince, until: trimmedUntil });
   };
 
   return (
@@ -302,7 +329,7 @@ export default function DateRangePicker({
       <s-popover id="date-range-popover">
         <s-box padding="base" inlineSize="100%">
           <s-grid
-            gridTemplateColumns="minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1fr)"
+            gridTemplateColumns="minmax(0, 0.8fr) minmax(0, 1fr)"
             gap="base"
           >
             {/* Column 1: quick ranges */}
@@ -327,47 +354,38 @@ export default function DateRangePicker({
               </s-stack>
             </s-stack>
 
-            {/* Column 2: Since */}
+            {/* Column 2: Date Range Picker*/}
             <s-stack direction="block" gap="small-100">
-              {/* <s-text type="strong">Since</s-text> */}
+              <s-text type="strong">Date Range</s-text>
               <s-text-field
-                placeholder="YYYY-MM-DD"
-                value={sinceInput}
-                onChange={(event: any) => setSinceInput(event.target.value)}
-                onBlur={handleSinceBlur}
-              />
-              <s-date-picker
-                type="single"
-                value={since}
+                placeholder="YYYY-MM-DD--YYYY-MM-DD"
+                value={`${sinceInput}--${untilInput}`}
                 onChange={(event: any) => {
-                  const newSince = event.target.value as string;
-                  if (isValidIsoDate(newSince)) {
-                    setSinceInput(newSince);
-                    setSelectedQuickRange(QuickRangeKey.Custom);
-                    onChange({ since: newSince, until });
-                  }
+                  const raw = event.target.value as string;
+                  const [tempSince = "", tempUntil = ""] = raw.split("--");
+                  setSinceInput(tempSince);
+                  setUntilInput(tempUntil);
                 }}
-              />
-            </s-stack>
-
-            {/* Column 3: Until */}
-            <s-stack direction="block" gap="small-100">
-              {/* <s-text type="strong">Until</s-text> */}
-              <s-text-field
-                placeholder="YYYY-MM-DD"
-                value={untilInput}
-                onChange={(event: any) => setUntilInput(event.target.value)}
-                onBlur={handleUntilBlur}
+                onBlur={handleRangeBlur}
               />
               <s-date-picker
-                type="single"
-                value={until}
+                type="range"
+                value={`${sinceInput}--${untilInput}`}
+                disallow={disallowFuture}
                 onChange={(event: any) => {
-                  const newUntil = event.target.value as string;
-                  if (isValidIsoDate(newUntil)) {
+                  const raw = event.target.value as string;
+
+                  if (!raw) return;
+
+                  const [newSince, newUntil] = raw.split("--");
+
+                  if (!newSince || !newUntil) return;
+
+                  if (isValidIsoDate(newSince) && isValidIsoDate(newUntil)) {
+                    setSinceInput(newSince);
                     setUntilInput(newUntil);
                     setSelectedQuickRange(QuickRangeKey.Custom);
-                    onChange({ since, until: newUntil });
+                    onChange({ since: newSince, until: newUntil });
                   }
                 }}
               />

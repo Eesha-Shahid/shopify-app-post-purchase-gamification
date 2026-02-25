@@ -12,18 +12,13 @@ export interface Prize {
 export type GameState = "ready" | "scratching" | "revealed" | "gameover";
 
 export interface ScratchGameContextType {
-  remainingChances: number;
   currentPrize: PrizeDisplay | null;
   isScratchedEnough: boolean;
   gameState: GameState;
   scratchPercentage: number;
   setScratchPercentage: (percentage: number) => void;
   startNewGame: () => void;
-  continueGame: () => void;
   finishScratch: () => void;
-  resetGame: () => void;
-  soundEnabled: boolean;
-  toggleSound: () => void;
   prizes: IPrize[];
 }
 

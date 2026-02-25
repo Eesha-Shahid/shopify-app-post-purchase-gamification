@@ -3,6 +3,7 @@ import { ICouponPrize, INoPrize, IPrize } from "app/definitions/types";
 import React, { createContext, useContext, useState, ReactNode } from "react";
 import { GameState, PrizeDisplay, ScratchGameContextType } from "./types";
 import { IWidgetSettings } from "../types";
+import { capitalize } from "app/utils";
 
 //* Prize Logic
 const mapPrizeToDisplay = (prize: IPrize): PrizeDisplay => {
@@ -25,12 +26,16 @@ const mapPrizeToDisplay = (prize: IPrize): PrizeDisplay => {
       break;
   }
 
-  const message =
-    prize.message && prize.message.trim() !== ""
-      ? prize.message
-      : prize.type === 4
-      ? "Better Luck Next Time"
-      : `You won a ${PRIZE_LABELS[prize.type]}!`;
+  let message: string;
+  if (prize.type === 1 && (prize as any).discountCode) {
+    message = `You won a ${prize.name}. Use code ${(prize as any).discountCode}.`;
+  } else if (prize.type === 4) {
+    message = "Better Luck Next Time";
+  } else if (prize.message && prize.message.trim() !== "") {
+    message = prize.message;
+  } else {
+    message = `You won a ${capitalize(PRIZE_LABELS[prize.type])}!`;
+  }
 
   return {
     icon,
@@ -38,9 +43,10 @@ const mapPrizeToDisplay = (prize: IPrize): PrizeDisplay => {
     discountCode: (prize as ICouponPrize).discountCode,
     name: defaultName,
     message,
-    image: prize.imageFile?.url instanceof File
-    ? window.URL.createObjectURL(prize.imageFile?.url)
-    : (prize.imageFile?.url as string | null)
+    image:
+      prize.imageFile?.url instanceof File
+        ? window.URL.createObjectURL(prize.imageFile?.url)
+        : (prize.imageFile?.url as string | null),
   };
 };
 
@@ -50,19 +56,19 @@ const getRandomPrize = (prizes: IPrize[], playCount: number): PrizeDisplay => {
   const creditPrize = prizes.find(
     (p) =>
       p.winningProbability.mode === 2 &&
-      p.winningProbability.value === playCount
+      p.winningProbability.value === playCount,
   );
   if (creditPrize) return mapPrizeToDisplay(creditPrize);
 
   // 2. Weighted random among percentage mode
   const percentagePrizes = prizes.filter(
-    (p) => p.winningProbability.mode === 1 && p.winningProbability.value
+    (p) => p.winningProbability.mode === 1 && p.winningProbability.value,
   );
 
   if (percentagePrizes.length > 0) {
     const totalWeight = percentagePrizes.reduce(
       (sum, p) => sum + (p.winningProbability.value ?? 0),
-      0
+      0,
     );
     let random = Math.random() * totalWeight;
 
@@ -79,7 +85,7 @@ const getRandomPrize = (prizes: IPrize[], playCount: number): PrizeDisplay => {
     name: "No Prize",
     message: "",
     winningProbability: { mode: 1, value: 0 },
-    imageFile: null
+    imageFile: null,
   };
   return mapPrizeToDisplay(noPrize);
 };
@@ -93,11 +99,14 @@ interface ScratchGameProviderProps {
   children: ReactNode;
   prizes: IPrize[];
   playCount: number;
-  widgetSettings: IWidgetSettings & { creditPerAmount: number } | null;
+  widgetSettings: (IWidgetSettings & { creditPerAmount: number }) | null;
 }
 
 export const ScratchGameProvider: React.FC<ScratchGameProviderProps> = ({
-  children, prizes, playCount, widgetSettings
+  children,
+  prizes,
+  playCount,
+  widgetSettings,
 }) => {
   // Initial Game States
   const [remainingChances, setRemainingChances] = useState<number>(3);
@@ -147,10 +156,10 @@ export const ScratchGameProvider: React.FC<ScratchGameProviderProps> = ({
     resetGame,
     soundEnabled,
     toggleSound,
-    prizes, 
-    widgetSettings
+    prizes,
+    widgetSettings,
   };
-  
+
   return (
     <ScratchGameContext.Provider value={value}>
       {children}

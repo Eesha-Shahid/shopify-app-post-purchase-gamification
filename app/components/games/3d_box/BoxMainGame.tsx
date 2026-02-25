@@ -14,92 +14,6 @@ interface GLTFResult {
   animations: THREE.AnimationClip[];
 }
 
-//* Gold Brick Model Component
-const GoldBrick: React.FC = () => {
-  const goldRef = useRef<Group>(null);
-  const { showGoldBrick } = useBox3D();
-
-  // Load the gold brick model
-  const { scene } = useGLTF("/game_assets/3d_Box/Gold-Brick.glb") as GLTFResult;
-
-  // Animate gold brick appearance
-  useEffect(() => {
-    if (showGoldBrick && goldRef.current) {
-      // Start from inside the box (lower position) and very small
-      gsap.set(goldRef.current.position, { x: 0, y: -0.8, z: 0 });
-      gsap.set(goldRef.current.scale, { x: 0.1, y: 0.1, z: 0.1 });
-
-      // Pop out animation - move up significantly to come out of box
-      gsap.to(goldRef.current.position, {
-        duration: 1.2,
-        y: 1.5, // Much higher - well above the box
-        ease: "back.out(2.5)",
-      });
-
-      // Scale up animation - make it MUCH larger (half the size of box)
-      gsap.to(goldRef.current.scale, {
-        duration: 1,
-        x: 8, // Much, much larger scale
-        y: 8,
-        z: 8,
-        ease: "back.out(1.7)",
-      });
-    }
-  }, [showGoldBrick]);
-
-  // Continuous rotation animation
-  useFrame((state, delta) => {
-    if (goldRef.current && showGoldBrick) {
-      goldRef.current.rotation.y += delta * 0.5; // Slow rotation
-      // Add a subtle floating motion
-      goldRef.current.position.y +=
-        Math.sin(state.clock.elapsedTime * 2) * 0.02;
-    }
-  });
-
-  if (!showGoldBrick) return null;
-
-  return (
-    <group ref={goldRef} position={[0, -0.8, 0]}>
-      {/* Add stronger glow effect with point light */}
-      <pointLight
-        position={[0, 0, 0]}
-        color="#FFD700"
-        intensity={4}
-        distance={8}
-      />
-
-      {/* Gold brick model */}
-      <primitive
-        object={scene.clone()}
-        scale={[0.1, 0.1, 0.1]} // Start small, will scale up to 8x
-      />
-
-      {/* Additional glow ring effect - make it much larger to match brick size */}
-      <mesh position={[0, 0, 0]}>
-        <ringGeometry args={[1.5, 2.2, 32]} />
-        <meshBasicMaterial
-          color="#FFD700"
-          transparent
-          opacity={0.4}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-
-      {/* Add sparkle effect with additional smaller rings */}
-      <mesh position={[0, 0, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[1.2, 1.8, 16]} />
-        <meshBasicMaterial
-          color="#FFFF00"
-          transparent
-          opacity={0.3}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-    </group>
-  );
-};
-
 //* Treasure Box Model
 const TreasureBox: React.FC = () => {
   const groupRef = useRef<Group>(null);
@@ -110,8 +24,7 @@ const TreasureBox: React.FC = () => {
     boxAnimationActive,
     gameStarted,
     gameOver,
-    shakeCount,
-    requiredShakes,
+    showWinModal,
     isShaking,
     setIsShaking,
   } = useBox3D();
@@ -147,7 +60,7 @@ const TreasureBox: React.FC = () => {
 
   // GSAP shake animation effect - very fast and hard shake on every click
   useEffect(() => {
-    if (isShaking && groupRef.current && shakeCount > 0) {
+    if (isShaking && groupRef.current) {
       // Fixed fast and hard shake intensity
       const intensity = 0.4; // High intensity for hard shaking
       const duration = 0.08; // Super fast shake duration
@@ -201,7 +114,7 @@ const TreasureBox: React.FC = () => {
         },
       });
     }
-  }, [isShaking, shakeCount, setIsShaking]); // Added dependencies
+  }, [isShaking, setIsShaking]); // Added dependencies
 
   // Zoom in effect when box is about to open (only when boxAnimationActive is true)
   useEffect(() => {
@@ -294,6 +207,43 @@ const TreasureBox: React.FC = () => {
     }
   }, [scene]);
 
+  // Move box higher and scale down when prize is revealed
+  useEffect(() => {
+    if (!groupRef.current) return;
+
+    if (showWinModal) {
+      // When prize is revealed
+      gsap.to(groupRef.current.position, {
+        duration: 1,
+        y: -0.3,
+        ease: "power3.out",
+      });
+
+      gsap.to(groupRef.current.scale, {
+        duration: 1,
+        x: 0.85,
+        y: 0.85,
+        z: 0.85,
+        ease: "power3.out",
+      });
+    } else if (gameStarted) {
+      // Reset to default position when game restarts
+      gsap.to(groupRef.current.position, {
+        duration: 1,
+        y: -1.5,
+        ease: "power2.inOut",
+      });
+
+      gsap.to(groupRef.current.scale, {
+        duration: 1,
+        x: 1,
+        y: 1,
+        z: 1,
+        ease: "power2.inOut",
+      });
+    }
+  }, [showWinModal, gameStarted]);
+
   return (
     <group
       ref={groupRef}
@@ -341,9 +291,6 @@ const Scene3D: React.FC = () => {
       {/* 3D Treasure Box */}
       <TreasureBox />
 
-      {/* Gold Brick (appears when showGoldBrick is true) */}
-      <GoldBrick />
-
       <OrbitControls
         enableZoom={false}
         enablePan={false}
@@ -368,12 +315,12 @@ const StartGameModal: React.FC = () => {
             Treasure Box Game
           </h1>
           <p className="text-gray-600 !mb-6 !text-lg">
-            Click on the treasure box to open it! You have 3 chances to find the
-            treasure.
+            Click on the treasure box to open it and win amazing prizes. You
+            have 3 game credits.
           </p>
           <button
             onClick={startGame}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-200 flex items-center gap-2 mx-auto cursor-pointer"
+            className="bg-black! hover:bg-gray-800! text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-200 flex items-center gap-2 mx-auto cursor-pointer"
           >
             <Play size={20} />
             Start Game
@@ -385,77 +332,26 @@ const StartGameModal: React.FC = () => {
 };
 
 //* Win Modal Component
-const WinModal: React.FC = () => {
-  const { chances, continueGame, quitGame, currentPrize } = useBox3D();
-  const isLastChance = chances === 1;
+const PrizeDisplay: React.FC = () => {
+  const { chances, continueGame, currentPrize } = useBox3D();
 
   return (
-    <div className="absolute top-0 left-0 right-0 bottom-0 bg-black/50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-xl p-8 shadow-2xl max-w-md w-full mx-4">
-        <div className="text-center">
-          <h2 className="!text-3xl !font-bold text-yellow-600 !mb-4">
-            🎉 Congratulations! 🎉
-          </h2>
-          <p className="!text-xl text-gray-700 !mb-4 !font-semibold">
-            {currentPrize?.message && currentPrize.message.trim() !== ""
-              ? currentPrize.message
-              : `You won a ${PRIZE_LABELS[currentPrize!?.type]}!`}
-          </p>
-          <p className="text-gray-600 !mb-6">
-            {isLastChance
-              ? "This was your last chance!"
-              : `You have ${chances - 1} ${
-                  chances - 1 === 1 ? "chance" : "chances"
-                } remaining.`}
-          </p>
-          <div className="flex gap-4 justify-center">
-            {!isLastChance && (
-              <button
-                onClick={continueGame}
-                className="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-200 cursor-pointer"
-              >
-                Continue
-              </button>
-            )}
-            <button
-              onClick={quitGame}
-              className={`font-semibold py-2 px-6 rounded-lg transition-colors duration-200 cursor-pointer ${
-                isLastChance
-                  ? "bg-blue-600 hover:bg-blue-700 text-white"
-                  : "bg-gray-600 hover:bg-gray-700 text-white"
-              }`}
-            >
-              {isLastChance ? "Play Again" : "Quit"}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-//* Game Over Modal Component
-const GameOverModal: React.FC = () => {
-  const { resetGame } = useBox3D();
-
-  return (
-    <div className="absolute top-0 left-0 right-0 bottom-0 bg-black/50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-xl p-8 shadow-2xl max-w-md w-full mx-4">
-        <div className="text-center">
-          <h2 className="!text-3xl !font-bold text-red-600 !mb-4">
-            Game Over!
-          </h2>
-          <p className="text-gray-600 !mb-6">
-            You've used all your chances! Better luck next time.
-          </p>
+    <div className="absolute bottom-40 left-1/2 -translate-x-1/2 w-full flex items-center justify-center z-50">
+      <div className="text-center">
+        {/* Prize Title */}
+        <h2 className="text-2xl !font-black !drop-shadow-2xl animate-pulse !mb-12">
+          <span className="bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent">
+            {currentPrize?.message}
+          </span>
+        </h2>
+        {chances >= 1 && (
           <button
-            onClick={resetGame}
-            className="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-200 flex items-center gap-2 mx-auto cursor-pointer"
+            onClick={continueGame}
+            className="bg-yellow-600! hover:bg-yellow-500! border border-yellow-300! text-white font-semibold py-2 px-6 rounded-lg transition-all shadow-lg duration-200 cursor-pointer"
           >
-            <RotateCcw size={20} />
             Play Again
           </button>
-        </div>
+        )}
       </div>
     </div>
   );
@@ -470,29 +366,8 @@ const ChanceDisplay: React.FC = () => {
         3D Treasure Box
       </h1>
       <p className="text-xl text-white !drop-shadow-md">
-        You have {chances} chances. Shake the box to find the treasure!
+        You have {chances} game credits. Shake the box and win your prize.
       </p>
-    </div>
-  );
-};
-
-// * Shake Display Component
-const ShakeDisplay: React.FC = () => {
-  const { shakeCount, requiredShakes, showWinModal, gameOver } = useBox3D();
-  if (showWinModal || gameOver) return null;
-  return (
-    <div
-      className="absolute bottom-50 left-1/2 -translate-x-1/2 
-                 bg-yellow-300/20 border border-yellow-400/30 
-                 rounded-lg bord text-yellow-200 px-4 py-2
-                 text-sm md:text-base shadow-md backdrop-blur-md mt-4"
-    >
-      <div className="flex justify-center items-center gap-2 mt-1 text-white text-sm md:text-base">
-        <span className="opacity-80">Shakes:</span>
-        <span className="font-semibold">
-          {shakeCount}/{requiredShakes}
-        </span>
-      </div>
     </div>
   );
 };
@@ -572,7 +447,6 @@ const BoxMainGame: React.FC = () => {
         }}
       >
         <Scene3D />
-        <ShakeDisplay/>
 
         {/* Game Prize Instructions */}
         {widgetSettings && widgetSettings.iconDisplay === "enabled" && (
@@ -590,39 +464,25 @@ const BoxMainGame: React.FC = () => {
         {showInstructions && <InstructionModal />}
 
         {/* Chances Display */}
-        {gameStarted && !gameOver && <ChanceDisplay />}
+        {gameStarted && <ChanceDisplay />}
 
         {/* Start Game Modal */}
         {!gameStarted && <StartGameModal />}
 
         {/* Win Modal */}
-        {showWinModal && <WinModal />}
-
-        {/* Game Over Modal */}
-        {gameOver && <GameOverModal />}
+        {showWinModal && <PrizeDisplay />}
 
         {/* Footer */}
         <footer className="absolute bottom-8 left-1/2 transform -translate-x-1/2 z-10 w-full py-4 flex justify-center">
           <div className="flex items-center justify-center gap-2">
-            <span className="text-white text-xs md:text-base font-normal">
-              Powered by
-            </span>
+            <span className="text-white text-sm font-normal">Powered by</span>
             <img
-              src="/logos/logo-white.png"
+              src="/assets/logos/logo-white.png"
               alt="ShopXR Logo"
-              className="h-4 md:h-6 object-contain"
+              className="h-[20px] object-contain"
             />
           </div>
         </footer>
-
-        {/* Instructions */}
-        {gameStarted && !gameOver && (
-          <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 z-10">
-            <div className="bg-black bg-opacity-70 text-white rounded-lg px-4 py-2">
-              <p className="text-sm">Click on the treasure box to open it!</p>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

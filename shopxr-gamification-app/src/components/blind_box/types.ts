@@ -27,31 +27,20 @@ export interface GameState {
 export type GameAction =
   | { type: "SELECT_BOX"; payload: number }
   | { type: "REVEAL_PRIZE"; payload: IPrize }
-  | { type: "PLAY_AGAIN" }
   | { type: "START_GAME" }
-  | { type: "RESET_GAME" }
-  | { type: "SET_ANIMATING"; payload: boolean }
-  | { type: "GAME_OVER" };
+  | { type: "SET_ANIMATING"; payload: boolean };
 
 export interface BlindBoxContextType extends GameState {
   PRIZE_DETAILS: Record<number, PrizeDetail>;
   prizes: IPrize[];
   selectBox: (boxIndex: number) => void;
-  playAgain: () => void;
-  resetGame: () => void;
-  startGame: () => void;
+  handleStartGame: () => void;
   setAnimating: (isAnimating: boolean) => void;
 }
 
 /* ---------- Props ---------- */
 export interface BlindBoxProviderProps {
   children: ReactNode;
-}
-
-export interface GameOverModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onPlayAgain: () => void;
 }
 
 export interface TreasureBoxProps {

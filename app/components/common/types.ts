@@ -56,6 +56,7 @@ interface AccordionProps {
 }
 
 interface ConnectedItemsProps<T extends ItemProps> {
+  id?: string;
   error?: string;
   showEmptyPlaceholder?: boolean;
   resourceName: {
@@ -588,6 +589,7 @@ type IconType =
   | "x-circle";
 
 interface CustomSelectProps {
+  id?: string;
   label?: string;
   icon?: IconType;
   options: {
@@ -610,6 +612,7 @@ interface CustomTabsProps {
 }
 
 interface CustomTextfieldProps {
+  id?: string;
   label?: string;
   type?: "text" | "number" | "textarea" | "email" | "tel";
   detail?: string;
@@ -656,6 +659,7 @@ interface PageLayoutProps {
 }
 
 interface PopoverDateFieldProps {
+  id?: string;
   label: string;
   value: string;
   onChange: (value: string) => void;

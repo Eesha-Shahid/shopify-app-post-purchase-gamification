@@ -7,12 +7,20 @@ import {
 import { DateSchedulerProps } from "./types";
 
 const DateScheduler = (props: DateSchedulerProps) => {
+  enum ColumnKey {
+    StartDate = "startDate",
+    EndDate = "endDate",
+  }
   return (
     <s-stack rowGap="small" padding="small">
       <Typography type="heading" size="sm" text="Active Dates" />
-      <s-stack direction="inline" gap="base">
+      <s-stack
+        direction="inline"
+        gap="base"
+        >
         <div className="flex-1">
           <PopoverDateField
+            id={`dateScheduler-${ColumnKey.StartDate}`}
             label="Start date"
             value={props.start.date.value}
             onChange={(value) => props.start.date.onChange(value)}
@@ -27,15 +35,26 @@ const DateScheduler = (props: DateSchedulerProps) => {
           />
         </div>
       </s-stack>
+      <CustomInlineError
+        error={
+          props.error && props.error.field === ColumnKey.StartDate
+            ? props.error.error
+            : undefined
+        }
+      />
       <s-checkbox
         label="Set End Date"
         checked={props.setEndDate}
         onInput={(e) => props.onSetEndDate(e.currentTarget.checked)}
       />
       {props.setEndDate && (
-        <s-stack direction="inline" gap="base">
+        <s-stack
+        direction="inline"
+        gap="base"
+        >
           <div className="flex-1">
             <PopoverDateField
+              id={`dateScheduler-${ColumnKey.EndDate}`}
               label="End date"
               value={props.end.date.value}
               onChange={(value) => props.end.date.onChange(value)}
@@ -53,7 +72,7 @@ const DateScheduler = (props: DateSchedulerProps) => {
       )}
       <CustomInlineError
         error={
-          props.error && props.error.field === "endDate"
+          props.error && props.error.field === ColumnKey.EndDate
             ? props.error.error
             : undefined
         }

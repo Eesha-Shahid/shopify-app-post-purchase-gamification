@@ -1,25 +1,19 @@
 import React, { useState } from "react";
 import { useScratchGame } from "./ScratchGameContext";
-import { Frown, Loader, RotateCcw, XIcon } from "lucide-react";
+import { XIcon } from "lucide-react";
 import ScratchCard from "./ScratchCard";
 import ScratchPrizeReveal from "./ScratchPrizeReveal";
-import { GameCheckpoint, ScratchCardIcon } from "@src/components";
+import { GameCheckpoint, Loader, ScratchCardIcon } from "@src/components";
 import { useGameStore } from "@src/stores/useGameStore";
 
 const ScratchGame: React.FC = () => {
-  const {
-    remainingChances,
-    gameState,
-    isScratchedEnough,
-    startNewGame,
-    resetGame,
-    // soundEnabled,
-    // toggleSound,
-    prizes,
-  } = useScratchGame();
+  const { gameState, isScratchedEnough, startNewGame, prizes } =
+    useScratchGame();
 
   const widgetSettings = useGameStore((s) => s.widgetSettings);
   const gameSession = useGameStore((s) => s.gameSession);
+  const remainingCredit = useGameStore((s) => s.remainingCredit);
+
   //* State for instruction modal
   const [showInstructions, setShowInstructions] = useState<boolean>(false);
 
@@ -49,10 +43,10 @@ const ScratchGame: React.FC = () => {
                 <img
                   src={
                     (prize.imageFile?.url as string) ??
-                    "/game_assets/treasure_box/box_prize1.png"
+                    "/game_assets/scratch/gift_box3.png"
                   }
                   alt={prize.name}
-                  className="w-20 h-20 object-contain"
+                  className="w-16 h-16 object-contain"
                 />
                 <p className="text-xl">{prize.name}</p>
               </div>
@@ -113,38 +107,11 @@ const ScratchGame: React.FC = () => {
             </h1>
             <p className="text-gray-100 !text-xl !font-medium shadow-2xl">
               You have{" "}
-              <span className="!font-bold !text-2xl">{remainingChances}</span>{" "}
-              chances. Scratch the card to reveal your prize!
+              <span className="!font-bold !text-2xl">{remainingCredit}</span>{" "}
+              game {(remainingCredit ?? 0 > 1) ? "credits" : "credit"}. Scratch
+              the card and win your prize.
             </p>
           </div>
-
-          {/* Game Stats */}
-          {/* <div className="flex justify-between items-center mb-8 bg-white rounded-lg p-4 shadow-md">
-              <div className="flex items-center gap-2">
-                <Heart className="text-red-500" />
-                <span className="font-medium">Chances: {remainingChances}</span>
-              </div>
-              <div className="flex items-center gap-4">
-                <button
-                  onClick={toggleSound}
-                  className="text-gray-500 hover:text-gray-700 flex items-center gap-1 transition-colors cursor-pointer"
-                  title={soundEnabled ? "Disable Sound" : "Enable Sound"}
-                >
-                  {soundEnabled ? (
-                    <Volume2 className="w-5 h-5" />
-                  ) : (
-                    <VolumeX className="w-5 h-5" />
-                  )}
-                </button>
-                <button
-                  onClick={resetGame}
-                  className="text-sm text-gray-500 hover:text-gray-700 flex items-center gap-1"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                  Reset Game
-                </button>
-              </div>
-            </div> */}
 
           {/* Game Area */}
           <div className="text-center">
@@ -161,7 +128,6 @@ const ScratchGame: React.FC = () => {
                         border: "2px solid transparent",
                       }}
                     >
-                      {/* <Gift className="w-16 h-16 text-red-500 mx-auto mb-4" /> */}
                       <img
                         src="/game_assets/scratch/gift_box2.webp"
                         alt="Gift Box"
@@ -175,8 +141,7 @@ const ScratchGame: React.FC = () => {
                       </p>
                       <button
                         onClick={startNewGame}
-                        disabled={remainingChances === 0}
-                        // className="!bg-red-500 hover:bg-red-900 disabled:bg-gray-400 text-white py-3 px-8 rounded-lg !font-medium transition-colors cursor-pointer"
+                        disabled={remainingCredit === 0}
                         className="w-full md:w-auto text-white !py-2 !px-20 !rounded-4xl !font-semibold transition-transform hover:scale-105 active:scale-95 disabled:bg-gray-600 disabled:cursor-not-allowed cursor-pointer shadow-md"
                         style={{
                           backgroundImage:
@@ -199,9 +164,7 @@ const ScratchGame: React.FC = () => {
                     w-[70vw] 
                     max-w-[320px]
                     sm:w-[75vw]
-                    sm:max-w-[380px]
-                    md:max-w-[480px]
-                    lg:max-w-[550px]
+                    sm:max-w-[360px]
                     aspect-[3/5]
                     rounded-xl
                     bg-center bg-contain bg-no-repeat
@@ -222,7 +185,6 @@ const ScratchGame: React.FC = () => {
                         text-xl
                         sm:text-2xl
                         md:text-4xl
-                        lg:text-5xl
                         bg-gradient-to-r
                         from-[#FF0BFF]
                         via-[#8725FF]
@@ -255,38 +217,17 @@ const ScratchGame: React.FC = () => {
             )}
 
             {showInstructions && <InstructionModal />}
-
-            {remainingChances === 0 && gameState === "ready" && (
-              <div className="bg-white rounded-xl p-8 shadow-lg">
-                <Frown className="w-16 h-16 text-gray-500 mx-auto mb-4" />
-                <h2 className="text-2xl font-bold text-gray-800 mb-4">
-                  Game Over
-                </h2>
-                <p className="text-gray-600 mb-6">
-                  You've used all your chances. Reset to play again!
-                </p>
-                <button
-                  onClick={resetGame}
-                  className="bg-green-500 hover:bg-green-600 text-white py-3 px-8 rounded-lg font-medium transition-colors flex items-center gap-2 mx-auto cursor-pointer"
-                >
-                  <RotateCcw className="w-5 h-5" />
-                  Start Over
-                </button>
-              </div>
-            )}
           </div>
         </div>
       </div>
       {/* Footer */}
       <footer className="absolute bottom-3 w-full py-4 flex justify-center">
         <div className="flex items-center justify-center gap-2">
-          <span className="text-white text-xs md:text-base font-normal">
-            Powered by
-          </span>
+          <span className="text-white text-sm font-normal">Powered by</span>
           <img
             src="/logos/logo-white.png"
             alt="ShopXR Logo"
-            className="h-4 md:h-6 object-contain"
+            className="h-[20px] object-contain"
           />
         </div>
       </footer>

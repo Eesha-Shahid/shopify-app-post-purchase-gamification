@@ -40,40 +40,14 @@ function gameReducer(state: GameState, action: GameAction): GameState {
         prizesWon: [...state.prizesWon, action.payload.id],
         currentPrize: action.payload,
         gamePhase: "prizeRevealed",
-        remainingChances: state.remainingChances - 1,
         isAnimating: false,
       };
 
-    case "PLAY_AGAIN":
-      return {
-        ...state,
-        gamePhase: "initial",
-        selectedBoxIndex: -1,
-        currentPrize: null,
-        isAnimating: false,
-      };
-
-    case "RESET_GAME":
-      return initialState;
-
-    case "SET_ANIMATING":
-      return {
-        ...state,
-        isAnimating: action.payload,
-      };
-
-    case "GAME_OVER":
-      return {
-        ...state,
-        gameStart: false,
-        gamePhase: "gameOver",
-      };
-    
     case "START_GAME":
       return {
-        ...state,
-        gameStart: true
-      }
+        ...initialState,
+        gameStart: true,
+      };
 
     default:
       return state;
@@ -88,15 +62,13 @@ const BlindBoxContext = createContext<BlindBoxContextType | undefined>(
 export function BlindBoxProvider({
   children,
 }: BlindBoxProviderProps): JSX.Element {
-  const prizes = useGameStore(s => s.prizes); 
-  const playCount = useGameStore(s => s.playCount); 
+  const prizes = useGameStore((s) => s.prizes);
+  const playCount = useGameStore((s) => s.playCount);
 
-  const startGameSession = useGameStore(s => s.startGameSession);
-  const endGameSession = useGameStore(s => s.endGameSession);
-  const addPrizeWon = useGameStore(s => s.addPrizeWon);
+  const startGameSession = useGameStore((s) => s.startGameSession);
+  const addPrizeWon = useGameStore((s) => s.addPrizeWon);
 
   const [state, dispatch] = useReducer(gameReducer, initialState);
-
 
   // Function to generate random prize based on weighted probability
   const generateRandomPrize = (): IPrize => {
@@ -151,23 +123,15 @@ export function BlindBoxProvider({
     }, 2000); // 2 second delay for box animation
   };
 
-  const playAgain = (): void => {
-    if (state.remainingChances > 0) {
-      dispatch({ type: "PLAY_AGAIN" });
-    } else {
-      dispatch({ type: "GAME_OVER" });
-    }
-  };
-
-  const startGame = async() => {
+  const handleStartGame = async () => {
     await startGameSession();
     dispatch({ type: "START_GAME" });
   };
 
-  const resetGame = async() => {
-    await endGameSession();
-    dispatch({ type: "RESET_GAME" });
-  };
+  // const resetGame = async () => {
+  //   await endGameSession();
+  //   dispatch({ type: "RESET_GAME" });
+  // };
 
   const setAnimating = (isAnimating: boolean): void => {
     dispatch({ type: "SET_ANIMATING", payload: isAnimating });
@@ -177,12 +141,21 @@ export function BlindBoxProvider({
   const PRIZE_DETAILS = useMemo(
     () =>
       prizes.reduce<Record<number, PrizeDetail>>((acc, prize) => {
+        let description: string;
+
+        if (prize.type === 1 && (prize as any).discountCode) {
+          description = `You won a ${prize.name}. Use code ${(prize as any).discountCode}.`;
+        } else if (prize.type === 4) {
+          description = "Better Luck Next Time";
+        } else if (prize.message && prize.message.trim() !== "") {
+          description = prize.message;
+        } else {
+          description = `You won a ${capitalize(PRIZE_LABELS[prize.type])}!`;
+        }
+
         acc[prize.id] = {
           name: prize.name,
-          description:
-            prize.message && prize.message.trim() !== ""
-              ? prize.message
-              : `You won a ${capitalize(PRIZE_LABELS[prize.type])}`,
+          description,
         };
         return acc;
       }, {}),
@@ -195,9 +168,7 @@ export function BlindBoxProvider({
     PRIZE_DETAILS,
     prizes,
     selectBox,
-    playAgain,
-    resetGame,
-    startGame,
+    handleStartGame,
     setAnimating,
   };
 

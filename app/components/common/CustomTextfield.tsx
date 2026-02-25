@@ -5,6 +5,7 @@ import PhoneInput from "react-phone-number-input";
 import "app/styles/index.css";
 
 const CustomTextfield: React.FC<CustomTextfieldProps> = ({
+  id,
   label,
   detail,
   currentValue,
@@ -95,6 +96,7 @@ const CustomTextfield: React.FC<CustomTextfieldProps> = ({
     case "number":
       field = (
         <s-number-field
+          id={id}
           autocomplete="off"
           required={required}
           value={currentValue}
@@ -113,6 +115,7 @@ const CustomTextfield: React.FC<CustomTextfieldProps> = ({
     case "email":
       field = (
         <s-email-field
+          id={id}
           autocomplete="off"
           placeholder={placeholder}
           value={currentValue}
@@ -125,6 +128,7 @@ const CustomTextfield: React.FC<CustomTextfieldProps> = ({
     case "textarea":
       field = (
         <s-text-area
+          id={id}
           autocomplete="off"
           required={required}
           error={error}
@@ -166,6 +170,7 @@ const CustomTextfield: React.FC<CustomTextfieldProps> = ({
     default:
       field = (
         <s-text-field
+          id={id}
           autocomplete="off"
           onFocus={onFocus}
           required={required}

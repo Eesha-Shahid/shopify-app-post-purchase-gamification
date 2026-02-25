@@ -54,12 +54,6 @@ export interface BlindBoxProps {
   playCount: number;
 }
 
-export interface GameOverModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onPlayAgain: () => void;
-}
-
 export interface TreasureBoxProps {
   index: number;
   isSelected: boolean;

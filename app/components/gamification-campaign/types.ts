@@ -43,6 +43,7 @@ interface GamificationCampaignFormProps {
   bannerState: BannerState;
   setBannerState: (paylod: BannerState) => void;
   validation: ValidationResult | null;
+  onBack: () => void;
 }
 
 interface PrizeListProps {

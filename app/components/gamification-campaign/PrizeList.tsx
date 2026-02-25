@@ -21,7 +21,12 @@ import {
 } from "app/definitions/types";
 import { capitalize, getFileUrl } from "app/utils";
 import { useLocation, useRouteLoaderData } from "react-router";
-import { ConnectedItems, CustomTabs, Typography } from "../common";
+import {
+  ConnectedItems,
+  CustomInlineError,
+  CustomTabs,
+  Typography,
+} from "../common";
 import CustomDropZone from "../common/CustomDropzone";
 import { PrizeListProps } from "./types";
 
@@ -99,6 +104,7 @@ const PrizeList = (props: PrizeListProps) => {
 
       {item.type === 1 ? (
         <CustomTextfield
+          id={`prizes-${PrizeKey.DiscountCode}-${props.error?.index}`}
           required
           size="small"
           detail={
@@ -124,18 +130,19 @@ const PrizeList = (props: PrizeListProps) => {
       ) : item.type === 2 ? (
         <s-stack>
           <ConnectedItems<IProduct>
+            id={`prizes-${PrizeKey.Products}-${props.error?.index}`}
             resourceName={{
               singular: "product",
               plural: "products",
             }}
             items={products}
-            error={
-              props.error &&
-              props.error.field === PrizeKey.Products &&
-              item.id === props.prizes[props.error.index].id
-                ? props.error.error
-                : undefined
-            }
+            // error={
+            //   props.error &&
+            //   props.error.field === PrizeKey.Products &&
+            //   item.id === props.prizes[props.error.index].id
+            //     ? props.error.error
+            //     : undefined
+            // }
             connectedItems={
               ((item as IFreeProductPrize).products
                 ?.map((productId) => products.find((p) => p.id === productId))
@@ -176,6 +183,27 @@ const PrizeList = (props: PrizeListProps) => {
                 .description
             }
           </s-text>
+          <div
+            className="mt-3"
+            style={{
+              display:
+                props.error &&
+                props.error.field === PrizeKey.Products &&
+                item.id === props.prizes[props.error.index].id
+                  ? "block"
+                  : "none",
+            }}
+          >
+            <CustomInlineError
+              error={
+                props.error &&
+                props.error.field === PrizeKey.Products &&
+                item.id === props.prizes[props.error.index].id
+                  ? props.error.error
+                  : undefined
+              }
+            />
+          </div>
         </s-stack>
       ) : (
         <s-text color="subdued">
@@ -216,6 +244,7 @@ const PrizeList = (props: PrizeListProps) => {
         }
       />
       <CustomTextfield
+        id={`prizes-${PrizeKey.WinningProbability}-${props.error?.index}`}
         required
         type="number"
         size="small"
@@ -352,6 +381,7 @@ const PrizeList = (props: PrizeListProps) => {
         </s-stack>
         <s-stack rowGap="large-500">
           <CustomTextfield
+            id={`prizes-${PrizeKey.Name}-${props.error?.index}`}
             required
             label="Prize Name"
             currentValue={item.name}
@@ -481,7 +511,7 @@ const PrizeList = (props: PrizeListProps) => {
   };
 
   return (
-    <s-stack rowGap="large-200">
+    <s-stack id="prizes" rowGap="large-200">
       <Typography type="heading" text="Prizes & Probability" size="base" />
       <div
         className={`flex flex-col rounded-[12px] border-[0.66px] ${

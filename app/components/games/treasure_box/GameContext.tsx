@@ -10,7 +10,6 @@ const initialState: GameState = {
   gamePhase: "initial",
   selectedBox: null,
   boxResults: [null, null, null],
-  showModal: false,
 };
 
 //* Game state reducer - handles all state changes
@@ -33,20 +32,13 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
         selectedBox: null,
         boxResults: [null, null, null],
       };
-    case "CLOSE_GAME":
-      return {
-        ...state,
-        showModal: true,
-      };
     case "RESTART_GAME":
       return {
-        ...initialState,
-        showModal: false,
+        ...initialState
       };
     case "CLOSE_MODAL":
       return {
-        ...state,
-        showModal: false,
+        ...state
       };
     default:
       return state;

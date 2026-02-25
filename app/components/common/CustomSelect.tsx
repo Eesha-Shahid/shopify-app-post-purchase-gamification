@@ -3,6 +3,7 @@ import { Typography } from "..";
 import { CustomSelectProps } from "./types";
 
 const CustomSelect = ({
+  id,
   label,
   icon,
   detail,
@@ -32,6 +33,7 @@ const CustomSelect = ({
 
   const renderSelect = () => (
     <s-select
+      id={id}
       icon={icon}
       labelAccessibilityVisibility='exclusive'
       value={currentValue}

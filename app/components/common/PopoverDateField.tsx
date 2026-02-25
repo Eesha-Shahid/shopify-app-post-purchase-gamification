@@ -41,6 +41,7 @@ function formatDateForDisplay(value: string): string {
 }
 
 const PopoverDateField: React.FC<PopoverDateFieldProps> = ({
+  id,
   label,
   value,
   onChange,
@@ -120,6 +121,7 @@ const PopoverDateField: React.FC<PopoverDateFieldProps> = ({
 
   return (
     <div
+      id={id}
       ref={wrapperRef}
       className="popover-date-picker"
       style={{position: "relative"}}

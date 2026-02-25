@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   getShopLocalDateTimeStrings,
+  parseError,
   prepareFailedResponse,
   resolveAll,
   toDateTime,
@@ -234,15 +235,11 @@ export default function CreateGammifcationCampaign() {
   const handleSubmit = () => {
     const validation = GamificationCampaignSchema.safeParse(formState);
     if (!validation.success) {
+      handleChange(validation, "validation");
+      let errorPayload = parseError(validation);
+      const { error } = errorPayload;
       shopify.toast.show(
-        validation.error.toString(),
-        {
-          duration: 5000,
-          isError: true,
-        },
-      );
-      shopify.toast.show(
-        "Couldn’t save. Please fix the errors on the page and try again.",
+        `Couldn’t save. ${error}`,
         {
           duration: 5000,
           isError: true,
@@ -289,7 +286,7 @@ export default function CreateGammifcationCampaign() {
     if (!actionData?.error) return;
 
     shopify.toast.show(
-      "Couldn’t save. Please fix the errors on the page and try again.",
+      `Couldn’t save. ${actionData?.error}`,
       {
         duration: 5000,
         isError: true,
@@ -347,6 +344,7 @@ export default function CreateGammifcationCampaign() {
         bannerState={state.bannerState}
         setBannerState={(value) => handleChange(value, "bannerState")}
         validation={state.validation}
+        onBack={handleDiscard}
       />
       <div style={{ display: "none" }}>
         <s-button

@@ -1,6 +1,8 @@
 import { INoPrize, IPrize } from "app/definitions/types";
 import { createContext, useContext, useState, ReactNode, FC } from "react";
 import { IWidgetSettings } from "../types";
+import { capitalize } from "app/utils";
+import { PRIZE_LABELS } from "app/constants";
 
 export interface Box3DContextType {
   // Game states
@@ -9,12 +11,10 @@ export interface Box3DContextType {
   gameOver: boolean;
   boxAnimationActive: boolean;
 
-  widgetSettings: IWidgetSettings & { creditPerAmount: number } | null;
+  widgetSettings: (IWidgetSettings & { creditPerAmount: number }) | null;
   prizes: IPrize[];
 
   // Box Shaking States
-  shakeCount: number;
-  requiredShakes: number;
   isShaking: boolean;
 
   // Prize States
@@ -22,9 +22,7 @@ export interface Box3DContextType {
   prizeOutcomes: IPrize[];
 
   // Gold Brick States
-  showGoldBrick: boolean;
   showWinModal: boolean;
-  goldBrickPositions: boolean[];
 
   // State Setters
   setBoxAnimationActive: (active: boolean) => void;
@@ -33,7 +31,6 @@ export interface Box3DContextType {
   // Game Functions
   handleBoxClick: () => void;
   continueGame: () => void;
-  quitGame: () => void;
   startGame: () => void;
   resetGame: () => void;
 }
@@ -44,13 +41,15 @@ interface Box3DProviderProps {
   children: ReactNode;
   prizes: IPrize[];
   playCount: number;
-  widgetSettings: IWidgetSettings & { creditPerAmount: number } | null;
+  widgetSettings: (IWidgetSettings & { creditPerAmount: number }) | null;
 }
 
-export const Box3DProvider: FC<Box3DProviderProps> = ({ 
-  children, prizes, playCount, widgetSettings
+export const Box3DProvider: FC<Box3DProviderProps> = ({
+  children,
+  prizes,
+  playCount,
+  widgetSettings,
 }) => {
-  
   //* Game's initial states
   const [chances, setChances] = useState<number>(3);
   const [gameStarted, setGameStarted] = useState<boolean>(false);
@@ -58,8 +57,6 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({
   const [boxAnimationActive, setBoxAnimationActive] = useState<boolean>(false);
 
   //* Box shaking states
-  const [shakeCount, setShakeCount] = useState<number>(0);
-  const [requiredShakes, setRequiredShakes] = useState<number>(0);
   const [isShaking, setIsShaking] = useState<boolean>(false);
 
   //* Prize states
@@ -77,19 +74,19 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({
     const match = prizes.find(
       (p) =>
         p.winningProbability.mode === 2 &&
-        p.winningProbability.value === playCount
+        p.winningProbability.value === playCount,
     );
     if (match) return match;
 
     // 2. Weighted random (mode = 1)
     const weightedPrizes = prizes.filter(
-      (p) => p.winningProbability.mode === 1 && p.winningProbability.value
+      (p) => p.winningProbability.mode === 1 && p.winningProbability.value,
     );
 
     if (weightedPrizes.length > 0) {
       const totalWeight = weightedPrizes.reduce(
         (sum, p) => sum + (p.winningProbability.value ?? 0),
-        0
+        0,
       );
       let random = Math.random() * totalWeight;
 
@@ -112,7 +109,19 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({
   const generatePrizeOutcomes = (): IPrize[] => {
     const outcomes: IPrize[] = [];
     for (let i = 0; i < 3; i++) {
-      outcomes.push(generatePrize());
+      const prize = generatePrize();
+      let message: string;
+
+      if (prize.type === 1 && (prize as any).discountCode) {
+        message = `You won a ${prize.name}. Use code ${(prize as any).discountCode}.`;
+      } else if (prize.type === 4) {
+        message = "Better Luck Next Time";
+      } else if (prize.message && prize.message.trim() !== "") {
+        message = prize.message;
+      } else {
+        message = `You won a ${capitalize(PRIZE_LABELS[prize.type])}!`;
+      }
+      outcomes.push({ ...prize, message });
     }
     setPrizeOutcomes(outcomes);
     return outcomes;
@@ -128,71 +137,28 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({
       !boxAnimationActive &&
       !isShaking
     ) {
-      // If this is the first click of a new attempt, set random required shakes
-      if (shakeCount === 0) {
-        const newRequiredShakes = Math.floor(Math.random() * 4) + 7; // Random between 7 and 10
-        setRequiredShakes(newRequiredShakes);
-
-        // For the first click, just shake and increment - don't check completion yet
-        setShakeCount(1);
-        setIsShaking(true);
-        return; // Exit early for first click
-      }
-
-      // Increment shake count and trigger shake
-      const newShakeCount = shakeCount + 1;
-      setShakeCount(newShakeCount);
-
-      // Always trigger shake animation for every click
       setIsShaking(true);
 
-      // Check if we've reached the required number of shakes
-      if (newShakeCount >= requiredShakes) {
-        // Wait for the final shake animation to complete, then open box
-        setTimeout(() => {
-          // Reset shake states
-          setShakeCount(0);
-          setRequiredShakes(0);
+      // Wait for the final shake animation to complete, then open box
+      setTimeout(() => {
+        // Start box opening animation
+        setBoxAnimationActive(true);
 
-          // Start box opening animation
-          setBoxAnimationActive(true);
+        // Check if this attempt should have a gold brick
+        const currentAttempt = 3 - chances;
+        const prize = prizeOutcomes[currentAttempt];
+        setCurrentPrize(prize);
+        setShowWinModal(true);
 
-          // Check if this attempt should have a gold brick
-          const currentAttempt = 3 - chances;
-          const prize = prizeOutcomes[currentAttempt];
-          setCurrentPrize(prize);
+        // Reduce chances
+        const newChances = chances - 1;
+        setChances(newChances);
 
-          // If we got some prize
-          if (prize.type !== 4) {
-            // Show gold brick after a delay to let box open
-            setTimeout(() => {
-              setShowGoldBrick(true);
-            }, 1000);
-
-            // Show win modal after gold animation
-            setTimeout(() => {
-              setShowGoldBrick(false);
-              setShowWinModal(true);
-            }, 4000);
-          } else {
-            // No gold brick, just close box and continue
-            setTimeout(() => {
-              setBoxAnimationActive(false);
-
-              // Reduce chances
-              const newChances = chances - 1;
-              setChances(newChances);
-
-              // Check if game is over
-              if (newChances === 0) {
-                setGameOver(true);
-              }
-            }, 3000);
-          }
-        }, 400); // Wait for shake animation to complete
-      } else {
-      }
-    } else {
+        // Check if game is over
+        if (newChances === 0) {
+          setGameOver(true);
+        }
+      }, 400); // Wait for shake animation to complete
     }
   };
 
@@ -200,22 +166,6 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({
   const continueGame = (): void => {
     setShowWinModal(false);
     setBoxAnimationActive(false);
-
-    // Reduce chances
-    const newChances = chances - 1;
-    setChances(newChances);
-
-    // Check if game is over
-    if (newChances === 0) {
-      setGameOver(true);
-    }
-  };
-
-  //* Quit game and return to start
-  const quitGame = (): void => {
-    setShowWinModal(false);
-    setBoxAnimationActive(false);
-    resetGame();
   };
 
   //* Start game function
@@ -230,8 +180,6 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({
     setGameStarted(false);
     setGameOver(false);
     setBoxAnimationActive(false);
-    setShakeCount(0);
-    setRequiredShakes(0);
     setIsShaking(false);
     setCurrentPrize(null);
     setPrizeOutcomes([]);
@@ -246,23 +194,18 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({
     gameStarted,
     gameOver,
     boxAnimationActive,
-    shakeCount,
-    requiredShakes,
     isShaking,
     currentPrize,
     prizeOutcomes,
-    showGoldBrick,
     showWinModal,
-    goldBrickPositions,
     setBoxAnimationActive,
     setIsShaking,
     handleBoxClick,
     continueGame,
-    quitGame,
     startGame,
     resetGame,
     prizes,
-    widgetSettings
+    widgetSettings,
   };
 
   return (

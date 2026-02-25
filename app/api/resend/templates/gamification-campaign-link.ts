@@ -7,7 +7,7 @@ export const generateGamificationLinkEmail = (link: string, name: string) => {
       <p>We’re excited to let you know that your order has earned you credits to play our exclusive gamification campaign.</p>
       <p>
         <a href="${link}" target="_blank" 
-          style="display: inline-block; background: #9dd3d4; color: #fff; 
+          style="display: inline-block; background: #252829; color: #fff; 
                  padding: 10px 20px; border-radius: 5px; text-decoration: none; font-weight: bold;">
           Play Now
         </a>

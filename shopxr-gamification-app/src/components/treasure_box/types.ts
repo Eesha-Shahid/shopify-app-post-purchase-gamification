@@ -5,20 +5,14 @@ import type { IPrize } from "@src/types";
 export type GamePhase = "initial" | "boxSelected" | "gameOver";
 
 export interface GameState {
-  chances: number;
   gameStart: boolean;
   gamePhase: GamePhase;
   selectedBox: number | null;
   boxResults: (IPrize | null)[];
-  showModal: boolean;
 }
 
 export type GameAction =
   | { type: "SELECT_BOX"; boxIndex: number; result: IPrize }
-  | { type: "PLAY_AGAIN" }
-  | { type: "CLOSE_GAME" }
-  | { type: "RESTART_GAME" }
-  | { type: "CLOSE_MODAL" }
   | { type: "START_GAME" };
 
 export interface PrizeInfo {
