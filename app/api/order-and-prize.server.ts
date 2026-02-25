@@ -312,10 +312,6 @@ const addPrizeToOrderAndPrize = async (
           email: order.customerEmail,
           discountCode: prize.discountCode!,
         });
-        return prepareSuccessResponse(
-          null,
-          "Discount Code Sent to Customer's Email Successfully",
-        );
       }
     } else if (prize.type === 4) {
       return prepareSuccessResponse(
