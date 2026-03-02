@@ -7,6 +7,7 @@ import {
   IGamificationCampaign,
   IOrder,
   IOrderAndPrize,
+  PrizeSnapshot,
 } from "app/definitions/types";
 import { HttpError } from "app/utils/error";
 import {
@@ -20,6 +21,7 @@ import { OrderAndPrize, Prize } from "@prisma/client";
 import db from "app/db.server";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import { sendDiscountCode } from "./resend/resend.server";
+import { OrderStatus } from "app/constants/enums";
 
 const getOrdersAndPrizes = async (
   shop: string,
@@ -93,7 +95,12 @@ const getOrdersAndPrizesByCampaignID = async (
             amountSpent: order.data.amountSpent,
             customerName: order.data.customerName,
           },
-          prizes: orderAndPrize.prizes.map((item) => item.prize.name),
+          prizes: orderAndPrize.prizes.map((item) => {
+            const snapshot = item.prizeSnapshot as unknown as
+              | PrizeSnapshot
+              | undefined;
+            return snapshot ? snapshot.name : item.prize.name;
+          }),
         } as unknown as Omit<IOrderAndPrize, "campaign">;
       }),
     );
@@ -146,7 +153,16 @@ const getOrderAndPrizeByToken = async (shop: string, token: string) => {
     const data = await db.orderAndPrize.findUnique({
       where: { gameToken: token, shop: shop },
       include: {
-        campaign: { include: { prizes: { where: { deletedAt: null } } } },
+        campaign: {
+          include: {
+            prizes: {
+              where: { deletedAt: null },
+              include: {
+                imageFile: true,
+              },
+            },
+          },
+        },
       },
     });
 
@@ -190,7 +206,14 @@ const getOrderAndPrizeByToken = async (shop: string, token: string) => {
 
 const createOrderAndPrize = async (
   shop: string,
-  order: Omit<IOrder, "customerName" | "customerEmail" | "customerPhone" | "remainingCredit" | "gameLink">,
+  order: Omit<
+    IOrder,
+    | "customerName"
+    | "customerEmail"
+    | "customerPhone"
+    | "remainingCredit"
+    | "gameLink"
+  >,
 ): Promise<Response> => {
   try {
     const [campaign] = await resolveAll([getActiveGamificationCampaign(shop)]);
@@ -303,7 +326,7 @@ const addPrizeToOrderAndPrize = async (
     const prize = prizeResponse.data as Prize;
 
     if (prize.type === 1) {
-      const [ orderResponse ] = await resolveAll([getOrderByID(admin, orderID)]);
+      const [orderResponse] = await resolveAll([getOrderByID(admin, orderID)]);
       if (orderResponse.error) throw new Error(orderResponse.error);
       const order = orderResponse.data as IOrder;
       if (!order) throw new HttpError("Order Not Found", 404);
@@ -354,6 +377,48 @@ const addPrizeToOrderAndPrize = async (
   }
 };
 
+const updateOrderStatus = async (
+  shop: string,
+  orderID: number,
+  status: OrderStatus
+) => {
+  try {
+    if (!shop) throw new HttpError("Unauthorized Access", 401);
+    if (!orderID) throw new HttpError("Missing Order ID", 400);
+
+    const order = await db.orderAndPrize.findUnique({
+      where: { id: orderID, shop },
+    });
+
+    if (!order) throw new HttpError("Order Not Found", 404);
+
+    if (status === OrderStatus.Refunded && order.status === OrderStatus.Cancelled) {
+      return prepareSuccessResponse(
+        { remainingCredit: order.remainingCredit, status: order.status },
+        "Order is already cancelled, refund not applied"
+      );
+    }
+
+    const updatedOrder = await db.orderAndPrize.update({
+      where: { id: orderID, shop },
+      data: {
+        remainingCredit: 0,
+        status,
+      },
+    });
+
+    return prepareSuccessResponse(
+      { remainingCredit: updatedOrder.remainingCredit, status: updatedOrder.status },
+      `Order ${status === OrderStatus.Cancelled ? "cancelled" : "refunded"} successfully`
+    );
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return prepareFailedResponse(error.message, null, error.status);
+    }
+    return prepareFailedResponse(error, "Failed to update order status");
+  }
+};
+
 export {
   getOrdersAndPrizes,
   getOrdersAndPrizesByCampaignID,
@@ -362,4 +427,5 @@ export {
   startGameSession,
   createOrderAndPrize,
   addPrizeToOrderAndPrize,
+  updateOrderStatus
 };

@@ -268,8 +268,6 @@ const updateGamificationCampaign = async (
     ]);
     if (existingCampaigns.error) throw new Error(existingCampaigns.error);
 
-    console.log({ prize: campaign.prizes[0] })
-
     if (campaign.status !== 2) {
       const conflictingCampaign = existingCampaigns.data.find(
         (existing: IGamificationCampaign) =>

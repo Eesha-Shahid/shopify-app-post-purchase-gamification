@@ -70,6 +70,10 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({ children }) => {
 
     if (prize.type === 1 && (prize as any).discountCode) {
       message = `You won a ${prize.name}. Use code ${(prize as any).discountCode}.`;
+    } else if (prize.type === 2) {
+      message = `You won a Free ${prize.name}. Check your email for details.`;
+    } else if (prize.type === 3) {
+      message = `You won a free ${prize.name}! We'll contact you soon.`;
     } else if (prize.type === 4) {
       message = "Better Luck Next Time";
     } else if (prize.message && prize.message.trim() !== "") {

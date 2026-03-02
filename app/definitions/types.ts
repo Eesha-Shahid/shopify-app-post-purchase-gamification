@@ -115,6 +115,7 @@ export interface IOrderAndPrize {
   order: IOrder;
   prizes: string[];
   campaign: IGamificationCampaign;
+  status: number;
 };
 
 export interface IShopifyPriceSet {
@@ -141,3 +142,11 @@ export interface SupportFormType {
   phone: string,
   message: string
 }
+
+export interface PrizeSnapshot {
+  name: string;
+  message?: string;
+  type: number;
+  imageFileID?: string;
+}
+

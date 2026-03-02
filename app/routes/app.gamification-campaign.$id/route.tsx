@@ -416,7 +416,6 @@ export default function GamificationCampaign() {
       },
       {
         content: "Delete",
-        content: "Delete",
         tone: ToneValue.Critical as "critical",
         accessibilityLabel: "Delete action label",
         commandFor: "delete-modal",

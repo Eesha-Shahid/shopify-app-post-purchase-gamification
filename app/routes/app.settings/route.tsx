@@ -11,6 +11,7 @@ import {
   CustomTabs,
   CustomTextfield,
   GamePreview,
+  GiftIcon,
   PageLayout,
   SectionLayout,
   Typography,
@@ -112,7 +113,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     if (widgetResponse.error) {
       return {
         success: false,
-        message: "Failed to save settings",
+        message: "Failed to save settings: " + widgetResponse.error,
         errors: widgetResponse.error,
       };
     } else {
@@ -292,7 +293,7 @@ export default function Settings() {
             />
           </SectionLayout>
 
-          <SectionLayout>
+          {/* <SectionLayout>
             <GamePreview
               playCount={1}
               selectedGame={1}
@@ -303,7 +304,45 @@ export default function Settings() {
                 horizontalPosVal: Number(currentSettings.horizontalPosVal),
               }}
             />
-          </SectionLayout>
+          </SectionLayout> */}
+          {/* PREVIEW AREA */}
+          <s-box
+            maxBlockSize="600px"
+            paddingBlockStart="large"
+            background="base"
+            borderRadius="base"
+            borderWidth="base"
+            borderColor="base"
+          >
+            <s-stack>
+              {/* PREVIEW HEADING */}
+              <Typography size='base' text="Preview" style={{ padding: "10px 20px", }} type={"heading"}/>
+              <s-divider />
+
+              {/* CONTENT AREA */}
+              <div
+                style={{
+                  position: "relative",
+                  paddingInline: "24px",
+                  paddingBlock: "10px",
+                  minHeight: "400px",
+                }}
+              >
+                {/* GIFT ICON */}
+                {currentSettings.iconDisplay === "enabled" && (
+                  <GiftIcon
+                    top={Number(currentSettings.verticalPosVal)}
+                    side={currentSettings.position}
+                    offset={Number(currentSettings.horizontalPosVal)}
+                    bgColor={currentSettings.iconBg}
+                    iconColor={currentSettings.iconColor}
+                    type="px"
+                    onClick={()=>{}}
+                  />
+                )}
+              </div>
+            </s-stack>
+          </s-box>
         </s-grid>
       </s-stack>
     </Form>

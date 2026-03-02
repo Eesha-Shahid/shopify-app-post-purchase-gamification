@@ -46,7 +46,7 @@ export const loader = async ({ request }: { request: Request }) => {
     const [campaign] = await resolveAll([getActiveGamificationCampaign(shop)]);
     if (campaign.error) throw new Error(campaign.error);
     if (!campaign.data) {
-      log(ctx, "No Active Campaign Currently");
+      log(ctx, "No Active Campaign Currently", orderID);
       return await withCors(
         request,
         prepareSuccessResponse(null, "No Active Campaign Currently"),

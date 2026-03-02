@@ -49,6 +49,10 @@ export const useTreasureLogic = (
 
     if (prize.type === 1 && (prize as any).discountCode) {
       text = `You won a ${prize.name}. Use code ${(prize as any).discountCode}.`;
+    } else if (prize.type === 2) {
+      text = `You won a Free ${prize.name}. Check your email for details.`;
+    } else if (prize.type === 3) {
+      text = `You won a free ${prize.name}! We'll contact you soon.`;
     } else if (prize.type === 4) {
       text = "Better Luck Next Time";
     } else if (prize.message && prize.message.trim() !== "") {
