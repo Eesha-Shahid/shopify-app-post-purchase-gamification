@@ -251,6 +251,61 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
     </div>
   );
 
+  const PrizeDisplay = () => (
+    <div className="flex flex-col items-center justify-center">
+      <div ref={selectedBoxRef} className="mb-8">
+        {state.selectedBox !== null && state.boxResults[state.selectedBox] && (
+          <img
+            src="/game_assets/treasure_box/box_prize1.webp"
+            alt={getPrizeInfo(state.boxResults[state.selectedBox]!).text}
+            className="w-40 h-40 md:w-64 md:h-64 lg:w-80 lg:h-80 object-contain drop-shadow-2xl"
+          />
+        )}
+      </div>
+
+      {/* Prize Result Display */}
+      <div ref={prizeResultRef} className="text-center my-8 space-y-6">
+        {state.selectedBox !== null && state.boxResults[state.selectedBox] && (
+          <div className="flex flex-col gap-6">
+            <div className="relative">
+              <h2 className="text-2xl !font-black !mb-3 !drop-shadow-2xl animate-pulse">
+                <span className="bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent">
+                  {getPrizeInfo(state.boxResults[state.selectedBox]!).text}
+                </span>
+              </h2>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Action Buttons */}
+      {state.chances > 1 && (
+        <div ref={buttonsRef} className="space-y-4">
+          <button
+            onClick={handlePlayAgain}
+            onMouseEnter={handleButtonMouseEnter}
+            onMouseLeave={handleButtonMouseLeave}
+            className="
+                    flex items-center justify-center
+                    px-8 py-3
+                    bg-yellow-600! hover:bg-yellow-500!
+                    text-white
+                    font-bold
+                    rounded-lg
+                    border border-yellow-300
+                    shadow-lg
+                    cursor-pointer
+                    transition-all duration-200
+                    text-center
+                  "
+          >
+            Play Again
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <>
       <div
@@ -311,69 +366,7 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
               ))}
             </div>
           ) : (
-            // Box selected state: Show enlarged selected box with GSAP animation
-            <div className="flex flex-col items-center justify-center">
-              <div ref={selectedBoxRef} className="mb-8">
-                {state.selectedBox !== null &&
-                  state.boxResults[state.selectedBox] && (
-                    <img
-                      src={
-                        getPrizeInfo(state.boxResults[state.selectedBox]!)
-                          .imageUrl
-                      }
-                      alt={
-                        getPrizeInfo(state.boxResults[state.selectedBox]!).text
-                      }
-                      className="w-40 h-40 md:w-64 md:h-64 lg:w-80 lg:h-80 object-contain drop-shadow-2xl"
-                    />
-                  )}
-              </div>
-
-              {/* Prize Result Display */}
-              <div ref={prizeResultRef} className="text-center my-8 space-y-6">
-                {state.selectedBox !== null &&
-                  state.boxResults[state.selectedBox] && (
-                    <div className="flex flex-col gap-6">
-                      <div className="relative">
-                        <h2 className="text-2xl !font-black !mb-3 !drop-shadow-2xl animate-pulse">
-                          <span className="bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent">
-                            {
-                              getPrizeInfo(state.boxResults[state.selectedBox]!)
-                                .text
-                            }
-                          </span>
-                        </h2>
-                      </div>
-                    </div>
-                  )}
-              </div>
-
-              {/* Action Buttons */}
-              {state.chances > 1 && (
-                <div ref={buttonsRef} className="space-y-4">
-                  <button
-                    onClick={handlePlayAgain}
-                    onMouseEnter={handleButtonMouseEnter}
-                    onMouseLeave={handleButtonMouseLeave}
-                    className="
-                    flex items-center justify-center
-                    px-8 py-3
-                    bg-yellow-600! hover:bg-yellow-500!
-                    text-white
-                    font-bold
-                    rounded-lg
-                    border border-yellow-300
-                    shadow-lg
-                    cursor-pointer
-                    transition-all duration-200
-                    text-center
-                  "
-                  >
-                    Play Again
-                  </button>
-                </div>
-              )}
-            </div>
+            <PrizeDisplay />
           )}
         </div>
 

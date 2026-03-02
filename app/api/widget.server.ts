@@ -6,22 +6,31 @@ import {
 import { HttpError } from "app/utils/error";
 import db from "app/db.server";
 import { WidgetSettings } from "@prisma/client";
+import { defaultSettings } from "app/routes/app.settings/route";
 
 const getWidgetSettings = async (shop: string) => {
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
-    const generalSettings = await db.widgetSettings.findFirst({
-      where: { shop: shop },
+
+    const data = await db.widgetSettings.findFirst({
+      where: { shop },
     });
+
+    // ✅ Fallback to default settings if nothing found
+    const widgetSettings = data ?? defaultSettings;
+
     return prepareSuccessResponse(
-      generalSettings,
+      widgetSettings,
       "General Settings Fetched Successfully",
     );
   } catch (error) {
     if (error instanceof HttpError) {
       return prepareFailedResponse(error.message, null, error.status);
     }
-    return prepareFailedResponse(error, "Failed to Fetch General Settings");
+    return prepareFailedResponse(
+      error,
+      "Failed to Fetch General Settings",
+    );
   }
 };
 

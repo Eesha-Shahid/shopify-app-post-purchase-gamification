@@ -8,18 +8,36 @@ import { authenticate } from "../shopify.server";
 
 import {
   buildGameLink,
+  getStatusText,
   prepareFailedResponse,
   prepareSuccessResponse,
   resolveAll,
   signGameToken,
 } from "app/utils";
+import { error, log } from "app/utils/logger";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
+  const ctx = "webhooks/orders.create.tsx";
   try {
     const { payload, shop, admin } = await authenticate.webhook(request);
+    log(ctx, "Received Order Creation Webhook", {
+      shop,
+      order: {
+        id: payload.admin_graphql_api_id.split("/").pop(),
+        orderNumber: payload.order_number,
+        email: payload.contact_email,
+        customerID: payload.customer.admin_graphql_api_id.split("/").pop(),
+        amountSpent: payload.total_price,
+        gameToken: payload.checkout_token,
+      },
+    });
+
 
     const gameToken = payload.checkout_token;
     const hmac = signGameToken(gameToken);
+
+    let emailSent = false;
+    let usageRecord = null;
 
     // Creates order and prize record in db
     const createResponse = await createOrderAndPrize(shop, {
@@ -31,6 +49,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       hmac: hmac,
     });
     const createResult = await createResponse.json();
+
     if (
       createResult.error &&
       createResponse.status !== 409 &&
@@ -39,35 +58,75 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       throw new Error(createResult.error);
 
     if (createResult.data && createResult.data.remainingCredit >= 1) {
-      if (admin) {
-        const [recordCreateResponse] = await resolveAll([
-          appUsageRecordCreate(
-            admin,
-            Number(payload.total_price) * 0.019,
-            `[Order #${payload.order_number}] Credit order fee - 1.9% of $${payload.total_price}`,
-          ),
-        ]);
-        if (recordCreateResponse.error) throw new Error(recordCreateResponse.error);
+      const errors: string[] = [];
+
+      // 1️⃣ Send Email
+      if (payload.contact_email) {
+        try {
+          const [emailResponse] = await resolveAll([
+            sendGamificationCampaignLink({
+              name: payload.billing_address.name,
+              email: payload.contact_email,
+              link: buildGameLink(gameToken, hmac),
+            }),
+          ]);
+
+          if (emailResponse.error) {
+            errors.push(`Sending Email to ${payload.contact_email} failed: ${emailResponse.error}`);
+          }
+          emailSent = true;
+        } catch (err: any) {
+          errors.push(`Sending Email to ${payload.contact_email} failed: ${err.message}`);
+        }
       }
 
-      // Only sends link to email if the email exists
-      if (payload.contact_email) {
-        const [emailResponse] = await resolveAll([
-          sendGamificationCampaignLink({
-            name: payload.billing_address.name,
-            email: payload.contact_email,
-            link: buildGameLink(gameToken, hmac),
-          }),
-        ]);
-        if (emailResponse.error) throw new Error(emailResponse.error);
+      // 2️⃣ Create Usage Record
+      if (admin) {
+        try {
+          const fee = Number(payload.total_price) * 0.019;
+
+          const [recordCreateResponse] = await resolveAll([
+            appUsageRecordCreate(
+              admin,
+              fee,
+              `[Order #${payload.order_number}] Credit order fee - 1.9% of $${payload.total_price}`,
+            ),
+          ]);
+
+          if (recordCreateResponse.error) {
+            errors.push(`App Usage charge for Order #${payload.order_number} failed: ${recordCreateResponse.error}`);
+          }
+
+          usageRecord = {
+            id: recordCreateResponse.data,
+            fee: fee,
+          };
+
+        } catch (err: any) {
+          errors.push(`App Usage Charge for Order #${payload.order_number} failed: ${err.message}`);
+        }
+      }
+
+      if (errors.length > 0) {
+        throw new Error(errors.join(" | "));
       }
     }
 
+    log(ctx, "Successfully Processed Order Creation Webhook", {
+      order: createResult.data,
+      emailSent,
+      usageRecord,
+    });
     return prepareSuccessResponse(
       createResult.data,
       "Order And Prize Created Successfully",
     );
-  } catch (error) {
-    return prepareFailedResponse(error, "Failed to Create Order And Prize");
+  } catch (err) {
+    error(
+      ctx,
+      "Failed To Process Order Creation Webhook",
+      `${err} ${500} ${getStatusText(500)}`,
+    );
+    return prepareFailedResponse(err, "Failed to Create Order And Prize");
   }
 };

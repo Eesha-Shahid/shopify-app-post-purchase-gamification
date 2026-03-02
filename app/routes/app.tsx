@@ -15,6 +15,7 @@ import {
   createWebhookSubscription,
   deleteWebhookSubscription,
   getShopDetails,
+  initializeWebhooks,
 } from "app/api";
 import { WebhookSubscriptionTopic } from "app/constants/enums";
 import { SEGMENT_OPTIONS } from "app/constants";
@@ -35,6 +36,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   //   isTest: true,
   //   prorate: true,
   // });
+  // console.log("Subscription cancelled for testing purposes:", subscription);
 
   const hasUsageSubscription = appSubscriptions
     ? appSubscriptions?.some((sub) =>
@@ -49,25 +51,10 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const [shop] = await resolveAll([getShopDetails(admin)]);
   if (shop.error) throw new Error(shop.error);
 
-  // Creates Webhook for Order Creation If It Doesn't Exist Already
-  const [
-    createResponse,
-    // deleteResponse
-  ] = await resolveAll([
-    createWebhookSubscription(
-      admin,
-      WebhookSubscriptionTopic.ORDERS_CREATE,
-      "orders/create",
-    ),
-    // deleteWebhookSubscription(admin, WebhookSubscriptionTopic.ORDERS_CREATE)
+  const [webhooksResponse] = await resolveAll([
+    initializeWebhooks(admin),
   ]);
-
-  if (createResponse.error) {
-    console.error(createResponse.error);
-  }
-  // if (deleteResponse.error) {
-  //   console.error(deleteResponse.error)
-  // }
+  if (webhooksResponse.error) throw new Error(webhooksResponse.error);
 
   return {
     apiKey: process.env.SHOPIFY_API_KEY || "",

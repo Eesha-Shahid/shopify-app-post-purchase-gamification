@@ -97,7 +97,7 @@ export default function Index() {
                   ) : (
                     <s-button
                       variant={ButtonVariant.Primary}
-                      href={confirmationUrl}
+                      onClick={() => window.open(confirmationUrl, "_blank")}
                     >
                       Go to Shopify to confirm payment
                     </s-button>

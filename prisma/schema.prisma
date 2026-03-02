@@ -61,8 +61,9 @@ model Prize {
 model PrizeWinning {
   id Int @id @default(autoincrement())
 
-  prizeID Int
-  prize   Prize @relation(fields: [prizeID], references: [id], onDelete: Cascade)
+  prizeID       Int
+  prize         Prize @relation(fields: [prizeID], references: [id], onDelete: Cascade)
+  prizeSnapshot Json
 
   orderAndPrizeID BigInt
   orderAndPrize   OrderAndPrize @relation(fields: [orderAndPrizeID], references: [id], onDelete: Cascade)
@@ -99,6 +100,7 @@ model OrderAndPrize {
   gameToken       String   @unique
   hmac            String   @unique
   createdAt       DateTime @default(now())
+  status          Int      @default(0) // 0 = active, 1 = cancelled, 2 = refunded
 
   prizes PrizeWinning[]
 
@@ -120,13 +122,13 @@ model WidgetSettings {
 }
 
 model User {
-  id            String    @id
+  id            String        @id
   name          String
   email         String
-  emailVerified Boolean   @default(false)
+  emailVerified Boolean       @default(false)
   image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @default(now()) @updatedAt
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @default(now()) @updatedAt
   sessions      UserSession[]
   accounts      Account[]
 
@@ -184,7 +186,7 @@ model ShopAnalytics {
 
   shop String
 
-  aov               Float?   
+  aov               Float?
   rcr               Float?
   averageClv        Float?
   additionalRevenue Float?
@@ -196,30 +198,29 @@ model ShopAnalytics {
 
   createdAt DateTime @default(now())
 
-  @@index([shop])
   @@unique([shop, year, month])
+  @@index([shop])
 }
 
 model CronLog {
-  id        Int      @id @default(autoincrement())
+  id Int @id @default(autoincrement())
 
-  jobName   String
-  shop      String?
+  jobName String
+  shop    String?
 
-  year      Int
-  month     Int
+  year  Int
+  month Int
 
-  status    String
-  message   String?
-  error     String?
+  status  String
+  message String?
+  error   String?
 
-  startedAt DateTime @default(now())
+  startedAt  DateTime  @default(now())
   finishedAt DateTime?
 
   @@index([jobName])
   @@index([shop])
   @@index([year, month])
   @@index([shop, year, month])
-
   @@map("cron_log")
 }

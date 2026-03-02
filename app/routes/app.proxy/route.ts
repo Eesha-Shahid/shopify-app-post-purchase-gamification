@@ -1,4 +1,5 @@
 import {
+  getStatusText,
   prepareFailedResponse,
   prepareSuccessResponse,
   resolveAll,
@@ -14,11 +15,17 @@ import {
   getWidgetSettings,
 } from "app/api";
 import { BlockHandle } from "app/constants/enums";
+import { error, log } from "app/utils/logger";
 
 export const loader: LoaderFunction = async ({
   request,
 }: LoaderFunctionArgs) => {
+  const ctx = "proxy.tsx";
   const { session, storefront } = await authenticate.public.appProxy(request);
+  log(ctx, "Incoming App Proxy Request", {
+    shop: session?.shop,
+    host: request.headers.get("host"),
+  });
 
   if (!session || !storefront) {
     return prepareFailedResponse("You are not authorized", null, 401);
@@ -35,11 +42,13 @@ export const loader: LoaderFunction = async ({
     blockID.includes(handle),
   );
 
+  const errMsg = `Failed To Fetch ${match === BlockHandle.GameBar ? "Customer Game" : "Icon Widget"} Data`;
+
   try {
     switch (match) {
       case BlockHandle.GameBar:
         const customerID = url.searchParams.get("id");
-        if (!customerID) {
+        if (customerID === 'null') {
           return prepareSuccessResponse(null, "Customer not logged in!");
         }
 
@@ -83,12 +92,11 @@ export const loader: LoaderFunction = async ({
         }
         return prepareSuccessResponse(null, "No Active Campaign Currently");
       default:
+        error(ctx, errMsg, `"Unknown Block Type" ${400} ${getStatusText(400)}`);
         return prepareFailedResponse("Unknown Block Type", null, 400);
     }
-  } catch (error) {
-    return prepareFailedResponse(
-      error,
-      `Failed To Fetch ${match === BlockHandle.GameBar ? "Customer Game" : "Icon Widget"} Data`,
-    );
+  } catch (err) {
+    error(ctx, errMsg, `${err} ${500} ${getStatusText(500)}`);
+    return prepareFailedResponse(err, errMsg);
   }
 };

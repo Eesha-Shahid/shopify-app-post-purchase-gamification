@@ -241,7 +241,7 @@ const TreasureBoxGame = () => {
             The more you shop, the more chances you get to win!
           </span>
           <span className="text-lg">
-            For every <strong>$100 spent</strong>, you’ll earn{" "}
+            For every <strong>${widgetSettings?.creditPerAmount} spent</strong>, you’ll earn{" "}
             <strong>1 Game Credit</strong>. Use your Game Credits to unlock
             exciting games and stand a chance to win exclusive prizes with every
             play.
@@ -256,7 +256,7 @@ const TreasureBoxGame = () => {
       <div ref={selectedBoxRef} className="mb-2">
         {state.selectedBox !== null && state.boxResults[state.selectedBox] && (
           <img
-            src={getPrizeInfo(state.boxResults[state.selectedBox]!).imageUrl}
+            src="/game_assets/treasure_box/box_prize1.webp"
             alt={getPrizeInfo(state.boxResults[state.selectedBox]!).text}
             className="w-40 h-40 md:w-64 md:h-64 lg:w-80 lg:h-80 object-contain drop-shadow-2xl"
           />

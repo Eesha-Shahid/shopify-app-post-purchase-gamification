@@ -187,7 +187,7 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
           <s-table-header>Order</s-table-header>
           <s-table-header>Customer Name</s-table-header>
           <s-table-header format="numeric">Amount Spent</s-table-header>
-          <s-table-header>Prize Won</s-table-header>
+          <s-table-header>Prizes Won</s-table-header>
           <s-table-header format="numeric">Remaining Credit</s-table-header>
           <s-table-header /> {/* Empty header for Action */}
         </s-table-header-row>
@@ -198,7 +198,7 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
             const rowDelegateId = `order-${item.orderNumber}-link`;
             return (
               <s-table-row key={item.orderNumber} clickDelegate={rowDelegateId}>
-                <s-table-cell># {item.orderNumber}</s-table-cell>
+                <s-table-cell># {item.orderNumber} {item.status === 1 ? "(Cancelled)" : item.status === 2 ? "(Refunded)" : ""}</s-table-cell>
                 <s-table-cell>
                   <text
                     id={rowDelegateId}

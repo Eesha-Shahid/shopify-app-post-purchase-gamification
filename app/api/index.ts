@@ -15,6 +15,7 @@ import {
   getOrderAndPrizeByToken,
   addPrizeToOrderAndPrize,
   getOrdersAndPrizesByCampaignID,
+  updateOrderStatus
 } from "./order-and-prize.server";
 
 import {
@@ -53,6 +54,7 @@ import { getCustomerGameData } from "./proxy.server";
 import { getDashboardMetrics } from "./analytics.server";
 import { deleteFiles, uploadFile } from "./file.server";
 import { addPrizeToOrder, getPrizeByID } from "./prize.server";
+import { initializeWebhooks } from "./webhooks.server";
 
 export {
   // Product
@@ -74,6 +76,7 @@ export {
   getOrderAndPrizeByToken,
   getOrderAndPrizeByID,
   startGameSession,
+  updateOrderStatus,
 
   // Prize
   getPrizeByID,
@@ -107,6 +110,7 @@ export {
   // Webhooks
   createWebhookSubscription,
   deleteWebhookSubscription,
+  initializeWebhooks,
 
   // Billing
   appUsageRecordCreate,

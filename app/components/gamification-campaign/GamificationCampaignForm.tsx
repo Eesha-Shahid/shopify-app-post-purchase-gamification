@@ -83,26 +83,18 @@ const GamificationCampaignForm = ({
             scrollToError(
               `${ColumnKey.Prizes}-${errorPayload.field}-${errorPayload.index}`,
             );
-            console.log({
-              field: `${ColumnKey.Prizes}-${errorPayload.field}-${errorPayload.index}`,
-            });
           } else {
             scrollToError(ColumnKey.Prizes);
-            console.log({ field: ColumnKey.Prizes });
           }
         }
         // Date Scheduler
         else if (errorPayload.key === ColumnKey.DateScheduler) {
           scrollToError(`${ColumnKey.DateScheduler}-${errorPayload.field}`);
-          console.log({
-            field: `${ColumnKey.DateScheduler}-${errorPayload.field}`,
-          });
         }
 
         // Others
         else {
           scrollToError(errorPayload.key);
-          console.log({ field: errorPayload.key });
         }
       }, 0);
       setTimeout(() => setErrorPayload(null), 5000);

@@ -310,3 +310,9 @@ export enum BlockHandle {
   GameBar = 'game_bar',
   IconWidget = 'icon_widget'
 }
+
+export enum OrderStatus {
+  Active = 0,
+  Cancelled = 1,
+  Refunded = 2,
+}

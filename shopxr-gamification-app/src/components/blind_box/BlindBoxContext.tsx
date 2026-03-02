@@ -128,11 +128,6 @@ export function BlindBoxProvider({
     dispatch({ type: "START_GAME" });
   };
 
-  // const resetGame = async () => {
-  //   await endGameSession();
-  //   dispatch({ type: "RESET_GAME" });
-  // };
-
   const setAnimating = (isAnimating: boolean): void => {
     dispatch({ type: "SET_ANIMATING", payload: isAnimating });
   };
@@ -145,6 +140,10 @@ export function BlindBoxProvider({
 
         if (prize.type === 1 && (prize as any).discountCode) {
           description = `You won a ${prize.name}. Use code ${(prize as any).discountCode}.`;
+        } else if (prize.type === 2) {
+          description = `You won a Free ${prize.name}. Check your email for details.`;
+        } else if (prize.type === 3) {
+          description = `You won a free ${prize.name}! We'll contact you soon.`;
         } else if (prize.type === 4) {
           description = "Better Luck Next Time";
         } else if (prize.message && prize.message.trim() !== "") {

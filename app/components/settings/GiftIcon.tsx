@@ -4,17 +4,18 @@ interface GiftIconProps {
   offset: number; // px
   bgColor: string;
   iconColor: string;
+  type?: "vh" | "px"; // optional, defaults to "vh"
   onClick: () => void;
 }
 
-const GiftIcon = ({ onClick, top, side, offset, bgColor, iconColor }: GiftIconProps) => {
+const GiftIcon = ({ onClick, top, side, offset, bgColor, iconColor, type = "vh" }: GiftIconProps) => {
   const topClamped = Math.min(Math.max(top, 3), 97);
   return (
     <div
       onClick={onClick}
       className="absolute cursor-pointer z-50"
       style={{
-        top: `${topClamped}vh`,
+        top: `${topClamped}${type === "vh" ? "vh" : "%"}`,
         transform: "translateY(-50%)",
         ...(side === "left"
           ? { left: `${offset}px`, right: "auto" }
