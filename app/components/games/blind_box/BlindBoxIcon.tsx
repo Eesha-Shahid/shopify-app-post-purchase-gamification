@@ -4,7 +4,8 @@ interface BlindBoxIconProps {
   offset: number; // px
   bgColor: string;
   iconColor: string;
-  onClick: () => void;
+  type?: "vh" | "px";
+  onClick?: () => void;
 }
 
 const BlindBoxIcon = ({
@@ -14,13 +15,14 @@ const BlindBoxIcon = ({
   offset,
   bgColor,
   iconColor,
+  type = "vh"
 }: BlindBoxIconProps) => {
   return (
     <div
       onClick={onClick}
       className="absolute cursor-pointer z-50"
       style={{
-        top: `${top}%`,
+        top: `${top}${type === "vh" ? "vh" : "%"}`,
         transform: "translateY(-50%)",
         ...(side === "left"
           ? { left: `${offset}px`, right: "auto" }

@@ -1,10 +1,10 @@
-#icon-widget {
+.icon-widget {
   position: fixed;
   cursor: pointer;
   z-index: 9999;
 }
 
-#icon-widget .icon {
+.icon-widget .icon {
   display: flex;
   align-items: center;
   justify-content: center;

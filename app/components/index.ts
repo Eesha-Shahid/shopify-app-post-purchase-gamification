@@ -21,6 +21,7 @@ import { WelcomeMessage } from "./dashboard";
 
 import {
   BlindBox,
+  BlindBoxIcon,
   BoxMain,
   ClawGame,
   Flappy,
@@ -28,6 +29,8 @@ import {
   ScratchGame,
   TreasureBoxGame,
   WhackAMole,
+  TreasureBoxIcon,
+  ScratchCardIcon
 } from "./games";
 
 import {
@@ -77,10 +80,13 @@ export {
   BoxMain,
   Lane3D,
   BlindBox,
+  BlindBoxIcon,
   ClawGame,
   Flappy,
   ScratchGame,
+  ScratchCardIcon,
   TreasureBoxGame,
+  TreasureBoxIcon,
   WhackAMole,
 
   // Settings

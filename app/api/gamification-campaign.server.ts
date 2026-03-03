@@ -29,6 +29,7 @@ const getGamificationCampaigns = async (
         shop,
         ...(includeDeleted ? {} : { deletedAt: null }),
       },
+      include: { prizes: { include: { imageFile: true } } },
     });
 
     const data = campaigns.map((campaign) => ({
@@ -38,6 +39,14 @@ const getGamificationCampaigns = async (
         campaign.start as unknown as string,
         campaign.end as unknown as string,
       ),
+      prizes: campaign?.prizes.map((prize) => ({
+        ...prize,
+        products: (prize.products ?? []).map((productID) => Number(productID)),
+        winningProbability: {
+          mode: prize.winningProbabilityMode,
+          value: prize.winningProbabilityValue,
+        },
+      })),
     }));
 
     return prepareSuccessResponse(
@@ -337,7 +346,7 @@ const updateGamificationCampaign = async (
         return {
           ...prize,
           // imageFileID: uploadedImg?.id ?? prize.imageFile?.id ?? null,
-          imageFileID: uploadedImg?.id ?? fileData.id ?? undefined
+          imageFileID: uploadedImg?.id ?? fileData.id ?? undefined,
         };
       }),
     );

@@ -5,7 +5,7 @@ interface GiftIconProps {
   bgColor: string;
   iconColor: string;
   type?: "vh" | "px"; // optional, defaults to "vh"
-  onClick: () => void;
+  onClick?: () => void;
 }
 
 const GiftIcon = ({ onClick, top, side, offset, bgColor, iconColor, type = "vh" }: GiftIconProps) => {

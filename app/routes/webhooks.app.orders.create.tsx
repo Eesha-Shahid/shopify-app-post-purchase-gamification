@@ -57,7 +57,15 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     )
       throw new Error(createResult.error);
 
-    if (createResult.data && createResult.data.remainingCredit >= 1) {
+    if (createResult.error &&
+      createResponse.status !== 409) {
+        log(ctx, createResult.error)
+        return prepareSuccessResponse(
+          null,
+          createResult.error,
+        );
+      }
+    else if (createResult.data && createResult.data.remainingCredit >= 1) {
       const errors: string[] = [];
 
       // 1️⃣ Send Email
@@ -110,17 +118,18 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       if (errors.length > 0) {
         throw new Error(errors.join(" | "));
       }
+
+      log(ctx, "Successfully Processed Order Creation Webhook", {
+        order: createResult.data,
+        emailSent,
+        usageRecord,
+      });
+      return prepareSuccessResponse(
+        createResult.data,
+        "Order And Prize Created Successfully",
+      );
     }
 
-    log(ctx, "Successfully Processed Order Creation Webhook", {
-      order: createResult.data,
-      emailSent,
-      usageRecord,
-    });
-    return prepareSuccessResponse(
-      createResult.data,
-      "Order And Prize Created Successfully",
-    );
   } catch (err) {
     error(
       ctx,

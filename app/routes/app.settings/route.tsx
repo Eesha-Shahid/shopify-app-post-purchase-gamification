@@ -6,6 +6,7 @@ import { capitalize, resolveAll } from "app/utils";
 import { getWidgetSettings, updateWidgetSettings } from "app/api";
 
 import {
+  BlindBoxIcon,
   CustomColorPicker,
   CustomSelect,
   CustomTabs,
@@ -13,7 +14,9 @@ import {
   GamePreview,
   GiftIcon,
   PageLayout,
+  ScratchCardIcon,
   SectionLayout,
+  TreasureBoxIcon,
   Typography,
 } from "app/components";
 
@@ -36,6 +39,7 @@ export interface SettingsData {
   position: ScreenPosition;
   verticalPosVal: string;
   horizontalPosVal: string;
+  widgetType: number;
 }
 
 export const defaultSettings: SettingsData = {
@@ -45,6 +49,7 @@ export const defaultSettings: SettingsData = {
   position: ScreenPosition.Right,
   verticalPosVal: "25",
   horizontalPosVal: "25",
+  widgetType: 1,
 };
 
 // Loader function to fetch saved settings from metafields
@@ -78,6 +83,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       horizontalPosVal: parsedWidgetSettings
         ? parsedWidgetSettings.horizontalPosVal
         : defaultSettings.horizontalPosVal,
+      widgetType: parsedWidgetSettings
+        ? parsedWidgetSettings.widgetType
+        : defaultSettings.widgetType,
     };
 
     return {
@@ -185,8 +193,11 @@ export default function Settings() {
 
   // Save Button Logic
   const handleSave = useCallback(() => {
+    const { widgetType, ...settingsWithoutWidgetType } = currentSettings;
+
     const formData = new FormData();
-    formData.append("settings", JSON.stringify(currentSettings));
+    formData.append("settings", JSON.stringify(settingsWithoutWidgetType));
+
     fetcher.submit(formData, { method: "POST" });
   }, [currentSettings, fetcher]);
 
@@ -293,18 +304,6 @@ export default function Settings() {
             />
           </SectionLayout>
 
-          {/* <SectionLayout>
-            <GamePreview
-              playCount={1}
-              selectedGame={1}
-              prizes={[]}
-              settings={{
-                ...currentSettings,
-                verticalPosVal: Number(currentSettings.verticalPosVal),
-                horizontalPosVal: Number(currentSettings.horizontalPosVal),
-              }}
-            />
-          </SectionLayout> */}
           {/* PREVIEW AREA */}
           <s-box
             maxBlockSize="600px"
@@ -316,7 +315,12 @@ export default function Settings() {
           >
             <s-stack>
               {/* PREVIEW HEADING */}
-              <Typography size='base' text="Preview" style={{ padding: "10px 20px", }} type={"heading"}/>
+              <Typography
+                size="base"
+                text="Preview"
+                style={{ padding: "10px 20px" }}
+                type={"heading"}
+              />
               <s-divider />
 
               {/* CONTENT AREA */}
@@ -329,17 +333,45 @@ export default function Settings() {
                 }}
               >
                 {/* GIFT ICON */}
-                {currentSettings.iconDisplay === "enabled" && (
-                  <GiftIcon
-                    top={Number(currentSettings.verticalPosVal)}
-                    side={currentSettings.position}
-                    offset={Number(currentSettings.horizontalPosVal)}
-                    bgColor={currentSettings.iconBg}
-                    iconColor={currentSettings.iconColor}
-                    type="px"
-                    onClick={()=>{}}
-                  />
-                )}
+                {currentSettings.iconDisplay === "enabled" ? (
+                  currentSettings.widgetType === 1 ? (
+                    <TreasureBoxIcon
+                      top={Number(currentSettings.verticalPosVal)}
+                      side={currentSettings.position}
+                      offset={Number(currentSettings.horizontalPosVal)}
+                      bgColor={currentSettings.iconBg}
+                      iconColor={currentSettings.iconColor}
+                      type="px"
+                    />
+                  ) : currentSettings.widgetType === 2 ? (
+                    <BlindBoxIcon
+                      top={Number(currentSettings.verticalPosVal)}
+                      side={currentSettings.position}
+                      offset={Number(currentSettings.horizontalPosVal)}
+                      bgColor={currentSettings.iconBg}
+                      iconColor={currentSettings.iconColor}
+                      type="px"
+                    />
+                  ) : currentSettings.widgetType === 3 ? (
+                    <GiftIcon
+                      top={Number(currentSettings.verticalPosVal)}
+                      side={currentSettings.position}
+                      offset={Number(currentSettings.horizontalPosVal)}
+                      bgColor={currentSettings.iconBg}
+                      iconColor={currentSettings.iconColor}
+                      type="px"
+                    />
+                  ) : (
+                    <ScratchCardIcon
+                      top={Number(currentSettings.verticalPosVal)}
+                      side={currentSettings.position}
+                      offset={Number(currentSettings.horizontalPosVal)}
+                      bgColor={currentSettings.iconBg}
+                      iconColor={currentSettings.iconColor}
+                      type="px"
+                    />
+                  )
+                ) : null}
               </div>
             </s-stack>
           </s-box>

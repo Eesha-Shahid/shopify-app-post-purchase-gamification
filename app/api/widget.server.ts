@@ -7,6 +7,8 @@ import { HttpError } from "app/utils/error";
 import db from "app/db.server";
 import { WidgetSettings } from "@prisma/client";
 import { defaultSettings } from "app/routes/app.settings/route";
+import { getGamificationCampaigns } from "./gamification-campaign.server";
+import { IGamificationCampaign } from "app/definitions/types";
 
 const getWidgetSettings = async (shop: string) => {
   try {
@@ -16,8 +18,26 @@ const getWidgetSettings = async (shop: string) => {
       where: { shop },
     });
 
-    // ✅ Fallback to default settings if nothing found
-    const widgetSettings = data ?? defaultSettings;
+    const [campaigns] = await resolveAll([getGamificationCampaigns(shop)]);
+    if (campaigns.error) throw new Error(campaigns.error);
+
+    // Determine widgetType
+    const activeCampaign = campaigns.data.find(
+      (c: IGamificationCampaign) => c.status === 1
+    );
+
+    const scheduledCampaign = campaigns.data.find(
+      (c: IGamificationCampaign) => c.status === 3
+    );
+
+    const widgetType =
+      activeCampaign?.gameType ??
+      scheduledCampaign?.gameType ??
+      1;
+
+    const widgetSettings = data
+      ? { ...data, widgetType }
+      : { ...defaultSettings, widgetType };
 
     return prepareSuccessResponse(
       widgetSettings,
@@ -27,10 +47,7 @@ const getWidgetSettings = async (shop: string) => {
     if (error instanceof HttpError) {
       return prepareFailedResponse(error.message, null, error.status);
     }
-    return prepareFailedResponse(
-      error,
-      "Failed to Fetch General Settings",
-    );
+    return prepareFailedResponse(error, "Failed to Fetch General Settings");
   }
 };
 
@@ -53,27 +70,29 @@ const createWidgetSettings = async (settings: Omit<WidgetSettings, "id">) => {
 
 const updateWidgetSettings = async (
   shop: string,
-  settings: Omit<WidgetSettings, 'id' | 'shop'>,
+  settings: Omit<WidgetSettings, "id" | "shop">,
 ) => {
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
-    const [widgetResponse] = await resolveAll([getWidgetSettings(shop)]);
-    if (widgetResponse.error) throw new Error(widgetResponse.error);
+
+    const widgetResponse = await db.widgetSettings.findFirst({
+      where: { shop },
+    });
 
     let updatedSettings;
-    if (widgetResponse.data) {
+    if (widgetResponse) {
       updatedSettings = await db.widgetSettings.update({
-        where: { id: widgetResponse.data.id, shop: shop },
+        where: { id: widgetResponse.id, shop: shop },
         data: settings,
       });
     } else {
-      const [ createResponse ] = await resolveAll([
+      const [createResponse] = await resolveAll([
         createWidgetSettings({
           ...settings,
           shop: shop,
         }),
       ]);
-      if (createResponse.error) throw new Error(createResponse.error)
+      if (createResponse.error) throw new Error(createResponse.error);
       updatedSettings = createResponse.data;
     }
     return prepareSuccessResponse(
