@@ -98,10 +98,14 @@ export const useGameStore = create<GameState>((set) => ({
     if (game.error) {
       set({ gameSession: { status: 'idle', error: game.error as string }});
     } else {
+      const { remainingCredit, playCount, expired, prizes, selectedGame } = game.data;
       set((state) => ({
-        initialized: true,
-        remainingCredit: (game.data.remainingCredit ?? state.remainingCredit),
-        playCount: (game.data.playCount ?? state.playCount),
+        initialized: state.selectedGame === selectedGame ? true : false,
+        remainingCredit,
+        selectedGame: selectedGame,
+        playCount,
+        expired,
+        prizes,
         gameSession: { status: 'playing' },
       }));
     }
