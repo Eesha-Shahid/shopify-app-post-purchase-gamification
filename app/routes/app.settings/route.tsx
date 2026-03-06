@@ -213,7 +213,7 @@ export default function Settings() {
         isError: !fetcher.data.success,
       });
     }
-  }, [fetcher.data, currentSettings]);
+  }, [fetcher.data]);
 
   const actions = {
     primary: {

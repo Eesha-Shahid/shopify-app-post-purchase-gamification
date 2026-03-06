@@ -11,7 +11,7 @@ import {
   LoaderFunction,
   LoaderFunctionArgs,
   useActionData,
-  useBeforeUnload,
+  useBlocker,
   useNavigate,
   useNavigation,
   useRouteLoaderData,
@@ -182,34 +182,22 @@ export default function CreateGammifcationCampaign() {
     },
   });
 
-  // For handling navigation in case of DIRTY
-  // const [pendingBlocker, setPendingBlocker] = useState<ReturnType<
-  //   typeof useBlocker
-  // > | null>(null);
-
   const isDirty = useMemo(
     () => JSON.stringify(formState) !== JSON.stringify(state.initialData),
     [formState, state.initialData],
   );
 
-  // Block internal navigation
-  // const blocker = useBlocker(isDirty);
-  // useEffect(() => {
-  //   if (blocker.state === "blocked") {
-  //     setPendingBlocker(blocker);
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      isDirty && currentLocation.pathname !== nextLocation.pathname
+  );
 
-  //     const openBtn = document.getElementById("open-unsaved-modal") as any;
-  //     openBtn?.click();
-  //   }
-  // }, [blocker]);
-
-  // Warn on browser unload
-  useBeforeUnload((event) => {
-    if (isDirty) {
-      event.preventDefault();
-      event.returnValue = "";
+  useEffect(() => {
+    if (blocker.state === "blocked") {
+      const openBtn = document.getElementById("open-unsaved-modal") as any;
+      openBtn?.click();
     }
-  });
+  }, [blocker.state]);
 
   const handleChange = useCallback(
     (value: unknown, fieldName: keyof GamificationCampaignState | string) => {
@@ -274,12 +262,7 @@ export default function CreateGammifcationCampaign() {
   };
 
   const handleDiscard = () => {
-    if (isDirty) {
-      const openBtn = document.getElementById("open-unsaved-modal") as any;
-      openBtn?.click();
-    } else {
-      navigate("/app/gamification-campaigns");
-    }
+    navigate("/app/gamification-campaigns")
   };
 
   useEffect(() => {
@@ -326,7 +309,7 @@ export default function CreateGammifcationCampaign() {
       content: "Discard",
       accessibilityLabel: "Discard action label",
       onClick: () => handleDiscard(),
-      disabled: !isDirty,
+      disabled: isSubmitting || !isDirty,
     },
   };
 
@@ -362,6 +345,9 @@ export default function CreateGammifcationCampaign() {
           slot="secondary-actions"
           commandFor="unsaved-modal-settings"
           command="--hide"
+          onClick={() => {
+            if (blocker.state === "blocked") blocker.reset();
+          }}
         >
           Cancel
         </s-button>
@@ -369,9 +355,15 @@ export default function CreateGammifcationCampaign() {
           slot="primary-action"
           tone={ToneValue.Critical}
           variant={ButtonVariant.Primary}
-          onClick={() => navigate("/app/gamification-campaigns")}
           commandFor="unsaved-modal-settings"
           command="--hide"
+          onClick={() => {
+            if (blocker.state === "blocked") {
+              blocker.proceed();
+            } else {
+              handleDiscard();
+            }
+          }}
         >
           Leave
         </s-button>

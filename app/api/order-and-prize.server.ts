@@ -2,6 +2,7 @@ import {
   prepareSuccessResponse,
   prepareFailedResponse,
   resolveAll,
+  calculateCampaignStatus,
 } from "app/utils";
 import {
   IGamificationCampaign,
@@ -287,7 +288,7 @@ const startGameSession = async (
 
     const updatedData = await db.orderAndPrize.update({
       where: { id: orderAndPrize.id, shop: shop },
-      include: { campaign: true },
+      include: { campaign: { include: { prizes: true } } },
       data: {
         remainingCredit: {
           decrement: 1,
@@ -295,9 +296,32 @@ const startGameSession = async (
       },
     });
 
+    const { campaign } = updatedData;
+
+    let campaignStatus = 2;
+    if (campaign) {
+      campaignStatus = calculateCampaignStatus(
+        campaign.status,
+        campaign.start as unknown as string,
+        campaign.end as unknown as string,
+      );
+    }
+
     return prepareSuccessResponse(
       {
-        playCount: updatedData.campaign?.playCount,
+        playCount: campaign?.playCount,
+        selectedGame: campaign?.gameType,
+        expired: campaignStatus === 2 || campaign?.deletedAt != null,
+        prizes: campaign?.prizes.map((prize) => ({
+          ...prize,
+          products: (prize.products ?? []).map((productID) =>
+            Number(productID),
+          ),
+          winningProbability: {
+            mode: prize.winningProbabilityMode,
+            value: prize.winningProbabilityValue,
+          },
+        })),
         remainingCredit: updatedData.remainingCredit,
       },
       "Game Session Started Successfully",
@@ -380,7 +404,7 @@ const addPrizeToOrderAndPrize = async (
 const updateOrderStatus = async (
   shop: string,
   orderID: number,
-  status: OrderStatus
+  status: OrderStatus,
 ) => {
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
@@ -392,10 +416,13 @@ const updateOrderStatus = async (
 
     if (!order) throw new HttpError("Order Not Found", 404);
 
-    if (status === OrderStatus.Refunded && order.status === OrderStatus.Cancelled) {
+    if (
+      status === OrderStatus.Refunded &&
+      order.status === OrderStatus.Cancelled
+    ) {
       return prepareSuccessResponse(
         { remainingCredit: order.remainingCredit, status: order.status },
-        "Order is already cancelled, refund not applied"
+        "Order is already cancelled, refund not applied",
       );
     }
 
@@ -408,8 +435,11 @@ const updateOrderStatus = async (
     });
 
     return prepareSuccessResponse(
-      { remainingCredit: updatedOrder.remainingCredit, status: updatedOrder.status },
-      `Order ${status === OrderStatus.Cancelled ? "cancelled" : "refunded"} successfully`
+      {
+        remainingCredit: updatedOrder.remainingCredit,
+        status: updatedOrder.status,
+      },
+      `Order ${status === OrderStatus.Cancelled ? "cancelled" : "refunded"} successfully`,
     );
   } catch (error) {
     if (error instanceof HttpError) {
@@ -427,5 +457,5 @@ export {
   startGameSession,
   createOrderAndPrize,
   addPrizeToOrderAndPrize,
-  updateOrderStatus
+  updateOrderStatus,
 };
