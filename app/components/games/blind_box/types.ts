@@ -21,9 +21,11 @@ export interface GameState {
   gamePhase: GamePhase;
   selectedBoxIndex: number;
   isAnimating: boolean;
+  initialized: boolean;
 }
 
 export type GameAction =
+  | { type: "INITIALIZE" }
   | { type: "SELECT_BOX"; payload: number }
   | { type: "REVEAL_PRIZE"; payload: IPrize }
   | { type: "PLAY_AGAIN" }
@@ -38,6 +40,7 @@ export interface BlindBoxContextType extends GameState {
   selectBox: (boxIndex: number) => void;
   playAgain: () => void;
   resetGame: () => void;
+  startGame: () => void;
   setAnimating: (isAnimating: boolean) => void;
 }
 

@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { gsap } from "gsap";
 import { useBlindBox } from "./BlindBoxContext";
-import { X, RotateCcw, XIcon, Loader } from "lucide-react";
+import { X, RotateCcw, XIcon, Loader, Play } from "lucide-react";
 import { TreasureBoxProps } from "./types";
 import { IPrize } from "app/definitions/types";
 import BlindBoxIcon from "./BlindBoxIcon";
@@ -46,6 +46,8 @@ export default function BlindBoxGame(): JSX.Element {
     selectBox,
     playAgain,
     resetGame,
+    startGame,
+    initialized,
     setAnimating,
     PRIZE_DETAILS,
   } = useBlindBox();
@@ -237,7 +239,7 @@ export default function BlindBoxGame(): JSX.Element {
                 <img
                   src={
                     (prize.imageFile?.url as string) ??
-                    "/game_assets/treasure_box/box_prize1.png"
+                    "/game_assets/blind_box/mystery_box.png"
                   }
                   alt={prize.name}
                   className="w-18 h-18 object-contain"
@@ -264,8 +266,34 @@ export default function BlindBoxGame(): JSX.Element {
     </div>
   );
 
+  //* Start game modal component
+  const StartGameModal: React.FC = () => {
+    return (
+      <div className="absolute inset-0 bg-black/60 flex items-center justify-center p-3 z-100">
+        <div className="bg-white rounded-xl p-8 shadow-2xl max-w-md w-full mx-4">
+          <div className="text-center">
+            <h1 className="!text-3xl !font-bold text-gray-700 !mb-4">
+              Treasure Box Game
+            </h1>
+            <p className="text-gray-600 !mb-6 !text-lg">
+              Click on the treasure box to open it and win amazing prizes. You
+              have 3 game credits.
+            </p>
+            <button
+              onClick={startGame}
+              className="bg-black! hover:bg-gray-800! text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-200 flex items-center gap-2 mx-auto cursor-pointer"
+            >
+              <Play size={20} />
+              Start Game
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   const PrizeDisplay = ({ prize }: { prize: IPrize }) => (
-    <div className="absolute bottom-24 left-1/2 transform -translate-x-1/2 text-center space-y-2">
+    <div className="w-full absolute bottom-24 left-1/2 transform -translate-x-1/2 text-center space-y-2 px-8">
       {/* Prize Title */}
       <h2 className="!text-2xl !font-black !mb-8 !drop-shadow-2xl animate-pulse">
         <span className="bg-gradient-to-r from-yellow-700 via-yellow-600 to-yellow-500 bg-clip-text text-transparent">
@@ -307,23 +335,15 @@ export default function BlindBoxGame(): JSX.Element {
       {/* Background overlay for better text readability */}
       <div className="absolute inset-0 bg-black/10" />
 
+      {showInstructions && <InstructionModal />}
+
+      {!initialized && <StartGameModal />}
+
       {/* Game content */}
       <div className="relative z-10 flex flex-col h-full ">
-        {/* Game Prize Instructions */}
-        {widgetSettings && widgetSettings.iconDisplay === "enabled" && (
-          <BlindBoxIcon
-            top={widgetSettings?.verticalPosVal}
-            offset={widgetSettings?.horizontalPosVal}
-            side={widgetSettings.position}
-            bgColor={widgetSettings.iconBg}
-            iconColor={widgetSettings.iconColor}
-            onClick={() => setShowInstructions(!showInstructions)}
-          />
-        )}
-
         {/* Header Instructions */}
         <div className="flex-shrink-0 text-center py-4">
-          <div className="inline-block mx-auto bg-gray-600/40 px-6 py-3 rounded-lg">
+          <div className="inline-block mx-auto px-6 py-3 rounded-lg">
             <h1 className="!text-2xl md:!text-4xl font-bold text-white mb-2">
               Treasure Box Game
             </h1>
@@ -336,82 +356,94 @@ export default function BlindBoxGame(): JSX.Element {
             )}
           </div>
         </div>
+        <div className="relative flex-1 min-h-0 flex flex-col w-full items-center justify-center">
+          {/* Game Prize Instructions */}
+          {widgetSettings && widgetSettings.iconDisplay === "enabled" && (
+            <BlindBoxIcon
+              top={widgetSettings?.verticalPosVal}
+              offset={widgetSettings?.horizontalPosVal}
+              side={widgetSettings.position}
+              bgColor={widgetSettings.iconBg}
+              iconColor={widgetSettings.iconColor}
+              onClick={() => setShowInstructions(!showInstructions)}
+            />
+          )}
 
-        {/* Main Game Area */}
-        <div className="flex-1 flex items-center justify-center px-4 relative">
-          {/* Prize Display - Positioned behind the boxes, shown during animation */}
-          {currentPrize &&
-            (gamePhase === "boxSelected" || gamePhase === "prizeRevealed") && (
-              <div
-                ref={prizeRef}
-                className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 
+          {/* Main Game Area */}
+          <div className="flex-1 flex items-center justify-center px-4 relative">
+            {/* Prize Display - Positioned behind the boxes, shown during animation */}
+            {currentPrize &&
+              (gamePhase === "boxSelected" ||
+                gamePhase === "prizeRevealed") && (
+                <div
+                  ref={prizeRef}
+                  className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 
                          z-5 p-4 rounded-lg border-2 shadow-lg"
-                style={{
-                  marginTop: "80px", // Position it below where the box will lift
-                  opacity: 0, // initial value for animation
-                  scale: 0.75,
-                }}
-              >
-                {currentPrize && (
-                  <div className="text-center">
-                    <div className="text-xl font-bold">
-                      {PRIZE_DETAILS[currentPrize.id]?.name}
+                  style={{
+                    marginTop: "80px", // Position it below where the box will lift
+                    opacity: 0, // initial value for animation
+                    scale: 0.75,
+                  }}
+                >
+                  {currentPrize && (
+                    <div className="text-center">
+                      <div className="text-xl font-bold">
+                        {PRIZE_DETAILS[currentPrize.id]?.name}
+                      </div>
+                      <div className="text-sm text-gray-600">
+                        {PRIZE_DETAILS[currentPrize.id]?.description}
+                      </div>
                     </div>
-                    <div className="text-sm text-gray-600">
-                      {PRIZE_DETAILS[currentPrize.id]?.description}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
+                  )}
+                </div>
+              )}
 
-          {/* Treasure Boxes Container */}
-          <div
-            ref={boxContainerRef}
-            className="flex flex-col items-center justify-center gap-8 md:gap-12"
-          >
-            {[0, 1, 2].map((index) => (
-              <TreasureBox
-                key={index}
-                index={index}
-                isSelected={selectedBoxIndex === index}
-                onClick={handleBoxClick}
-                disabled={
-                  isAnimating ||
-                  (gamePhase !== "initial" && gamePhase !== "prizeRevealed")
-                }
-                boxRef={(el) => (boxRefs.current[index] = el)}
-              />
-            ))}
+            {/* Treasure Boxes Container */}
+            <div
+              ref={boxContainerRef}
+              className="flex flex-col items-center justify-center gap-8 md:gap-12"
+            >
+              {[0, 1, 2].map((index) => (
+                <TreasureBox
+                  key={index}
+                  index={index}
+                  isSelected={selectedBoxIndex === index}
+                  onClick={handleBoxClick}
+                  disabled={
+                    isAnimating ||
+                    (gamePhase !== "initial" && gamePhase !== "prizeRevealed")
+                  }
+                  boxRef={(el) => (boxRefs.current[index] = el)}
+                />
+              ))}
+            </div>
+
+            {/* Prize Results - Shown after animation completes */}
+            {gamePhase === "prizeRevealed" && currentPrize && (
+              <PrizeDisplay prize={currentPrize} />
+            )}
           </div>
 
-          {/* Prize Results - Shown after animation completes */}
-          {gamePhase === "prizeRevealed" && currentPrize && (
-            <PrizeDisplay prize={currentPrize} />
+          {/* Footer */}
+          <footer className="w-full py-4 flex justify-center">
+            <div className="flex items-center justify-center gap-2">
+              <span className="text-white text-sm font-normal">Powered by</span>
+              <img
+                src="/assets/logos/logo-white.png"
+                alt="ShopXR Logo"
+                className="h-[20px] object-contain"
+              />
+            </div>
+          </footer>
+
+          {/* Loading indicator during animations */}
+          {isAnimating && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-30 z-30">
+              <Loader />
+            </div>
           )}
         </div>
-
-        {/* Footer */}
-        <footer className="w-full py-4 flex justify-center">
-          <div className="flex items-center justify-center gap-2">
-            <span className="text-white text-sm font-normal">Powered by</span>
-            <img
-              src="/assets/logos/logo-white.png"
-              alt="ShopXR Logo"
-              className="h-[20px] object-contain"
-            />
-          </div>
-        </footer>
-
-        {/* Loading indicator during animations */}
-        {isAnimating && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-30 z-30">
-            <Loader />
-          </div>
-        )}
       </div>
-
-      {showInstructions && <InstructionModal />}
     </div>
   );
 }

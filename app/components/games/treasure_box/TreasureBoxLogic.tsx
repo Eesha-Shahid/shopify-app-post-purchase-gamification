@@ -1,5 +1,5 @@
 import { IPrize } from "app/definitions/types";
-import { capitalize, getFileUrl } from "app/utils";
+import { capitalize, getFileUrl, getPrizeMessage } from "app/utils";
 import { PrizeInfo, TreasureLogicReturn } from "./types";
 import { PRIZE_LABELS } from "app/constants";
 
@@ -45,21 +45,7 @@ export const useTreasureLogic = (
         ? "/game_assets/treasure_box/box_empty.webp"
         : "/game_assets/treasure_box/box_prize1.webp");
 
-    let text: string;
-    if (prize.type === 1 && (prize as any).discountCode) {
-      text = `You won a ${prize.name}. Use code ${(prize as any).discountCode}.`;
-    } else if (prize.type === 2) {
-      text = `You won a Free ${prize.name}. Check your email for details.`;
-    } else if (prize.type === 3) {
-      text = `You won a free ${prize.name}! We'll contact you soon.`;
-    } else if (prize.type === 4) {
-      text = "Better Luck Next Time";
-    } else if (prize.message && prize.message.trim() !== "") {
-      text = prize.message;
-    } else {
-      text = `You won a ${capitalize(PRIZE_LABELS[prize.type])}!`;
-    }
-
+    const text = getPrizeMessage(prize);
     return {
       prize,
       text,

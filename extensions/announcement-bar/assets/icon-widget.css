@@ -1,7 +1,7 @@
 .icon-widget {
   position: fixed;
   cursor: pointer;
-  z-index: 999999;
+  z-index: 999;
 }
 
 .icon-widget .icon {

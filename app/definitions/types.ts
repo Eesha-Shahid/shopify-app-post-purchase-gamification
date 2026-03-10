@@ -89,6 +89,7 @@ export interface IGamificationCampaign {
   creditPerAmount: number | null;
   prizes: IPrize[];
   ordersAndPrizes: IOrderAndPrize[];
+  deletedAt: string | null;
 }
 
 export interface IAddress {

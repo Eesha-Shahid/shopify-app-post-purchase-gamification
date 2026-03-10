@@ -361,21 +361,21 @@ const PrizeDisplay: React.FC = () => {
 };
 
 //* Chance Display Component
-const ChanceDisplay: React.FC = () => {
-  const remainingCredit = useGameStore((s) => s.remainingCredit);
-  return (
-    <div className="absolute top-8 left-1/2 transform -translate-x-1/2 z-10 text-center mb-8 bg-gray-600/40 px-5 py-2 rounded-lg">
-      <h1 className="!text-2xl md:!text-4xl !font-bold text-white !mb-4 !drop-shadow-lg">
-        3D Treasure Box
-      </h1>
-      <p className="!text-lg md:!text-xl text-white !drop-shadow-md">
-        You have {remainingCredit} game{" "}
-        {(remainingCredit ?? 0) > 1 ? "credits" : "credit"}. Shake the box and
-        win your prize.
-      </p>
-    </div>
-  );
-};
+  const ChanceDisplay: React.FC = () => {
+    const remainingCredit = useGameStore((s) => s.remainingCredit);
+    return (
+      <div className="relative z-10 text-center px-4 rounded-lg" style={{ paddingBlock: '2rem' }}>
+        <h1 className="!text-2xl md:!text-4xl !font-bold text-white !mb-4 !drop-shadow-lg">
+          3D Treasure Box
+        </h1>
+        <p className="!text-lg md:!text-xl text-white !drop-shadow-md">
+          You have {remainingCredit} game{" "}
+          {(remainingCredit ?? 0) > 1 ? "credits" : "credit"}. Tap on the
+          treasure box to open it and win your prize.
+        </p>
+      </div>
+    );
+  };
 
 const BoxMainGame: React.FC = () => {
   const gameSession = useGameStore((s) => s.gameSession);
@@ -440,28 +440,34 @@ const BoxMainGame: React.FC = () => {
   }
 
   return (
-    <div className="relative w-full h-screen overflow-hidden">
-      <div
-        style={{
-          background:
-            remainingCredit === 0 || showWinModal
-              ? "rgba(0,0,0,0.5)"
-              : "transparent",
-          borderRadius: "0.5rem",
-          height: "100%",
+    <div
+      className="flex flex-col h-full relative"
+      style={{
+        background:
+          remainingCredit === 0 || showWinModal
+            ? "rgba(0,0,0,0.5)"
+            : "transparent",
+      }}
+    >
+      <GameCheckpoint
+        game={{
+          name: "Treasure Box Game",
+          detail: `Click on the treasure box to open it and win amazing prizes. You have ${remainingCredit} game ${(remainingCredit ?? 0) > 1 ? "credits" : "credit"}.`,
+          status: gameStarted ? "started" : "idle",
+          onStart: startGame,
         }}
-      >
+      />
+
+      {showInstructions && <InstructionModal />}
+
+      {/* Chances Display */}
+      <ChanceDisplay />
+
+      {/* Win Modal */}
+      {showWinModal && <PrizeDisplay />}
+
+      <div className="relative flex-1 min-h-0">
         <Scene3D />
-
-        <GameCheckpoint
-          game={{
-            name: "Treasure Box Game",
-            detail: `Click on the treasure box to open it and win amazing prizes. You have ${remainingCredit} game ${(remainingCredit ?? 0) > 1 ? "credits" : "credit"}.`,
-            status: gameStarted ? "started" : "idle",
-            onStart: startGame,
-          }}
-        />
-
         {/* Game Prize Instructions */}
         {widgetSettings && widgetSettings.iconDisplay && (
           <GiftIcon
@@ -473,29 +479,21 @@ const BoxMainGame: React.FC = () => {
             onClick={() => setShowInstructions(!showInstructions)}
           />
         )}
-
-        {showInstructions && <InstructionModal />}
-
-        {/* Chances Display */}
-        <ChanceDisplay />
-
-        {/* Win Modal */}
-        {showWinModal && <PrizeDisplay />}
-
-        {/* Footer */}
-        <footer className="absolute bottom-8 left-1/2 transform -translate-x-1/2 z-10 w-full py-4 flex justify-center">
-          <div className="flex items-center justify-center gap-2">
-            <span className="text-white text-xs md:text-base font-normal">
-              Powered by
-            </span>
-            <img
-              src="/logos/logo-white.png"
-              alt="ShopXR Logo"
-              className="h-4 md:h-6 object-contain"
-            />
-          </div>
-        </footer>
       </div>
+
+      {/* Footer */}
+      <footer className="absolute bottom-2 left-1/2 transform -translate-x-1/2 z-10 w-full py-4 flex justify-center">
+        <div className="flex items-center justify-center gap-2">
+          <span className="text-white text-xs md:text-base font-normal">
+            Powered by
+          </span>
+          <img
+            src="/logos/logo-white.png"
+            alt="ShopXR Logo"
+            className="h-4 md:h-6 object-contain"
+          />
+        </div>
+      </footer>
     </div>
   );
 };

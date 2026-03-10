@@ -3,7 +3,7 @@ import { useGameContext } from "./GameContext";
 import { useTreasureLogic } from "./TreasureBoxLogic";
 import { gsap } from "gsap";
 import { TreasureBoxGameProps } from "./types";
-import { XIcon } from "lucide-react";
+import { Play, XIcon } from "lucide-react";
 import { IPrize } from "app/definitions/types";
 import TreasureBoxIcon from "./TreasureBoxIcon";
 
@@ -197,9 +197,9 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
     dispatch({ type: "PLAY_AGAIN" });
   };
 
-  //* Handle restart from modal
-  const handleRestartGame = (): void => {
-    dispatch({ type: "RESTART_GAME" });
+  //* Handle start from modal
+  const handleStartGame = (): void => {
+    dispatch({ type: "INITIALIZE" });
   };
 
   const InstructionModal = () => (
@@ -250,6 +250,32 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
       </div>
     </div>
   );
+
+  //* Start game modal component
+  const StartGameModal: React.FC = () => {
+    return (
+      <div className="absolute inset-0 bg-black/60 flex items-center justify-center p-3 z-100">
+        <div className="bg-white rounded-xl p-8 shadow-2xl max-w-md w-full mx-4">
+          <div className="text-center">
+            <h1 className="!text-3xl !font-bold text-gray-700 !mb-4">
+              Treasure Box Game
+            </h1>
+            <p className="text-gray-600 !mb-6 !text-lg">
+              Click on the treasure box to open it and win amazing prizes. You
+              have 3 game credits.
+            </p>
+            <button
+              onClick={handleStartGame}
+              className="bg-black! hover:bg-gray-800! text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-200 flex items-center gap-2 mx-auto cursor-pointer"
+            >
+              <Play size={20} />
+              Start Game
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const PrizeDisplay = () => (
     <div className="flex flex-col items-center justify-center">
@@ -309,13 +335,13 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
   return (
     <>
       <div
-        className="min-h-screen w-full flex flex-col items-center justify-center p-4 bg-cover bg-center bg-no-repeat"
+        className="min-h-screen w-full flex flex-col items-center justify-center bg-cover bg-center bg-no-repeat"
         style={{
           backgroundImage: "url(/game_assets/treasure_box/box_bg.webp)",
         }}
       >
         {/* Game Instructions */}
-        <div className="text-center mb-8 bg-gray-600/40 px-5 py-2 rounded-lg">
+        <div className="text-center mb-8 px-5 py-2 rounded-lg">
           <h1 className="!text-2xl md:!text-4xl !font-bold text-white !mb-4 !drop-shadow-lg">
             Treasure Box Game
           </h1>
@@ -326,61 +352,67 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
           </p>
         </div>
 
-        {/* Game Prize Instructions */}
-        {widgetSettings && widgetSettings.iconDisplay === "enabled" && (
-          <TreasureBoxIcon
-            top={widgetSettings?.verticalPosVal}
-            offset={widgetSettings?.horizontalPosVal}
-            side={widgetSettings.position}
-            bgColor={widgetSettings.iconBg}
-            iconColor={widgetSettings.iconColor}
-            onClick={() => setShowInstructions(!showInstructions)}
-          />
-        )}
+        {/* Start Game Modal */}
+        {!state.initialized && <StartGameModal />}
 
         {/* Game Prize Info Modal */}
         {showInstructions && <InstructionModal />}
 
-        {/* Game Area */}
-        <div className="flex-1 flex items-center justify-center w-full max-w-4xl">
-          {state.gamePhase === "initial" ? (
-            // Initial state: Show 3 boxes
-            <div
-              ref={boxesContainerRef}
-              className="flex flex-col gap-8 md:gap-16 items-center justify-center"
-            >
-              {[0, 1, 2].map((boxIndex) => (
-                <div
-                  key={boxIndex}
-                  className="treasure-box cursor-pointer"
-                  onClick={() => handleBoxClick(boxIndex)}
-                  onMouseEnter={handleBoxMouseEnter}
-                  onMouseLeave={handleBoxMouseLeave}
-                >
-                  <img
-                    src="/game_assets/treasure_box/box_closed.webp"
-                    alt={`Treasure Box ${boxIndex + 1}`}
-                    className="w-32 h-32 object-contain drop-shadow-2xl"
-                  />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <PrizeDisplay />
-          )}
-        </div>
-
-        {/* Footer */}
-        <footer className="w-full py-4 flex justify-center">
-          <div className="flex items-center justify-center gap-2">
-            <span className="text-white text-sm font-normal">Powered by</span>
-            <img
-              src="/assets/logos/logo-white.png"
-              alt="ShopXR Logo"
-              className="h-[20px] object-contain"
+        <div className="relative flex-1 min-h-0 flex flex-col w-full items-center justify-center">
+          {/* Game Prize Instructions */}
+          {widgetSettings && widgetSettings.iconDisplay === "enabled" && (
+            <TreasureBoxIcon
+              top={widgetSettings?.verticalPosVal}
+              offset={widgetSettings?.horizontalPosVal}
+              side={widgetSettings.position}
+              bgColor={widgetSettings.iconBg}
+              iconColor={widgetSettings.iconColor}
+              onClick={() => setShowInstructions(!showInstructions)}
             />
+          )}
+
+
+          {/* Game Area */}
+          <div className="flex-1 flex items-center justify-center w-full max-w-4xl">
+            {state.gamePhase === "initial" ? (
+              // Initial state: Show 3 boxes
+              <div
+                ref={boxesContainerRef}
+                className="flex flex-col gap-8 md:gap-16 items-center justify-center"
+              >
+                {[0, 1, 2].map((boxIndex) => (
+                  <div
+                    key={boxIndex}
+                    className="treasure-box cursor-pointer"
+                    onClick={() => handleBoxClick(boxIndex)}
+                    onMouseEnter={handleBoxMouseEnter}
+                    onMouseLeave={handleBoxMouseLeave}
+                  >
+                    <img
+                      src="/game_assets/treasure_box/box_closed.webp"
+                      alt={`Treasure Box ${boxIndex + 1}`}
+                      className="w-32 h-32 object-contain drop-shadow-2xl"
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <PrizeDisplay />
+            )}
           </div>
-        </footer>
+
+          {/* Footer */}
+          <footer className="w-full py-4 flex justify-center">
+            <div className="flex items-center justify-center gap-2">
+              <span className="text-white text-sm font-normal">Powered by</span>
+              <img
+                src="/assets/logos/logo-white.png"
+                alt="ShopXR Logo"
+                className="h-[20px] object-contain"
+              />
+            </div>
+          </footer>
+        </div>
       </div>
     </>
   );

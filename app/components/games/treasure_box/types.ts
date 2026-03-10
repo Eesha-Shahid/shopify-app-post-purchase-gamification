@@ -10,9 +10,11 @@ export interface GameState {
   gamePhase: GamePhase;
   selectedBox: number | null;
   boxResults: (IPrize | null)[];
+  initialized: boolean;
 }
 
 export type GameAction =
+  | { type: "INITIALIZE" }
   | { type: "SELECT_BOX"; boxIndex: number; result: IPrize }
   | { type: "PLAY_AGAIN" }
   | { type: "CLOSE_GAME" }

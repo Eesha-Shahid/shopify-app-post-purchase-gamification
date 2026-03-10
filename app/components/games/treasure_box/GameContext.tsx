@@ -10,11 +10,17 @@ const initialState: GameState = {
   gamePhase: "initial",
   selectedBox: null,
   boxResults: [null, null, null],
+  initialized: false,
 };
 
 //* Game state reducer - handles all state changes
 const gameReducer = (state: GameState, action: GameAction): GameState => {
   switch (action.type) {
+    case "INITIALIZE": 
+      return {
+        ...state,
+        initialized: true,
+      }
     case "SELECT_BOX":
       return {
         ...state,

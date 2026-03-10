@@ -1,7 +1,7 @@
 import { INoPrize, IPrize } from "app/definitions/types";
 import { createContext, useContext, useState, ReactNode, FC } from "react";
 import { IWidgetSettings } from "../types";
-import { capitalize } from "app/utils";
+import { capitalize, getPrizeMessage } from "app/utils";
 import { PRIZE_LABELS } from "app/constants";
 
 export interface Box3DContextType {
@@ -110,21 +110,7 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({
     const outcomes: IPrize[] = [];
     for (let i = 0; i < 3; i++) {
       const prize = generatePrize();
-      let message: string;
-
-      if (prize.type === 1 && (prize as any).discountCode) {
-        message = `You won a ${prize.name}. Use code ${(prize as any).discountCode}.`;
-      } else if (prize.type === 2) {
-        message = `You won a Free ${prize.name}. Check your email for details.`;
-      } else if (prize.type === 3) {
-        message = `You won a free ${prize.name}! We'll contact you soon.`;
-      } else if (prize.type === 4) {
-        message = "Better Luck Next Time";
-      } else if (prize.message && prize.message.trim() !== "") {
-        message = prize.message;
-      } else {
-        message = `You won a ${capitalize(PRIZE_LABELS[prize.type])}!`;
-      }
+      const message = getPrizeMessage(prize);
       outcomes.push({ ...prize, message });
     }
     setPrizeOutcomes(outcomes);

@@ -198,19 +198,28 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
             const rowDelegateId = `order-${item.orderNumber}-link`;
             return (
               <s-table-row key={item.orderNumber} clickDelegate={rowDelegateId}>
-                <s-table-cell># {item.orderNumber} {item.status === 1 ? "(Cancelled)" : item.status === 2 ? "(Refunded)" : ""}</s-table-cell>
                 <s-table-cell>
-                  <text
+                  # {item.orderNumber}{" "}
+                  {item.status === 1
+                    ? "(Cancelled)"
+                    : item.status === 2
+                      ? "(Refunded)"
+                      : ""}
+                </s-table-cell>
+
+                <s-table-cell>
+                  <s-link
                     id={rowDelegateId}
-                    className="cursor-pointer"
+                    tone="neutral"
                     onClick={() => {
                       setSelectedOrder(item);
                       handleOpen();
                     }}
                   >
-                    {item.order.customerName}
-                  </text>
+                    <s-text>{item.order.customerName}</s-text>
+                  </s-link>
                 </s-table-cell>
+
                 <s-table-cell>$ {item.order.amountSpent}</s-table-cell>
                 <s-table-cell>
                   {Array.isArray(item.prizes) && item.prizes.length > 0
@@ -263,19 +272,30 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
       >
         {selectedOrder ? (
           <s-stack direction="block" gap="small">
-            <s-text><strong>Customer:</strong> {selectedOrder.order.customerName}</s-text>
-            <s-text><strong>Amount Spent: </strong>$ {selectedOrder.order.amountSpent}</s-text>
-            <s-text><strong>
-              Prizes Won: </strong>{" "}
-              {selectedOrder.prizes.length > 0
-                ? selectedOrder.prizes.join(", ")
-                : <i>None</i>}
+            <s-text>
+              <strong>Customer:</strong> {selectedOrder.order.customerName}
+            </s-text>
+            <s-text>
+              <strong>Amount Spent: </strong>$ {selectedOrder.order.amountSpent}
+            </s-text>
+            <s-text>
+              <strong>Prizes Won: </strong>{" "}
+              {selectedOrder.prizes.length > 0 ? (
+                selectedOrder.prizes.join(", ")
+              ) : (
+                <i>None</i>
+              )}
             </s-text>
             <s-divider />
-            <s-stack direction="inline" justifyContent="space-between" alignItems="center">
+            <s-stack
+              direction="inline"
+              justifyContent="space-between"
+              alignItems="center"
+            >
               <s-text>Remaining Credit: {selectedOrder.remainingCredit}</s-text>
               {selectedOrder.gameLink && (
                 <s-button
+                  disabled={selectedOrder.remainingCredit === 0}
                   variant={ButtonVariant.Primary}
                   onClick={() => {
                     navigator.clipboard.writeText(selectedOrder.gameLink);

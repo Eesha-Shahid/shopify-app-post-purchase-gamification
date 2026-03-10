@@ -93,7 +93,7 @@ export const useGameStore = create<GameState>((set) => ({
 
   startGameSession: async () => {
     set({ gameSession: { status: 'loading' }})
-    const game = await startGameSession();    
+    const game = await startGameSession(); 
 
     if (game.error) {
       set({ gameSession: { status: 'idle', error: game.error as string }});

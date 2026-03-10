@@ -6,7 +6,6 @@ import * as THREE from "three";
 import { Play, RotateCcw, XIcon } from "lucide-react";
 import gsap from "gsap";
 import { Group } from "three";
-import { PRIZE_LABELS } from "app/constants";
 import { GiftIcon } from "app/components/settings";
 
 interface GLTFResult {
@@ -336,7 +335,7 @@ const PrizeDisplay: React.FC = () => {
   const { chances, continueGame, currentPrize } = useBox3D();
 
   return (
-    <div className="absolute bottom-40 left-1/2 -translate-x-1/2 w-full flex items-center justify-center z-50">
+    <div className="absolute bottom-40 left-1/2 -translate-x-1/2 w-full flex items-center justify-center z-50 px-8">
       <div className="text-center">
         {/* Prize Title */}
         <h2 className="text-2xl !font-black !drop-shadow-2xl animate-pulse !mb-12">
@@ -357,16 +356,18 @@ const PrizeDisplay: React.FC = () => {
   );
 };
 
-//* Chance Display Component - Updated to show shake progress
+//* Chance Display Component
 const ChanceDisplay: React.FC = () => {
   const { chances } = useBox3D();
   return (
-    <div className="absolute top-8 inset-x-0 z-0 text-center bg-gray-600/40 px-5 py-2 rounded-lg mx-2">
-      <h1 className="text-2xl !font-bold text-white !mb-4 !drop-shadow-lg">
+    <div className="relative z-10 text-center px-4 rounded-lg" style={{ paddingBlock: '2rem' }}>
+      <h1 className="!text-2xl md:!text-4xl !font-bold text-white !mb-4 !drop-shadow-lg">
         3D Treasure Box
       </h1>
-      <p className="text-xl text-white !drop-shadow-md">
-        You have {chances} game credits. Shake the box and win your prize.
+      <p className="!text-lg md:!text-xl text-white !drop-shadow-md">
+        You have {chances} game{" "}
+        {(chances ?? 0) > 1 ? "credits" : "credit"}. Tap on the
+        treasure box to open it and win your prize.
       </p>
     </div>
   );
@@ -435,42 +436,43 @@ const BoxMainGame: React.FC = () => {
   );
 
   return (
-    <div className="relative w-full h-screen overflow-hidden">
+    // <div className="relative w-full h-screen overflow-hidden">
       <div
+        className="flex flex-col h-full relative"
         style={{
           background:
             chances === 3 || showWinModal || gameOver
               ? "rgba(0,0,0,0.5)"
               : "transparent",
-          borderRadius: "0.5rem",
-          height: "100%",
         }}
       >
-        <Scene3D />
-
-        {/* Game Prize Instructions */}
-        {widgetSettings && widgetSettings.iconDisplay === "enabled" && (
-          <GiftIcon
-            top={widgetSettings?.verticalPosVal}
-            offset={widgetSettings?.horizontalPosVal}
-            side={widgetSettings.position}
-            bgColor={widgetSettings.iconBg}
-            iconColor={widgetSettings.iconColor}
-            onClick={() => setShowInstructions(!showInstructions)}
-          />
-        )}
+        
+        {/* Chances Display */}
+        <ChanceDisplay />
 
         {/* Instruction Modal */}
         {showInstructions && <InstructionModal />}
-
-        {/* Chances Display */}
-        {gameStarted && <ChanceDisplay />}
 
         {/* Start Game Modal */}
         {!gameStarted && <StartGameModal />}
 
         {/* Win Modal */}
         {showWinModal && <PrizeDisplay />}
+
+        <div className="relative flex-1 min-h-0">
+          <Scene3D />
+          {/* Game Prize Instructions */}
+          {widgetSettings && widgetSettings.iconDisplay === "enabled" && (
+            <GiftIcon
+              top={widgetSettings?.verticalPosVal}
+              offset={widgetSettings?.horizontalPosVal}
+              side={widgetSettings.position}
+              bgColor={widgetSettings.iconBg}
+              iconColor={widgetSettings.iconColor}
+              onClick={() => setShowInstructions(!showInstructions)}
+            />
+          )}
+        </div>
 
         {/* Footer */}
         <footer className="absolute bottom-8 left-1/2 transform -translate-x-1/2 z-10 w-full py-4 flex justify-center">
@@ -484,7 +486,7 @@ const BoxMainGame: React.FC = () => {
           </div>
         </footer>
       </div>
-    </div>
+    // </div>
   );
 };
 

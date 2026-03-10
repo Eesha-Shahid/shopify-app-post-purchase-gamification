@@ -15,8 +15,10 @@ import {
   addFreeProductsToOrder,
   addPrizeToOrder,
   getActiveGamificationCampaign,
+  getGamificationCampaigns,
   getOrderByID,
   getPrizeByID,
+  getWidgetSettings,
 } from "app/api";
 import { OrderAndPrize, Prize } from "@prisma/client";
 import db from "app/db.server";
@@ -273,45 +275,49 @@ const startGameSession = async (
 ): Promise<Response> => {
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
-    if (orderAndPrize.remainingCredit <= 0) {
-      throw new HttpError("Credit Not Sufficient Enough To Deduct", 422);
-    }
 
-    await db.gamificationCampaign.update({
+    const campaign = await db.gamificationCampaign.findFirst({
       where: { id: orderAndPrize.campaignID, shop: shop },
-      data: {
-        playCount: {
-          increment: 1,
-        },
-      },
+      include: { prizes: true },
     });
+    const campaignStatus = calculateCampaignStatus(
+      campaign?.status!,
+      campaign?.start as unknown as string,
+      campaign?.end as unknown as string,
+    );
+    const expired = campaignStatus === 2 || campaign?.deletedAt != null;
 
-    const updatedData = await db.orderAndPrize.update({
-      where: { id: orderAndPrize.id, shop: shop },
-      include: { campaign: { include: { prizes: true } } },
-      data: {
-        remainingCredit: {
-          decrement: 1,
+    let updatedOrderAndPrize = null;
+    if (!expired) {
+      await db.gamificationCampaign.update({
+        where: { id: campaign?.id },
+        data: {
+          playCount: {
+            increment: 1,
+          },
         },
-      },
-    });
+      });
 
-    const { campaign } = updatedData;
+      if (orderAndPrize.remainingCredit <= 0) {
+        throw new HttpError("Credit Not Sufficient Enough To Deduct", 422);
+      }
 
-    let campaignStatus = 2;
-    if (campaign) {
-      campaignStatus = calculateCampaignStatus(
-        campaign.status,
-        campaign.start as unknown as string,
-        campaign.end as unknown as string,
-      );
+      updatedOrderAndPrize = await db.orderAndPrize.update({
+        where: { id: orderAndPrize.id, shop: shop },
+        include: { campaign: { include: { prizes: true } } },
+        data: {
+          remainingCredit: {
+            decrement: 1,
+          },
+        },
+      });
     }
 
     return prepareSuccessResponse(
       {
         playCount: campaign?.playCount,
         selectedGame: campaign?.gameType,
-        expired: campaignStatus === 2 || campaign?.deletedAt != null,
+        expired,
         prizes: campaign?.prizes.map((prize) => ({
           ...prize,
           products: (prize.products ?? []).map((productID) =>
@@ -322,7 +328,9 @@ const startGameSession = async (
             value: prize.winningProbabilityValue,
           },
         })),
-        remainingCredit: updatedData.remainingCredit,
+        remainingCredit: expired
+          ? orderAndPrize.remainingCredit
+          : updatedOrderAndPrize?.remainingCredit,
       },
       "Game Session Started Successfully",
     );

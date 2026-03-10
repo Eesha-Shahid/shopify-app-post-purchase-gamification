@@ -20,7 +20,7 @@ const ScratchCardIcon = ({
       onClick={onClick}
       className="absolute cursor-pointer"
       style={{
-        top: `${top}%`,
+        top: `min(${top}%, calc(100% - 25px))`,
         transform: "translateY(-50%)",
         ...(side === "left"
           ? { left: `${offset}px`, right: "auto" }

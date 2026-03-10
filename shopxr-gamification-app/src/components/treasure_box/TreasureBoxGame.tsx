@@ -318,7 +318,7 @@ const TreasureBoxGame = () => {
 
   return (
     <div
-      className="min-h-screen w-full flex flex-col items-center justify-between p-4 bg-cover bg-center bg-no-repeat"
+      className="min-h-screen w-full flex flex-col items-center justify-between bg-cover bg-center bg-no-repeat overflow-hidden"
       style={{
         backgroundImage: "url(/game_assets/treasure_box/box_bg.webp)",
       }}
@@ -333,7 +333,7 @@ const TreasureBoxGame = () => {
       />
 
       {/* Game Instructions */}
-      <div className="text-center mb-8 bg-gray-600/40 px-5 py-2 rounded-lg">
+      <div className="text-center mb-8 px-5 py-2 rounded-lg">
         <h1 className="!text-2xl md:!text-4xl !font-bold text-white !mb-4 !drop-shadow-lg">
           Treasure Box Game
         </h1>
@@ -344,63 +344,66 @@ const TreasureBoxGame = () => {
         </p>
       </div>
 
-      {/* Game Prize Instructions */}
-      {widgetSettings && widgetSettings.iconDisplay && (
-        <TreasureBoxIcon
-          top={widgetSettings?.verticalPosVal}
-          offset={widgetSettings?.horizontalPosVal}
-          side={widgetSettings.position}
-          bgColor={widgetSettings.iconBg}
-          iconColor={widgetSettings.iconColor}
-          onClick={() => setShowInstructions(!showInstructions)}
-        />
-      )}
-
       {/* Game Prize Info Modal */}
       {showInstructions && <InstructionModal />}
 
-      {/* Game Area */}
-      <div className="flex-1 flex items-center justify-center w-full max-w-4xl">
-        {state.gamePhase === "initial" ? (
-          // Initial state: Show 3 boxes
-          <div
-            ref={boxesContainerRef}
-            className="flex flex-col md:flex-row gap-8 md:gap-16 items-center justify-center"
-          >
-            {[0, 1, 2].map((boxIndex) => (
-              <div
-                key={boxIndex}
-                className="treasure-box cursor-pointer"
-                onClick={() => handleBoxClick(boxIndex)}
-                onMouseEnter={handleBoxMouseEnter}
-                onMouseLeave={handleBoxMouseLeave}
-              >
-                <img
-                  src="/game_assets/treasure_box/box_closed.webp"
-                  alt={`Treasure Box ${boxIndex + 1}`}
-                  className="w-32 h-32 md:w-48 md:h-48 lg:w-56 lg:h-56 object-contain drop-shadow-2xl"
-                />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <PrizeDisplay />
+      <div className="relative flex-1 min-h-0 flex flex-col w-full items-center justify-center">
+        {/* Game Prize Instructions */}
+        {widgetSettings && widgetSettings.iconDisplay && (
+          <TreasureBoxIcon
+            top={widgetSettings?.verticalPosVal}
+            offset={widgetSettings?.horizontalPosVal}
+            side={widgetSettings.position}
+            bgColor={widgetSettings.iconBg}
+            iconColor={widgetSettings.iconColor}
+            onClick={() => setShowInstructions(!showInstructions)}
+          />
         )}
+
+        {/* Game Area */}
+        <div className="flex-1 flex items-center justify-center w-full max-w-4xl">
+          {state.gamePhase === "initial" ? (
+            // Initial state: Show 3 boxes
+            <div
+              ref={boxesContainerRef}
+              className="flex flex-col md:flex-row gap-8 md:gap-16 items-center justify-center"
+            >
+              {[0, 1, 2].map((boxIndex) => (
+                <div
+                  key={boxIndex}
+                  className="treasure-box cursor-pointer"
+                  onClick={() => handleBoxClick(boxIndex)}
+                  onMouseEnter={handleBoxMouseEnter}
+                  onMouseLeave={handleBoxMouseLeave}
+                >
+                  <img
+                    src="/game_assets/treasure_box/box_closed.webp"
+                    alt={`Treasure Box ${boxIndex + 1}`}
+                    className="w-32 h-32 md:w-48 md:h-48 lg:w-56 lg:h-56 object-contain drop-shadow-2xl"
+                  />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <PrizeDisplay />
+          )}
+        </div>
+
+        {/* Footer */}
+        <footer className="w-full py-4 flex justify-center">
+          <div className="flex items-center justify-center gap-2">
+            <span className="text-white text-xs md:text-base font-normal">
+              Powered by
+            </span>
+            <img
+              src="/logos/logo-white.png"
+              alt="ShopXR Logo"
+              className="h-4 md:h-6 object-contain"
+            />
+          </div>
+        </footer>
       </div>
 
-      {/* Footer */}
-      <footer className="w-full py-4 flex justify-center">
-        <div className="flex items-center justify-center gap-2">
-          <span className="text-white text-xs md:text-base font-normal">
-            Powered by
-          </span>
-          <img
-            src="/logos/logo-white.png"
-            alt="ShopXR Logo"
-            className="h-4 md:h-6 object-contain"
-          />
-        </div>
-      </footer>
     </div>
   );
 };

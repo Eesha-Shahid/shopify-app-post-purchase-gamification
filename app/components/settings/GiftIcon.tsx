@@ -9,13 +9,13 @@ interface GiftIconProps {
 }
 
 const GiftIcon = ({ onClick, top, side, offset, bgColor, iconColor, type = "vh" }: GiftIconProps) => {
-  const topClamped = Math.min(Math.max(top, 3), 97);
+  const calculatedTop = type == 'vh' ? `min(${top}%, calc(100% - 25px))` : `${top}%` ;
   return (
     <div
       onClick={onClick}
       className="absolute cursor-pointer z-50"
       style={{
-        top: `${topClamped}${type === "vh" ? "vh" : "%"}`,
+        top: calculatedTop,
         transform: "translateY(-50%)",
         ...(side === "left"
           ? { left: `${offset}px`, right: "auto" }

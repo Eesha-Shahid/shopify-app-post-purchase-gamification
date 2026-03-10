@@ -91,7 +91,7 @@ const ScratchPrizeReveal: React.FC = () => {
             shadow-md
           "
         >
-          Try Again
+          Play Again
         </button>
       )}
     </div>

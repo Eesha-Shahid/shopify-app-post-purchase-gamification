@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { PRIZE_LABELS } from "@src/constants";
 import type { ICouponPrize, INoPrize, IPrize } from "@src/types";
 import type {
   GameState,
@@ -8,7 +7,7 @@ import type {
   ScratchGameProviderProps,
 } from "./types";
 import { useGameStore } from "@src/stores/useGameStore";
-import { capitalize } from "@src/utils";
+import { getPrizeMessage } from "@src/utils";
 
 //* Prize Logic
 const mapPrizeToDisplay = (prize: IPrize): PrizeDisplay => {
@@ -31,20 +30,7 @@ const mapPrizeToDisplay = (prize: IPrize): PrizeDisplay => {
       break;
   }
 
-  let message: string;
-  if (prize.type === 1 && (prize as any).discountCode) {
-    message = `You won a ${prize.name}. Use code ${(prize as any).discountCode}.`;
-  } else if (prize.type === 2) {
-    message = `You won a Free ${prize.name}. Check your email for details.`;
-  } else if (prize.type === 3) {
-    message = `You won a free ${prize.name}! We'll contact you soon.`;
-  } else if (prize.type === 4) {
-    message = "Better Luck Next Time";
-  } else if (prize.message && prize.message.trim() !== "") {
-    message = prize.message;
-  } else {
-    message = `You won a ${capitalize(PRIZE_LABELS[prize.type])}!`;
-  }
+  const message = getPrizeMessage(prize);
 
   return {
     id: prize.id,

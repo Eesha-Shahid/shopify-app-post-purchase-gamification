@@ -17,12 +17,13 @@ const ScratchCardIcon = ({
   iconColor,
   type = "vh"
 }: ScratchCardIconProps) => {
+  const calculatedTop = type == 'vh' ? `min(${top}%, calc(100% - 25px))` : `${top}%` ;
   return (
     <div
       onClick={onClick}
       className="absolute cursor-pointer"
       style={{
-        top: `${top}${type === "vh" ? "vh" : "%"}`,
+        top: calculatedTop,
         transform: "translateY(-50%)",
         ...(side === "left"
           ? { left: `${offset}px`, right: "auto" }
