@@ -129,7 +129,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       const addResponse = await addPrizeToOrderAndPrize(
         admin,
         shop,
-        orderAndPrize.id,
+        orderAndPrize,
         Number(prize),
       );
       const addResult = await addResponse.json();

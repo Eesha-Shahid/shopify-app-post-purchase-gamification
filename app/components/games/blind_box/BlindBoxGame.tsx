@@ -145,7 +145,7 @@ export default function BlindBoxGame(): JSX.Element {
         left: "50%",
         top: "50%",
         xPercent: -50,
-        yPercent: -50,
+        yPercent: -30,
         delay: 1,
       },
       "-=0.3",
@@ -293,7 +293,7 @@ export default function BlindBoxGame(): JSX.Element {
   };
 
   const PrizeDisplay = ({ prize }: { prize: IPrize }) => (
-    <div className="w-full absolute bottom-24 left-1/2 transform -translate-x-1/2 text-center space-y-2 px-8">
+    <div className="w-full absolute bottom-24 left-1/2 transform -translate-x-1/2 text-center space-y-2 px-2">
       {/* Prize Title */}
       <h2 className="!text-2xl !font-black !mb-8 !drop-shadow-2xl animate-pulse">
         <span className="bg-gradient-to-r from-yellow-700 via-yellow-600 to-yellow-500 bg-clip-text text-transparent">
@@ -370,7 +370,7 @@ export default function BlindBoxGame(): JSX.Element {
           )}
 
           {/* Main Game Area */}
-          <div className="flex-1 flex items-center justify-center px-4 relative">
+          <div className="w-full flex-1 flex items-center justify-center px-4 relative">
             {/* Prize Display - Positioned behind the boxes, shown during animation */}
             {currentPrize &&
               (gamePhase === "boxSelected" ||
@@ -436,13 +436,13 @@ export default function BlindBoxGame(): JSX.Element {
             </div>
           </footer>
 
-          {/* Loading indicator during animations */}
-          {isAnimating && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-30 z-30">
-              <Loader />
-            </div>
-          )}
         </div>
+        {/* Loading indicator during animations */}
+        {isAnimating && (
+          <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-30 z-30">
+            <Loader />
+          </div>
+        )}
       </div>
     </div>
   );

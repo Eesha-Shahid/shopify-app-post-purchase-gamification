@@ -151,6 +151,8 @@ export default function Settings() {
 
   const isSubmitting =
     ["submitting"].includes(fetcher.state) && fetcher.formMethod === "POST";
+  const isSaving =
+    isSubmitting && fetcher.formData?.get("formAction") === "save";
 
   // For handling navigation in case of DIRTY
   const [pendingBlocker, setPendingBlocker] = useState<ReturnType<
@@ -196,6 +198,7 @@ export default function Settings() {
     const { widgetType, ...settingsWithoutWidgetType } = currentSettings;
 
     const formData = new FormData();
+    formData.append("formAction", "save");
     formData.append("settings", JSON.stringify(settingsWithoutWidgetType));
 
     fetcher.submit(formData, { method: "POST" });
@@ -220,7 +223,8 @@ export default function Settings() {
       content: "Save",
       accessibilityLabel: "Save action label",
       onClick: handleSave,
-      loading: isSubmitting,
+      loading: isSaving,
+      disabled: !isDirty
     },
   };
 

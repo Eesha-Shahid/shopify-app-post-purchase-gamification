@@ -278,6 +278,61 @@ const startGameSession = async (
 
     const campaign = await db.gamificationCampaign.findFirst({
       where: { id: orderAndPrize.campaignID, shop: shop },
+      include: { prizes: { include: { imageFile: true } } },
+    });
+    const campaignStatus = calculateCampaignStatus(
+      campaign?.status!,
+      campaign?.start as unknown as string,
+      campaign?.end as unknown as string,
+    );
+    const expired = campaignStatus === 2 || campaign?.deletedAt != null;
+
+    return prepareSuccessResponse(
+      {
+        playCount: campaign?.playCount,
+        selectedGame: campaign?.gameType,
+        expired,
+        prizes: campaign?.prizes.map((prize) => ({
+          ...prize,
+          products: (prize.products ?? []).map((productID) =>
+            Number(productID),
+          ),
+          winningProbability: {
+            mode: prize.winningProbabilityMode,
+            value: prize.winningProbabilityValue,
+          },
+        })),
+        remainingCredit: orderAndPrize.remainingCredit
+      },
+      "Game Session Started Successfully",
+    );
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return prepareFailedResponse(error.message, null, error.status);
+    }
+    return prepareFailedResponse(error, "Failed to Start Game Session");
+  }
+};
+
+const addPrizeToOrderAndPrize = async (
+  admin: AdminApiContext,
+  shop: string,
+  orderAndPrize: OrderAndPrize,
+  // orderID: number,
+  prizeID: number,
+  // campaignID: number
+): Promise<Response> => {
+  try {
+    if (!shop) throw new HttpError("Unauthorized Access", 401);
+    if (!prizeID) throw new HttpError("Missing Prize ID", 400);
+
+    const orderID = Number(orderAndPrize.id)
+
+    const [prizeResponse] = await resolveAll([getPrizeByID(prizeID)]);
+    if (prizeResponse.error) throw new Error(prizeResponse.error);
+
+    const campaign = await db.gamificationCampaign.findFirst({
+      where: { id: orderAndPrize.campaignID, shop: shop },
       include: { prizes: true },
     });
     const campaignStatus = calculateCampaignStatus(
@@ -286,6 +341,15 @@ const startGameSession = async (
       campaign?.end as unknown as string,
     );
     const expired = campaignStatus === 2 || campaign?.deletedAt != null;
+
+    const prize = prizeResponse.data as Prize;
+
+    if (expired) {
+      return prepareSuccessResponse({
+        success: false, 
+        expired
+      }, "Gamification Campaign has expired!")
+    }
 
     let updatedOrderAndPrize = null;
     if (!expired) {
@@ -312,50 +376,6 @@ const startGameSession = async (
         },
       });
     }
-
-    return prepareSuccessResponse(
-      {
-        playCount: campaign?.playCount,
-        selectedGame: campaign?.gameType,
-        expired,
-        prizes: campaign?.prizes.map((prize) => ({
-          ...prize,
-          products: (prize.products ?? []).map((productID) =>
-            Number(productID),
-          ),
-          winningProbability: {
-            mode: prize.winningProbabilityMode,
-            value: prize.winningProbabilityValue,
-          },
-        })),
-        remainingCredit: expired
-          ? orderAndPrize.remainingCredit
-          : updatedOrderAndPrize?.remainingCredit,
-      },
-      "Game Session Started Successfully",
-    );
-  } catch (error) {
-    if (error instanceof HttpError) {
-      return prepareFailedResponse(error.message, null, error.status);
-    }
-    return prepareFailedResponse(error, "Failed to Start Game Session");
-  }
-};
-
-const addPrizeToOrderAndPrize = async (
-  admin: AdminApiContext,
-  shop: string,
-  orderID: number,
-  prizeID: number,
-): Promise<Response> => {
-  try {
-    if (!shop) throw new HttpError("Unauthorized Access", 401);
-    if (!prizeID) throw new HttpError("Missing Prize ID", 400);
-
-    const [prizeResponse] = await resolveAll([getPrizeByID(prizeID)]);
-    if (prizeResponse.error) throw new Error(prizeResponse.error);
-
-    const prize = prizeResponse.data as Prize;
 
     if (prize.type === 1) {
       const [orderResponse] = await resolveAll([getOrderByID(admin, orderID)]);
@@ -385,6 +405,7 @@ const addPrizeToOrderAndPrize = async (
     }
 
     await addPrizeToOrder(orderID, prizeID);
+
     return prepareSuccessResponse(
       {
         id: prize.id,

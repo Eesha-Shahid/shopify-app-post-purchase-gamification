@@ -99,9 +99,10 @@ export const useGameStore = create<GameState>((set) => ({
       set({ gameSession: { status: 'idle', error: game.error as string }});
     } else {
       const { remainingCredit, playCount, expired, prizes, selectedGame } = game.data;
+      console.log({ prizes })
       set((state) => ({
         initialized: state.selectedGame === selectedGame ? true : false,
-        remainingCredit,
+        remainingCredit: remainingCredit-1,
         selectedGame: selectedGame,
         playCount,
         expired,
@@ -115,6 +116,9 @@ export const useGameStore = create<GameState>((set) => ({
     const prize = await addPrizeWon(prizeID)
     if (prize.error) {
       set({ gameSession: { error: prize.error } })
+    }
+    else if (!prize.data.success) {
+      set({ expired: prize.data.expired })
     }
   },
 

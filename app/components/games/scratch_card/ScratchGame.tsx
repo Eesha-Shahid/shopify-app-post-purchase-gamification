@@ -31,7 +31,7 @@ const ScratchGame: React.FC = () => {
   const [showInstructions, setShowInstructions] = useState<boolean>(false);
 
   const InstructionModal = () => (
-    <div className="absolute inset-0 top-[50%] flex items-center justify-center p-3 z-100">
+    <div className="absolute inset-0 flex items-center justify-center p-3 z-100">
       <div className="bg-[#232323] text-white p-10 rounded-3xl max-w-sm w-full min-h-[500px] flex flex-col gap-6">
         {/* Header */}
         <div className="flex justify-between items-center">
@@ -113,8 +113,10 @@ const ScratchGame: React.FC = () => {
         </p>
       </div>
 
+      {showInstructions && <InstructionModal />}
+
       <div className="relative flex-1 min-h-0 flex flex-col w-full items-center justify-start z-50">
-        <div className="max-w-2xl mx-auto mt-8">
+        <div className="max-w-2xl mx-auto">
           {/* Game Area */}
           <div className="text-center">
             {gameState === "ready" && (
@@ -233,7 +235,6 @@ const ScratchGame: React.FC = () => {
           />
         )}
 
-        {showInstructions && <InstructionModal />}
       </div>
       {/* Prize Reveal Modal */}
       <ScratchPrizeReveal />

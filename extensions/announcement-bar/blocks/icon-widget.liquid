@@ -78,7 +78,7 @@
           topPosition = headerHeight;
         } else if (settings.verticalPosVal === 100) {
           // 100% = bottom of viewport with small buffer
-          topPosition = viewportHeight - widgetHeight - 10;
+          topPosition = viewportHeight - widgetHeight;
         } else {
           // For values in between, position the widget's center at the percentage point
           const targetCenterPoint = headerHeight + (settings.verticalPosVal / 100) * availableHeight;
