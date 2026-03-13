@@ -214,7 +214,7 @@ const TreasureBox: React.FC = () => {
       // When prize is revealed
       gsap.to(groupRef.current.position, {
         duration: 1,
-        y: -0.3,
+        y: 1,
         ease: "power3.out",
       });
 
@@ -229,7 +229,7 @@ const TreasureBox: React.FC = () => {
       // Reset to default position when game restarts
       gsap.to(groupRef.current.position, {
         duration: 1,
-        y: -1.5,
+        y: -0.5,
         ease: "power2.inOut",
       });
 
@@ -332,11 +332,11 @@ const PrizeDisplay: React.FC = () => {
   if (!currentPrize) return null;
 
   return (
-    <div className="absolute bottom-40 left-1/2 text-center space-y-6 transform -translate-x-1/2 z-20 w-full flex flex-col items-center">
+    <div className="absolute bottom-40 left-1/2 text-center space-y-6 transform -translate-x-1/2 z-20 w-full flex flex-col items-center px-4">
       {/* Prize Title */}
-      <h2 className="!text-2xl md:!text-4xl lg:!text-5xl !font-black !drop-shadow-2xl animate-pulse !mb-12">
+      <h2 className="!text-2xl !text-2xl md:!text-4xl !font-black !drop-shadow-2xl animate-pulse !mb-12">
         <span className="bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent">
-          {currentPrize.message}
+          {currentPrize?.message}
         </span>
       </h2>
 
@@ -441,7 +441,7 @@ const BoxMainGame: React.FC = () => {
 
   return (
     <div
-      className="flex flex-col h-full relative"
+      className="flex flex-col h-svh relative"
       style={{
         background:
           remainingCredit === 0 || showWinModal

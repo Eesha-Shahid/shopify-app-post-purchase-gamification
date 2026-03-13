@@ -72,7 +72,7 @@ const ScratchGame: React.FC = () => {
 
   return (
     <div
-      className="relative h-screen flex flex-col"
+      className="relative h-svh flex flex-col"
       style={{
         background:
           isScratchedEnough || gameState == "revealed"
@@ -108,7 +108,7 @@ const ScratchGame: React.FC = () => {
 
       {/* Game Area */}
       <div className="relative flex-1 min-h-0 flex flex-col w-full items-center justify-start">
-        <div className="max-w-2xl mx-auto mt-8">
+        <div className="max-w-2xl mx-auto mt-8 px-4 md:px-0">
           <GameCheckpoint
             startModal={{
               visible: gameState === "ready",

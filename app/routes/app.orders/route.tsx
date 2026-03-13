@@ -10,7 +10,7 @@ import {
 } from "react-router";
 import { authenticate } from "app/shopify.server";
 import { CustomSelect, IndexTablePrizes, PageLayout, Typography } from "app/components";
-import { resolveAll } from "app/utils";
+import { buildGameLink, resolveAll } from "app/utils";
 import {
   IGamificationCampaign,
   IOrder,
@@ -53,6 +53,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
     const { admin, session } = await authenticate.admin(request);
+    const shop = session.shop;
     const url = new URL(request.url);
     const campaignId = url.searchParams.get("campaignId");
 
@@ -76,17 +77,16 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       const [ordersResult] = await resolveAll([
         getOrdersAndPrizesByCampaignID(
           admin,
-          session.shop,
+          shop,
           Number(targetCampaignId),
         ),
       ]);
       if (ordersResult.error) throw new Error(ordersResult.error);
-      const baseUrl = process.env.VITE_APP_URL;
       orders = {
         data: ordersResult.data.map((order: any) => ({
           ...order,
           gameLink: order.gameToken && order.hmac
-            ? `${baseUrl}/?token=${order.gameToken}&hmac=${order.hmac}`
+            ? buildGameLink(shop, order.gameToken, order.hmac)
             : null,
         })),
       };

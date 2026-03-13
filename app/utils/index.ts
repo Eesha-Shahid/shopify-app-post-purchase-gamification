@@ -426,8 +426,8 @@ export function signGameToken(token: string) {
     .digest("hex");
 }
 
-export function buildGameLink(token: string, hmac: string) {
-  return `${process.env.VITE_APP_URL}?token=${token}&hmac=${hmac}`
+export function buildGameLink(shop: string, token: string, hmac: string) {
+  return `${process.env.VITE_APP_URL}?shop=${shop}&token=${token}&hmac=${hmac}`
 }
 
 export function getMonthDateRange(year: number, month: number) {

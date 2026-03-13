@@ -145,7 +145,7 @@ export default function BlindBoxGame(): JSX.Element {
         left: "50%",
         top: "50%",
         xPercent: -50,
-        yPercent: -30,
+        yPercent: -50,
         delay: 1,
       },
       "-=0.3",

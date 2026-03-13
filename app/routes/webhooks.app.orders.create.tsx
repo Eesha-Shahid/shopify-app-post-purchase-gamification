@@ -75,7 +75,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
             sendGamificationCampaignLink({
               name: payload.billing_address.name,
               email: payload.contact_email,
-              link: buildGameLink(gameToken, hmac),
+              link: buildGameLink(shop, gameToken, hmac),
             }),
           ]);
 

@@ -290,7 +290,7 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
       </div>
 
       {/* Prize Result Display */}
-      <div ref={prizeResultRef} className="text-center my-8 space-y-6">
+      <div ref={prizeResultRef} className="text-center my-8 space-y-6 px-4">
         {state.selectedBox !== null && state.boxResults[state.selectedBox] && (
           <div className="flex flex-col gap-6">
             <div className="relative">
@@ -335,7 +335,7 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
   return (
     <>
       <div
-        className="min-h-screen w-full flex flex-col items-center justify-center bg-cover bg-center bg-no-repeat"
+        className="h-svh w-full flex flex-col items-center justify-center bg-cover bg-center bg-no-repeat"
         style={{
           backgroundImage: "url(/game_assets/treasure_box/box_bg.webp)",
         }}

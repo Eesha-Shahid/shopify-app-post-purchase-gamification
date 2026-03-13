@@ -81,7 +81,7 @@ const ScratchGame: React.FC = () => {
 
   return (
     <div
-      className="relative h-screen flex flex-col"
+      className="relative h-svh flex flex-col"
       style={{
         background:
           isScratchedEnough || gameState == "revealed"

@@ -23,8 +23,14 @@ export const extractToken = () => {
 
 export const extractHmac = () => {
   const params = new URLSearchParams(window.location.search);
-  const token = params.get("hmac");
-  return token;
+  const hmac = params.get("hmac");
+  return hmac;
+};
+
+export const extractShop = () => {
+  const params = new URLSearchParams(window.location.search);
+  const shop = params.get("shop");
+  return shop;
 };
 
 export const capitalize = (s: string) =>

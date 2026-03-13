@@ -258,7 +258,7 @@ const TreasureBoxGame = () => {
           <img
             src="/game_assets/treasure_box/box_prize1.webp"
             alt={getPrizeInfo(state.boxResults[state.selectedBox]!).text}
-            className="w-40 h-40 md:w-64 md:h-64 lg:w-80 lg:h-80 object-contain drop-shadow-2xl"
+            className="w-40 h-40 md:w-64 md:h-64 object-contain drop-shadow-2xl"
           />
         )}
       </div>
@@ -268,7 +268,7 @@ const TreasureBoxGame = () => {
         {state.selectedBox !== null && state.boxResults[state.selectedBox] && (
           <div className="flex flex-col gap-6">
             <div className="relative">
-              <h2 className="!text-2xl md:!text-4xl lg:!text-5xl !font-black !mb-3 !drop-shadow-2xl animate-pulse">
+              <h2 className="!text-2xl md:!text-4xl !font-black !mb-3 !drop-shadow-2xl animate-pulse">
                 <span className="bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent">
                   {getPrizeInfo(state.boxResults[state.selectedBox]!).text}
                 </span>
@@ -318,7 +318,7 @@ const TreasureBoxGame = () => {
 
   return (
     <div
-      className="min-h-screen w-full flex flex-col items-center justify-between bg-cover bg-center bg-no-repeat overflow-hidden"
+      className="h-svh w-full flex flex-col items-center justify-between bg-cover bg-center bg-no-repeat overflow-hidden"
       style={{
         backgroundImage: "url(/game_assets/treasure_box/box_bg.webp)",
       }}

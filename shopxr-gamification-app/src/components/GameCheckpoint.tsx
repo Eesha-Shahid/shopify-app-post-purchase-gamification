@@ -1,6 +1,7 @@
 import { useGameStore } from "@src/stores/useGameStore";
 import { BaseModal } from "@src/components";
 import { Play } from "lucide-react";
+import { extractShop } from "@src/utils";
 
 interface IGameCheckpoint {
   game?: {
@@ -19,7 +20,8 @@ const GameCheckpoint:React.FC<IGameCheckpoint> = ({ game, startModal }) => {
   const credits = useGameStore(s => s.remainingCredit); 
   const initialized = useGameStore(s => s.initialized);
   const expired = useGameStore(s => s.expired);
-  const storeURL = `https://${import.meta.env.VITE_SHOPIFY_STORE_DOMAIN}`;
+  const shop = extractShop() ?? "";
+  const storeURL = `https://${shop}`;
 
   if (expired) {
     return (

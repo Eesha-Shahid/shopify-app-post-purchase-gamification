@@ -1,12 +1,12 @@
-import { extractHmac, extractToken } from "@src/utils";
+import { extractHmac, extractShop, extractToken } from "@src/utils";
 
 const token = extractToken() ?? "";
 const hmac = extractHmac() ?? "";
+const shop = extractShop() ?? "";
 const appURL = import.meta.env.VITE_SHOPIFY_APP_URL ?? "";
-const shop = import.meta.env.VITE_SHOPIFY_STORE_DOMAIN ?? "";
 
 async function fetchGameAPI(params: Record<string, string | number>) {
-  if (!appURL || !shop)  {
+  if (!appURL)  {
     return {
       error: "The game service is currently unavailable. Please try again later.",
       message: "Network error",
@@ -14,7 +14,7 @@ async function fetchGameAPI(params: Record<string, string | number>) {
     };
   }
 
-  if (!token || !hmac) {
+  if (!token || !hmac || !shop) {
     return {
       error: "Unauthorized access.",
       message: "Missing authentication credentials.",

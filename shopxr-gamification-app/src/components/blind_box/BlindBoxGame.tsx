@@ -292,7 +292,7 @@ export default function BlindBoxGame(): JSX.Element {
   );
 
   const PrizeDisplay = ({ prize }: { prize: IPrize }) => (
-    <div className="w-full absolute bottom-20 left-1/2 transform -translate-x-1/2 text-center mb-8 space-y-6">
+    <div className="w-full absolute bottom-24 left-1/2 transform -translate-x-1/2 text-center mb-8 space-y-6 px-4">
       {/* Prize Title */}
       <h2 className="!text-2xl md:!text-4xl !font-black !mb-8 !drop-shadow-2xl animate-pulse">
         <span className="bg-gradient-to-r from-yellow-700 via-yellow-600 to-yellow-500 bg-clip-text text-transparent">
@@ -328,7 +328,7 @@ export default function BlindBoxGame(): JSX.Element {
   return (
     <div
       ref={containerRef}
-      className="w-full h-screen flex flex-col relative overflow-hidden bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900"
+      className="w-full h-svh flex flex-col relative overflow-hidden bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900"
       style={{
         backgroundImage: 'url("/game_assets/blind_box/blind_bg.webp")',
         backgroundSize: "cover",
@@ -384,7 +384,7 @@ export default function BlindBoxGame(): JSX.Element {
           )}
 
           {/* Main Game Area */}
-          <div className="flex-1 flex items-center justify-center px-4 relative">
+          <div className="w-full flex-1 flex items-center justify-center px-4 relative">
             {/* Prize Display - Positioned behind the boxes, shown during animation */}
             {currentPrize &&
               (gamePhase === "boxSelected" || gamePhase === "prizeRevealed") && (

@@ -214,7 +214,7 @@ const TreasureBox: React.FC = () => {
       // When prize is revealed
       gsap.to(groupRef.current.position, {
         duration: 1,
-        y: -0.3,
+        y: 0.9,
         ease: "power3.out",
       });
 
@@ -436,57 +436,55 @@ const BoxMainGame: React.FC = () => {
   );
 
   return (
-    // <div className="relative w-full h-screen overflow-hidden">
-      <div
-        className="flex flex-col h-full relative"
-        style={{
-          background:
-            chances === 3 || showWinModal || gameOver
-              ? "rgba(0,0,0,0.5)"
-              : "transparent",
-        }}
-      >
-        
-        {/* Chances Display */}
-        <ChanceDisplay />
+    <div
+      className="flex flex-col h-svh relative"
+      style={{
+        background:
+          chances === 3 || showWinModal || gameOver
+            ? "rgba(0,0,0,0.5)"
+            : "transparent",
+      }}
+    >
+      
+      {/* Chances Display */}
+      <ChanceDisplay />
 
-        {/* Instruction Modal */}
-        {showInstructions && <InstructionModal />}
+      {/* Instruction Modal */}
+      {showInstructions && <InstructionModal />}
 
-        {/* Start Game Modal */}
-        {!gameStarted && <StartGameModal />}
+      {/* Start Game Modal */}
+      {!gameStarted && <StartGameModal />}
 
-        {/* Win Modal */}
-        {showWinModal && <PrizeDisplay />}
+      {/* Win Modal */}
+      {showWinModal && <PrizeDisplay />}
 
-        <div className="relative flex-1 min-h-0">
-          <Scene3D />
-          {/* Game Prize Instructions */}
-          {widgetSettings && widgetSettings.iconDisplay === "enabled" && (
-            <GiftIcon
-              top={widgetSettings?.verticalPosVal}
-              offset={widgetSettings?.horizontalPosVal}
-              side={widgetSettings.position}
-              bgColor={widgetSettings.iconBg}
-              iconColor={widgetSettings.iconColor}
-              onClick={() => setShowInstructions(!showInstructions)}
-            />
-          )}
-        </div>
-
-        {/* Footer */}
-        <footer className="absolute bottom-8 left-1/2 transform -translate-x-1/2 z-10 w-full py-4 flex justify-center">
-          <div className="flex items-center justify-center gap-2">
-            <span className="text-white text-sm font-normal">Powered by</span>
-            <img
-              src="/assets/logos/logo-white.png"
-              alt="ShopXR Logo"
-              className="h-[20px] object-contain"
-            />
-          </div>
-        </footer>
+      <div className="relative flex-1 min-h-0">
+        <Scene3D />
+        {/* Game Prize Instructions */}
+        {widgetSettings && widgetSettings.iconDisplay === "enabled" && (
+          <GiftIcon
+            top={widgetSettings?.verticalPosVal}
+            offset={widgetSettings?.horizontalPosVal}
+            side={widgetSettings.position}
+            bgColor={widgetSettings.iconBg}
+            iconColor={widgetSettings.iconColor}
+            onClick={() => setShowInstructions(!showInstructions)}
+          />
+        )}
       </div>
-    // </div>
+
+      {/* Footer */}
+      <footer className="absolute bottom-8 left-1/2 transform -translate-x-1/2 z-10 w-full py-4 flex justify-center">
+        <div className="flex items-center justify-center gap-2">
+          <span className="text-white text-sm font-normal">Powered by</span>
+          <img
+            src="/assets/logos/logo-white.png"
+            alt="ShopXR Logo"
+            className="h-[20px] object-contain"
+          />
+        </div>
+      </footer>
+    </div>
   );
 };
 

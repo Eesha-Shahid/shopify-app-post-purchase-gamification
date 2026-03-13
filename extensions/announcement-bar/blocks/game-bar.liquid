@@ -25,8 +25,8 @@
 <script type="application/javascript">
   document.addEventListener("DOMContentLoaded", async () => {
     try {
-      {% comment %} let customerID = {{ customer.id | default: "null" | json }}; {% endcomment %}
-      customerID = 8834506817712; // testing override
+      let customerID = {{ customer.id | default: "null" | json }};
+      {% comment %} customerID = 8834506817712; // testing override {% endcomment %}
 
       if (!customerID) return;
 

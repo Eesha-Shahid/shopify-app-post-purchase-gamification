@@ -64,7 +64,7 @@ export const loader = async ({ request }: { request: Request }) => {
       ? null
       : {
           remainingCredit: remainingCredit,
-          link: buildGameLink(gameToken, hmac),
+          link: buildGameLink(shop, gameToken, hmac),
         }
     log(ctx, "Checkout Request Completed Successfully", result);
 
@@ -75,7 +75,7 @@ export const loader = async ({ request }: { request: Request }) => {
           ? null
           : {
               remainingCredit: remainingCredit,
-              link: buildGameLink(gameToken, hmac),
+              link: buildGameLink(shop, gameToken, hmac),
             },
         "Checkout Request Completed Successfully",
       ),
