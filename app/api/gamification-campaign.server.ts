@@ -17,6 +17,7 @@ import { FileUploadType, PrismaErrorType } from "app/constants/enums";
 import { HttpError } from "app/utils/error";
 import db from "../db.server";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
+import { STATUS_LABELS } from "app/constants";
 
 const getGamificationCampaigns = async (
   shop: string,
@@ -72,7 +73,7 @@ const getGamificationCampaignById = async (
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
     if (!campaignID) throw new HttpError("Missing Campaign ID", 400);
-    let campaign = await db.gamificationCampaign.findFirst({
+    const campaign = await db.gamificationCampaign.findFirst({
       where: { id: campaignID, shop, deletedAt: null },
       include: {
         prizes: {
@@ -86,7 +87,7 @@ const getGamificationCampaignById = async (
 
     if (!campaign) throw new Error("Gamification Campaign Not Found");
 
-    let data = {
+    const data = {
       ...campaign,
       status: calculateCampaignStatus(
         campaign.status,
@@ -179,6 +180,11 @@ const createGamificationCampaign = async (
       );
 
       if (conflictingCampaign) {
+        const conflictingStatus = STATUS_LABELS[calculateCampaignStatus(
+          conflictingCampaign.status,
+          conflictingCampaign.start as unknown as string,
+          conflictingCampaign.end as unknown as string,
+        )];
         const conflictingStart = formatDBTime(conflictingCampaign.start);
 
         // Only parse end if it exists
@@ -187,7 +193,7 @@ const createGamificationCampaign = async (
           : null;
 
         throw new HttpError(
-          `The selected campaign period conflicts with another campaign (${conflictingStart} ${
+          `The selected campaign period conflicts with another ${conflictingStatus} campaign (${conflictingStart}${
             conflictingEnd ? ` - ${conflictingEnd}` : ""
           }).`,
           400,
@@ -290,6 +296,11 @@ const updateGamificationCampaign = async (
           ),
       );
       if (conflictingCampaign) {
+        const conflictingStatus = STATUS_LABELS[calculateCampaignStatus(
+          conflictingCampaign.status,
+          conflictingCampaign.start as unknown as string,
+          conflictingCampaign.end as unknown as string,
+        )];
         const conflictingStart = formatDBTime(conflictingCampaign.start);
 
         // Only parse end if it exists
@@ -298,8 +309,8 @@ const updateGamificationCampaign = async (
           : null;
 
         throw new HttpError(
-          `The selected campaign period conflicts with another campaign (${conflictingStart} - ${
-            conflictingEnd ?? "Present"
+          `The selected campaign period conflicts with another ${conflictingStatus} campaign (${conflictingStart}${
+            conflictingEnd ? ` - ${conflictingEnd}` : ""
           }).`,
           400,
         );
