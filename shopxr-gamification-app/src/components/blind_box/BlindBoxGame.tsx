@@ -292,9 +292,9 @@ export default function BlindBoxGame(): JSX.Element {
   );
 
   const PrizeDisplay = ({ prize }: { prize: IPrize }) => (
-    <div className="w-full absolute bottom-24 left-1/2 transform -translate-x-1/2 text-center mb-8 space-y-6 px-4">
+    <div className="w-full absolute bottom-18 md:bottom-24 left-1/2 transform -translate-x-1/2 text-center mb-8 space-y-6 px-4">
       {/* Prize Title */}
-      <h2 className="!text-2xl md:!text-4xl !font-black !mb-8 !drop-shadow-2xl animate-pulse">
+      <h2 className="!text-xl md:!text-3xl lg:!text-4xl !font-black !mb-8 !drop-shadow-2xl animate-pulse">
         <span className="bg-gradient-to-r from-yellow-700 via-yellow-600 to-yellow-500 bg-clip-text text-transparent">
           {PRIZE_DETAILS[prize.id]?.description}
         </span>

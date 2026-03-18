@@ -114,7 +114,7 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
   );
 
   const handleOpen = () => {
-    const openBtn = document.getElementById("open-details-modal") as any;
+    const openBtn = document.getElementById("open-details-modal") as HTMLElement | null;
     openBtn?.click();
   };
 
@@ -128,7 +128,7 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
             onInput={(e) =>
               setSearchQuery((e.target as HTMLInputElement).value)
             }
-            placeholder="Search orders"
+            placeholder="Search in all orders"
             labelAccessibilityVisibility="exclusive"
             icon="search"
           />
@@ -186,6 +186,7 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
         <s-table-header-row>
           <s-table-header>Order</s-table-header>
           <s-table-header>Customer Name</s-table-header>
+          <s-table-header>Payment Status</s-table-header>
           <s-table-header format="numeric">Amount Spent</s-table-header>
           <s-table-header>Prizes Won</s-table-header>
           <s-table-header format="numeric">Remaining Credit</s-table-header>
@@ -199,12 +200,7 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
             return (
               <s-table-row key={item.orderNumber} clickDelegate={rowDelegateId}>
                 <s-table-cell>
-                  # {item.orderNumber}{" "}
-                  {item.status === 1
-                    ? "(Cancelled)"
-                    : item.status === 2
-                      ? "(Refunded)"
-                      : ""}
+                  <strong># {item.orderNumber}</strong>
                 </s-table-cell>
 
                 <s-table-cell>
@@ -219,7 +215,11 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
                     <s-text>{item.order.customerName}</s-text>
                   </s-link>
                 </s-table-cell>
-
+                <s-table-cell><s-badge tone="neutral" icon="enabled">{item.status === 1
+                    ? "Cancelled"
+                    : item.status === 2
+                      ? "Refunded"
+                      : "Paid"}</s-badge></s-table-cell>
                 <s-table-cell>$ {item.order.amountSpent}</s-table-cell>
                 <s-table-cell>
                   {Array.isArray(item.prizes) && item.prizes.length > 0
@@ -267,7 +267,7 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
       </div>
       <s-modal
         id="order-details"
-        heading="Order Details"
+        heading={`Details for Order #${selectedOrder ? selectedOrder.orderNumber : ""}`}
         onHide={() => setSelectedOrder(null)}
       >
         {selectedOrder ? (

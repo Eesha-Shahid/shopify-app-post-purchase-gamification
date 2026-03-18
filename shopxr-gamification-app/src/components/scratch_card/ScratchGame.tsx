@@ -107,8 +107,8 @@ const ScratchGame: React.FC = () => {
       </div>
 
       {/* Game Area */}
-      <div className="relative flex-1 min-h-0 flex flex-col w-full items-center justify-start">
-        <div className="max-w-2xl mx-auto mt-8 px-4 md:px-0">
+      <div className="relative flex-1 min-h-0 flex flex-col w-fullitems-center justify-start">
+        <div className="max-w-2xl mx-auto px-4 md:px-0 h-full ">
           <GameCheckpoint
             startModal={{
               visible: gameState === "ready",
@@ -151,19 +151,17 @@ const ScratchGame: React.FC = () => {
           />
 
           {gameState === "scratching" && (
-            <div className="flex justify-center">
+            <div className="flex justify-center h-full items-center">
               <div
                 className="
                     relative
-                    w-[70vw] 
-                    max-w-[320px]
-                    sm:w-[75vw]
-                    sm:max-w-[360px]
-                    aspect-[3/5]
+                    w-[90vw]
+                    h-[360px] md:h-[400px]
                     rounded-xl
                     bg-center bg-contain bg-no-repeat
                     flex flex-col items-center justify-center text-center
                     p-4 sm:p-6
+                    mb-20
                   "
                 style={{
                   backgroundImage:
@@ -176,9 +174,7 @@ const ScratchGame: React.FC = () => {
                     className="
                         font-bold
                         pb-2
-                        text-xl
-                        sm:text-2xl
-                        md:text-4xl
+                        text-xl sm:text-2xl md:text-2xl
                         bg-gradient-to-r
                         from-[#FF0BFF]
                         via-[#8725FF]

@@ -229,7 +229,7 @@ const TreasureBox: React.FC = () => {
       // Reset to default position when game restarts
       gsap.to(groupRef.current.position, {
         duration: 1,
-        y: -1.5,
+        y: 0,
         ease: "power2.inOut",
       });
 
@@ -335,10 +335,10 @@ const PrizeDisplay: React.FC = () => {
   const { chances, continueGame, currentPrize } = useBox3D();
 
   return (
-    <div className="absolute bottom-40 left-1/2 -translate-x-1/2 w-full flex items-center justify-center z-50 px-8">
+    <div className="absolute bottom-20 md:bottom-32 left-1/2 -translate-x-1/2 w-full flex items-center justify-center z-50 px-8">
       <div className="text-center">
         {/* Prize Title */}
-        <h2 className="text-2xl !font-black !drop-shadow-2xl animate-pulse !mb-12">
+        <h2 className="text-lg md:text-xl !font-black !drop-shadow-2xl animate-pulse !mb-12">
           <span className="bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent">
             {currentPrize?.message}
           </span>
@@ -437,7 +437,7 @@ const BoxMainGame: React.FC = () => {
 
   return (
     <div
-      className="flex flex-col h-svh relative"
+      className="flex flex-col relative"
       style={{
         background:
           chances === 3 || showWinModal || gameOver
@@ -458,8 +458,10 @@ const BoxMainGame: React.FC = () => {
       {/* Win Modal */}
       {showWinModal && <PrizeDisplay />}
 
-      <div className="relative flex-1 min-h-0">
-        <Scene3D />
+      <div className="relative flex-1 min-h-[600px]">
+        <div className="w-full h-[600px]">
+          <Scene3D />
+        </div>
         {/* Game Prize Instructions */}
         {widgetSettings && widgetSettings.iconDisplay === "enabled" && (
           <GiftIcon

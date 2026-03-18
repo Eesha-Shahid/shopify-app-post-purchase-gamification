@@ -25,7 +25,7 @@ function TreasureBox({
       <img
         src="/game_assets/blind_box/blind_box2.webp"
         alt={`Treasure Box ${index + 1}`}
-        className="w-32 h-32 object-contain drop-shadow-lg"
+        className="w-24 h-24 md:w-32 md:h-32 object-contain drop-shadow-lg"
         draggable={false}
       />
     </div>
@@ -295,8 +295,8 @@ export default function BlindBoxGame(): JSX.Element {
   const PrizeDisplay = ({ prize }: { prize: IPrize }) => (
     <div className="w-full absolute bottom-24 left-1/2 transform -translate-x-1/2 text-center space-y-2 px-2">
       {/* Prize Title */}
-      <h2 className="!text-2xl !font-black !mb-8 !drop-shadow-2xl animate-pulse">
-        <span className="bg-gradient-to-r from-yellow-700 via-yellow-600 to-yellow-500 bg-clip-text text-transparent">
+      <h2 className="!text-lg md:!text-2xl !font-black !mb-8 !drop-shadow-2xl animate-pulse">
+        <span className=" bg-gradient-to-r from-yellow-700 via-yellow-600 to-yellow-500 bg-clip-text text-transparent">
           {PRIZE_DETAILS[prize.id]?.description}
         </span>
       </h2>
@@ -306,12 +306,12 @@ export default function BlindBoxGame(): JSX.Element {
         <div className="flex flex-col md:flex-row items-center justify-center gap-4 mt-6">
           <button
             onClick={handlePlayAgain}
-            className="flex items-center justify-center h-14 px-8 
+            className="flex items-center justify-center h-12 md:h-14 px-8 
                       bg-yellow-600! hover:bg-yellow-500! 
-                      text-white text-lg md:text-xl font-bold 
+                      text-white text-md md:text-lg md:text-xl font-bold 
                       rounded-xl border border-yellow-300! shadow-lg 
                       cursor-pointer transition-all duration-200 
-                      min-w-[230px] text-center"
+                      min-w-[120px] md:min-w-[230px] text-center"
           >
             Play Again
           </button>
@@ -323,7 +323,7 @@ export default function BlindBoxGame(): JSX.Element {
   return (
     <div
       ref={containerRef}
-      className="w-full h-screen flex flex-col relative overflow-hidden bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900"
+      className="w-full h-full flex flex-col relative overflow-hidden bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900"
       style={{
         backgroundImage: 'url("/game_assets/blind_box/blind_bg.webp")',
         backgroundSize: "cover",
@@ -356,7 +356,7 @@ export default function BlindBoxGame(): JSX.Element {
             )}
           </div>
         </div>
-        <div className="relative flex-1 min-h-0 flex flex-col w-full items-center justify-center">
+        <div className="relative flex-1 min-h-[600px] flex flex-col w-full items-center justify-center">
           {/* Game Prize Instructions */}
           {widgetSettings && widgetSettings.iconDisplay === "enabled" && (
             <BlindBoxIcon

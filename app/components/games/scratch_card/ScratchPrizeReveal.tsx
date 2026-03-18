@@ -53,7 +53,7 @@ const ScratchPrizeReveal: React.FC = () => {
       >
         {/* Prize Display */}
         <div className="flex justify-center items-center">
-          <div className="text-6xl sm:text-8xl md:text-9xl">
+          <div className="sm:text-3xl md:text-8xl ">
             {currentPrize?.icon}
           </div>
         </div>
@@ -62,7 +62,7 @@ const ScratchPrizeReveal: React.FC = () => {
         {currentPrize?.message && (
           <span
             className="
-              text-lg sm:text-xl md:text-2xl
+              text-lg md:text-xl
               font-bold
               bg-gradient-to-r from-[#FF0BFF] via-[#8725FF] to-[#69FFFF]
               bg-clip-text text-transparent

@@ -3,6 +3,7 @@ import {
   prepareFailedResponse,
   resolveAll,
   calculateCampaignStatus,
+  buildGameLink,
 } from "app/utils";
 import {
   IGamificationCampaign,
@@ -15,10 +16,8 @@ import {
   addFreeProductsToOrder,
   addPrizeToOrder,
   getActiveGamificationCampaign,
-  getGamificationCampaigns,
   getOrderByID,
   getPrizeByID,
-  getWidgetSettings,
 } from "app/api";
 import { OrderAndPrize, Prize } from "@prisma/client";
 import db from "app/db.server";
@@ -33,9 +32,13 @@ const getOrdersAndPrizes = async (
 ): Promise<Response> => {
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
-    const where: any = {
-      shop,
-    };
+    const where: {
+      shop: string;
+      createdAt: {
+          gte?: Date | undefined;
+          lte?: Date | undefined;
+      };
+    } = { shop, createdAt: {} };
 
     if (startDate && endDate) {
       where.createdAt = {
@@ -98,6 +101,9 @@ const getOrdersAndPrizesByCampaignID = async (
             amountSpent: order.data.amountSpent,
             customerName: order.data.customerName,
           },
+          gameLink: orderAndPrize.gameToken && orderAndPrize.hmac
+            ? buildGameLink(shop, orderAndPrize.gameToken, orderAndPrize.hmac)
+            : null,
           prizes: orderAndPrize.prizes.map((item) => {
             const snapshot = item.prizeSnapshot as unknown as
               | PrizeSnapshot
@@ -171,7 +177,7 @@ const getOrderAndPrizeByToken = async (shop: string, token: string) => {
 
     if (!data) throw new HttpError("Order And Prize Not Found", 404);
 
-    let expired =
+    const expired =
       data.campaign?.status === 2 || data.campaign?.deletedAt != null;
 
     return prepareSuccessResponse(
@@ -281,7 +287,7 @@ const startGameSession = async (
       include: { prizes: { include: { imageFile: true } } },
     });
     const campaignStatus = calculateCampaignStatus(
-      campaign?.status!,
+      campaign?.status as number,
       campaign?.start as unknown as string,
       campaign?.end as unknown as string,
     );
@@ -336,7 +342,7 @@ const addPrizeToOrderAndPrize = async (
       include: { prizes: true },
     });
     const campaignStatus = calculateCampaignStatus(
-      campaign?.status!,
+      campaign?.status as number,
       campaign?.start as unknown as string,
       campaign?.end as unknown as string,
     );
@@ -351,7 +357,6 @@ const addPrizeToOrderAndPrize = async (
       }, "Gamification Campaign has expired!")
     }
 
-    let updatedOrderAndPrize = null;
     if (!expired) {
       await db.gamificationCampaign.update({
         where: { id: campaign?.id },
@@ -366,7 +371,7 @@ const addPrizeToOrderAndPrize = async (
         throw new HttpError("Credit Not Sufficient Enough To Deduct", 422);
       }
 
-      updatedOrderAndPrize = await db.orderAndPrize.update({
+      await db.orderAndPrize.update({
         where: { id: orderAndPrize.id, shop: shop },
         include: { campaign: { include: { prizes: true } } },
         data: {
@@ -398,7 +403,7 @@ const addPrizeToOrderAndPrize = async (
         addFreeProductsToOrder(
           admin,
           orderID,
-          (prize.products ?? []).map((productID: BigInt) => Number(productID)),
+          (prize.products ?? []).map((productID: bigint) => Number(productID)),
         ),
       ]);
       if (addShopifyResponse.error) throw new Error(addShopifyResponse.error);
@@ -413,7 +418,7 @@ const addPrizeToOrderAndPrize = async (
         name: prize.name,
         discountCode: prize.discountCode,
         message: prize.message,
-        products: (prize.products ?? []).map((productID: any) =>
+        products: (prize.products ?? []).map((productID: bigint) =>
           Number(productID),
         ),
       },

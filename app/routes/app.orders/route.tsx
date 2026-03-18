@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   ActionFunctionArgs,
   LoaderFunctionArgs,
@@ -9,8 +8,8 @@ import {
   useSearchParams,
 } from "react-router";
 import { authenticate } from "app/shopify.server";
-import { CustomSelect, IndexTablePrizes, PageLayout, Typography } from "app/components";
-import { buildGameLink, resolveAll } from "app/utils";
+import { CampaignSelector, IndexTablePrizes, PageLayout, Typography } from "app/components";
+import { resolveAll } from "app/utils";
 import {
   IGamificationCampaign,
   IOrder,
@@ -62,7 +61,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     ]);
     if (campaigns.error) throw new Error(campaigns.error);
 
-    let orders: any = { data: [] };
+    let orders: (IOrderAndPrize & Pick<IOrder, "orderNumber" | "gameToken" | "hmac" | "gameLink">)[] = [];
 
     if (campaigns.data && campaigns.data.length == 0) {
       return {
@@ -82,19 +81,12 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         ),
       ]);
       if (ordersResult.error) throw new Error(ordersResult.error);
-      orders = {
-        data: ordersResult.data.map((order: any) => ({
-          ...order,
-          gameLink: order.gameToken && order.hmac
-            ? buildGameLink(shop, order.gameToken, order.hmac)
-            : null,
-        })),
-      };
+      orders = ordersResult.data;
     }
 
     return {
       campaigns: campaigns.data,
-      orders: orders.data ?? [],
+      orders: orders ?? [],
     };
   } catch (error) {
     return { error };
@@ -194,16 +186,17 @@ export default function OrdersAndPrizesWon() {
           title="Order & Prizes Won"
           actionsRender={
             <s-stack inlineSize="250px">
-              <CustomSelect
+              <CampaignSelector
                 options={
                   campaigns
                     ? campaigns.map((campaign) => ({
                         value: campaign.id.toString(),
                         label: campaign.name,
+                        status: campaign.deletedAt ? 5 : campaign.status
                       }))
                     : []
                 }
-                currentValue={selectedCampaign as string}
+                selected={selectedCampaign as string}
                 onChange={handleChange}
               />
             </s-stack>

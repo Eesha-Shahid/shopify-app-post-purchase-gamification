@@ -12,17 +12,14 @@ const ScratchCard: React.FC = () => {
 
   return (
     <div
-      className="
-        relative
-        w-[150px] h-[80px]
-        sm:w-[150px] sm:h-[80px]
-        md:w-[200px] md:h-[120px]
-        mx-auto
+      className="relative mx-auto
+        h-[80px] md:h-[120px]
+        w-[150px] md:w-[150px] 
       "
     >
       {/* Prize underneath */}
       <div className="absolute inset-0 rounded-xl flex flex-col items-center justify-center text-white shadow-lg">
-        <div className="text-5xl sm:text-6xl md:text-7xl">{currentPrize?.icon}</div>
+        <div className="text-5xl sm:text-6xl">{currentPrize?.icon}</div>
       </div>
 
       {/* Scratch overlay */}
