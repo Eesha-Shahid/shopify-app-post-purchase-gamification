@@ -8,7 +8,7 @@ import {
   useSearchParams,
 } from "react-router";
 import { authenticate } from "app/shopify.server";
-import { CustomSelect, IndexTablePrizes, PageLayout, Typography } from "app/components";
+import { CampaignSelector, IndexTablePrizes, PageLayout, Typography } from "app/components";
 import { resolveAll } from "app/utils";
 import {
   IGamificationCampaign,
@@ -186,16 +186,17 @@ export default function OrdersAndPrizesWon() {
           title="Order & Prizes Won"
           actionsRender={
             <s-stack inlineSize="250px">
-              <CustomSelect
+              <CampaignSelector
                 options={
                   campaigns
                     ? campaigns.map((campaign) => ({
                         value: campaign.id.toString(),
                         label: campaign.name,
+                        status: campaign.deletedAt ? 5 : campaign.status
                       }))
                     : []
                 }
-                currentValue={selectedCampaign as string}
+                selected={selectedCampaign as string}
                 onChange={handleChange}
               />
             </s-stack>

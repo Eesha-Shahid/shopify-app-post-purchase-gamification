@@ -40,7 +40,7 @@ import {
   PrizeList,
 } from "./gamification-campaign";
 
-import { IndexTablePrizes } from "./orders_and_prizes";
+import { IndexTablePrizes, CampaignSelector } from "./orders_and_prizes";
 import { CustomColorPicker, GiftIcon } from "./settings";
 import { SupportForm } from "./support";
 
@@ -75,6 +75,7 @@ export {
 
   // Orders and Prizes
   IndexTablePrizes,
+  CampaignSelector,
 
   // Games
   BoxMain,
