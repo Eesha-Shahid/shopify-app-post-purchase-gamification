@@ -8,13 +8,6 @@ import { IWidgetSettings } from "../games/types";
 // /* ---------- Base Types ---------- */
 type ValidationResult = ZodSafeParseResult<z.infer<typeof GamificationCampaignSchema>>;
 
-type ActionProps = {
-  content: string;
-  accessibilityLabel: string;
-  onAction: () => void;
-  loading: boolean;
-};
-
 type FieldError = {
   field: string;
   error: string;
@@ -22,7 +15,7 @@ type FieldError = {
 
 /* ---------- Form State ---------- */
 interface GamificationCampaignFormState
-  extends Omit<IGamificationCampaign, "id" | "start" | "end" | "ordersAndPrizes"> {
+  extends Omit<IGamificationCampaign, "id" | "start" | "end" | "ordersAndPrizes" | "deletedAt"> {
   setEndDate: boolean;
 }
 

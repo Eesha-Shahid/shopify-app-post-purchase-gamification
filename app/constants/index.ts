@@ -2,6 +2,7 @@ import {
   AcceptedFileType,
   FileUploadType,
   GameType,
+  PaymentStatusType,
   PrizeType,
   StatusType,
   ToneValue,
@@ -12,7 +13,7 @@ export const TABLE_LABELS: Record<string, { label: string; tone: string }> = {
   ALL: { label: "all", tone: ToneValue.Info },
   ACTIVE: { label: StatusType.Active, tone: ToneValue.Success },
   DRAFT: { label: StatusType.Draft, tone: ToneValue.Info },
-  SCHEDULED: { label: StatusType.Scheduled, tone: ToneValue.Warning },
+  SCHEDULED: { label: StatusType.Scheduled, tone: ToneValue.Caution },
   ENDED: { label: StatusType.Ended, tone: ToneValue.Info },
 };
 
@@ -21,6 +22,12 @@ export const STATUS_LABELS: Record<number, StatusType> = {
   2: StatusType.Draft,
   3: StatusType.Scheduled,
   4: StatusType.Ended,
+};
+
+export const PAYMENT_STATUS_LABELS: Record<number, PaymentStatusType> = {
+  0: PaymentStatusType.Paid,
+  1: PaymentStatusType.Cancelled,
+  2: PaymentStatusType.Refunded,
 };
 
 export const STATUS_VALUES: Record<StatusType, number> = {

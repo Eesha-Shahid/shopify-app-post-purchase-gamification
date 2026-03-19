@@ -3,6 +3,8 @@ import { useState } from "react";
 import { CustomEmptyState } from "..";
 import { ButtonVariant } from "app/constants/enums";
 import { useAppBridge } from "@shopify/app-bridge-react";
+import { PAYMENT_STATUS_LABELS } from "app/constants";
+import { capitalize } from "app/utils";
 
 interface IndexTablePrizesProps {
   orders: (IOrderAndPrize &
@@ -50,7 +52,10 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredOrders = orders.filter(
     (
-      o: Pick<IOrderAndPrize, "remainingCredit" | "order" | "prizes"> &
+      o: Pick<
+        IOrderAndPrize,
+        "remainingCredit" | "order" | "prizes" | "status"
+      > &
         Pick<IOrder, "orderNumber">,
     ) => {
       const query = normalizedQuery.toLowerCase();
@@ -64,7 +69,8 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
         o.order.customerName.toLowerCase().includes(query) ||
         o.order.amountSpent.toString().includes(query) ||
         prizeText.includes(query) ||
-        o.remainingCredit.toString().includes(query)
+        o.remainingCredit.toString().includes(query) ||
+        PAYMENT_STATUS_LABELS[o.status]?.includes(query)
       );
     },
   );
@@ -114,7 +120,9 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
   );
 
   const handleOpen = () => {
-    const openBtn = document.getElementById("open-details-modal") as HTMLElement | null;
+    const openBtn = document.getElementById(
+      "open-details-modal",
+    ) as HTMLElement | null;
     openBtn?.click();
   };
 
@@ -182,6 +190,8 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
           </s-stack>
         </s-grid>
 
+        {/* <s-divider /> */}
+
         {/* Table headers */}
         <s-table-header-row>
           <s-table-header>Order</s-table-header>
@@ -215,20 +225,51 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
                     <s-text>{item.order.customerName}</s-text>
                   </s-link>
                 </s-table-cell>
-                <s-table-cell><s-badge tone="neutral" icon="enabled">{item.status === 1
-                    ? "Cancelled"
-                    : item.status === 2
-                      ? "Refunded"
-                      : "Paid"}</s-badge></s-table-cell>
+                <s-table-cell>
+                  <s-badge tone="neutral" icon="enabled">
+                    {capitalize(PAYMENT_STATUS_LABELS[item.status])}
+                  </s-badge>
+                </s-table-cell>
                 <s-table-cell>$ {item.order.amountSpent}</s-table-cell>
                 <s-table-cell>
                   {Array.isArray(item.prizes) && item.prizes.length > 0
                     ? (() => {
-                        const text = item.prizes.join(", ");
                         const maxLength = 30;
-                        return text.length > maxLength
-                          ? text.slice(0, maxLength) + "..."
-                          : text;
+                        let currentLength = 0;
+
+                        const visible: string[] = [];
+                        const remaining: string[] = [];
+
+                        item.prizes.forEach((prize) => {
+                          const extraLength = visible.length > 0 ? 2 : 0; // for ", "
+                          if (
+                            currentLength + prize.length + extraLength <=
+                            maxLength
+                          ) {
+                            visible.push(prize);
+                            currentLength += prize.length + extraLength;
+                          } else {
+                            remaining.push(prize);
+                          }
+                        });
+
+                        return (
+                          <s-stack direction="inline" gap="small">
+                            {visible.map((prize, idx) => (
+                              <s-chip
+                                key={idx}
+                                color="base"
+                                accessibilityLabel={prize}
+                              >
+                                {prize}
+                              </s-chip>
+                            ))}
+
+                            {remaining.length > 0 && (
+                              <s-text>+{remaining.length}</s-text>
+                            )}
+                          </s-stack>
+                        );
                       })()
                     : "None"}
                 </s-table-cell>
@@ -278,14 +319,21 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
             <s-text>
               <strong>Amount Spent: </strong>$ {selectedOrder.order.amountSpent}
             </s-text>
-            <s-text>
-              <strong>Prizes Won: </strong>{" "}
+            <s-stack direction="inline" gap="small" alignItems="center">
+              <s-text>
+                <strong>Prizes won:</strong>
+              </s-text>
+
               {selectedOrder.prizes.length > 0 ? (
-                selectedOrder.prizes.join(", ")
+                selectedOrder.prizes.map((prize, idx) => (
+                  <s-chip key={idx} color="base" accessibilityLabel={prize}>
+                    {prize}
+                  </s-chip>
+                ))
               ) : (
-                <i>None</i>
+                <s-text>None</s-text>
               )}
-            </s-text>
+            </s-stack>
             <s-divider />
             <s-stack
               direction="inline"

@@ -1,4 +1,4 @@
-import { PageSize, ButtonVariant, ToneValue } from "app/constants/enums";
+import { PageSize, ButtonVariant } from "app/constants/enums";
 import { Typography } from "..";
 import { PageLayoutProps } from "./types";
 

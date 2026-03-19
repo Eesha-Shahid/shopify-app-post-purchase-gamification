@@ -14,6 +14,12 @@ export enum StatusType {
   Ended = 'ended'
 }
 
+export enum PaymentStatusType {
+  Cancelled = 'cancelled',
+  Refunded = 'refunded',
+  Paid = 'paid'
+}
+
 export enum GameType {
   TreasureBox = '3-treasure box',
   BlindBox = '3-blind box',

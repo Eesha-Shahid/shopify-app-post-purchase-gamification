@@ -52,7 +52,7 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
   prizes,
   playCount,
   widgetSettings,
-}) => {
+}: TreasureBoxGameProps) => {
   const { state, dispatch } = useGameContext();
   const { generatePrize, getPrizeInfo } = useTreasureLogic(prizes, playCount);
 
@@ -306,11 +306,14 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
 
       {/* Action Buttons */}
       {state.chances > 1 && (
-        <div ref={buttonsRef} className="space-y-4">
+        <div
+          ref={buttonsRef}
+          className="space-y-4"
+          onClick={handlePlayAgain}
+          onMouseEnter={handleButtonMouseEnter}
+          onMouseLeave={handleButtonMouseLeave}
+        >
           <button
-            onClick={handlePlayAgain}
-            onMouseEnter={handleButtonMouseEnter}
-            onMouseLeave={handleButtonMouseLeave}
             className="
                     flex items-center justify-center
                     px-8 py-3

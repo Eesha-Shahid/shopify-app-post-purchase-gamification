@@ -22,13 +22,13 @@ const ScratchGame: React.FC = () => {
   }
 
   const InstructionModal = () => (
-    <div className="absolute inset-0 bg-black/70 flex items-center justify-center p-4 z-100">
-      <div className="bg-[#232323] text-white p-10 rounded-4xl max-w-lg w-full min-h-[600px] flex flex-col gap-6">
+    <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-100">
+      <div className="bg-[#232323] text-white p-10 rounded-2xl md:rounded-4xl max-w-lg w-full min-h-[600px] flex flex-col gap-6">
         {/* Header */}
         <div className="flex justify-between items-center">
-          <p className="text-2xl font-bold">Prizes You Can Win</p>
+          <p className="text-xl md:text-2xl font-bold">Prizes You Can Win</p>
           <XIcon
-            className="cursor-pointer"
+            className="text-lg md:text-xl cursor-pointer"
             onClick={() => setShowInstructions(false)}
           />
         </div>
@@ -46,9 +46,9 @@ const ScratchGame: React.FC = () => {
                     "/game_assets/scratch/gift_box3.png"
                   }
                   alt={prize.name}
-                  className="w-16 h-16 object-contain"
+                  className="w-10 h-10 md:w-16 md:h-16 object-contain"
                 />
-                <p className="text-xl">{prize.name}</p>
+                <p className="text-sm md:text-lg">{prize.name}</p>
               </div>
             );
           })}
@@ -56,10 +56,10 @@ const ScratchGame: React.FC = () => {
 
         {/* Bottom text */}
         <div className="mt-auto flex flex-col gap-3 text-left">
-          <span className="text-lg font-bold">
+          <span className="text-sm md:text-lg font-bold">
             The more you shop, the more chances you get to win!
           </span>
-          <span className="text-lg">
+          <span className="text-sm md:text-lg">
             For every <strong>${widgetSettings?.creditPerAmount} spent</strong>,
             you’ll earn <strong>1 Game Credit</strong>. Use your Game Credits to
             unlock exciting games and stand a chance to win exclusive prizes

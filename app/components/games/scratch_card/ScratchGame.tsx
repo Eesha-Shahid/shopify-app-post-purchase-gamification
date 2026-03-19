@@ -31,7 +31,7 @@ const ScratchGame: React.FC = () => {
   const [showInstructions, setShowInstructions] = useState<boolean>(false);
 
   const InstructionModal = () => (
-    <div className="absolute inset-0 flex items-center justify-center p-3 z-100">
+    <div className="absolute inset-0 bg-black/40 flex items-center justify-center p-3 z-100">
       <div className="bg-[#232323] text-white p-10 rounded-3xl max-w-sm w-full min-h-[500px] flex flex-col gap-6">
         {/* Header */}
         <div className="flex justify-between items-center">
@@ -79,12 +79,49 @@ const ScratchGame: React.FC = () => {
     </div>
   );
 
+  const StartGameModal = () => (
+    <div className="space-y-6">
+      <div
+        className="rounded-xl p-8 shadow-lg text-center mx-4"
+        style={{
+          background:
+            "linear-gradient(#232323, #232323) padding-box, linear-gradient(180deg, #FF0BFF 0%, #6859FF 47.12%, #6EFFFF 100%) border-box",
+          border: "2px solid transparent",
+        }}
+      >
+        <img
+          src="/game_assets/scratch/gift_box2.webp"
+          alt="Gift Box"
+          className="w-28 h-28 md:w-36 md:h-36 mx-auto mb-4 object-contain"
+        />
+        <h2 className="!text-2xl !font-bold text-white !mb-4">
+          Ready to Play?
+        </h2>
+        <p className="text-gray-100 !mb-6">
+          Click the button below to get your scratch card!
+        </p>
+        <button
+          onClick={startNewGame}
+          disabled={remainingChances === 0}
+          // className="bg-red-500 hover:bg-red-600 disabled:bg-gray-400 text-white py-3 px-8 rounded-lg !font-medium transition-colors cursor-pointer"
+          className="w-full md:w-auto text-white !py-2 px-18 !rounded-4xl !font-semibold transition-transform hover:scale-105 active:scale-95 disabled:bg-gray-600 disabled:cursor-not-allowed cursor-pointer shadow-md"
+          style={{
+            backgroundImage:
+              "linear-gradient(111.55deg, #FF0BFF 8.04%, #6853FF 50.47%, #6EFFFF 88.27%)",
+          }}
+        >
+          Get Scratch Card
+        </button>
+      </div>
+    </div>
+  )
+
   return (
     <div
       className="relative h-full flex flex-col"
       style={{
         background:
-          isScratchedEnough || gameState == "revealed"
+          isScratchedEnough || gameState == "revealed" || gameState === "ready"
             ? "rgba(0,0,0,0.5)"
             : "transparent",
         borderRadius: "0.5rem",
@@ -117,46 +154,10 @@ const ScratchGame: React.FC = () => {
       {showInstructions && <InstructionModal />}
 
       <div className="relative flex-1 min-h-0 flex flex-col w-full items-center justify-start z-50">
-        <div className="max-w-2xl mx-auto">
+        <div className="max-w-2xl mx-auto z-50">
           {/* Game Area */}
           <div className="text-center">
-            {gameState === "ready" && (
-              <div className="space-y-6">
-                <div
-                  className="rounded-xl p-8 shadow-lg text-center mx-4"
-                  style={{
-                    background:
-                      "linear-gradient(#232323, #232323) padding-box, linear-gradient(180deg, #FF0BFF 0%, #6859FF 47.12%, #6EFFFF 100%) border-box",
-                    border: "2px solid transparent",
-                  }}
-                >
-                  {/* <Gift className="w-16 h-16 text-red-500 mx-auto mb-4" /> */}
-                  <img
-                    src="/game_assets/scratch/gift_box2.webp"
-                    alt="Gift Box"
-                    className="w-28 h-28 md:w-36 md:h-36 mx-auto mb-4 object-contain"
-                  />
-                  <h2 className="!text-2xl !font-bold text-white !mb-4">
-                    Ready to Play?
-                  </h2>
-                  <p className="text-gray-100 !mb-6">
-                    Click the button below to get your scratch card!
-                  </p>
-                  <button
-                    onClick={startNewGame}
-                    disabled={remainingChances === 0}
-                    // className="bg-red-500 hover:bg-red-600 disabled:bg-gray-400 text-white py-3 px-8 rounded-lg !font-medium transition-colors cursor-pointer"
-                    className="w-full md:w-auto text-white !py-2 px-18 !rounded-4xl !font-semibold transition-transform hover:scale-105 active:scale-95 disabled:bg-gray-600 disabled:cursor-not-allowed cursor-pointer shadow-md"
-                    style={{
-                      backgroundImage:
-                        "linear-gradient(111.55deg, #FF0BFF 8.04%, #6853FF 50.47%, #6EFFFF 88.27%)",
-                    }}
-                  >
-                    Get Scratch Card
-                  </button>
-                </div>
-              </div>
-            )}
+            {gameState === "ready" && <StartGameModal />}
 
             {gameState === "scratching" && (
               <div className="flex justify-center">
@@ -200,25 +201,6 @@ const ScratchGame: React.FC = () => {
                     <ScratchCard />
                   </div>
                 </div>
-              </div>
-            )}
-
-            {remainingChances === 0 && gameState === "ready" && (
-              <div className="bg-white rounded-xl p-8 shadow-lg">
-                <Frown className="w-16 h-16 text-gray-500 mx-auto mb-4" />
-                <h2 className="text-2xl font-bold text-gray-800 mb-4">
-                  Game Over
-                </h2>
-                <p className="text-gray-600 mb-6">
-                  You've used all your chances. Reset to play again!
-                </p>
-                <button
-                  onClick={resetGame}
-                  className="bg-green-500 hover:bg-green-600 text-white py-3 px-8 rounded-lg font-medium transition-colors flex items-center gap-2 mx-auto cursor-pointer"
-                >
-                  <RotateCcw className="w-5 h-5" />
-                  Start Over
-                </button>
               </div>
             )}
           </div>

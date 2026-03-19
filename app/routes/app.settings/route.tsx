@@ -11,7 +11,6 @@ import {
   CustomSelect,
   CustomTabs,
   CustomTextfield,
-  GamePreview,
   GiftIcon,
   PageLayout,
   ScratchCardIcon,
@@ -24,7 +23,6 @@ import {
   ActionFunctionArgs,
   Form,
   LoaderFunctionArgs,
-  useBeforeUnload,
   useBlocker,
   useFetcher,
   useLoaderData,
@@ -45,7 +43,7 @@ export interface SettingsData {
 export const defaultSettings: SettingsData = {
   iconDisplay: "enabled",
   iconBg: "#000000",
-  iconColor: "#ffffff",
+  iconColor: "#FFFFFF",
   position: ScreenPosition.Right,
   verticalPosVal: "25",
   horizontalPosVal: "25",
@@ -154,40 +152,28 @@ export default function Settings() {
   const isSaving =
     isSubmitting && fetcher.formData?.get("formAction") === "save";
 
-  // For handling navigation in case of DIRTY
-  const [pendingBlocker, setPendingBlocker] = useState<ReturnType<
-    typeof useBlocker
-  > | null>(null);
-
   const isDirty = useMemo(
     () => JSON.stringify(currentSettings) !== JSON.stringify(savedSettings),
     [currentSettings, savedSettings],
   );
 
-  // Block internal navigation
-  const blocker = useBlocker(isDirty);
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      isDirty && currentLocation.pathname !== nextLocation.pathname
+  );
+
   useEffect(() => {
     if (blocker.state === "blocked") {
-      setPendingBlocker(blocker);
-
-      const openBtn = document.getElementById("open-unsaved-modal") as any;
+      const openBtn = document.getElementById("open-unsaved-modal") as HTMLElement | null;
       openBtn?.click();
     }
-  }, [blocker]);
-
-  // Warn on browser unload
-  useBeforeUnload((event) => {
-    if (isDirty) {
-      event.preventDefault();
-      event.returnValue = "";
-    }
-  });
+  }, [blocker.state]);
 
   const handleChange = useCallback(
     (value: unknown, fieldName: keyof SettingsData) => {
       setCurrentSettings((prev) => ({
         ...prev,
-        [fieldName]: value as any,
+        [fieldName]: value as unknown as SettingsData[typeof fieldName],
       }));
     },
     [],
@@ -195,6 +181,7 @@ export default function Settings() {
 
   // Save Button Logic
   const handleSave = useCallback(() => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { widgetType, ...settingsWithoutWidgetType } = currentSettings;
 
     const formData = new FormData();
@@ -203,6 +190,10 @@ export default function Settings() {
 
     fetcher.submit(formData, { method: "POST" });
   }, [currentSettings, fetcher]);
+
+  const handleHide = () => {
+    if (blocker.state === "blocked") blocker.reset();
+  }
 
   // Use Effect to show the toast when actionData is present
   useEffect(() => {
@@ -250,16 +241,16 @@ export default function Settings() {
 
             <CustomColorPicker
               label="Background Color"
-              color={currentSettings.iconBg}
-              onChange={(value) => handleChange(value, "iconBg")}
+              color={(currentSettings.iconBg).toUpperCase()}
+              onChange={(value) => handleChange(value.toUpperCase(), "iconBg")}
             />
 
             {/* GIFT ICON COLOR */}
 
             <CustomColorPicker
               label="Icon Color"
-              color={currentSettings.iconColor}
-              onChange={(value) => handleChange(value, "iconColor")}
+              color={(currentSettings.iconColor).toUpperCase()}
+              onChange={(value) => handleChange(value.toUpperCase(), "iconColor")}
             />
 
             {/* GIFT ICON Position CONTROLS */}
@@ -398,17 +389,14 @@ export default function Settings() {
           command="--show"
         />
       </div>
-      <s-modal id="unsaved-modal-settings" heading="Unsaved Changes">
+      <s-modal id="unsaved-modal-settings" heading="Unsaved Changes" onHide={handleHide}>
         <s-text>
           You have unsaved changes. If you leave now, your changes will be lost.
           Are you sure you want to continue without saving?
         </s-text>
         <s-button
           slot="secondary-actions"
-          onClick={() => {
-            pendingBlocker?.reset?.();
-            setPendingBlocker(null);
-          }}
+          onClick={handleHide}
           commandFor="unsaved-modal-settings"
           command="--hide"
         >
@@ -419,8 +407,9 @@ export default function Settings() {
           tone={ToneValue.Critical}
           variant={ButtonVariant.Primary}
           onClick={() => {
-            pendingBlocker?.proceed?.();
-            setPendingBlocker(null);
+            if (blocker.state === "blocked") {
+              blocker.proceed();
+            }
           }}
           commandFor="unsaved-modal-settings"
           command="--hide"
