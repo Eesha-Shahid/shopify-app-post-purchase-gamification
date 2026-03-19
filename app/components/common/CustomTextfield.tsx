@@ -24,7 +24,7 @@ const CustomTextfield: React.FC<CustomTextfieldProps> = ({
   inputMode,
   placeholder,
   includeNeg = false,
-}) => {
+}: CustomTextfieldProps) => {
   // Unified event handler
   const handleEvent = (e: any) => {
     let value = e.target.value;

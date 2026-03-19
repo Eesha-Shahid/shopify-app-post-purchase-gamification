@@ -13,7 +13,7 @@ const GiftIcon = ({ onClick, top, side, offset, bgColor, iconColor, type = "vh" 
   return (
     <div
       onClick={onClick}
-      className="absolute cursor-pointer z-50"
+      className="absolute cursor-pointer z-40"
       style={{
         top: calculatedTop,
         transform: "translateY(-50%)",

@@ -32,7 +32,6 @@ import {
   LoaderFunction,
   LoaderFunctionArgs,
   useRouteLoaderData,
-  useBeforeUnload,
   useNavigate,
   useBlocker,
 } from "react-router";
@@ -100,7 +99,7 @@ export const action: ActionFunction = async ({
   const formData = await request.formData();
   try {
     switch (formData.get("formAction")) {
-      case "delete":
+      case "delete": {
         if (!numericId || isNaN(numericId)) {
           throw new HttpError("Missing or Invalid Campaign ID", 400);
         }
@@ -109,9 +108,10 @@ export const action: ActionFunction = async ({
         ]);
         if (deleteResponse?.error) throw new Error(deleteResponse.error);
         return redirect("app/gamification-campaigns");
+      }
 
-      case "save":
-        let campaign: Record<string, any> = {};
+      case "save": {
+        const campaign: Record<string, any> = {};
         for (const [key, value] of formData.entries()) {
           if (key === "prizes") {
             campaign[key] = JSON.parse(value as string);
@@ -130,17 +130,8 @@ export const action: ActionFunction = async ({
           }
         }
 
-        const {
-          startDate,
-          endDate,
-          startTime,
-          endTime,
-          setEndDate,
-          createdAt,
-          timeZone,
-          formAction,
-          ...rest
-        } = campaign;
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { startDate, endDate, startTime, endTime, setEndDate, createdAt, timeZone, formAction, ...rest } = campaign;
 
         const getCustomFile = (
           index: number,
@@ -154,7 +145,7 @@ export const action: ActionFunction = async ({
               | File
               | string
               | null,
-          }) as any;
+          }) as Omit<CustomFile, "id"> & { id: string | null };
 
         const [updateResponse] = await resolveAll([
           updateGamificationCampaign(admin, session.shop, timeZone, {
@@ -165,6 +156,7 @@ export const action: ActionFunction = async ({
               : null,
             prizes: campaign.prizes.map(
               (
+                // eslint-disable-next-line @typescript-eslint/no-unused-vars
                 { winningProbability, campaignID, ...prize }: any,
                 index: number,
               ) => ({
@@ -192,6 +184,7 @@ export const action: ActionFunction = async ({
         ]);
         if (updateResponse?.error) throw new Error(updateResponse.error);
         return { success: true, message: updateResponse?.message };
+      }
     }
   } catch (error) {
     return prepareFailedResponse(
@@ -271,7 +264,7 @@ export default function GamificationCampaign() {
 
   useEffect(() => {
     if (blocker.state === "blocked") {
-      const openBtn = document.getElementById("open-unsaved-modal") as any;
+      const openBtn = document.getElementById("open-unsaved-modal") as HTMLElement | null;
       openBtn?.click();
     }
   }, [blocker.state]);
@@ -286,7 +279,7 @@ export default function GamificationCampaign() {
         setState((prev) => ({
           ...prev,
           [parent]: {
-            ...(prev[parent] as any),
+            ...(prev[parent] as unknown as Record<string, unknown>),
             [child]: value,
           },
         }));
@@ -301,7 +294,7 @@ export default function GamificationCampaign() {
     const validation = GamificationCampaignSchema.safeParse(editedData);
     if (!validation.success) {
       handleChange(validation, "validation");
-      let errorPayload = parseError(validation);
+      const errorPayload = parseError(validation);
       const { error } = errorPayload;
       shopify.toast.show(`Couldn’t save. ${error}`, {
         duration: 5000,
@@ -316,7 +309,7 @@ export default function GamificationCampaign() {
       editedData as GamificationCampaignFormState,
     )) {
       if (value instanceof File) {
-        formData.append(key, (value as any).url as string);
+        formData.append(key, (value as unknown as { url: string }).url as string);
       } else if (Array.isArray(value) && typeof value[0] === "object") {
         formData.append(key, JSON.stringify(value));
       } else {
@@ -346,6 +339,10 @@ export default function GamificationCampaign() {
   const handleDiscard = () => {
     navigate("/app/gamification-campaigns")
   };
+
+  const handleHide = () => {
+    if (blocker.state === "blocked") blocker.reset();
+  }
 
   useEffect(() => {
     if (actionData?.success) {
@@ -458,7 +455,7 @@ export default function GamificationCampaign() {
           command="--show"
         />
       </div>
-      <s-modal id="unsaved-modal-settings" heading="Unsaved Changes">
+      <s-modal id="unsaved-modal-settings" heading="Unsaved Changes" onHide={handleHide}>
         <s-text>
           You have unsaved changes. If you leave now, your changes will be lost.
           Are you sure you want to continue without saving?
@@ -467,9 +464,7 @@ export default function GamificationCampaign() {
           slot="secondary-actions"
           commandFor="unsaved-modal-settings"
           command="--hide"
-          onClick={() => {
-            if (blocker.state === "blocked") blocker.reset();
-          }}
+          onClick={handleHide}
         >
           Cancel
         </s-button>

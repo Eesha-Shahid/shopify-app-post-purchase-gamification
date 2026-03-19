@@ -26,6 +26,13 @@ const CampaignSelector = ({
 
   const selectedOption = options.find((opt) => opt.value === selected);
 
+  const orderedOptions = options
+    .filter((opt) => opt.status !== 3)
+    .sort((a, b) => {
+      const order = [1, 4, 2, 5];
+      return order.indexOf(a.status) - order.indexOf(b.status);
+    });
+
   const handleSelect = (value: string) => {
     onChange(value);
     setOpen(false);
@@ -49,10 +56,7 @@ const CampaignSelector = ({
   };
 
   const renderStatus = (status: number) => (
-    <s-badge
-      tone={calculateTone(status)}
-      icon={status == 1 ? "enabled" : undefined}
-    >
+    <s-badge tone={calculateTone(status)}>
       {status == 5 ? "Deleted" : capitalize(STATUS_LABELS[status])}
     </s-badge>
   );
@@ -115,18 +119,13 @@ const CampaignSelector = ({
               No items available
             </div>
           ) : (
-            options.map((option) => (
+            orderedOptions.map((option) => (
               <div
                 key={option.value}
                 className={`campaign-option flex items-center cursor-pointer my-0.5 ${
                   selected === option.value ? "selected" : ""
                 }`}
                 onClick={() => handleSelect(option.value)}
-                style={{
-                  padding: "8px 12px",
-                  gap: "8px",
-                  borderRadius: "8px",
-                }}
               >
                 <span>{option.label}</span>
                 {renderStatus(option.status)}

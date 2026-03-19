@@ -1,29 +1,33 @@
 import { useState } from "react";
-import {
-  ActionFunctionArgs,
-  LoaderFunctionArgs,
-  useFetcher,
-  useLoaderData,
-  useNavigate,
-  useRouteLoaderData,
-} from "react-router";
 import { getGamificationCampaigns } from "app/api";
 import { authenticate } from "app/shopify.server";
 import { CustomEmptyState, PageLayout, Typography } from "app/components";
 import { GAME_LABELS, STATUS_LABELS } from "app/constants";
+
 import {
-  ButtonVariant,
-  PageSize,
   PlanType,
+  PageSize,
   ToneValue,
+  ButtonVariant,
 } from "app/constants/enums";
-import { IGamificationCampaign } from "app/definitions/types";
+
 import {
   capitalize,
-  formatDateString,
-  getToneForLabel,
   resolveAll,
+  getToneForLabel,
+  formatDateString,
 } from "app/utils";
+
+import {
+  useFetcher,
+  useLoaderData,
+  ActionFunctionArgs,
+  LoaderFunctionArgs,
+  useRouteLoaderData,
+} from "react-router";
+
+// Types
+import { IGamificationCampaign } from "app/definitions/types";
 import { IRootData } from "../app";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
@@ -75,12 +79,9 @@ export default function GamificationCampaigns() {
   const isLoading = fetcher.state !== "idle";
   const confirmationUrl = fetcher.data?.confirmationUrl;
 
-  const [searchQuery, setSearchQuery] = useState("");
-
-  const navigate = useNavigate();
   const { campaigns } = useLoaderData<{ campaigns: IGamificationCampaign[] }>();
 
-  const [filterValue, setFilterValue] = useState<"all" | "active" | "disabled">(
+  const [filterValue, setFilterValue] = useState<"all" | "active" | "ended">(
     "all",
   );
   const [sortValue, setSortValue] = useState<string | null>(null);
@@ -91,10 +92,9 @@ export default function GamificationCampaigns() {
     .filter((c) => {
       if (filterValue === "all") return true;
       if (filterValue === "active") return c.status === 1;
-      if (filterValue === "disabled") return c.status === 4;
+      if (filterValue === "ended") return c.status === 4;
       return true;
     })
-    .filter((c) => c.name.toLowerCase().includes(searchQuery.toLowerCase()))
     .sort((a, b) => {
       if (!sortValue || !sortType) return 0;
 
@@ -232,10 +232,10 @@ export default function GamificationCampaigns() {
                     Active
                   </button>
                   <button
-                    className={`filter ${filterValue === "disabled" ? "active" : ""}`}
-                    onClick={() => setFilterValue("disabled")}
+                    className={`filter ${filterValue === "ended" ? "active" : ""}`}
+                    onClick={() => setFilterValue("ended")}
                   >
-                    Disabled
+                    Ended
                   </button>
                 </s-stack>
                 <style>
@@ -374,7 +374,7 @@ export default function GamificationCampaigns() {
                 })}
               </s-table-body>
             </s-table>
-            {campaigns.length === 0 && (
+            {filteredCampaigns.length === 0 && (
               <CustomEmptyState
                 keyword="campaigns"
                 message="Try changing the filters, search items or create a new gamification campaign"

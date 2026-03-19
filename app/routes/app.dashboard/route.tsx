@@ -1,4 +1,11 @@
+import { useEffect, useState } from "react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
+import { DateRange } from "app/components/common/DateRangePicker";
+import { IRootData } from "../app";
+import { authenticate } from "app/shopify.server";
+import { METRIC_CONFIG } from "app/constants";
+import { getShopLocalDateTimeStrings, resolveAll } from "app/utils";
+import { getDashboardMetrics, getGamificationCampaigns } from "app/api";
 import {
   DateRangePicker,
   PageLayout,
@@ -11,30 +18,16 @@ import {
   PlanType,
   ToneValue,
 } from "app/constants/enums";
-import { authenticate } from "app/shopify.server";
-import { useEffect, useState } from "react";
 import {
   LoaderFunctionArgs,
   HeadersFunction,
-  ActionFunctionArgs,
   useFetcher,
-  useNavigate,
   useLoaderData,
+  ActionFunctionArgs,
+  useNavigate,
   useRouteLoaderData,
   useNavigation,
 } from "react-router";
-import { getShopLocalDateTimeStrings, resolveAll } from "app/utils";
-import { DateRange } from "app/components/common/DateRangePicker";
-import { getDashboardMetrics, getGamificationCampaigns } from "app/api";
-import { IRootData } from "../app";
-import { METRIC_CONFIG } from "app/constants";
-
-interface IMetricDetail {
-  title: string;
-  value: string;
-  change: number | null;
-  changePositive: boolean;
-}
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { billing, session } = await authenticate.admin(request);
@@ -158,32 +151,34 @@ export default function Dashboard() {
 
   const renderMetrics = () => {
     return (
+        // <div key={metric.key} className="metric-card">
       <s-grid gridTemplateColumns="repeat(4, 1fr)" gap="base">
         {METRIC_CONFIG.map((metric) => {
           const data = metrics?.[metric.key];
 
           return (
-            <s-section key={metric.key} heading={metric.title}>
-              <s-stack
-                direction="inline"
-                justifyContent="space-between"
-                alignItems="center"
-              >
-                <s-text
-                  tone={!data ? ToneValue.Caution : "auto"}
-                  color={isMetricsLoading ? "subdued" : "base"}
+              <s-section key={metric.key} heading={metric.title}>
+                <s-stack
+                  direction="inline"
+                  justifyContent="space-between"
+                  alignItems="center"
                 >
-                  {isMetricsLoading
-                    ? "Loading..."
-                    : data === null
-                      ? "Undefined"
-                      : metric.format(data)}
-                </s-text>
-              </s-stack>
-            </s-section>
+                  <s-text
+                    tone={!data ? ToneValue.Caution : "auto"}
+                    color={isMetricsLoading ? "subdued" : "base"}
+                  >
+                    {isMetricsLoading
+                      ? "Loading..."
+                      : data === null
+                        ? "Undefined"
+                        : metric.format(data)}
+                  </s-text>
+                </s-stack>
+              </s-section>
           );
         })}
       </s-grid>
+        // </div>
     );
   };
 
