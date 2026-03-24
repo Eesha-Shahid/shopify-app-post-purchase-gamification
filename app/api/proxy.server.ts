@@ -1,14 +1,17 @@
 import db from "app/db.server";
-import { prepareFailedResponse, prepareSuccessResponse } from "app/utils";
+import { prepareFailedResponse, prepareSuccessResponse, buildGameLink } from "app/utils";
+import { HttpError } from "app/utils/error";
 
-const getCustomerGameData = async(customerID: number) => {
+const getCustomerGameData = async(shop: string, customerID: number) => {
   try {
+    if (!shop) throw new HttpError("Unauthorized Access", 401);
     const data = await db.orderAndPrize.findFirst({
       where: { 
         customerID: customerID,
         remainingCredit: { gt: 0 }
       },
       orderBy: { createdAt: "desc" },
+      include: { campaign: true }
     });
 
     if (!data) {
@@ -17,9 +20,15 @@ const getCustomerGameData = async(customerID: number) => {
 
     return prepareSuccessResponse({
       credits: data.remainingCredit,
-      link: `${process.env.VITE_APP_URL}/?token=${data.gameToken}&hmac=${data.hmac}`,
+      enabled: data.campaign?.status !== 2,
+      link: data.gameToken && data.hmac
+        ? buildGameLink(shop, data.gameToken, data.hmac)
+        : null
     }, "Customer Game Data Fetched Successfully");
   } catch (error) {
+    if (error instanceof HttpError) {
+      return prepareFailedResponse(error.message, null, error.status);
+    }
     return prepareFailedResponse(error, "Failed To Fetch Customer Game Data")
   }
 }

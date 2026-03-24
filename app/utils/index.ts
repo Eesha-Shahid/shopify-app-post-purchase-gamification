@@ -1,6 +1,6 @@
 import { PRIZE_LABELS, TABLE_LABELS } from "app/constants";
 import { AcceptedFileType, FilterKeys } from "app/constants/enums";
-import { CustomFile, IPrize, IShopifyOrder } from "app/definitions/types";
+import { CustomFile, ICouponPrize, IPrize, IShopifyOrder } from "app/definitions/types";
 import z, { ZodSafeParseResult } from "zod";
 import crypto from "node:crypto";
 import { HttpError } from "./error";
@@ -446,10 +446,14 @@ export function getMonthDateRange(year: number, month: number) {
 }
 
 export const getPrizeMessage = (prize: IPrize): string => {
+  if (prize.message && prize.message.trim() !== "") {
+    return prize.message;
+  }
+
   switch (prize.type) {
     case 1:
-      return (prize as any).discountCode
-        ? `You won a Coupon Code. Use this code on your next purchase: ${(prize as any).discountCode}`
+      return (prize as ICouponPrize).discountCode
+        ? `You won a Coupon Code. Use this code on your next purchase: ${(prize as ICouponPrize).discountCode}`
         : `You won a ${prize.name}!`;
     case 2:
       return `You won a Free ${prize.name}. Check your email for details.`;
@@ -458,9 +462,6 @@ export const getPrizeMessage = (prize: IPrize): string => {
     case 4:
       return "Better Luck Next Time";
     default:
-      if (prize.message && prize.message.trim() !== "") {
-        return prize.message;
-      }
       return `You won a ${capitalize(PRIZE_LABELS[prize.type])}!`;
   }
 };
