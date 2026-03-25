@@ -292,9 +292,9 @@ export default function BlindBoxGame(): JSX.Element {
   );
 
   const PrizeDisplay = ({ prize }: { prize: IPrize }) => (
-    <div className="w-full absolute bottom-18 md:bottom-24 left-1/2 transform -translate-x-1/2 text-center mb-8 space-y-6 px-4">
+    <div className="w-full z-50 absolute bottom-18 md:bottom-24 left-1/2 transform -translate-x-1/2 text-center mb-8 space-y-6 px-4">
       {/* Prize Title */}
-      <h2 className="!text-xl md:!text-3xl lg:!text-4xl !font-black !drop-shadow-2xl animate-pulse">
+      <h2 className="text-xl! md:text-3xl! lg:text-4xl! font-black! drop-shadow-2xl! animate-pulse">
         <span className="bg-gradient-to-r from-yellow-700 via-yellow-600 to-yellow-500 bg-clip-text text-transparent">
           {PRIZE_DETAILS[prize.id]?.description}
         </span>
@@ -302,7 +302,7 @@ export default function BlindBoxGame(): JSX.Element {
 
       {/* Action Button */}
       {(remainingCredit ?? 0) >= 1 && (
-        <div className="flex flex-col md:flex-row items-center justify-center gap-4 mt-6">
+        <div className="flex flex-col md:flex-row items-center justify-center gap-4 mt-6 z-50">
           <button
             onClick={handleStartGame}
             onMouseEnter={handleButtonMouseEnter}
@@ -356,7 +356,7 @@ export default function BlindBoxGame(): JSX.Element {
         {/* Header Instructions */}
         <div className="flex-shrink-0 text-center py-4">
           <div className="inline-block mx-auto px-6 py-3 rounded-lg">
-            <h1 className="!text-2xl md:!text-4xl font-bold text-white mb-2">
+            <h1 className="text-2xl! md:text-4xl! font-bold text-white mb-2">
               Treasure Box Game
             </h1>
 
@@ -391,7 +391,7 @@ export default function BlindBoxGame(): JSX.Element {
                 <div
                   ref={prizeRef}
                   className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 
-                          opacity-0 scale-75 z-5 p-4 rounded-lg border-2 shadow-lg"
+                          opacity-0 scale-75 z-5 p-4 rounded-lg border-2 shadow-lg pointer-events-none"
                   style={{
                     marginTop: "80px", // Position it below where the box will lift
                   }}

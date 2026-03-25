@@ -46,14 +46,14 @@ export const loader: LoaderFunction = async ({
 
   try {
     switch (match) {
-      case BlockHandle.GameBar:
+      case BlockHandle.GameBar: {
         const customerID = url.searchParams.get("id");
         if (customerID === 'null') {
           return prepareSuccessResponse(null, "Customer not logged in!");
         }
 
         const [response] = await resolveAll([
-          getCustomerGameData(Number(customerID)),
+          getCustomerGameData(session?.shop, Number(customerID)),
         ]);
         if (response.error) throw new Error(response.error);
 
@@ -61,8 +61,8 @@ export const loader: LoaderFunction = async ({
           response.data,
           "Customer Game Data Fetched Successfully",
         );
-
-      case BlockHandle.IconWidget:
+      }
+      case BlockHandle.IconWidget: {
         const [activeCampaign, widgetResponse] = await resolveAll([
           getActiveGamificationCampaign(session.shop),
           getWidgetSettings(session.shop),
@@ -91,6 +91,7 @@ export const loader: LoaderFunction = async ({
           );
         }
         return prepareSuccessResponse(null, "No Active Campaign Currently");
+      }
       default:
         error(ctx, errMsg, `"Unknown Block Type" ${400} ${getStatusText(400)}`);
         return prepareFailedResponse("Unknown Block Type", null, 400);

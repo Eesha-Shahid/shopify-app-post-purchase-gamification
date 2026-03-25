@@ -1,7 +1,7 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { AcceptedFileType } from "app/constants/enums";
 import { isFileFormatValid } from "app/utils";
-import { EXTENSION_TO_MIME } from "app/constants";
+import { EXTENSION_TO_MIME, MIME_TO_EXTENSIONS } from "app/constants";
 import { CustomDropZoneProps } from "./types";
 import { Typography } from "..";
 
@@ -16,7 +16,8 @@ const CustomDropZone = ({
   const [internalError, setInternalError] = useState<string | null>(null);
   const fileType =
     acceptedTypes.includes(AcceptedFileType.JPEG) ||
-    acceptedTypes.includes(AcceptedFileType.PNG)
+    acceptedTypes.includes(AcceptedFileType.PNG) || 
+    acceptedTypes.includes(AcceptedFileType.WEBP)
       ? "image"
       : "file";
 
@@ -44,6 +45,7 @@ const CustomDropZone = ({
   );
 
   const renderThumbnailImage = (item: File | string | null) => {
+    console.log("Rendering thumbnail for item:", item);
     if (!item) return null;
 
     let isValidType: boolean = false;
@@ -69,6 +71,7 @@ const CustomDropZone = ({
         <div style={{ width: "100%" }}>
           <s-box minBlockSize="100px" minInlineSize="100%" overflow="hidden">
             <img
+              alt="uploaded-img"
               src={src as string}
               style={{
                 width: "100%",
@@ -90,7 +93,10 @@ const CustomDropZone = ({
       {label && <Typography type="heading" text={label} size="sm" />}
       <div style={{ position: "relative" }}>
         <s-drop-zone
-          accept="image/*"
+          accept={acceptedTypes
+            .flatMap((type) => MIME_TO_EXTENSIONS[type] ?? [])
+            .map((ext) => `.${ext}`)
+            .join(", ")}
           onChange={handleDropZoneDrop}
           error={internalError ?? error}
         >

@@ -33,7 +33,7 @@
       const response = await fetch(`/apps/proxy?block=game_bar&id=${customerID}`);
       const result = await response.json();
 
-      if (result?.data && result.data.credits > 0) {
+      if (result?.data && result.data.credits > 0 && result.data.enabled) {
         const bar = document.getElementById("gamification-game-bar");
         bar.style.display = "block";
         bar.className = "gamification-game-bar";

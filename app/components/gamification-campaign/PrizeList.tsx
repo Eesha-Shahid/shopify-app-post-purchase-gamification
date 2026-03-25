@@ -1,3 +1,5 @@
+/* eslint-disable jsx-a11y/no-static-element-interactions */
+/* eslint-disable jsx-a11y/click-events-have-key-events */
 import { useCallback, useEffect, useState } from "react";
 import {
   PRIZE_VALUES,
@@ -407,7 +409,7 @@ const PrizeList = (props: PrizeListProps) => {
           />
           <CustomDropZone
             label={"Image (Optional)"}
-            acceptedTypes={[AcceptedFileType.PNG, AcceptedFileType.JPEG]}
+            acceptedTypes={[AcceptedFileType.PNG, AcceptedFileType.JPEG, AcceptedFileType.WEBP]}
             onChange={(file) =>
               props.setPrizes((prev) =>
                 prev.map((prize) =>

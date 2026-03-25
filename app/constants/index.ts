@@ -133,6 +133,13 @@ export const EXTENSION_TO_MIME: Record<string, AcceptedFileType> = {
   jpg: AcceptedFileType.JPEG,
   jpeg: AcceptedFileType.JPEG,
   png: AcceptedFileType.PNG,
+  webp: AcceptedFileType.WEBP,
+};
+
+export const MIME_TO_EXTENSIONS: Record<AcceptedFileType, string[]> = {
+  [AcceptedFileType.JPEG]: ["jpg", "jpeg"],
+  [AcceptedFileType.PNG]: ["png"],
+  [AcceptedFileType.WEBP]: ["webp"],
 };
 
 export const FILE_TYPE_MAP: Record<
