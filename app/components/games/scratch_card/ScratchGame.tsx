@@ -1,14 +1,6 @@
 import React, { useState } from "react";
 import { useScratchGame } from "./ScratchGameContext";
-import {
-  Frown,
-  Gift,
-  Heart,
-  RotateCcw,
-  Volume2,
-  VolumeX,
-  XIcon,
-} from "lucide-react";
+import { XIcon } from "lucide-react";
 import ScratchCard from "./ScratchCard";
 import ScratchPrizeReveal from "./ScratchPrizeReveal";
 import { IPrize } from "app/definitions/types";
@@ -20,9 +12,6 @@ const ScratchGame: React.FC = () => {
     gameState,
     isScratchedEnough,
     startNewGame,
-    resetGame,
-    soundEnabled,
-    toggleSound,
     prizes,
     widgetSettings,
   } = useScratchGame();
@@ -94,17 +83,17 @@ const ScratchGame: React.FC = () => {
           alt="Gift Box"
           className="w-28 h-28 md:w-36 md:h-36 mx-auto mb-4 object-contain"
         />
-        <h2 className="!text-2xl !font-bold text-white !mb-4">
+        <h2 className="text-2xl! font-bold! text-white mb-4!">
           Ready to Play?
         </h2>
-        <p className="text-gray-100 !mb-6">
+        <p className="text-gray-100 mb-6!">
           Click the button below to get your scratch card!
         </p>
         <button
           onClick={startNewGame}
           disabled={remainingChances === 0}
           // className="bg-red-500 hover:bg-red-600 disabled:bg-gray-400 text-white py-3 px-8 rounded-lg !font-medium transition-colors cursor-pointer"
-          className="w-full md:w-auto text-white !py-2 px-18 !rounded-4xl !font-semibold transition-transform hover:scale-105 active:scale-95 disabled:bg-gray-600 disabled:cursor-not-allowed cursor-pointer shadow-md"
+          className="w-full md:w-auto text-white py-2! px-18 rounded-4xl! font-semibold! transition-transform hover:scale-105 active:scale-95 disabled:bg-gray-600 disabled:cursor-not-allowed cursor-pointer shadow-md"
           style={{
             backgroundImage:
               "linear-gradient(111.55deg, #FF0BFF 8.04%, #6853FF 50.47%, #6EFFFF 88.27%)",
@@ -114,7 +103,7 @@ const ScratchGame: React.FC = () => {
         </button>
       </div>
     </div>
-  )
+  );
 
   return (
     <div
@@ -126,7 +115,7 @@ const ScratchGame: React.FC = () => {
             : "transparent",
         borderRadius: "0.5rem",
         minHeight: "800px",
-        minWidth: "360px"
+        minWidth: "360px",
       }}
     >
       <div
@@ -141,13 +130,15 @@ const ScratchGame: React.FC = () => {
 
       {/* Header */}
       <div className="text-center mb-8 px-5 pt-8 rounded-lg z-10">
-        <h1 className="md:!text-2xl !text-4xl !font-bold text-gray-100 !mb-2 flex items-center justify-center gap-3">
+        <h1 className="text-2xl! lg:text-4xl! font-bold! text-gray-100 mb-2! flex items-center justify-center gap-3">
           Scratch & Win
         </h1>
-        <p className="text-gray-100 !text-lg !font-medium shadow-2xl">
+        <p className="text-gray-100 text-lg! font-medium! shadow-2xl">
           You have{" "}
-          <span className="!font-bold !text-xl md:!text-2xl">{remainingChances}</span> game
-          credits. Scratch the card and win your prize.
+          <span className="font-bold! text-xl! md:!text-2xl!">
+            {remainingChances}
+          </span>{" "}
+          game credits. Scratch the card and win your prize.
         </p>
       </div>
 
@@ -217,7 +208,6 @@ const ScratchGame: React.FC = () => {
             onClick={() => setShowInstructions(!showInstructions)}
           />
         )}
-
       </div>
       {/* Prize Reveal Modal */}
       <ScratchPrizeReveal />

@@ -50,6 +50,7 @@ export enum ToneValue {
 
 export enum AcceptedFileType {
   JPEG = 'image/jpeg',
+  WEBP = "image/webp",
   PNG = 'image/png',
 }
 

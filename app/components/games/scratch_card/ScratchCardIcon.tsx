@@ -1,3 +1,5 @@
+/* eslint-disable jsx-a11y/no-static-element-interactions */
+/* eslint-disable jsx-a11y/click-events-have-key-events */
 interface ScratchCardIconProps {
   top: number; // percentage
   side: "left" | "right";
@@ -21,7 +23,7 @@ const ScratchCardIcon = ({
   return (
     <div
       onClick={onClick}
-      className="absolute cursor-pointer z-40"
+      className="absolute cursor-pointer z-60"
       style={{
         top: calculatedTop,
         transform: "translateY(-50%)",

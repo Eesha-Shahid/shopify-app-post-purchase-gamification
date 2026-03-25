@@ -48,7 +48,7 @@ const ScratchGame: React.FC = () => {
                   alt={prize.name}
                   className="w-10 h-10 md:w-16 md:h-16 object-contain"
                 />
-                <p className="text-sm md:text-lg">{prize.name}</p>
+                <p className="text-md md:text-lg">{prize.name}</p>
               </div>
             );
           })}
@@ -56,10 +56,10 @@ const ScratchGame: React.FC = () => {
 
         {/* Bottom text */}
         <div className="mt-auto flex flex-col gap-3 text-left">
-          <span className="text-sm md:text-lg font-bold">
+          <span className="text-md md:text-lg font-bold">
             The more you shop, the more chances you get to win!
           </span>
-          <span className="text-sm md:text-lg">
+          <span className="text-md md:text-lg">
             For every <strong>${widgetSettings?.creditPerAmount} spent</strong>,
             you’ll earn <strong>1 Game Credit</strong>. Use your Game Credits to
             unlock exciting games and stand a chance to win exclusive prizes

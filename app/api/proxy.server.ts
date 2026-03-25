@@ -20,7 +20,7 @@ const getCustomerGameData = async(shop: string, customerID: number) => {
 
     return prepareSuccessResponse({
       credits: data.remainingCredit,
-      enabled: data.campaign?.status !== 2,
+      enabled: data.campaign?.status !== 2 && data.campaign?.deletedAt === null,
       link: data.gameToken && data.hmac
         ? buildGameLink(shop, data.gameToken, data.hmac)
         : null

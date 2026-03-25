@@ -109,10 +109,12 @@ export const isFileFormatValid = (
   const name = file.name.toLowerCase();
   const invalidImage =
     (acceptedTypes.includes(AcceptedFileType.JPEG) ||
-      acceptedTypes.includes(AcceptedFileType.PNG)) &&
+      acceptedTypes.includes(AcceptedFileType.PNG) ||
+      acceptedTypes.includes(AcceptedFileType.WEBP)) &&
     !name.endsWith(".jpg") &&
     !name.endsWith(".jpeg") &&
-    !name.endsWith(".png");
+    !name.endsWith(".png") && 
+    !name.endsWith(".webp");
 
   if (invalidImage) {
     return false;
