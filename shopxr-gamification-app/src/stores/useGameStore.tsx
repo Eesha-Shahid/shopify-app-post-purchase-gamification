@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { getGameData, startGameSession } from "@src/api";
 import { addPrizeWon } from "@src/api/game";
-import type { IWidgetSettings } from "@src/types";
+import type { IPrize, IWidgetSettings } from "@src/types";
 import { ScreenPosition } from "@src/constants/enums";
 
 interface GameState {
@@ -15,7 +15,7 @@ interface GameState {
   }
   initialized: boolean;
   remainingCredit: number | null;
-  prizes: any[];
+  prizes: IPrize[];
   widgetSettings: IWidgetSettings | null;
   playCount: number | null;
   selectedGame: number | null;

@@ -26,7 +26,7 @@ const ScratchGame: React.FC = () => {
       <div className="bg-[#232323] text-white p-10 rounded-2xl md:rounded-4xl max-w-lg w-full min-h-[600px] flex flex-col gap-6">
         {/* Header */}
         <div className="flex justify-between items-center">
-          <p className="text-xl md:text-2xl font-bold">Prizes You Can Win</p>
+          <p className="text-2xl font-bold">Prizes You Can Win</p>
           <XIcon
             className="text-lg md:text-xl cursor-pointer"
             onClick={() => setShowInstructions(false)}
@@ -46,9 +46,9 @@ const ScratchGame: React.FC = () => {
                     "/game_assets/scratch/gift_box3.png"
                   }
                   alt={prize.name}
-                  className="w-10 h-10 md:w-16 md:h-16 object-contain"
+                  className="w-15 h-15 md:w-16 md:h-16 object-contain"
                 />
-                <p className="text-md md:text-lg">{prize.name}</p>
+                <p className="text-xl">{prize.name}</p>
               </div>
             );
           })}
@@ -56,10 +56,10 @@ const ScratchGame: React.FC = () => {
 
         {/* Bottom text */}
         <div className="mt-auto flex flex-col gap-3 text-left">
-          <span className="text-md md:text-lg font-bold">
+          <span className="text-lg font-bold">
             The more you shop, the more chances you get to win!
           </span>
-          <span className="text-md md:text-lg">
+          <span className="text-lg">
             For every <strong>${widgetSettings?.creditPerAmount} spent</strong>,
             you’ll earn <strong>1 Game Credit</strong>. Use your Game Credits to
             unlock exciting games and stand a chance to win exclusive prizes
@@ -109,47 +109,6 @@ const ScratchGame: React.FC = () => {
       {/* Game Area */}
       <div className="relative flex-1 min-h-0 flex flex-col w-fullitems-center justify-start">
         <div className="max-w-2xl mx-auto px-4 md:px-0 h-full ">
-          <GameCheckpoint
-            startModal={{
-              visible: gameState === "ready",
-              render: (
-                <div className="space-y-6">
-                  <div
-                    className="rounded-xl p-8 shadow-lg text-center"
-                    style={{
-                      background:
-                        "linear-gradient(#232323, #232323) padding-box, linear-gradient(180deg, #FF0BFF 0%, #6859FF 47.12%, #6EFFFF 100%) border-box",
-                      border: "2px solid transparent",
-                    }}
-                  >
-                    <img
-                      src="/game_assets/scratch/gift_box2.webp"
-                      alt="Gift Box"
-                      className="w-28 h-28 md:w-36 md:h-36 mx-auto mb-4 object-contain"
-                    />
-                    <h2 className="!text-2xl !font-bold text-white !mb-4">
-                      Ready to Play?
-                    </h2>
-                    <p className="text-gray-100 !mb-6">
-                      Click the button below to get your scratch card!
-                    </p>
-                    <button
-                      onClick={startNewGame}
-                      disabled={remainingCredit === 0}
-                      className="w-full md:w-auto text-white !py-2 !px-20 !rounded-4xl !font-semibold transition-transform hover:scale-105 active:scale-95 disabled:bg-gray-600 disabled:cursor-not-allowed cursor-pointer shadow-md"
-                      style={{
-                        backgroundImage:
-                          "linear-gradient(111.55deg, #FF0BFF 8.04%, #6853FF 50.47%, #6EFFFF 88.27%)",
-                      }}
-                    >
-                      Get Scratch Card
-                    </button>
-                  </div>
-                </div>
-              ),
-            }}
-          />
-
           {gameState === "scratching" && (
             <div className="flex justify-center h-full items-center">
               <div
@@ -208,6 +167,51 @@ const ScratchGame: React.FC = () => {
         )}
 
         {showInstructions && <InstructionModal />}
+
+        {gameState === "ready" && (
+          <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-3 z-100">
+            <GameCheckpoint
+              startModal={{
+                visible: gameState === "ready",
+                render: (
+                  <div className="space-y-6">
+                    <div
+                      className="rounded-xl p-8 shadow-lg text-center"
+                      style={{
+                        background:
+                          "linear-gradient(#232323, #232323) padding-box, linear-gradient(180deg, #FF0BFF 0%, #6859FF 47.12%, #6EFFFF 100%) border-box",
+                        border: "2px solid transparent",
+                      }}
+                    >
+                      <img
+                        src="/game_assets/scratch/gift_box2.webp"
+                        alt="Gift Box"
+                        className="w-28 h-28 md:w-36 md:h-36 mx-auto mb-4 object-contain"
+                      />
+                      <h2 className="!text-2xl !font-bold text-white !mb-4">
+                        Ready to Play?
+                      </h2>
+                      <p className="text-gray-100 !mb-6">
+                        Click the button below to get your scratch card!
+                      </p>
+                      <button
+                        onClick={startNewGame}
+                        disabled={remainingCredit === 0}
+                        className="w-full md:w-auto text-white !py-2 !px-20 !rounded-4xl !font-semibold transition-transform hover:scale-105 active:scale-95 disabled:bg-gray-600 disabled:cursor-not-allowed cursor-pointer shadow-md"
+                        style={{
+                          backgroundImage:
+                            "linear-gradient(111.55deg, #FF0BFF 8.04%, #6853FF 50.47%, #6EFFFF 88.27%)",
+                        }}
+                      >
+                        Get Scratch Card
+                      </button>
+                    </div>
+                  </div>
+                ),
+              }}
+            />
+          </div>
+        )}
       </div>
       {/* Footer */}
       <footer className="absolute bottom-3 w-full py-4 flex justify-center">

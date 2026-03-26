@@ -1,12 +1,14 @@
+/* eslint-disable react/no-unknown-property */
 import React, { useEffect, useRef, useState } from "react";
 import { useBox3D } from "./Box3DContext";
 import { OrbitControls, useGLTF } from "@react-three/drei";
 import { Canvas, useFrame, ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
-import { Play, RotateCcw, XIcon } from "lucide-react";
+import { Play, XIcon } from "lucide-react";
 import gsap from "gsap";
 import { Group } from "three";
 import { GiftIcon } from "app/components/settings";
+import { getFileUrl } from "app/utils";
 
 interface GLTFResult {
   scene: THREE.Group;
@@ -310,10 +312,10 @@ const StartGameModal: React.FC = () => {
     <div className="absolute top-0 bottom-0 left-0 right-0 bg-black/50 flex items-center justify-center z-50">
       <div className="bg-white rounded-xl p-8 shadow-2xl max-w-md w-full mx-4">
         <div className="text-center">
-          <h1 className="!text-3xl !font-bold text-gray-700 !mb-4">
+          <h1 className="text-3xl! font-bold! text-gray-700 mb-4!">
             Treasure Box Game
           </h1>
-          <p className="text-gray-600 !mb-6 !text-lg">
+          <p className="text-gray-600 mb-6! text-lg!">
             Click on the treasure box to open it and win amazing prizes. You
             have 3 game credits.
           </p>
@@ -338,7 +340,7 @@ const PrizeDisplay: React.FC = () => {
     <div className="absolute bottom-20 md:bottom-32 left-1/2 -translate-x-1/2 w-full flex items-center justify-center z-50 px-8">
       <div className="text-center">
         {/* Prize Title */}
-        <h2 className="text-lg md:text-xl !font-black !drop-shadow-2xl animate-pulse !mb-12">
+        <h2 className="text-lg md:text-xl font-black! drop-shadow-2xl! animate-pulse mb-12!">
           <span className="bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent">
             {currentPrize?.message}
           </span>
@@ -360,14 +362,16 @@ const PrizeDisplay: React.FC = () => {
 const ChanceDisplay: React.FC = () => {
   const { chances } = useBox3D();
   return (
-    <div className="relative z-10 text-center px-4 rounded-lg" style={{ paddingBlock: '2rem' }}>
-      <h1 className="!text-2xl md:!text-4xl !font-bold text-white !mb-4 !drop-shadow-lg">
+    <div
+      className="relative z-10 text-center px-4 rounded-lg"
+      style={{ paddingBlock: "2rem" }}
+    >
+      <h1 className="text-2xl! md:text-4xl! font-bold! text-white mb-4! drop-shadow-lg!">
         3D Treasure Box
       </h1>
-      <p className="!text-lg md:!text-xl text-white !drop-shadow-md">
-        You have {chances} game{" "}
-        {(chances ?? 0) > 1 ? "credits" : "credit"}. Tap on the
-        treasure box to open it and win your prize.
+      <p className="text-lg! md:text-xl! text-white drop-shadow-md!">
+        You have {chances} game {(chances ?? 0) > 1 ? "credits" : "credit"}. Tap
+        on the treasure box to open it and win your prize.
       </p>
     </div>
   );
@@ -407,8 +411,8 @@ const BoxMainGame: React.FC = () => {
               <div key={index} className="flex items-center gap-2">
                 <img
                   src={
-                    (prize.imageFile?.url as string) ??
-                    "/game_assets/treasure_box/box_prize1.png"
+                    getFileUrl(prize.imageFile) ??
+                    "/game_assets/treasure_box/box_prize1.webp"
                   }
                   alt={prize.name}
                   className="w-18 h-18 object-contain"
@@ -445,7 +449,6 @@ const BoxMainGame: React.FC = () => {
             : "transparent",
       }}
     >
-      
       {/* Chances Display */}
       <ChanceDisplay />
 

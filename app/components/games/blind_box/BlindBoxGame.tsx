@@ -1,10 +1,13 @@
+/* eslint-disable jsx-a11y/no-static-element-interactions */
+/* eslint-disable jsx-a11y/click-events-have-key-events */
 import { useState, useRef, useEffect } from "react";
 import { gsap } from "gsap";
 import { useBlindBox } from "./BlindBoxContext";
-import { X, RotateCcw, XIcon, Loader, Play } from "lucide-react";
+import { XIcon, Loader, Play } from "lucide-react";
 import { TreasureBoxProps } from "./types";
 import { IPrize } from "app/definitions/types";
 import BlindBoxIcon from "./BlindBoxIcon";
+import { getFileUrl } from "app/utils";
 
 function TreasureBox({
   index,
@@ -36,7 +39,6 @@ function TreasureBox({
 export default function BlindBoxGame(): JSX.Element {
   const {
     remainingChances,
-    totalChances,
     prizes,
     widgetSettings,
     gamePhase,
@@ -45,7 +47,6 @@ export default function BlindBoxGame(): JSX.Element {
     isAnimating,
     selectBox,
     playAgain,
-    resetGame,
     startGame,
     initialized,
     setAnimating,
@@ -138,12 +139,12 @@ export default function BlindBoxGame(): JSX.Element {
     tl.to(
       selectedBox,
       {
-        scale: 1.5,
+        scale: 1.2,
         duration: 1,
         ease: "power2.inOut",
         position: "absolute",
         left: "50%",
-        top: "50%",
+        top: "40%",
         xPercent: -50,
         yPercent: -50,
         delay: 1,
@@ -238,7 +239,7 @@ export default function BlindBoxGame(): JSX.Element {
               <div key={index} className="flex items-center gap-2">
                 <img
                   src={
-                    (prize.imageFile?.url as string) ??
+                    getFileUrl(prize.imageFile) ??
                     "/game_assets/blind_box/mystery_box.png"
                   }
                   alt={prize.name}
@@ -272,10 +273,10 @@ export default function BlindBoxGame(): JSX.Element {
       <div className="absolute inset-0 bg-black/60 flex items-center justify-center p-3 z-100">
         <div className="bg-white rounded-xl p-8 shadow-2xl max-w-md w-full mx-4">
           <div className="text-center">
-            <h1 className="!text-3xl !font-bold text-gray-700 !mb-4">
+            <h1 className="text-3xl! font-bold! text-gray-700 mb-4!">
               Treasure Box Game
             </h1>
-            <p className="text-gray-600 !mb-6 !text-lg">
+            <p className="text-gray-600 mb-6! text-lg!">
               Click on the treasure box to open it and win amazing prizes. You
               have 3 game credits.
             </p>
@@ -293,9 +294,9 @@ export default function BlindBoxGame(): JSX.Element {
   };
 
   const PrizeDisplay = ({ prize }: { prize: IPrize }) => (
-    <div className="w-full absolute bottom-24 left-1/2 transform -translate-x-1/2 text-center space-y-2 px-2">
+    <div className="w-full z-50 absolute bottom-24 lg:bottom-20 left-1/2 transform -translate-x-1/2 text-center space-y-2 px-2">
       {/* Prize Title */}
-      <h2 className="!text-lg md:!text-2xl !font-black !mb-8 !drop-shadow-2xl animate-pulse">
+      <h2 className="text-md! md:text-lg! lg:text-md! xl:text-lg! lg:text-xl! font-black! mb-8! drop-shadow-2xl! animate-pulse">
         <span className=" bg-gradient-to-r from-yellow-700 via-yellow-600 to-yellow-500 bg-clip-text text-transparent">
           {PRIZE_DETAILS[prize.id]?.description}
         </span>
@@ -308,7 +309,7 @@ export default function BlindBoxGame(): JSX.Element {
             onClick={handlePlayAgain}
             className="flex items-center justify-center h-12 md:h-14 px-8 
                       bg-yellow-600! hover:bg-yellow-500! 
-                      text-white text-md md:text-lg md:text-xl font-bold 
+                      text-white text-md md:text-lg font-bold 
                       rounded-xl border border-yellow-300! shadow-lg 
                       cursor-pointer transition-all duration-200 
                       min-w-[120px] md:min-w-[230px] text-center"
@@ -344,7 +345,7 @@ export default function BlindBoxGame(): JSX.Element {
         {/* Header Instructions */}
         <div className="flex-shrink-0 text-center py-4">
           <div className="inline-block mx-auto px-6 py-3 rounded-lg">
-            <h1 className="!text-2xl md:!text-4xl font-bold text-white mb-2">
+            <h1 className="text-2xl! md:text-4xl! font-bold text-white mb-2">
               Treasure Box Game
             </h1>
 

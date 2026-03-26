@@ -1,8 +1,7 @@
 import { INoPrize, IPrize } from "app/definitions/types";
 import { createContext, useContext, useState, ReactNode, FC } from "react";
 import { IWidgetSettings } from "../types";
-import { capitalize, getPrizeMessage } from "app/utils";
-import { PRIZE_LABELS } from "app/constants";
+import { getPrizeMessage } from "app/utils";
 
 export interface Box3DContextType {
   // Game states
@@ -64,9 +63,7 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({
   const [prizeOutcomes, setPrizeOutcomes] = useState<IPrize[]>([]);
 
   //* Gold brick states
-  const [showGoldBrick, setShowGoldBrick] = useState<boolean>(false);
   const [showWinModal, setShowWinModal] = useState<boolean>(false);
-  const [goldBrickPositions, setGoldBrickPositions] = useState<boolean[]>([]);
 
   // --- Prize generation logic ---
   const generatePrize = (): IPrize => {
@@ -111,7 +108,10 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({
     for (let i = 0; i < 3; i++) {
       const prize = generatePrize();
       const message = getPrizeMessage(prize);
-      outcomes.push({ ...prize, message });
+      outcomes.push({
+        ...prize,
+        message,
+      });
     }
     setPrizeOutcomes(outcomes);
     return outcomes;
@@ -162,6 +162,7 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({
   const startGame = (): void => {
     setGameStarted(true);
     const outcomes = generatePrizeOutcomes();
+    setPrizeOutcomes(outcomes);
   };
 
   //* Reset game function
@@ -173,9 +174,7 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({
     setIsShaking(false);
     setCurrentPrize(null);
     setPrizeOutcomes([]);
-    setShowGoldBrick(false);
     setShowWinModal(false);
-    setGoldBrickPositions([]);
   };
 
   //* Context values

@@ -1,6 +1,6 @@
-import { PRIZE_LABELS, TABLE_LABELS } from "app/constants";
+import { PRIZE_LABELS, PRIZE_VALUES, TABLE_LABELS } from "app/constants";
 import { AcceptedFileType, FilterKeys } from "app/constants/enums";
-import { CustomFile, ICouponPrize, IPrize, IShopifyOrder } from "app/definitions/types";
+import { CustomFile, IPrize, IShopifyOrder } from "app/definitions/types";
 import z, { ZodSafeParseResult } from "zod";
 import crypto from "node:crypto";
 import { HttpError } from "./error";
@@ -33,8 +33,13 @@ export const prepareFailedResponse = (
   status: number = 500,
 ) => {
   const errorMessage = error instanceof Error ? error.message : String(error);
+
   return Response.json(
-    { message: message ?? getStatusText(status), error: errorMessage },
+    {
+      message: message ?? getStatusText(status),
+      error: errorMessage,
+      timestamp: Date.now(),
+    },
     { status },
   );
 };
@@ -448,22 +453,23 @@ export function getMonthDateRange(year: number, month: number) {
 }
 
 export const getPrizeMessage = (prize: IPrize): string => {
-  if (prize.message && prize.message.trim() !== "") {
+  if (prize.message?.trim()) {
     return prize.message;
   }
 
-  switch (prize.type) {
-    case 1:
-      return (prize as ICouponPrize).discountCode
-        ? `You won a Coupon Code. Use this code on your next purchase: ${(prize as ICouponPrize).discountCode}`
-        : `You won a ${prize.name}!`;
-    case 2:
-      return `You won a Free ${prize.name}. Check your email for details.`;
-    case 3:
-      return `You won a free ${prize.name}! We'll contact you soon.`;
-    case 4:
-      return "Better Luck Next Time";
-    default:
-      return `You won a ${capitalize(PRIZE_LABELS[prize.type])}!`;
+  const base = PRIZE_VALUES[PRIZE_LABELS[prize.type]];
+
+  const placeholderMap: Partial<Record<number, string>> = {
+    [1]: "(coupon code)",
+    [2]: "product",
+    [3]: "(special prize)",
+  };
+
+  const placeholder = placeholderMap[prize.type];
+
+  if (placeholder && prize.name?.trim()) {
+    return base.congratulatory_message.replace(placeholder, prize.name);
   }
+
+  return base.congratulatory_message;
 };

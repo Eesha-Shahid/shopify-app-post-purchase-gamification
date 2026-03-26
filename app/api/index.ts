@@ -31,6 +31,8 @@ import {
   appUsageRecordCreate,
   createWebhookSubscription,
   deleteWebhookSubscription,
+  updateOrderNote,
+  getOrderNote,
 } from "./shopify/shopify.server";
 
 import {
@@ -53,7 +55,7 @@ import { getProductsList } from "./product.server";
 import { getCustomerGameData } from "./proxy.server";
 import { getDashboardMetrics } from "./analytics.server";
 import { deleteFiles, uploadFile } from "./file.server";
-import { addPrizeToOrder, getPrizeByID } from "./prize.server";
+import { addPrizeNoteToOrder, addPrizeToOrder, getPrizeByID } from "./prize.server";
 import { initializeWebhooks } from "./webhooks.server";
 
 export {
@@ -81,6 +83,7 @@ export {
   // Prize
   getPrizeByID,
   addPrizeToOrder,
+  addPrizeNoteToOrder,
 
   // File
   uploadFile,
@@ -92,6 +95,8 @@ export {
   getRevenueDistribution,
   getAverageOrderValue,
   addFreeProductsToOrder,
+  getOrderNote,
+  updateOrderNote,
 
   // Resend
   sendGamificationCampaignLink,

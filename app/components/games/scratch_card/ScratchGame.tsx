@@ -5,6 +5,7 @@ import ScratchCard from "./ScratchCard";
 import ScratchPrizeReveal from "./ScratchPrizeReveal";
 import { IPrize } from "app/definitions/types";
 import ScratchCardIcon from "./ScratchCardIcon";
+import { getFileUrl } from "app/utils";
 
 const ScratchGame: React.FC = () => {
   const {
@@ -40,7 +41,7 @@ const ScratchGame: React.FC = () => {
               <div key={index} className="flex items-center gap-2">
                 <img
                   src={
-                    (prize.imageFile?.url as string) ??
+                    getFileUrl(prize.imageFile) ??
                     "/game_assets/scratch/gift_box3.png"
                   }
                   alt={prize.name}
@@ -69,7 +70,7 @@ const ScratchGame: React.FC = () => {
   );
 
   const StartGameModal = () => (
-    <div className="space-y-6">
+    <div className="absolute inset-0 bg-black/40 flex items-center justify-center p-3 z-100">
       <div
         className="rounded-xl p-8 shadow-lg text-center mx-4"
         style={{
@@ -143,13 +144,12 @@ const ScratchGame: React.FC = () => {
       </div>
 
       {showInstructions && <InstructionModal />}
+      {gameState === "ready" && <StartGameModal />}
 
       <div className="relative flex-1 min-h-0 flex flex-col w-full items-center justify-start z-50">
-        <div className="max-w-2xl mx-auto z-50">
+        <div className="max-w-2xl mx-auto">
           {/* Game Area */}
           <div className="text-center">
-            {gameState === "ready" && <StartGameModal />}
-
             {gameState === "scratching" && (
               <div className="flex justify-center">
                 <div

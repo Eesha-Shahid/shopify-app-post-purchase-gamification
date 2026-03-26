@@ -378,7 +378,7 @@ export default function GamificationCampaign() {
 
       return () => clearTimeout(timeout);
     }
-  }, [actionData]);
+  }, [actionData?.timestamp]);
 
   const actions = {
     primary: {

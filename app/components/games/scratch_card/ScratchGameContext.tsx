@@ -1,9 +1,8 @@
-import { PRIZE_LABELS } from "app/constants";
 import { ICouponPrize, INoPrize, IPrize } from "app/definitions/types";
 import React, { createContext, useContext, useState, ReactNode } from "react";
 import { GameState, PrizeDisplay, ScratchGameContextType } from "./types";
 import { IWidgetSettings } from "../types";
-import { capitalize, getPrizeMessage } from "app/utils";
+import { getPrizeMessage } from "app/utils";
 
 //* Prize Logic
 const mapPrizeToDisplay = (prize: IPrize): PrizeDisplay => {
@@ -12,7 +11,7 @@ const mapPrizeToDisplay = (prize: IPrize): PrizeDisplay => {
 
   switch (prize.type) {
     case 1:
-      icon = "💸";
+      icon = "💰";
       break;
     case 2:
       icon = "🎁";

@@ -4,4 +4,5 @@ export interface IOrder {
   customerID: number;
   remainingCredit: number;
   link: string;
+  gameType: number;
 }

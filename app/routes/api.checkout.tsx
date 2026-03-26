@@ -58,27 +58,21 @@ export const loader = async ({ request }: { request: Request }) => {
       getOrderAndPrizeByID(shop, Number(orderID)),
     ]);
     if (orderAndPrize.error) throw new Error(orderAndPrize.error);
-    const { remainingCredit, gameToken, hmac } = orderAndPrize.data;
+    const { remainingCredit, gameToken, hmac, gameType } = orderAndPrize.data;
 
-    const result = orderAndPrize.data === null
-      ? null
-      : {
-          remainingCredit: remainingCredit,
-          link: buildGameLink(shop, gameToken, hmac),
-        }
+    const result =
+      orderAndPrize.data === null
+        ? null
+        : {
+            remainingCredit,
+            gameType,
+            link: buildGameLink(shop, gameToken, hmac),
+          };
     log(ctx, "Checkout Request Completed Successfully", result);
 
     return await withCors(
       request,
-      prepareSuccessResponse(
-        orderAndPrize.data === null
-          ? null
-          : {
-              remainingCredit: remainingCredit,
-              link: buildGameLink(shop, gameToken, hmac),
-            },
-        "Checkout Request Completed Successfully",
-      ),
+      prepareSuccessResponse(result, "Checkout Request Completed Successfully"),
     );
   } catch (err) {
     const errMsg = "Failed to Complete Checkout Request";

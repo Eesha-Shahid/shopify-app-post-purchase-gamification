@@ -45,7 +45,6 @@ const CustomDropZone = ({
   );
 
   const renderThumbnailImage = (item: File | string | null) => {
-    console.log("Rendering thumbnail for item:", item);
     if (!item) return null;
 
     let isValidType: boolean = false;

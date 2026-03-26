@@ -3,12 +3,12 @@ import {
   GET_APP_USAGE_RECORDS,
   GET_CURRENT_APP,
   GET_FILE,
+  GET_ORDER,
   GET_WEBHOOK_SUBSCRIPTIONS,
   SHOP_SHOW,
 } from "./query";
 import { HttpError } from "app/utils/error";
 import {
-  APP_SUBSCRIPTION_CREATE,
   APP_USAGE_RECORD_CREATE,
   FILE_CREATE,
   FILE_DELETE,
@@ -17,6 +17,7 @@ import {
   ORDER_EDIT_BEGIN,
   ORDER_EDIT_COMMIT,
   ORDER_EDIT_SET_QUANTITY,
+  SET_ORDER_NOTE,
   STAGED_UPLOADS_CREATE,
   WEBHOOK_SUBSCRIPTION_CREATE,
   WEBHOOK_SUBSCRIPTION_DELETE,
@@ -40,12 +41,11 @@ import type {
   WebhookSubscriptionTopic,
   FileUploadType,
 } from "app/constants/enums";
-import { redirect } from "react-router";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 
 const stagedUploadsCreate = async (
-  admin: any,
-  file: { name: any; type: any; size: any },
+  admin: AdminApiContext,
+  file: { name: string; type: any; size: any },
   input: { resourceType: string; mimeType: string },
 ) => {
   try {
@@ -122,7 +122,7 @@ const uploadToStagedTarget = async (
 };
 
 const registerAsset = async (
-  admin: any,
+  admin: AdminApiContext,
   resourceUrl: string,
   alt: string,
   contentType: string,
@@ -161,7 +161,7 @@ const registerAsset = async (
 };
 
 const fetchFile = async (
-  admin: any,
+  admin: AdminApiContext,
   fileID: string,
   field: "url" | "status",
 ): Promise<Response> => {
@@ -204,7 +204,7 @@ const fetchFile = async (
 };
 
 const fileStatusPoll = async (
-  admin: any,
+  admin: AdminApiContext,
   fileId: string,
   interval: number = 1000,
   maxAttempts: number = 30,
@@ -937,34 +937,6 @@ const appUsageRecordCreate = async (
   }
 };
 
-// const appSubscriptionCreate = async(
-//   admin: AdminApiContext,
-//   shop: string,
-// ) => {
-//   try {
-//     const [ response ] = await resolveAll([ admin.graphql(APP_SUBSCRIPTION_CREATE, {
-//       variables: {
-//         name: "Super Duper Usage Plan",
-//         returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/`,
-//         lineItems: [{
-//           plan: {
-//             appUsagePricingDetails: {
-//               terms: '1.9% of the total amount',
-//               cappedAmount: {
-//                 amount: 500,
-//                 currencyCode: "USD",
-//               }
-//             }
-//           }
-//         }]
-//       }
-//     })])
-
-//   } catch (error) {
-
-//   }
-// }
-
 const getShopDetails = async (admin: AdminApiContext) => {
   try {
     const [response] = await resolveAll([admin.graphql(SHOP_SHOW)]);
@@ -980,6 +952,47 @@ const getShopDetails = async (admin: AdminApiContext) => {
   }
 };
 
+const getOrderNote = async (admin: AdminApiContext, orderID: number) => {
+  try {
+    const [response] = await resolveAll([admin.graphql(GET_ORDER(orderID))]);
+    if (response.error) throw new Error(response.error);
+    const { order } = response.data;
+    return prepareSuccessResponse(
+      order.note,
+      "Order Note Fetched Successfully",
+    );
+  } catch (error) {
+    return prepareFailedResponse(error, "Failed to Fetch Order Note");
+  }
+};
+
+const updateOrderNote = async (admin: AdminApiContext, orderID: number, note: string) => {
+  try {
+    const [setResponse] = await resolveAll([
+      admin.graphql(SET_ORDER_NOTE, {
+        variables: {
+          orderId: `gid://shopify/Order/${orderID}`,
+          note: note,
+        },
+      }),
+    ]);
+    if (setResponse.error) throw new Error(setResponse.error);
+
+    const { order, userErrors } =
+      setResponse.data.orderUpdate;
+
+    if (userErrors.length > 0) {
+      throw new HttpError(
+        userErrors.map((e: any) => `${e.field}: ${e.message}`).join(", "),
+      );
+    }
+
+    return prepareSuccessResponse(order, "Order Note Updated Successfully");
+  } catch (error) {
+    return prepareFailedResponse(error, "Failed to Update Order Note");
+  }
+}
+
 export {
   uploadToStorage,
   deleteFromStorage,
@@ -989,4 +1002,6 @@ export {
   getAppUsageRecords,
   appUsageRecordCreate,
   getShopDetails,
+  getOrderNote,
+  updateOrderNote,
 };

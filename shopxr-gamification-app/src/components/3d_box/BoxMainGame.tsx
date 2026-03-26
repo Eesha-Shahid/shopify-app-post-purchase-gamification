@@ -332,9 +332,9 @@ const PrizeDisplay: React.FC = () => {
   if (!currentPrize) return null;
 
   return (
-    <div className="absolute bottom-40 left-1/2 text-center space-y-6 transform -translate-x-1/2 z-20 w-full flex flex-col items-center px-4">
+    <div className="absolute bottom-20 sm:bottom-40 lg:bottom-25 xl:bottom-32 left-1/2 text-center space-y-2 sm:space-y-6 transform -translate-x-1/2 z-20 w-full flex flex-col items-center px-4 lg:px-28 xl:px-65">
       {/* Prize Title */}
-      <h2 className="!text-2xl !text-2xl md:!text-4xl !font-black !drop-shadow-2xl animate-pulse !mb-12">
+      <h2 className="text-md! sm:text-2xl! md:text-3xl! lg:text-3xl! !font-black !drop-shadow-2xl animate-pulse !mb-12">
         <span className="bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent">
           {currentPrize?.message}
         </span>
@@ -346,9 +346,9 @@ const PrizeDisplay: React.FC = () => {
           onClick={startGame}
           onMouseEnter={handleButtonMouseEnter}
           onMouseLeave={handleButtonMouseLeave}
-          className="flex items-center justify-center h-14 px-8 
+          className="flex items-center justify-center  h-10 sm:h-14 px-6 sm:px-8 
           bg-yellow-600! hover:bg-yellow-500! 
-          text-white text-lg md:text-xl font-bold 
+          text-white text-md sm:text-lg md:text-xl font-bold 
           rounded-xl border border-yellow-300! shadow-lg 
           cursor-pointer transition-all duration-200 
           min-w-[230px] text-center"
