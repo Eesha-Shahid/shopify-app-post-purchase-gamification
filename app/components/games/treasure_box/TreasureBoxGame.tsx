@@ -1,3 +1,5 @@
+/* eslint-disable jsx-a11y/no-static-element-interactions */
+/* eslint-disable jsx-a11y/click-events-have-key-events */
 import React, { useEffect, useRef, useState } from "react";
 import { useGameContext } from "./GameContext";
 import { useTreasureLogic } from "./TreasureBoxLogic";
@@ -6,6 +8,7 @@ import { TreasureBoxGameProps } from "./types";
 import { Play, XIcon } from "lucide-react";
 import { IPrize } from "app/definitions/types";
 import TreasureBoxIcon from "./TreasureBoxIcon";
+import { getFileUrl } from "app/utils";
 
 //* Handle mouse enter for button animations
 const handleButtonMouseEnter = (
@@ -223,7 +226,7 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
               <div key={index} className="flex items-center gap-2">
                 <img
                   src={
-                    (prize.imageFile?.url as string) ??
+                    getFileUrl(prize.imageFile) ??
                     "/game_assets/treasure_box/box_prize1.webp"
                   }
                   alt={prize.name}
@@ -257,10 +260,10 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
       <div className="absolute inset-0 bg-black/60 flex items-center justify-center p-3 z-100">
         <div className="bg-white rounded-xl p-8 shadow-2xl max-w-md w-full mx-4">
           <div className="text-center">
-            <h1 className="!text-3xl !font-bold text-gray-700 !mb-4">
+            <h1 className="text-3xl! font-bold! text-gray-700 mb-4!">
               Treasure Box Game
             </h1>
-            <p className="text-gray-600 !mb-6 !text-lg">
+            <p className="text-gray-600 mb-6! text-lg!">
               Click on the treasure box to open it and win amazing prizes. You
               have 3 game credits.
             </p>
@@ -344,10 +347,10 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
     >
       {/* Game Instructions */}
       <div className="text-center mb-8 px-5 mt-6 rounded-lg">
-        <h1 className="sm:!text-xl md:!text-2xl lg:!text-3xl !font-bold text-white !mb-4 !drop-shadow-lg">
+        <h1 className="sm:text-xl! md:text-2xl! lg:text-3xl! font-bold! text-white mb-4! drop-shadow-lg!">
           Treasure Box Game
         </h1>
-        <p className="sm:!text-lg md:!text-xl text-white !drop-shadow-md">
+        <p className="sm:text-lg! md:text-xl! text-white drop-shadow-md!">
           You have {state.chances} game{" "}
           {state.chances > 1 ? "credits" : "credit"}. Select to start and win
           your prize.

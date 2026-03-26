@@ -6,14 +6,17 @@ import {
   buildGameLink,
 } from "app/utils";
 import {
+  IFreeProductPrize,
   IGamificationCampaign,
   IOrder,
   IOrderAndPrize,
+  IPrize,
   PrizeSnapshot,
 } from "app/definitions/types";
 import { HttpError } from "app/utils/error";
 import {
   addFreeProductsToOrder,
+  addPrizeNoteToOrder,
   addPrizeToOrder,
   getActiveGamificationCampaign,
   getOrderByID,
@@ -35,8 +38,8 @@ const getOrdersAndPrizes = async (
     const where: {
       shop: string;
       createdAt: {
-          gte?: Date | undefined;
-          lte?: Date | undefined;
+        gte?: Date | undefined;
+        lte?: Date | undefined;
       };
     } = { shop, createdAt: {} };
 
@@ -101,9 +104,10 @@ const getOrdersAndPrizesByCampaignID = async (
             amountSpent: order.data.amountSpent,
             customerName: order.data.customerName,
           },
-          gameLink: orderAndPrize.gameToken && orderAndPrize.hmac
-            ? buildGameLink(shop, orderAndPrize.gameToken, orderAndPrize.hmac)
-            : null,
+          gameLink:
+            orderAndPrize.gameToken && orderAndPrize.hmac
+              ? buildGameLink(shop, orderAndPrize.gameToken, orderAndPrize.hmac)
+              : null,
           prizes: orderAndPrize.prizes.map((item) => {
             const snapshot = item.prizeSnapshot as unknown as
               | PrizeSnapshot
@@ -134,16 +138,27 @@ const getOrderAndPrizeByID = async (
     if (!orderID) throw new HttpError("Missing Order ID", 400);
     const data = await db.orderAndPrize.findUnique({
       where: { id: orderID, shop: shop },
+      include: { campaign: true, prizes: { include: { prize: true } } },
     });
     if (!data) throw new HttpError("Order And Prize Not Found", 404);
 
-    return prepareSuccessResponse(
-      {
+    const response = {
         ...data,
-        id: Number(data?.id),
-        orderNumber: Number(data?.orderNumber),
-        customerID: Number(data?.customerID),
-      },
+        id: Number(data.id),
+        orderNumber: Number(data.orderNumber),
+        customerID: Number(data.customerID),
+        gameType: data.campaign?.gameType,
+        prizes: data.prizes.map((prize: Partial<IPrize> & { orderAndPrizeID: bigint }) => ({
+          ...prize,
+          orderAndPrizeID: Number(prize.orderAndPrizeID),
+          products: ((prize as unknown as { products: bigint[] }).products ?? []).map(
+            (productID: bigint) => Number(productID),
+          ),
+        })),
+      }
+
+    return prepareSuccessResponse(
+      response,
       "Order And Prizes Fetched Successfully",
     );
   } catch (error) {
@@ -308,7 +323,7 @@ const startGameSession = async (
             value: prize.winningProbabilityValue,
           },
         })),
-        remainingCredit: orderAndPrize.remainingCredit
+        remainingCredit: orderAndPrize.remainingCredit,
       },
       "Game Session Started Successfully",
     );
@@ -324,15 +339,13 @@ const addPrizeToOrderAndPrize = async (
   admin: AdminApiContext,
   shop: string,
   orderAndPrize: OrderAndPrize,
-  // orderID: number,
   prizeID: number,
-  // campaignID: number
 ): Promise<Response> => {
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
     if (!prizeID) throw new HttpError("Missing Prize ID", 400);
 
-    const orderID = Number(orderAndPrize.id)
+    const orderID = Number(orderAndPrize.id);
 
     const [prizeResponse] = await resolveAll([getPrizeByID(prizeID)]);
     if (prizeResponse.error) throw new Error(prizeResponse.error);
@@ -351,10 +364,13 @@ const addPrizeToOrderAndPrize = async (
     const prize = prizeResponse.data as Prize;
 
     if (expired) {
-      return prepareSuccessResponse({
-        success: false, 
-        expired
-      }, "Gamification Campaign has expired!")
+      return prepareSuccessResponse(
+        {
+          success: false,
+          expired,
+        },
+        "Gamification Campaign has expired!",
+      );
     }
 
     if (!expired) {
@@ -382,6 +398,13 @@ const addPrizeToOrderAndPrize = async (
       });
     }
 
+    if (prize.type === 4) {
+      return prepareSuccessResponse(
+        null,
+        "Empty Prize Not Added to Order and Prize",
+      );
+    }
+
     if (prize.type === 1) {
       const [orderResponse] = await resolveAll([getOrderByID(admin, orderID)]);
       if (orderResponse.error) throw new Error(orderResponse.error);
@@ -393,11 +416,6 @@ const addPrizeToOrderAndPrize = async (
           discountCode: prize.discountCode!,
         });
       }
-    } else if (prize.type === 4) {
-      return prepareSuccessResponse(
-        null,
-        "Empty Prize Not Added to Order and Prize",
-      );
     } else if (prize.type === 2) {
       const [addShopifyResponse] = await resolveAll([
         addFreeProductsToOrder(
@@ -408,8 +426,14 @@ const addPrizeToOrderAndPrize = async (
       ]);
       if (addShopifyResponse.error) throw new Error(addShopifyResponse.error);
     }
-
     await addPrizeToOrder(orderID, prizeID);
+
+    if (prize.type === 3) {
+      const [addNoteResponse] = await resolveAll([
+        addPrizeNoteToOrder(admin, shop, orderID),
+      ]);
+      if (addNoteResponse.error) throw new Error(addNoteResponse.error);
+    }
 
     return prepareSuccessResponse(
       {

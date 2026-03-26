@@ -1,5 +1,5 @@
-import { PRIZE_LABELS } from "@src/constants";
-import type { CustomFile, ICouponPrize, IPrize } from "@src/types";
+import { PRIZE_LABELS, PRIZE_VALUES } from "@src/constants";
+import type { CustomFile, IPrize } from "@src/types";
 
 export const getFileUrl = (
   file: CustomFile | File | null | undefined,
@@ -47,22 +47,23 @@ export const capitalize = (s: string) =>
     : "";
 
 export const getPrizeMessage = (prize: IPrize): string => {
-  if (prize.message && prize.message.trim() !== "") {
+  if (prize.message?.trim()) {
     return prize.message;
   }
 
-  switch (prize.type) {
-    case 1:
-      return (prize as ICouponPrize).discountCode
-        ? `You won a Coupon Code. Use this code on your next purchase: ${(prize as ICouponPrize).discountCode}`
-        : `You won a ${prize.name}!`;
-    case 2:
-      return `You won a Free ${prize.name}. Check your email for details.`;
-    case 3:
-      return `You won a free ${prize.name}! We'll contact you soon.`;
-    case 4:
-      return "Better Luck Next Time";
-    default:
-      return `You won a ${capitalize(PRIZE_LABELS[prize.type])}!`;
+  const base = PRIZE_VALUES[PRIZE_LABELS[prize.type]];
+
+  const placeholderMap: Partial<Record<number, string>> = {
+    [1]: "(coupon code)",
+    [2]: "product",
+    [3]: "(special prize)",
+  };
+
+  const placeholder = placeholderMap[prize.type];
+
+  if (placeholder && prize.name?.trim()) {
+    return base.congratulatory_message.replace(placeholder, prize.name);
   }
+
+  return base.congratulatory_message;
 };

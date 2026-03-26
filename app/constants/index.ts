@@ -85,7 +85,7 @@ export const PRIZE_VALUES: Record<
     value: 1,
     description:
       "Create a discount code from Shopify’s interface, and add the unique code here.",
-    congratulatory_message: "Congratulations! You’ve won a free coupon code. Save it and use it on your next order to enjoy a surprise reward at checkout!"
+    congratulatory_message: "Congratulations! You’ve won a free coupon code: (coupon code). Save it and use it on your next order to enjoy a surprise reward at checkout!"
   },
   [PrizeType.FreeProduct]: {
     value: 2,

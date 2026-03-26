@@ -4,18 +4,19 @@ import {
   Button,
   Text,
   useApi,
-  useCartLines,
   useExtensionApi,
   useSubscription,
+  Image,
 } from "@shopify/ui-extensions-react/checkout";
 import { IOrder } from "@src/types";
 import { useEffect, useState } from "react";
 import { getGameDetails } from '@api/index';
-import { extractAppUrl } from "@src/utils";
+import { gifMap } from "@src/utils";
 
 const GamifcationButton = () => {
   const [credits, setCredits] = useState<number | null>(null);
   const [gameLink, setGameLink] = useState<string | null>(null);
+  const [gameType, setGameType] = useState<number | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [expired, setExpired] = useState<boolean>(false);
@@ -24,12 +25,12 @@ const GamifcationButton = () => {
   const extensionApi = useExtensionApi();
   const subscription = useSubscription((extensionApi as any).orderConfirmation);
   const orderID = (subscription as any).order.id.split("/").pop();
+  const appUrl = "https://shopify-app-post-purchase-gamification.fly.dev";
 
   useEffect(() => {
     const timer = setTimeout(() => {
       async function fetchGameDetails() { 
         const token = await api.sessionToken.get();
-        const appUrl = "https://shopify-app-post-purchase-gamification.fly.dev";
         const result = await getGameDetails(appUrl, orderID, token);
 
         if (result.error) {
@@ -41,6 +42,7 @@ const GamifcationButton = () => {
           } else {
             setCredits(order.remainingCredit);
             setGameLink(order.link);    
+            setGameType(order.gameType);
           }
           setLoading(false);
         }
@@ -58,6 +60,8 @@ const GamifcationButton = () => {
       <Text>{error ?? "Something's Wrong!"}</Text>
     </Banner>
   }
+
+  const gifSource = gameType ? `${appUrl}/${gifMap[gameType]}` : "";
   
   return (
     <Banner title="🎉 Congratulations!" status="success">
@@ -69,6 +73,7 @@ const GamifcationButton = () => {
         <Button appearance="monochrome" to={gameLink}>
           Play to Claim
         </Button>
+        {gifSource && <Image source={gifSource} />}
       </BlockStack>
     </Banner>
   );

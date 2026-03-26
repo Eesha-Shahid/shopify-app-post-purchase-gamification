@@ -167,6 +167,7 @@ export const GET_ORDER = (orderID: number) => `#graphql
     order(id: "gid://shopify/Order/${orderID}") {
       id
       name
+      note
       app {
         id
       }

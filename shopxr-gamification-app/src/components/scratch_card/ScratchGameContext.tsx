@@ -16,7 +16,7 @@ const mapPrizeToDisplay = (prize: IPrize): PrizeDisplay => {
 
   switch (prize.type) {
     case 1:
-      icon = "💸";
+      icon = "💰";
       break;
     case 2:
       icon = "🎁";

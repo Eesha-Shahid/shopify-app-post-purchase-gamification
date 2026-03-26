@@ -31,7 +31,7 @@ const shopify = shopifyApp({
     [PlanType.UsagePlan] : {
       lineItems: [
         {
-          amount: 500,
+          amount: 5000,
           currencyCode: 'USD',
           interval: BillingInterval.Usage,
           terms: '1.9% of the total amount'

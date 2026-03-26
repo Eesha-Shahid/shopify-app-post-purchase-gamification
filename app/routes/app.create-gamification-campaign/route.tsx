@@ -143,14 +143,16 @@ export default function CreateGammifcationCampaign() {
   const navigation = useNavigation();
   const submit = useSubmit();
   const isSubmitting = navigation.state === "submitting";
-  const actionData = useActionData<{ error?: string }>();
+  const isSaving =
+    isSubmitting && navigation.formData?.get("formAction") === "save";
+  const actionData = useActionData<{ error?: string, timestamp?: number; }>();
   const { ianaTimezone } = useRouteLoaderData("routes/app") as IRootData;
 
   const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
 
   const [formState, setFormState] = useState<GamificationCampaignFormState>({
     name: "",
-    status: 1,
+    status: 2,
     gameType: 1,
     creditPerAmount: null,
     startDate: now.dateStr,
@@ -231,9 +233,11 @@ export default function CreateGammifcationCampaign() {
 
   const handleSubmit = () => {
     const validation = GamificationCampaignSchema.safeParse(formState);
+    console.log({ validation })
     if (!validation.success) {
       handleChange(validation, "validation");
       const errorPayload = parseError(validation);
+      console.log({ validationError: errorPayload })
       const { error } = errorPayload;
       shopify.toast.show(`Couldn’t save. ${error}`, {
         duration: 5000,
@@ -243,6 +247,7 @@ export default function CreateGammifcationCampaign() {
     }
 
     const formData = new FormData();
+    formData.append("formAction", "save");
     for (const [key, value] of Object.entries(formState)) {
       if (value === null || value === undefined) {
         formData.append(key, "null");
@@ -278,6 +283,7 @@ export default function CreateGammifcationCampaign() {
   useEffect(() => {
     if (!actionData?.error) return;
 
+    console.log('showing error...')
     shopify.toast.show(`Couldn’t save. ${actionData?.error}`, {
       duration: 5000,
       isError: true,
@@ -300,23 +306,24 @@ export default function CreateGammifcationCampaign() {
         "bannerState",
       );
     }, 5000);
+    console.log('error shown...')
 
     return () => clearTimeout(timeout);
-  }, [actionData?.error]);
+  }, [actionData?.timestamp]);
 
   const actions = {
     primary: {
       content: "Save",
       accessibilityLabel: "Save action label",
       onClick: () => handleSubmit(),
-      loading: isSubmitting,
+      loading: isSaving,
       disabled: !isDirty,
     },
     secondary: {
       content: "Discard",
       accessibilityLabel: "Discard action label",
       onClick: () => handleDiscard(),
-      disabled: isSubmitting || !isDirty,
+      disabled: isSaving || !isDirty,
     },
   };
 

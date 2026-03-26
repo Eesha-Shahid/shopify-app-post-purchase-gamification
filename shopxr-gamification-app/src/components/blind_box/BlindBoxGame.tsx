@@ -26,7 +26,7 @@ function TreasureBox({
       <img
         src="/game_assets/blind_box/blind_box2.webp"
         alt={`Treasure Box ${index + 1}`}
-        className="w-32 h-32 md:w-48 md:h-48 object-contain drop-shadow-lg"
+        className="w-26 h-26 sm:w-48 sm:h-48 md:w-52 md:h-52 xl:h-36 xl:w-36 object-contain drop-shadow-lg"
         draggable={false}
       />
     </div>
@@ -138,7 +138,7 @@ export default function BlindBoxGame(): JSX.Element {
     tl.to(
       selectedBox,
       {
-        scale: 1.5,
+        scale: 1.3,
         duration: 1,
         ease: "power2.inOut",
         position: "absolute",
@@ -209,16 +209,6 @@ export default function BlindBoxGame(): JSX.Element {
       selectBox(boxIndex);
     }
   };
-
-  // Handle game over modal actions
-  // const handleModalPlayAgain = (): void => {
-  //   setShowGameOverModal(false);
-  //   resetGame();
-  // };
-
-  // const handleModalClose = (): void => {
-  //   setShowGameOverModal(false);
-  // };
 
   //* Handle mouse enter for button animations
   const handleButtonMouseEnter = (
@@ -292,9 +282,9 @@ export default function BlindBoxGame(): JSX.Element {
   );
 
   const PrizeDisplay = ({ prize }: { prize: IPrize }) => (
-    <div className="w-full z-50 absolute bottom-18 md:bottom-24 left-1/2 transform -translate-x-1/2 text-center mb-8 space-y-6 px-4">
+    <div className="w-full z-50 absolute bottom-16 sm:bottom-20 md:bottom-24 lg:bottom-28 left-1/2 transform -translate-x-1/2 text-center space-y-6 px-4 lg:px-28 xl:px-65">
       {/* Prize Title */}
-      <h2 className="text-xl! md:text-3xl! lg:text-4xl! font-black! drop-shadow-2xl! animate-pulse">
+      <h2 className="text-lg sm:text-2xl! md:text-3xl! lg:text-3xl! font-black! drop-shadow-2xl! animate-pulse">
         <span className="bg-gradient-to-r from-yellow-700 via-yellow-600 to-yellow-500 bg-clip-text text-transparent">
           {PRIZE_DETAILS[prize.id]?.description}
         </span>

@@ -1,4 +1,4 @@
-import React, { FC } from "react";
+import { FC } from "react";
 import { Box3DProvider } from "./Box3DContext";
 import BoxMainGame from "./BoxMainGame";
 import { useRouteLoaderData } from "react-router";

@@ -267,3 +267,18 @@ export const APP_SUBSCRIPTION_CREATE =  `
     }
   }
 `
+
+export const SET_ORDER_NOTE = `
+  mutation SetOrderNote($orderId: ID!, $note: String!) {
+    orderUpdate(input: { id: $orderId, note: $note }) {
+      order {
+        id
+        note
+      }
+      userErrors {
+        field
+        message
+      }
+    }
+  }
+`
