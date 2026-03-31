@@ -3,6 +3,7 @@ import { GamificationCampaignForm, PageLayout } from "app/components";
 import { GamificationCampaignSchema } from "app/definitions/validators";
 import { authenticate } from "app/shopify.server";
 import { defaultSettings, SettingsData } from "../app.settings/route";
+import { parseError } from "app/utils/error";
 
 import {
   getProductsList,
@@ -11,12 +12,14 @@ import {
 } from "app/api";
 
 import {
-  parseError,
   resolveAll,
-  toDateTime,
   prepareFailedResponse,
-  getShopLocalDateTimeStrings,
 } from "app/utils";
+
+import {
+  getShopLocalDateTimeStrings,
+  toUTCDateTime,
+} from "app/utils/date";
 
 import {
   useSubmit,
@@ -70,7 +73,7 @@ export const action: ActionFunction = async ({
     const { admin, redirect, session } = await authenticate.admin(request);
     const formData = await request.formData();
 
-    const campaign: Record<string, any> = {};
+    const campaign: Record<string, unknown> = {};
     for (const [key, value] of formData.entries()) {
       if (key === "prizes") {
         campaign[key] = JSON.parse(value as string);
@@ -88,19 +91,25 @@ export const action: ActionFunction = async ({
     }
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { id, startDate, endDate, startTime, endTime, setEndDate, ...rest } =
-      campaign;
+    const { id, startDate, endDate, startTime, endTime, setEndDate,
+      ianaTimezone,
+      ...rest
+    } = campaign;
 
     const [response] = await resolveAll([
-      createGamificationCampaign(admin, session.shop, {
+      createGamificationCampaign(admin, session.shop, ianaTimezone as string, {
         ...rest,
-        start: toDateTime(campaign.startDate, campaign.startTime),
+        start: toUTCDateTime(
+          campaign.startDate as string ,
+          campaign.startTime as string,
+          ianaTimezone as string,
+        ),
         end: campaign.setEndDate
-          ? toDateTime(campaign.endDate, campaign.endTime)
+          ? toUTCDateTime(campaign.endDate as string, campaign.endTime as string, ianaTimezone as string)
           : null,
-        prizes: campaign.prizes.map(
+        prizes: (campaign.prizes as IPrize[]).map(
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
-          ({ id, winningProbability, ...prize }: any, index: number) => ({
+          ({ id, winningProbability, ...prize }: IPrize, index: number) => ({
             ...prize,
             message:
               prize.message === "" ? undefined : (prize.message as string),
@@ -145,7 +154,7 @@ export default function CreateGammifcationCampaign() {
   const isSubmitting = navigation.state === "submitting";
   const isSaving =
     isSubmitting && navigation.formData?.get("formAction") === "save";
-  const actionData = useActionData<{ error?: string, timestamp?: number; }>();
+  const actionData = useActionData<{ error?: string; timestamp?: number }>();
   const { ianaTimezone } = useRouteLoaderData("routes/app") as IRootData;
 
   const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
@@ -233,11 +242,9 @@ export default function CreateGammifcationCampaign() {
 
   const handleSubmit = () => {
     const validation = GamificationCampaignSchema.safeParse(formState);
-    console.log({ validation })
     if (!validation.success) {
       handleChange(validation, "validation");
       const errorPayload = parseError(validation);
-      console.log({ validationError: errorPayload })
       const { error } = errorPayload;
       shopify.toast.show(`Couldn’t save. ${error}`, {
         duration: 5000,
@@ -248,6 +255,7 @@ export default function CreateGammifcationCampaign() {
 
     const formData = new FormData();
     formData.append("formAction", "save");
+    formData.append("ianaTimezone", ianaTimezone);
     for (const [key, value] of Object.entries(formState)) {
       if (value === null || value === undefined) {
         formData.append(key, "null");
@@ -278,12 +286,11 @@ export default function CreateGammifcationCampaign() {
 
   const handleHide = () => {
     if (blocker.state === "blocked") blocker.reset();
-  }
+  };
 
   useEffect(() => {
     if (!actionData?.error) return;
 
-    console.log('showing error...')
     shopify.toast.show(`Couldn’t save. ${actionData?.error}`, {
       duration: 5000,
       isError: true,
@@ -306,7 +313,6 @@ export default function CreateGammifcationCampaign() {
         "bannerState",
       );
     }, 5000);
-    console.log('error shown...')
 
     return () => clearTimeout(timeout);
   }, [actionData?.timestamp]);
@@ -337,7 +343,6 @@ export default function CreateGammifcationCampaign() {
       <GamificationCampaignForm
         data={formState}
         setData={setFormState}
-        isSubmitting={isSubmitting}
         bannerState={state.bannerState}
         setBannerState={(value) => handleChange(value, "bannerState")}
         validation={state.validation}
@@ -350,7 +355,11 @@ export default function CreateGammifcationCampaign() {
           command="--show"
         />
       </div>
-      <s-modal id="unsaved-modal-settings" heading="Unsaved Changes" onHide={handleHide}>
+      <s-modal
+        id="unsaved-modal-settings"
+        heading="Unsaved Changes"
+        onHide={handleHide}
+      >
         <s-text>
           You have unsaved changes. If you leave now, your changes will be lost.
           Are you sure you want to continue without saving?

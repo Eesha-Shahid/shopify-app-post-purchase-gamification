@@ -1,6 +1,7 @@
 import { ToneValue } from "app/constants/enums";
 import { CustomInlineError, Typography } from "app/components";
 import { CustomTextfieldProps } from "./types";
+import { CallbackEvent } from "@shopify/polaris-types";
 import PhoneInput from "react-phone-number-input";
 import "react-phone-number-input/style.css";
 
@@ -26,23 +27,32 @@ const CustomTextfield: React.FC<CustomTextfieldProps> = ({
   includeNeg = false,
 }: CustomTextfieldProps) => {
   // Unified event handler
-  const handleEvent = (e: any) => {
-    let value = e.target.value;
+  const handleEvent = (
+    e:
+      | CallbackEvent<"s-email-field">
+      | CallbackEvent<"s-number-field">
+      | CallbackEvent<"s-text-area">
+      | CallbackEvent<"s-text-field">,
+  ) => {
+    let value = (e.target as HTMLInputElement | HTMLTextAreaElement).value;
 
     if (type === "number" && value !== "") {
       const num = Number(value);
       if (!includeNeg) {
         if (!Number.isNaN(num) && num < 0) {
           value = "0";
-          e.target.value = value;
+          if (e.target)
+            (e.target as HTMLInputElement | HTMLTextAreaElement).value = value;
         }
       }
       if (max && num > max) {
-        value = max;
-        e.target.value = value;
+        value = String(max);
+        if (e.target)
+          (e.target as HTMLInputElement | HTMLTextAreaElement).value = value;
       } else if (min && num < min) {
-        value = min;
-        e.target.value = value;
+        value = String(min);
+        if (e.target)
+          (e.target as HTMLInputElement | HTMLTextAreaElement).value = value;
       }
     }
 
@@ -157,7 +167,7 @@ const CustomTextfield: React.FC<CustomTextfieldProps> = ({
           <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
             <PhoneInput
               id={label?.toLowerCase()}
-              autocomplete="off"
+              autoComplete="off"
               international
               defaultCountry="SG"
               value={currentValue}
@@ -203,7 +213,7 @@ const CustomTextfield: React.FC<CustomTextfieldProps> = ({
 
           .PhoneInputInput:focus {
             border-color: rgba(26, 26, 26, 1);
-            outline: 0.125rem solid black !important;
+            outline: 0.125rem solid rgba(0, 91, 211, 1) !important;
             outline-offset: 0.0625rem;
           }
         `}

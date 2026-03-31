@@ -18,6 +18,7 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({ children }) => {
 
   //* Box shaking states
   const [isShaking, setIsShaking] = useState<boolean>(false);
+  const [boxClicked, setBoxClicked] = useState<boolean>(false);
 
   //* Prize states
   const [currentPrize, setCurrentPrize] = useState<IPrize | null>(null);
@@ -77,6 +78,7 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({ children }) => {
       !boxAnimationActive &&
       !isShaking
     ) {
+      setBoxClicked(true);
       setIsShaking(true);
 
       // Wait for the final shake animation to complete, then open box
@@ -100,6 +102,7 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({ children }) => {
     setIsShaking(false);
     setCurrentPrize(null);
     setShowWinModal(false);
+    setBoxClicked(false);
   };
 
   //* Context values
@@ -107,6 +110,7 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({ children }) => {
     gameStarted,
     boxAnimationActive,
     isShaking,
+    boxClicked,
     currentPrize,
     showWinModal,
     setBoxAnimationActive,

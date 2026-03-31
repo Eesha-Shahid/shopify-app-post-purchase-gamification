@@ -63,8 +63,6 @@ export default function SegmentedControl({ options }: SegmentedControlProps) {
                 width: 100%;
                 padding: 10px 0;
                 border-radius: 0.5rem;
-                // fontSize: 1rem;
-                font-weight: 600;
                 text-align: center;
                 white-space: nowrap;
                 transition: background 0.15s ease;
@@ -72,11 +70,12 @@ export default function SegmentedControl({ options }: SegmentedControlProps) {
 
               .segmented-control:hover {
                 cursor: pointer;
-                background: #EBEBEB;
+                background-color: #f1f1f1;
               }
 
               .segmented-control.active {
-                background: #EBEBEB;
+                background: #ebebeb;
+                font-weight: 600;
               }
             `}
           </style>

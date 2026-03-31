@@ -1,5 +1,6 @@
 import { useId, useState, useRef, useEffect } from "react";
 import { PopoverDateFieldProps } from "./types";
+import { CallbackEvent } from "@shopify/polaris-types";
 
 // Basic YYYY-MM-DD format + valid calendar date check
 function isValidIsoDate(value: string): boolean {
@@ -46,7 +47,7 @@ const PopoverDateField: React.FC<PopoverDateFieldProps> = ({
   value,
   onChange,
   error,
-}) => {
+}: PopoverDateFieldProps) => {
   const inputId = useId();
   const [open, setOpen] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
@@ -124,7 +125,7 @@ const PopoverDateField: React.FC<PopoverDateFieldProps> = ({
       id={id}
       ref={wrapperRef}
       className="popover-date-picker"
-      style={{position: "relative"}}
+      style={{ position: "relative" }}
     >
       <s-text-field
         id={inputId}
@@ -132,10 +133,10 @@ const PopoverDateField: React.FC<PopoverDateFieldProps> = ({
         value={fieldValue}
         placeholder="YYYY-MM-DD"
         error={error}
-        icon='calendar'
+        icon="calendar"
         onFocus={handleFocus}
-        onChange={(event: any) => {
-          const next = event.target.value as string;
+        onChange={(event: CallbackEvent<"s-text-field">) => {
+          const next = (event.target as HTMLInputElement)?.value as string;
           setInputValue(next);
         }}
         onBlur={handleBlur}
@@ -160,8 +161,9 @@ const PopoverDateField: React.FC<PopoverDateFieldProps> = ({
             <s-date-picker
               type="single"
               value={value}
-              onChange={(event: any) => {
-                const newValue = event.target.value as string; // e.g. "2025-09-14"
+              onChange={(event: CallbackEvent<"s-date-picker">) => {
+                const newValue = (event.target as HTMLInputElement)
+                  ?.value as string; // e.g. "2025-09-14"
                 if (isValidIsoDate(newValue)) {
                   onChange(newValue);
                 }

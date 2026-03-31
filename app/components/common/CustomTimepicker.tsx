@@ -1,5 +1,6 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import { CustomTimepickerProps } from './types';
+import { CallbackEvent } from '@shopify/polaris-types';
 
 const HOURS = ['01','02','03','04','05','06','07','08','09','10','11','12'];
 const MINUTES = Array.from({length: 60}, (_, i) => i.toString().padStart(2, '0'));
@@ -10,6 +11,7 @@ function parseTime(value?: string) {
   const match = value.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
   if (!match) return null;
 
+  // eslint-disable-next-line prefer-const
   let [, h, m, p] = match;
   h = h.padStart(2, '0');
   const period = (p ?? 'AM').toUpperCase() === 'PM' ? 'PM' : 'AM';
@@ -66,8 +68,8 @@ export default function CustomTimepicker({
     const el = textFieldRef.current;
     if (!el) return;
 
-    const handleInput = (event: any) => {
-      const v = event.target?.value ?? '';
+    const handleInput = (event: CallbackEvent<"s-text-field">) => {
+      const v = (event.target as HTMLInputElement)?.value ?? '';
       setRawInput(v);
 
       const parsed = parseTime(v);

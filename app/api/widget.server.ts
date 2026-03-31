@@ -1,14 +1,15 @@
-import {
-  prepareSuccessResponse,
-  prepareFailedResponse,
-  resolveAll,
-} from "app/utils";
 import { HttpError } from "app/utils/error";
 import db from "app/db.server";
 import { WidgetSettings } from "@prisma/client";
 import { defaultSettings } from "app/routes/app.settings/route";
 import { getGamificationCampaigns } from "./gamification-campaign.server";
 import { IGamificationCampaign } from "app/definitions/types";
+
+import {
+  prepareSuccessResponse,
+  prepareFailedResponse,
+  resolveAll,
+} from "app/utils";
 
 const getWidgetSettings = async (shop: string) => {
   try {

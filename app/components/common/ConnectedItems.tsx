@@ -1,10 +1,16 @@
+/* eslint-disable jsx-a11y/no-static-element-interactions */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { capitalize } from "app/utils";
-import { CustomEmptyState, CustomInlineError, CustomTextfield } from "..";
+import { CustomEmptyState, CustomTextfield } from "..";
 import { ConnectedItemsProps, ConnectedItemsState, ItemProps } from "./types";
 
+interface ModalElement extends HTMLElement {
+  showOverlay?: () => void;
+  hideOverlay?: () => void;
+}
+
 function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
-  const modalRef = useRef<HTMLElement | null>(null);
+  const modalRef = useRef<ModalElement | null>(null);
 
   const [state, setState] = useState<ConnectedItemsState<ItemProps>>({
     emptyPlaceholder: {
@@ -24,15 +30,15 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
   });
   
   useEffect(() => {
-    modalRef.current = document.getElementById("connect-modal") as any;
+    modalRef.current = document.getElementById("connect-modal") as ModalElement;
   }, []);
 
   const openModal = useCallback(() => {
-    (modalRef.current as any)?.showOverlay?.();
+    modalRef.current?.showOverlay?.();
   }, []);
 
   const closeModal = useCallback(() => {
-    (modalRef.current as any)?.hideOverlay?.();
+    modalRef.current?.hideOverlay?.();
   }, []);
 
   useEffect(() => {

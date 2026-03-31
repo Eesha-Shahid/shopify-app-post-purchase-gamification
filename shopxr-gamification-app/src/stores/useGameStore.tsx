@@ -101,7 +101,7 @@ export const useGameStore = create<GameState>((set) => ({
       const { remainingCredit, playCount, expired, prizes, selectedGame } = game.data;
       set((state) => ({
         initialized: state.selectedGame === selectedGame ? true : false,
-        remainingCredit: expired ? remainingCredit : remainingCredit-1,
+        remainingCredit,
         selectedGame: selectedGame,
         playCount,
         expired,
@@ -116,8 +116,13 @@ export const useGameStore = create<GameState>((set) => ({
     if (prize.error) {
       set({ gameSession: { error: prize.error } })
     }
-    else if (prize.data && !prize.data.success) {
-      set({ expired: prize.data.expired })
+    else if (prize.data) {
+      if (prize.data.success) {
+        set({ remainingCredit: prize.data.order.remainingCredit })
+      }
+      else {
+        set({ expired: prize.data.expired })
+      }
     }
   },
 

@@ -8,7 +8,8 @@ import { TreasureBoxGameProps } from "./types";
 import { Play, XIcon } from "lucide-react";
 import { IPrize } from "app/definitions/types";
 import TreasureBoxIcon from "./TreasureBoxIcon";
-import { getFileUrl } from "app/utils";
+import { getFileUrl } from "app/utils/file";
+import { getGameHeader } from "app/utils/game";
 
 //* Handle mouse enter for button animations
 const handleButtonMouseEnter = (
@@ -207,7 +208,7 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
 
   const InstructionModal = () => (
     <div className="absolute inset-0 bg-white/40 flex items-center justify-center p-3 z-100">
-      <div className="bg-[#101010] text-white p-10 rounded-3xl max-w-sm w-full min-h-[500px] flex flex-col gap-6">
+      <div className="bg-[#101010] text-white p-10 rounded-3xl max-w-sm w-full min-h-[500px] flex flex-col gap-3">
         {/* Header */}
         <div className="flex justify-between items-center">
           <p className="text-lg font-bold">Prizes You Can Win</p>
@@ -351,9 +352,7 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
           Treasure Box Game
         </h1>
         <p className="sm:text-lg! md:text-xl! text-white drop-shadow-md!">
-          You have {state.chances} game{" "}
-          {state.chances > 1 ? "credits" : "credit"}. Select to start and win
-          your prize.
+          {getGameHeader(state.chances ?? 0)}
         </p>
       </div>
 

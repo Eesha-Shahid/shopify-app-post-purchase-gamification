@@ -6,7 +6,6 @@ import {
   buildGameLink,
 } from "app/utils";
 import {
-  IFreeProductPrize,
   IGamificationCampaign,
   IOrder,
   IOrderAndPrize,
@@ -91,18 +90,20 @@ const getOrdersAndPrizesByCampaignID = async (
 
     const data = await Promise.all(
       ordersAndPrizes.map(async (orderAndPrize) => {
-        const [order] = await resolveAll([
+        const [response] = await resolveAll([
           getOrderByID(admin, Number(orderAndPrize.id)),
         ]);
-        if (order.error) throw new Error(order.error);
+        if (response.error) throw new Error(response.error);
+        const order = response.data as IOrder;
         return {
           ...orderAndPrize,
           id: Number(orderAndPrize.id),
           orderNumber: Number(orderAndPrize.orderNumber),
           customerID: Number(orderAndPrize.customerID),
           order: {
-            amountSpent: order.data.amountSpent,
-            customerName: order.data.customerName,
+            spentAmount: order.spentAmount,
+            refundAmount: order.refundAmount,
+            customerName: order.customerName,
           },
           gameLink:
             orderAndPrize.gameToken && orderAndPrize.hmac
@@ -143,19 +144,21 @@ const getOrderAndPrizeByID = async (
     if (!data) throw new HttpError("Order And Prize Not Found", 404);
 
     const response = {
-        ...data,
-        id: Number(data.id),
-        orderNumber: Number(data.orderNumber),
-        customerID: Number(data.customerID),
-        gameType: data.campaign?.gameType,
-        prizes: data.prizes.map((prize: Partial<IPrize> & { orderAndPrizeID: bigint }) => ({
+      ...data,
+      id: Number(data.id),
+      orderNumber: Number(data.orderNumber),
+      customerID: Number(data.customerID),
+      gameType: data.campaign?.gameType,
+      prizes: data.prizes.map(
+        (prize: Partial<IPrize> & { orderAndPrizeID: bigint }) => ({
           ...prize,
           orderAndPrizeID: Number(prize.orderAndPrizeID),
-          products: ((prize as unknown as { products: bigint[] }).products ?? []).map(
-            (productID: bigint) => Number(productID),
-          ),
-        })),
-      }
+          products: (
+            (prize as unknown as { products: bigint[] }).products ?? []
+          ).map((productID: bigint) => Number(productID)),
+        }),
+      ),
+    };
 
     return prepareSuccessResponse(
       response,
@@ -235,6 +238,8 @@ const createOrderAndPrize = async (
     | "customerName"
     | "customerEmail"
     | "customerPhone"
+    | "refundAmount"
+    | "netAmount"
     | "remainingCredit"
     | "gameLink"
   >,
@@ -252,7 +257,7 @@ const createOrderAndPrize = async (
       throw new Error(orderAndPrizeResult.error);
 
     const credit = Math.floor(
-      Number(order.amountSpent) /
+      Number(order.spentAmount) /
         (campaign.data as IGamificationCampaign).creditPerAmount!,
     );
 
@@ -373,6 +378,7 @@ const addPrizeToOrderAndPrize = async (
       );
     }
 
+    let updatedOrder = null;
     if (!expired) {
       await db.gamificationCampaign.update({
         where: { id: campaign?.id },
@@ -387,7 +393,7 @@ const addPrizeToOrderAndPrize = async (
         throw new HttpError("Credit Not Sufficient Enough To Deduct", 422);
       }
 
-      await db.orderAndPrize.update({
+      updatedOrder = await db.orderAndPrize.update({
         where: { id: orderAndPrize.id, shop: shop },
         include: { campaign: { include: { prizes: true } } },
         data: {
@@ -437,14 +443,20 @@ const addPrizeToOrderAndPrize = async (
 
     return prepareSuccessResponse(
       {
-        id: prize.id,
-        type: prize.type,
-        name: prize.name,
-        discountCode: prize.discountCode,
-        message: prize.message,
-        products: (prize.products ?? []).map((productID: bigint) =>
-          Number(productID),
-        ),
+        success: true,
+        prize: {
+          id: prize.id,
+          type: prize.type,
+          name: prize.name,
+          discountCode: prize.discountCode,
+          message: prize.message,
+          products: (prize.products ?? []).map((productID: bigint) =>
+            Number(productID),
+          ),
+        },
+        order: {
+          remainingCredit: updatedOrder?.remainingCredit
+        }
       },
       "Prize Added to Order and Prize Successfully",
     );
@@ -460,44 +472,75 @@ const addPrizeToOrderAndPrize = async (
 };
 
 const updateOrderStatus = async (
+  admin: AdminApiContext,
   shop: string,
   orderID: number,
-  status: OrderStatus,
+  status: OrderStatus.Refunded | OrderStatus.Cancelled,
+  refundAmount?: number,
 ) => {
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
     if (!orderID) throw new HttpError("Missing Order ID", 400);
 
-    const order = await db.orderAndPrize.findUnique({
+    const orderAndPrize = await db.orderAndPrize.findUnique({
       where: { id: orderID, shop },
+      include: { campaign: true },
     });
 
-    if (!order) throw new HttpError("Order Not Found", 404);
+    if (!orderAndPrize) throw new HttpError("Order Not Found", 404);
 
     if (
       status === OrderStatus.Refunded &&
-      order.status === OrderStatus.Cancelled
+      orderAndPrize.status === OrderStatus.Cancelled
     ) {
       return prepareSuccessResponse(
-        { remainingCredit: order.remainingCredit, status: order.status },
+        {
+          remainingCredit: orderAndPrize.remainingCredit,
+          status: orderAndPrize.status,
+        },
         "Order is already cancelled, refund not applied",
       );
     }
 
+    let remainingCredit = 0;
+    let newStatus = status as OrderStatus;
+
+    if (status === OrderStatus.Refunded && refundAmount) {
+      const [response] = await resolveAll([
+        getOrderByID(admin, Number(orderAndPrize.id)),
+      ]);
+
+      if (response.error) throw new Error(response.error);
+
+      const { refundAmount, spentAmount, netAmount } = response.data as IOrder;
+      if (orderAndPrize.campaign && refundAmount < spentAmount) {
+        newStatus = OrderStatus.PartiallyRefunded;
+        const creditPerAmount = orderAndPrize.campaign.creditPerAmount;
+        remainingCredit = Math.max(
+          Math.floor(netAmount / creditPerAmount),
+          0,
+        );
+      }
+    }
+
     const updatedOrder = await db.orderAndPrize.update({
       where: { id: orderID, shop },
-      data: {
-        remainingCredit: 0,
-        status,
-      },
+      data: { remainingCredit, status: newStatus },
     });
+
+    const message =
+      status === OrderStatus.Cancelled
+        ? "cancelled"
+        : newStatus === OrderStatus.PartiallyRefunded
+          ? "partially refunded"
+          : "refunded";
 
     return prepareSuccessResponse(
       {
         remainingCredit: updatedOrder.remainingCredit,
         status: updatedOrder.status,
       },
-      `Order ${status === OrderStatus.Cancelled ? "cancelled" : "refunded"} successfully`,
+      `Order ${message} successfully`,
     );
   } catch (error) {
     if (error instanceof HttpError) {

@@ -6,7 +6,7 @@ import {
 } from "app/utils";
 import { IShopifyOrder } from "app/definitions/types";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
-import { getOrdersList } from ".";
+import { getOrdersList } from "app/api";
 
 const getReturningCustomerRate = async (
   admin: AdminApiContext,
@@ -140,12 +140,11 @@ const getAverageCustomerLifetimeValue = async (
       return prepareSuccessResponse(0, "No orders found");
     }
 
-    let error: string | null;
     const [averageCustomerValue, averageCustomerLifespan] = await resolveAll([
       getAverageCustomerValue(averageOrderValue, orders.length, ordersCount),
       getAverageCustomerLifespan(groupedOrders),
     ]);
-    error = averageCustomerValue.error ?? averageCustomerLifespan.error;
+    const error = averageCustomerValue.error ?? averageCustomerLifespan.error;
     if (error) throw new Error(error);
 
     const averageCustomerLifetimeValue = +(

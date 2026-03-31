@@ -1,6 +1,6 @@
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import { prepareFailedResponse, prepareSuccessResponse, resolveAll } from "app/utils";
-import { createWebhookSubscription, deleteWebhookSubscription } from ".";
+import { createWebhookSubscription } from "app/api";
 import { WebhookSubscriptionTopic } from "app/constants/enums";
 import { error } from "app/utils/logger";
 

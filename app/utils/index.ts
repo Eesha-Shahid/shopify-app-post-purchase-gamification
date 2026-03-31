@@ -1,7 +1,6 @@
-import { PRIZE_LABELS, PRIZE_VALUES, TABLE_LABELS } from "app/constants";
-import { AcceptedFileType, FilterKeys } from "app/constants/enums";
-import { CustomFile, IPrize, IShopifyOrder } from "app/definitions/types";
-import z, { ZodSafeParseResult } from "zod";
+import { TABLE_LABELS } from "app/constants";
+import { FilterKeys } from "app/constants/enums";
+import { IShopifyOrder } from "app/definitions/types";
 import crypto from "node:crypto";
 import { HttpError } from "./error";
 import { cors } from "remix-utils/cors";
@@ -31,7 +30,7 @@ export const prepareFailedResponse = (
   error: unknown,
   message: string | null,
   status: number = 500,
-) => {
+): Response => {
   const errorMessage = error instanceof Error ? error.message : String(error);
 
   return Response.json(
@@ -107,162 +106,6 @@ export const getToneForLabel = (label: string): string => {
   return found?.tone ?? "info";
 };
 
-export const isFileFormatValid = (
-  acceptedTypes: AcceptedFileType[],
-  file: File,
-): boolean => {
-  const name = file.name.toLowerCase();
-  const invalidImage =
-    (acceptedTypes.includes(AcceptedFileType.JPEG) ||
-      acceptedTypes.includes(AcceptedFileType.PNG) ||
-      acceptedTypes.includes(AcceptedFileType.WEBP)) &&
-    !name.endsWith(".jpg") &&
-    !name.endsWith(".jpeg") &&
-    !name.endsWith(".png") && 
-    !name.endsWith(".webp");
-
-  if (invalidImage) {
-    return false;
-  }
-
-  return true;
-};
-
-export const getFileUrl = (
-  file: CustomFile | File | null | undefined,
-): string | undefined => {
-  if (!file) return undefined;
-
-  const url = (file as CustomFile)?.url;
-
-  if (!url) return undefined;
-
-  return url instanceof File
-    ? window.URL.createObjectURL(url)
-    : (url as string);
-};
-
-export const parseDate = (dateStr: string | null): Date => {
-  if (!dateStr) return new Date();
-  const [year, month, day] = dateStr.split("-").map(Number);
-  return new Date(year, month - 1, day);
-};
-
-export const parseDateTime = (
-  date: Date,
-): { dateStr: string; timeStr: string } => {
-  const year = date.getUTCFullYear();
-  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
-  const day = String(date.getUTCDate()).padStart(2, "0");
-
-  const utcHours = date.getUTCHours();
-  const minutes = String(date.getUTCMinutes()).padStart(2, "0");
-
-  const period = utcHours >= 12 ? "PM" : "AM";
-  const hours12 = utcHours % 12 || 12; // 0 → 12
-  const hours = String(hours12).padStart(2, "0");
-
-  return {
-    dateStr: `${year}-${month}-${day}`,
-    timeStr: `${hours}:${minutes} ${period}`,
-  };
-};
-
-
-export const toDateTime = (dateStr: string, timeStr: string): Date => {
-  const [year, month, day] = dateStr.split("-").map(Number);
-
-  const [time, modifier] = timeStr.split(" ");
-  let [hours, minutes] = time.split(":").map(Number);
-
-  if (modifier === "PM" && hours !== 12) {
-    hours += 12;
-  }
-  if (modifier === "AM" && hours === 12) {
-    hours = 0;
-  }
-
-  return new Date(Date.UTC(year, month - 1, day, hours, minutes, 0, 0));
-};
-
-export const formatDateString = (dateTimeStr: string): string => {
-  const date = new Date(dateTimeStr);
-  const options: Intl.DateTimeFormatOptions = {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  };
-  return date.toLocaleDateString("en-GB", options);
-};
-
-export const formatLocalDate = (date: Date): string =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-
-export const toLocalDate = (date: Date | string): Date => {
-  const d = typeof date === "string" ? new Date(date) : date;
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
-};
-
-export const getShopLocalDateTimeStrings = (timeZone: string, date = new Date()) => {
-  // Use the same date for both date and time extraction
-  const dtfDate = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-
-  const dtfTime = new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  });
-
-  const dateParts = dtfDate.formatToParts(date);
-  const timeParts = dtfTime.formatToParts(date);
-
-  const year = dateParts.find(p => p.type === "year")?.value ?? "0000";
-  const month = dateParts.find(p => p.type === "month")?.value ?? "01";
-  const day = dateParts.find(p => p.type === "day")?.value ?? "01";
-
-  const hours = timeParts.find(p => p.type === "hour")?.value ?? "00";
-  const minutes = timeParts.find(p => p.type === "minute")?.value ?? "00";
-  const dayPeriod = timeParts.find(p => p.type === "dayPeriod")?.value.toUpperCase() ?? "AM"; // Get AM/PM
-
-  return {
-    dateStr: `${year}-${month}-${day}`, // "YYYY-MM-DD"
-    timeStr: `${hours}:${minutes} ${dayPeriod}`,     // "HH:MM AM/PM"
-  };
-}
-
-export const formatDBTime = (
-  dbDate: string | null | undefined
-): string => {
-  if (!dbDate) return "";
-
-  // Remove Z and milliseconds if present
-  const cleaned = dbDate.replace(/(\.000Z|Z)$/, "");
-
-  // Split into date and time
-  const [datePart, timePart] = cleaned.split(/[T ]/);
-  const [year, month, day] = datePart.split("-").map(Number);
-  const [hour, minute, second] = (timePart || "00:00:00").split(":").map(Number);
-
-  // Build a local Date — JS will treat this as wall-clock in local TZ
-  const localDate = new Date(year, month - 1, day, hour, minute, second);
-
-  // Format as Jan 20 2026 01:38:00 AM
-  return localDate.toLocaleString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).replace(",", "");
-};
-
 export const updateState = <T extends object>(
   prevState: T,
   fieldName: string,
@@ -273,7 +116,7 @@ export const updateState = <T extends object>(
     return {
       ...prevState,
       [parent]: {
-        ...(prevState[parent] as any),
+        ...(prevState[parent] as Record<string, unknown>),
         [child]: value,
       },
     };
@@ -283,52 +126,6 @@ export const updateState = <T extends object>(
       [fieldName]: value,
     } as T;
   }
-};
-
-export type ErrorPayload = {
-  key: string;
-  error: string;
-  field?: string;
-  index?: number;
-};
-
-export const parseError = <T>(
-  validation: ZodSafeParseResult<z.infer<T>>,
-): ErrorPayload => {
-  const issue = validation?.error?.issues[0];
-  if (!issue) return { key: "", error: "" };
-
-  const error = issue.message;
-  const key = issue.path[0].toString();
-
-  let field: string | undefined;
-  let index: number | undefined;
-
-  if (issue.path[0] === "prizes" && typeof issue.path[1] === "number") {
-    index = issue.path[1] as number;
-    field = issue.path[2] as string;
-  }
-
-  return { key, error, field, index };
-};
-
-export const extractPrismaError = (error: any) => {
-  const lines = error.split("\n").map((l: any) => l.trim());
-  return lines[lines.length - 1];
-};
-
-export const areOverlappingDates = (
-  currentStart: string,
-  currentEnd: string | undefined,
-  existingStart: string,
-  existingEnd: string | undefined,
-): boolean => {
-  const newStart = new Date(currentStart).getTime();
-  const newEnd = currentEnd ? new Date(currentEnd).getTime() : Number.POSITIVE_INFINITY;
-  const oldStart = new Date(existingStart).getTime();
-  const oldEnd = existingEnd ? new Date(existingEnd).getTime() : Number.POSITIVE_INFINITY;
-
-  return newStart <= oldEnd && oldStart <= newEnd;
 };
 
 export const calculateCampaignStatus = (
@@ -436,40 +233,3 @@ export function signGameToken(token: string) {
 export function buildGameLink(shop: string, token: string, hmac: string) {
   return `${process.env.VITE_APP_URL}?shop=${shop}&token=${token}&hmac=${hmac}`
 }
-
-export function getMonthDateRange(year: number, month: number) {
-  const start = new Date(Date.UTC(year, month - 1, 1));
-  const end = new Date(Date.UTC(year, month, 0));
-
-  const formatDate = (d: Date) =>
-    `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(
-      d.getUTCDate()
-    ).padStart(2, "0")}`;
-
-  return {
-    startDate: formatDate(start),
-    endDate: formatDate(end),
-  };
-}
-
-export const getPrizeMessage = (prize: IPrize): string => {
-  if (prize.message?.trim()) {
-    return prize.message;
-  }
-
-  const base = PRIZE_VALUES[PRIZE_LABELS[prize.type]];
-
-  const placeholderMap: Partial<Record<number, string>> = {
-    [1]: "(coupon code)",
-    [2]: "product",
-    [3]: "(special prize)",
-  };
-
-  const placeholder = placeholderMap[prize.type];
-
-  if (placeholder && prize.name?.trim()) {
-    return base.congratulatory_message.replace(placeholder, prize.name);
-  }
-
-  return base.congratulatory_message;
-};

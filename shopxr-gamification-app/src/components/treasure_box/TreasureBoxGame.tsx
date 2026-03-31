@@ -5,6 +5,7 @@ import { gsap } from "gsap";
 import { useGameStore } from "@src/stores/useGameStore";
 import { GameCheckpoint, TreasureBoxIcon, Loader } from "@src/components";
 import { XIcon } from "lucide-react";
+import { getGameHeader } from "@src/utils";
 
 //* Handle mouse enter for button animations
 const handleButtonMouseEnter = (
@@ -206,7 +207,7 @@ const TreasureBoxGame = () => {
 
   const InstructionModal = () => (
     <div className="absolute inset-0 bg-white/40 flex items-center justify-center p-4 z-10">
-      <div className="bg-[#101010] text-white p-10 rounded-4xl max-w-lg w-full min-h-[600px] flex flex-col gap-6">
+      <div className="bg-[#101010] text-white p-10 rounded-4xl max-w-lg w-full min-h-[600px] flex flex-col gap-3">
         {/* Header */}
         <div className="flex justify-between items-center">
           <p className="text-2xl font-bold">Prizes You Can Win</p>
@@ -241,10 +242,10 @@ const TreasureBoxGame = () => {
             The more you shop, the more chances you get to win!
           </span>
           <span className="text-lg">
-            For every <strong>${widgetSettings?.creditPerAmount} spent</strong>, you’ll earn{" "}
-            <strong>1 Game Credit</strong>. Use your Game Credits to unlock
-            exciting games and stand a chance to win exclusive prizes with every
-            play.
+            For every <strong>${widgetSettings?.creditPerAmount} spent</strong>,
+            you’ll earn <strong>1 Game Credit</strong>. Use your Game Credits to
+            unlock exciting games and stand a chance to win exclusive prizes
+            with every play.
           </span>
         </div>
       </div>
@@ -268,7 +269,7 @@ const TreasureBoxGame = () => {
         {state.selectedBox !== null && state.boxResults[state.selectedBox] && (
           <div className="flex flex-col gap-6">
             <div className="relative">
-              <h2 className="!text-2xl md:!text-4xl !font-black !mb-3 !drop-shadow-2xl animate-pulse">
+              <h2 className="text-2xl! md:text-4xl! font-black! mb-3! drop-shadow-2xl! animate-pulse">
                 <span className="bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent">
                   {getPrizeInfo(state.boxResults[state.selectedBox]!).text}
                 </span>
@@ -334,13 +335,19 @@ const TreasureBoxGame = () => {
 
       {/* Game Instructions */}
       <div className="text-center mb-8 px-5 py-2 rounded-lg">
-        <h1 className="!text-2xl md:!text-4xl !font-bold text-white !mb-4 !drop-shadow-lg">
+        <h1 className="text-2xl! md:text-4xl! font-bold! text-white mb-4! drop-shadow-lg!">
           Treasure Box Game
         </h1>
-        <p className="!text-lg md:!text-xl text-white !drop-shadow-md">
-          You have {remainingCredit} game{" "}
-          {(remainingCredit ?? 0) > 1 ? "credits" : "credit"}. Select to start
-          and win your prize.
+        <p className="text-lg! md:text-xl! text-white drop-shadow-md!">
+          {getGameHeader(
+            state.gamePhase === "boxSelected"
+              ? remainingCredit
+                ? remainingCredit - 1
+                : 0
+              : remainingCredit
+                ? remainingCredit
+                : 0,
+          )}
         </p>
       </div>
 
@@ -403,7 +410,6 @@ const TreasureBoxGame = () => {
           </div>
         </footer>
       </div>
-
     </div>
   );
 };

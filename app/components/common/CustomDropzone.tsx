@@ -1,9 +1,10 @@
 import { useState, useCallback } from "react";
 import { AcceptedFileType } from "app/constants/enums";
-import { isFileFormatValid } from "app/utils";
+import { isFileFormatValid } from "app/utils/file";
 import { EXTENSION_TO_MIME, MIME_TO_EXTENSIONS } from "app/constants";
 import { CustomDropZoneProps } from "./types";
-import { Typography } from "..";
+import { Typography } from "app/components";
+import { CallbackEvent } from "@shopify/polaris-types";
 
 const CustomDropZone = ({
   label,
@@ -27,7 +28,7 @@ const CustomDropZone = ({
   }, [onChange]);
 
   const handleDropZoneDrop = useCallback(
-    (event: any) => {
+    (event: CallbackEvent<"s-drop-zone">) => {
       const acceptedFiles = event.currentTarget?.files || [];
       if (!acceptedFiles.length) return;
       const selected = acceptedFiles[0] || null;
@@ -58,6 +59,7 @@ const CustomDropZone = ({
       src = window.URL.createObjectURL(item as File);
     } else if (typeof item === "string") {
       src = item;
+      // eslint-disable-next-line no-useless-escape
       const extension = item.split(".").pop()?.split(/\#|\?/)[0].toLowerCase();
       const mimeType =
         EXTENSION_TO_MIME[extension as keyof typeof EXTENSION_TO_MIME];

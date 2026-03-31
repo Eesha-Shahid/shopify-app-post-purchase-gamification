@@ -9,7 +9,7 @@ import BoxMain from "./3d_box/BoxMain";
 
 // Blind Box Game
 import BlindBox from "./blind_box/BlindBox";
-import BlindBoxIcon from "./blind_box/BlingBoxIcon";
+import BlindBoxIcon from "./blind_box/BlindBoxIcon";
 
 // Scratch Game
 import ScratchGame from "./scratch_card/ScratchGame";

@@ -13,7 +13,11 @@ import { OrderStatus } from "app/constants/enums";
 export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/orders.cancelled.tsx";
   try {
-    const { payload, shop } = await authenticate.webhook(request);
+    const { admin, payload, shop } = await authenticate.webhook(request);
+    if (!admin) {
+      return prepareFailedResponse("Unauthorized Access", "Failed to Process Refund Creation Webhook", 401)
+    }
+
     const order = {
       id: payload.admin_graphql_api_id.split("/").pop(),
       orderNumber: payload.order_number,
@@ -23,7 +27,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       order,
     });
     const [cancelResponse] = await resolveAll([
-      updateOrderStatus(shop, order.id, OrderStatus.Cancelled),
+      updateOrderStatus(admin, shop, order.id, OrderStatus.Cancelled),
     ]);
     if (cancelResponse.error) {
       throw new Error(cancelResponse.error);

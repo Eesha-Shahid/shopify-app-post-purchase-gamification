@@ -1,6 +1,10 @@
 /* eslint-disable jsx-a11y/no-static-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { useCallback, useEffect, useState } from "react";
+import { useLocation, useRouteLoaderData } from "react-router";
+import { capitalize } from "app/utils";
+import { getFileUrl } from "app/utils/file";
+import { PrizeListProps } from "./types";
 import {
   PRIZE_VALUES,
   PRIZE_LABELS,
@@ -14,25 +18,27 @@ import {
   ToneValue,
   WinningProbabilityMode,
 } from "app/constants/enums";
-import { CustomTextfield } from "..";
 import {
   ICouponPrize,
   IFreeProductPrize,
   IPrize,
   IProduct,
 } from "app/definitions/types";
-import { capitalize, getFileUrl } from "app/utils";
-import { useLocation, useRouteLoaderData } from "react-router";
 import {
-  ConnectedItems,
-  CustomInlineError,
   CustomTabs,
   Typography,
-} from "../common";
-import CustomDropZone from "../common/CustomDropzone";
-import { PrizeListProps } from "./types";
+  ConnectedItems,
+  CustomDropzone,
+  CustomTextfield,
+  CustomInlineError,
+} from "app/components";
 
-const PrizeList = (props: PrizeListProps) => {
+const PrizeList = ({
+  prizes,
+  setPrizes,
+  inlineError,
+  error
+}: PrizeListProps) => {
   const location = useLocation();
   const routeId = location.pathname.includes(
     "/app/create-gamification-campaign",
@@ -47,7 +53,7 @@ const PrizeList = (props: PrizeListProps) => {
     deleteId: number | null;
   }>({
     activeId:
-      props.prizes && props.prizes.length > 0 ? props.prizes[0].id : null,
+      prizes && prizes.length > 0 ? prizes[0].id : null,
     deleteId: null,
   });
 
@@ -63,15 +69,15 @@ const PrizeList = (props: PrizeListProps) => {
   }, []);
 
   useEffect(() => {
-    if (props.error && props.prizes.length > 0) {
-      if (props.error.index < 0) {
+    if (error && prizes.length > 0) {
+      if (error.index < 0) {
         handleChange(null, "activeId");
       } else {
-        const item = props.prizes[props.error.index];
+        const item = prizes[error.index];
         handleChange(item.id, "activeId");
       }
     }
-  }, [props.error]);
+  }, [error]);
 
   const renderPrizeType = (item: IPrize) => (
     <s-stack rowGap="small">
@@ -85,7 +91,7 @@ const PrizeList = (props: PrizeListProps) => {
         onChange={(value) => {
           const newType = Number(value);
 
-          props.setPrizes((prev) =>
+          setPrizes((prev) =>
             prev.map((p) =>
               p.id === item.id
                 ? {
@@ -106,7 +112,7 @@ const PrizeList = (props: PrizeListProps) => {
 
       {item.type === 1 ? (
         <CustomTextfield
-          id={`prizes-${PrizeKey.DiscountCode}-${props.error?.index}`}
+          id={`prizes-${PrizeKey.DiscountCode}-${error?.index}`}
           required
           size="small"
           detail={
@@ -114,15 +120,15 @@ const PrizeList = (props: PrizeListProps) => {
               .description
           }
           error={
-            props.error &&
-            props.error.field === PrizeKey.DiscountCode &&
-            item.id === props.prizes[props.error.index].id
-              ? props.error.error
+            error &&
+            error.field === PrizeKey.DiscountCode &&
+            item.id === prizes[error.index].id
+              ? error.error
               : undefined
           }
           currentValue={(item as ICouponPrize).discountCode ?? ""}
           onChange={(value) =>
-            props.setPrizes((prev) =>
+            setPrizes((prev) =>
               prev.map((p) =>
                 p.id === item.id ? { ...p, discountCode: value } : p,
               ),
@@ -132,19 +138,12 @@ const PrizeList = (props: PrizeListProps) => {
       ) : item.type === 2 ? (
         <s-stack>
           <ConnectedItems<IProduct>
-            id={`prizes-${PrizeKey.Products}-${props.error?.index}`}
+            id={`prizes-${PrizeKey.Products}-${error?.index}`}
             resourceName={{
               singular: "product",
               plural: "products",
             }}
             items={products}
-            // error={
-            //   props.error &&
-            //   props.error.field === PrizeKey.Products &&
-            //   item.id === props.prizes[props.error.index].id
-            //     ? props.error.error
-            //     : undefined
-            // }
             connectedItems={
               ((item as IFreeProductPrize).products
                 ?.map((productId) => products.find((p) => p.id === productId))
@@ -152,7 +151,7 @@ const PrizeList = (props: PrizeListProps) => {
             }
             action={{
               onRemove: (id: number) => {
-                props.setPrizes((prev) =>
+                setPrizes((prev) =>
                   prev.map((prize) =>
                     prize.id === item.id
                       ? {
@@ -166,7 +165,7 @@ const PrizeList = (props: PrizeListProps) => {
                 );
               },
               onSave: (products: IProduct[]) => {
-                props.setPrizes((prev) =>
+                setPrizes((prev) =>
                   prev.map((prize) =>
                     prize.id === item.id
                       ? ({
@@ -189,19 +188,19 @@ const PrizeList = (props: PrizeListProps) => {
             className="mt-3"
             style={{
               display:
-                props.error &&
-                props.error.field === PrizeKey.Products &&
-                item.id === props.prizes[props.error.index].id
+                error &&
+                error.field === PrizeKey.Products &&
+                item.id === prizes[error.index].id
                   ? "block"
                   : "none",
             }}
           >
             <CustomInlineError
               error={
-                props.error &&
-                props.error.field === PrizeKey.Products &&
-                item.id === props.prizes[props.error.index].id
-                  ? props.error.error
+                error &&
+                error.field === PrizeKey.Products &&
+                item.id === prizes[error.index].id
+                  ? error.error
                   : undefined
               }
             />
@@ -230,7 +229,7 @@ const PrizeList = (props: PrizeListProps) => {
         )}
         currentValue={item.winningProbability.mode.toString()}
         onChange={(value) =>
-          props.setPrizes((prev) =>
+          setPrizes((prev) =>
             prev.map((prize) => {
               if (prize.id !== item.id) return prize;
               return {
@@ -246,7 +245,7 @@ const PrizeList = (props: PrizeListProps) => {
         }
       />
       <CustomTextfield
-        id={`prizes-${PrizeKey.WinningProbability}-${props.error?.index}`}
+        id={`prizes-${PrizeKey.WinningProbability}-${error?.index}`}
         required
         type="number"
         size="small"
@@ -260,14 +259,14 @@ const PrizeList = (props: PrizeListProps) => {
         max={item.winningProbability.mode === 1 ? 100 : undefined}
         suffix={item.winningProbability.mode === 1 ? "%" : undefined}
         error={
-          props.error &&
-          props.error.field === PrizeKey.WinningProbability &&
-          item.id === props.prizes[props.error.index].id
-            ? props.error.error
+          error &&
+          error.field === PrizeKey.WinningProbability &&
+          item.id === prizes[error.index].id
+            ? error.error
             : undefined
         }
         onChange={(value) => {
-          props.setPrizes((prev) =>
+          setPrizes((prev) =>
             prev.map((prize) => {
               if (prize.id !== item.id) return prize;
               return {
@@ -332,7 +331,7 @@ const PrizeList = (props: PrizeListProps) => {
             <s-heading>{index + 1}.</s-heading>
             <s-thumbnail
               alt={`Thumbnail for ${item.name}`}
-              src={getFileUrl(item.imageFile) ?? "/image-placeholder.jpeg"}
+              src={getFileUrl(item.imageFile)}
             />
             {}
             <s-text color={item.name.trim() === "" ? "subdued" : "base"}>
@@ -345,16 +344,21 @@ const PrizeList = (props: PrizeListProps) => {
             <s-button
               icon="edit"
               variant="tertiary"
+              interestFor="edit-tooltip"
               accessibilityLabel={`Edit Action for ${item.name}`}
               onClick={onEdit}
             />
+            <s-tooltip id="edit-tooltip">Edit</s-tooltip>
             <s-button
-              icon="x"
+              icon="delete"
               variant="tertiary"
+              tone="critical"
+              interestFor="delete-tooltip"
               commandFor="confirmation-modal"
               accessibilityLabel={`Delete Action for ${item.name}`}
               onClick={onDelete}
             />
+            <s-tooltip id="delete-tooltip">Delete</s-tooltip>
           </s-stack>
         </s-grid>
       </div>
@@ -374,25 +378,28 @@ const PrizeList = (props: PrizeListProps) => {
       <s-box padding="base large-300">
         <s-stack direction="inline" columnGap="small" justifyContent="end">
           <s-button
-            icon="x"
+            icon="delete"
             variant="tertiary"
+            tone="critical"
             accessibilityLabel={`Delete Action for ${item.name}`}
+            interestFor="delete-tooltip"
             commandFor="confirmation-modal"
             onClick={onDelete}
           />
+          <s-tooltip id="delete-tooltip">Delete</s-tooltip>
         </s-stack>
         <s-stack rowGap="large-500">
           <CustomTextfield
-            id={`prizes-${PrizeKey.Name}-${props.error?.index}`}
+            id={`prizes-${PrizeKey.Name}-${error?.index}`}
             required
             label="Prize Name"
             currentValue={item.name}
             onChange={(value) => onChange({ name: value })}
             error={
-              props.error &&
-              props.error.field === PrizeKey.Name &&
-              item.id === props.prizes[props.error.index].id
-                ? props.error.error
+              error &&
+              error.field === PrizeKey.Name &&
+              item.id === prizes[error.index].id
+                ? error.error
                 : undefined
             }
           />
@@ -407,11 +414,11 @@ const PrizeList = (props: PrizeListProps) => {
             currentValue={item.message ?? ""}
             onChange={(value) => onChange({ message: value })}
           />
-          <CustomDropZone
+          <CustomDropzone
             label={"Image (Optional)"}
             acceptedTypes={[AcceptedFileType.PNG, AcceptedFileType.JPEG, AcceptedFileType.WEBP]}
             onChange={(file) =>
-              props.setPrizes((prev) =>
+              setPrizes((prev) =>
                 prev.map((prize) =>
                   prize.id === item.id
                     ? ({
@@ -433,17 +440,17 @@ const PrizeList = (props: PrizeListProps) => {
   };
 
   const listMarkup = () => {
-    if (!props.prizes || props.prizes.length === 0) return null;
+    if (!prizes || prizes.length === 0) return null;
 
     return (
       <>
-        {props.prizes.map((item, index) => (
+        {prizes.map((item, index) => (
           <div key={item.id}>
             {state.activeId === item.id ? (
               <ActiveItem
                 item={item}
                 onChange={(updated) =>
-                  props.setPrizes((prev) =>
+                  setPrizes((prev) =>
                     prev.map((p) =>
                       p.id === item.id ? { ...p, ...updated } : p,
                     ),
@@ -459,7 +466,7 @@ const PrizeList = (props: PrizeListProps) => {
                 onDelete={() => handleChange(item.id, "deleteId")}
               />
             )}
-            {props.prizes && index !== props.prizes.length - 1 && <s-divider />}
+            {prizes && index !== prizes.length - 1 && <s-divider />}
           </div>
         ))}
       </>
@@ -469,18 +476,18 @@ const PrizeList = (props: PrizeListProps) => {
   const footerMarkup = () => {
     return (
       <div>
-        {props.prizes.length > 0 && <s-divider />}
+        {prizes.length > 0 && <s-divider />}
         <div
           className={`px-6 py-4 cursor-pointer ${
-            props.prizes.length === 0
+            prizes.length === 0
               ? "rounded-bl-[12px] rounded-br-[12px]"
               : "rounded-none"
           }`}
           onClick={() => {
             const newPrize: IPrize = {
               id:
-                props.prizes.length > 0
-                  ? props.prizes[props.prizes.length - 1].id + 1
+                prizes.length > 0
+                  ? prizes[prizes.length - 1].id + 1
                   : 0,
               name: "",
               type: 1,
@@ -496,7 +503,7 @@ const PrizeList = (props: PrizeListProps) => {
                 url: null,
               },
             };
-            props.setPrizes((prev) => [...prev, newPrize]);
+            setPrizes((prev) => [...prev, newPrize]);
             handleChange(newPrize.id, "activeId");
           }}
         >
@@ -517,7 +524,7 @@ const PrizeList = (props: PrizeListProps) => {
       <Typography type="heading" text="Prizes & Probability" size="base" />
       <div
         className={`flex flex-col rounded-[12px] border-[0.66px] ${
-          props.inlineError
+          inlineError
             ? "border-[rgba(142,11,33,1)] bg-[rgba(254,209,215,1)]"
             : "border-[rgba(227,227,227,1)] bg-white"
         }`}
@@ -540,7 +547,7 @@ const PrizeList = (props: PrizeListProps) => {
             commandFor="confirmation-modal"
             command="--hide"
             onClick={() => {
-              props.setPrizes((prev) =>
+              setPrizes((prev) =>
                 prev.filter((ele) => ele.id !== state.deleteId),
               );
               if (state.activeId === state.deleteId)

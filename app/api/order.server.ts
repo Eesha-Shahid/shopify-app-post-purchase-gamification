@@ -25,14 +25,16 @@ const getOrderByID = async (
     const data = {
       id: order.id,
       orderNumber: Number(order.name.replace(/^#/, "")),
-      amountSpent: order.totalPriceSet.presentmentMoney.amount,
+      spentAmount: Number(order.totalPriceSet.presentmentMoney.amount),
+      refundAmount: Number(order.totalRefundedSet.presentmentMoney.amount),
+      netAmount: Number(order.netPaymentSet.presentmentMoney.amount),
       customerName: order.customer.displayName,
       customerEmail: order.customer.defaultEmailAddress?.emailAddress,
       customerPhone: order.customer.defaultPhoneNumber?.phoneNumber
     } as IOrder;
 
     return prepareSuccessResponse(data, "Fetched Order Successfully");
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error instanceof HttpError) {
       return prepareFailedResponse(error.message, null, error.status);
     }
@@ -48,7 +50,7 @@ const getOrdersList = async (
   try {
     let hasNextPage = true;
     let endCursor: string | null = null;
-    const allOrders: any[] = [];
+    const allOrders: IOrder[] = [];
 
     while (hasNextPage) {
       const [response] = await resolveAll([
@@ -57,7 +59,7 @@ const getOrdersList = async (
       if (response.error) throw new Error(response.error);
 
       const { edges, pageInfo } = response.data.orders;
-      allOrders.push(...edges.map((edge: any) => edge.node));
+      allOrders.push(...edges.map((edge: { node: IOrder }) => edge.node));
 
       hasNextPage = pageInfo.hasNextPage;
       endCursor = pageInfo.endCursor;

@@ -6,12 +6,18 @@ import {
 import { GET_PRODUCTS_LIST } from "./shopify/query";
 import { IProductVariant } from "app/definitions/types";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
+interface IProduct {
+  status: string;
+  title: string;
+  featuredMedia: { preview: { image: { url: string } } };
+  variants: { nodes: IProductVariant[] };
+}
 
 const getProductsList = async (admin: AdminApiContext): Promise<Response> => {
   try {
     let hasNextPage = true;
     let endCursor: string | null = null;
-    const allProducts: any[] = [];
+    const allProducts: IProduct[] = [];
 
     while (hasNextPage) {
       const [response] = await resolveAll([
@@ -22,7 +28,7 @@ const getProductsList = async (admin: AdminApiContext): Promise<Response> => {
       if (response.error) throw new Error(response.error);
 
       const { nodes, pageInfo } = response.data.products;
-      allProducts.push(...nodes.map((node: any) => node));
+      allProducts.push(...nodes.map((node: IProduct) => node));
 
       hasNextPage = pageInfo.hasNextPage;
       endCursor = pageInfo.endCursor;

@@ -1,5 +1,5 @@
 import { PRIZE_LABELS, PRIZE_VALUES } from "@src/constants";
-import type { CustomFile, IPrize } from "@src/types";
+import type { CustomFile, ICouponPrize, IPrize } from "@src/types";
 
 export const getFileUrl = (
   file: CustomFile | File | null | undefined,
@@ -47,23 +47,31 @@ export const capitalize = (s: string) =>
     : "";
 
 export const getPrizeMessage = (prize: IPrize): string => {
-  if (prize.message?.trim()) {
-    return prize.message;
-  }
+  if (prize.message?.trim()) return prize.message;
 
-  const base = PRIZE_VALUES[PRIZE_LABELS[prize.type]];
+  const base = PRIZE_VALUES[PRIZE_LABELS[prize.type]].congratulatory_message;
 
-  const placeholderMap: Partial<Record<number, string>> = {
-    [1]: "(coupon code)",
-    [2]: "product",
-    [3]: "(special prize)",
-  };
+  const value =
+    prize.type === 1
+      ? (prize as ICouponPrize).discountCode
+      : prize.name;
 
-  const placeholder = placeholderMap[prize.type];
+  const placeholder =
+    prize.type === 1
+      ? "(coupon code)"
+      : prize.type === 2
+      ? "product"
+      : "(special prize)";
 
-  if (placeholder && prize.name?.trim()) {
-    return base.congratulatory_message.replace(placeholder, prize.name);
-  }
+  return value?.trim() ? base.replace(placeholder, value) : base;
+};
 
-  return base.congratulatory_message;
+export const getGameHeader = (credits: number): string => {
+  const creditText = `${credits} game ${credits === 1 ? "credit" : "credits"}`;
+  const actionText =
+    credits > 0
+      ? "Play again and win your prize."
+      : "Shop to earn more game credits.";
+
+  return `You have ${creditText} left. ${actionText}`;
 };

@@ -8,7 +8,10 @@ import { ActionFunctionArgs } from "react-router";
 export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/refunds.create.tsx";
   try {
-    const { payload, shop } = await authenticate.webhook(request);
+    const { admin, payload, shop } = await authenticate.webhook(request);
+    if (!admin) {
+      return prepareFailedResponse("Unauthorized Access", "Failed to Process Refund Creation Webhook", 401)
+    }
     const order = {
       id: payload.transactions[0].order_id,
       refund: payload.refund_line_items
@@ -17,8 +20,32 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       shop,
       order
     });
+
+    // 1. Total refunded for line items (products)
+    const itemsRefundTotal = (payload.refund_line_items || []).reduce(
+      (sum: number, refundLineItem: any) => {
+        const amountStr =
+          refundLineItem?.subtotal_set?.shop_money?.amount ?? "0";
+        return sum + parseFloat(amountStr);
+      },
+      0,
+    );
+
+    // 2. Total refunded for shipping (if any shipping is refunded)
+    const shippingRefundTotal = (payload.refund_shipping_lines || []).reduce(
+      (sum: number, refundShippingLine: any) => {
+        const amountStr =
+          refundShippingLine?.subtotal_amount_set?.shop_money?.amount ?? "0";
+        return sum + parseFloat(amountStr);
+      },
+      0,
+    );
+
+    // 3. Grand total refunded (items + shipping)
+    const totalRefunded = itemsRefundTotal + shippingRefundTotal;
+
     const [refundResponse] = await resolveAll([
-      updateOrderStatus(shop, order.id, OrderStatus.Refunded),
+      updateOrderStatus(admin, shop, order.id, OrderStatus.Refunded, totalRefunded),
     ]);
     if (refundResponse.error) {
       throw new Error(refundResponse.error);

@@ -2,7 +2,7 @@ import { ICouponPrize, INoPrize, IPrize } from "app/definitions/types";
 import React, { createContext, useContext, useState, ReactNode } from "react";
 import { GameState, PrizeDisplay, ScratchGameContextType } from "./types";
 import { IWidgetSettings } from "../types";
-import { getPrizeMessage } from "app/utils";
+import { getPrizeMessage } from "app/utils/game";
 
 //* Prize Logic
 const mapPrizeToDisplay = (prize: IPrize): PrizeDisplay => {

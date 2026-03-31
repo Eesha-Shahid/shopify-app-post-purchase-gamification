@@ -17,7 +17,8 @@ export enum StatusType {
 export enum PaymentStatusType {
   Cancelled = 'cancelled',
   Refunded = 'refunded',
-  Paid = 'paid'
+  Paid = 'paid',
+  PartiallyRefunded = 'partially refunded'
 }
 
 export enum GameType {
@@ -322,4 +323,33 @@ export enum OrderStatus {
   Active = 0,
   Cancelled = 1,
   Refunded = 2,
+  PartiallyRefunded = 3
+}
+
+export enum SortType {
+  Ascending = "asc",
+  Descending = "desc"
+}
+
+export enum CampaignSortValue {
+  Campaign = "campaign name",
+  Status = "status",
+  StartDate = "start date",
+  EndDate = "end date",
+  Game = "game"
+}
+
+export enum OrderSortValue {
+  Order = "order number",
+  Customer = "customer name",
+  OrderStatus = "order status",
+  SpentAmount = "spent amount",
+  RefundAmount = "refund amount",
+  Credit = "credit",
+}
+
+export enum FilterType {
+  All = "all",
+  Active = "active",
+  Ended = "ended"
 }

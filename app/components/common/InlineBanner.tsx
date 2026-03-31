@@ -9,7 +9,6 @@ type InlineBannerProps = {
 const InlineBanner = ({
   message,
   tone,
-  children
 }: InlineBannerProps) => {
   return (
     <s-banner heading="Information" tone={tone}>

@@ -1,5 +1,5 @@
 import { ButtonVariant } from "app/constants/enums";
-import { Typography } from "..";
+import { Typography } from "app/components";
 
 interface SectionLayoutProps {
   title?: string;

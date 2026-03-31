@@ -1,9 +1,16 @@
+/* eslint-disable jsx-a11y/no-static-element-interactions */
+/* eslint-disable jsx-a11y/click-events-have-key-events */
 import { IOrder, IOrderAndPrize } from "app/definitions/types";
 import { useState } from "react";
 import { CustomEmptyState } from "..";
-import { ButtonVariant } from "app/constants/enums";
+import {
+  ButtonVariant,
+  OrderStatus,
+  OrderSortValue,
+  SortType,
+} from "app/constants/enums";
 import { useAppBridge } from "@shopify/app-bridge-react";
-import { PAYMENT_STATUS_LABELS } from "app/constants";
+import { PAYMENT_STATUS_LABELS, SORT_MAP } from "app/constants";
 import { capitalize } from "app/utils";
 
 interface IndexTablePrizesProps {
@@ -20,104 +27,83 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
     | null
   >(null);
 
-  const sortOptions = [
-    { label: "Order", value: "order asc", directionLabel: "Ascending" },
-    { label: "Order", value: "order desc", directionLabel: "Descending" },
-    { label: "Customer", value: "customer asc", directionLabel: "A-Z" },
-    { label: "Customer", value: "customer desc", directionLabel: "Z-A" },
-    {
-      label: "Amount Spent",
-      value: "amount asc",
-      directionLabel: "Low to High",
-    },
-    {
-      label: "Amount Spent",
-      value: "amount desc",
-      directionLabel: "High to Low",
-    },
-    {
-      label: "Remaining Credit",
-      value: "credit asc",
-      directionLabel: "Low to High",
-    },
-    {
-      label: "Remaining Credit",
-      value: "credit desc",
-      directionLabel: "High to Low",
-    },
-  ];
-
-  const [sortValue, setSortValue] = useState(sortOptions[1].value);
-
-  const normalizedQuery = searchQuery.trim().toLowerCase();
-  const filteredOrders = orders.filter(
-    (
-      o: Pick<
-        IOrderAndPrize,
-        "remainingCredit" | "order" | "prizes" | "status"
-      > &
-        Pick<IOrder, "orderNumber">,
-    ) => {
-      const query = normalizedQuery.toLowerCase();
-      const prizeText =
-        Array.isArray(o.prizes) && o.prizes.length > 0
-          ? o.prizes.join(", ").toLowerCase()
-          : "none";
-
-      return (
-        o.orderNumber.toString().includes(query) ||
-        o.order.customerName.toLowerCase().includes(query) ||
-        o.order.amountSpent.toString().includes(query) ||
-        prizeText.includes(query) ||
-        o.remainingCredit.toString().includes(query) ||
-        PAYMENT_STATUS_LABELS[o.status]?.includes(query)
-      );
-    },
+  const [sortValue, setSortValue] = useState<OrderSortValue>(
+    OrderSortValue.Order,
   );
+  const [sortType, setSortType] = useState<SortType>(SortType.Descending);
 
-  const sortedOrders = [...filteredOrders].sort(
-    (
-      a: Pick<IOrderAndPrize, "remainingCredit" | "order"> &
-        Pick<IOrder, "orderNumber">,
-      b: Pick<IOrderAndPrize, "remainingCredit" | "order"> &
-        Pick<IOrder, "orderNumber">,
-    ) => {
-      const [field, direction] = (sortValue || "order desc").split(" ");
+  const SORT_TYPE_MAP: Record<OrderSortValue, "date" | "string" | "numeric" | "default"> = {
+    [OrderSortValue.Order]: "default",
+    [OrderSortValue.Customer]: "string",
+    [OrderSortValue.SpentAmount]: "numeric",
+    [OrderSortValue.RefundAmount]: "numeric",
+    [OrderSortValue.Credit]: "numeric",
+    [OrderSortValue.OrderStatus]: "string"
+  };
+  const sortOptions = SORT_MAP[SORT_TYPE_MAP[sortValue] ?? "default"];
 
-      let aValue: number | string;
-      let bValue: number | string;
+  const getFilteredAndSortedOrders = () => {
+    return orders
+      .filter(
+        (
+          o: Pick<
+            IOrderAndPrize,
+            "remainingCredit" | "order" | "prizes" | "status"
+          > &
+            Pick<IOrder, "orderNumber">,
+        ) => {
+          const query = searchQuery.trim().toLowerCase();
+          const prizeText =
+            Array.isArray(o.prizes) && o.prizes.length > 0
+              ? o.prizes.join(", ").toLowerCase()
+              : "none";
 
-      switch (field) {
-        case "order":
-          aValue = Number(a.orderNumber);
-          bValue = Number(b.orderNumber);
-          break;
+          return (
+            o.orderNumber.toString().includes(query) ||
+            o.order.customerName.toLowerCase().includes(query) ||
+            o.order.spentAmount.toString().includes(query) ||
+            o.order.refundAmount.toString().includes(query) ||
+            prizeText.includes(query) ||
+            o.remainingCredit.toString().includes(query) ||
+            PAYMENT_STATUS_LABELS[o.status]?.includes(query)
+          );
+        },
+      )
+      .sort((a, b) => {
+        if (!sortValue) return 0;
 
-        case "customer":
-          aValue = a.order.customerName.toLowerCase();
-          bValue = b.order.customerName.toLowerCase();
-          break;
+        const getField = (
+          o: Pick<IOrderAndPrize, "remainingCredit" | "order" | "status"> &
+            Pick<IOrder, "orderNumber">,
+        ) => {
+          switch (sortValue) {
+            case OrderSortValue.Order:
+              return Number(o.orderNumber);
+            case OrderSortValue.Customer:
+              return o.order.customerName.toLowerCase();
+            case OrderSortValue.SpentAmount:
+              return o.order.spentAmount;
+            case OrderSortValue.RefundAmount:
+              return o.order.refundAmount;
+            case OrderSortValue.Credit:
+              return o.remainingCredit;
+            case OrderSortValue.OrderStatus:
+              return o.status;
+            default:
+              return "";
+          }
+        };
 
-        case "amount":
-          aValue = a.order.amountSpent;
-          bValue = b.order.amountSpent;
-          break;
+        const fieldA = getField(a);
+        const fieldB = getField(b);
 
-        case "credit":
-          aValue = a.remainingCredit;
-          bValue = b.remainingCredit;
-          break;
+        if (fieldA < fieldB) return sortType === SortType.Ascending ? -1 : 1;
+        if (fieldA > fieldB) return sortType === SortType.Ascending ? 1 : -1;
+        return 0;
+      });
+  };
 
-        default:
-          aValue = "";
-          bValue = "";
-      }
-
-      if (aValue < bValue) return direction === "asc" ? -1 : 1;
-      if (aValue > bValue) return direction === "asc" ? 1 : -1;
-      return 0;
-    },
-  );
+  const filteredAndSortedOrders = getFilteredAndSortedOrders();
 
   const handleOpen = () => {
     const openBtn = document.getElementById(
@@ -133,6 +119,7 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
           {/* Search Field */}
           <s-text-field
             value={searchQuery}
+            autocomplete="off"
             onInput={(e) =>
               setSearchQuery((e.target as HTMLInputElement).value)
             }
@@ -147,15 +134,6 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
             alignItems="center"
             justifyContent="end"
           >
-            {/* Filter icon button → tooltip + filter popover */}
-            {/* <s-button
-              icon="filter"
-              variant="secondary"
-              accessibilityLabel="Filter"
-              interestFor="filter-tooltip"
-              commandFor="filter-popover"
-            /> */}
-
             {/* Sort icon button → tooltip + sort popover */}
             <s-button
               icon="sort"
@@ -164,26 +142,70 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
               interestFor="sort-tooltip"
               commandFor="sort-popover"
             />
+            <s-tooltip id="sort-tooltip">Sort by</s-tooltip>
 
             {/* SORT POPOVER */}
             <s-popover id="sort-popover">
-              <s-stack gap="none">
+              <s-stack gap="none" minInlineSize="150px">
                 <s-box padding="small">
                   <s-choice-list
                     label="Sort by"
                     name="Sort by"
-                    onChange={(e) => setSortValue(e.currentTarget.values[0])}
+                    onChange={(e) => {
+                      setSortValue(e.currentTarget.values[0] as OrderSortValue)
+                      setSortType(SortType.Ascending)
+                    }}
                   >
-                    {sortOptions.map((option) => (
+                    {Object.values(OrderSortValue).map((option) => (
                       <s-choice
-                        key={option.value}
-                        value={option.value}
-                        selected={sortValue === option.value}
+                        key={option}
+                        value={option}
+                        selected={sortValue === option}
                       >
-                        {option.label} ({option.directionLabel})
+                        {capitalize(option)}
                       </s-choice>
                     ))}
                   </s-choice-list>
+                </s-box>
+                <s-divider />
+                <s-box padding="small">
+                  {sortOptions.map((option) => (
+                    <div
+                      key={option.value}
+                      className={`sort-option flex items-center cursor-pointer my-1 ${
+                        sortType === option.value ? "selected" : ""
+                      }`}
+                      onClick={() => setSortType(option.value)}
+                    >
+                      <s-icon
+                        type={
+                          option.value === SortType.Ascending
+                            ? "arrow-up"
+                            : "arrow-down"
+                        }
+                      />
+                      {capitalize(option.label)}
+                    </div>
+                  ))}
+                  <style>
+                    {`
+                    .sort-option {
+                      padding: 5px 10px;
+                      gap: 5px;
+                      border-radius: 8px;
+                      background-color: #fff;
+                    }
+
+                    .sort-option:hover {
+                      background-color: #f1f1f1;
+                    }
+
+                    .sort-option.selected {
+                      background-color: #ebebeb;
+                      font-weight: 600;
+                    }
+                  `}
+                  </style>
                 </s-box>
               </s-stack>
             </s-popover>
@@ -196,8 +218,9 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
         <s-table-header-row>
           <s-table-header>Order</s-table-header>
           <s-table-header>Customer Name</s-table-header>
-          <s-table-header>Payment Status</s-table-header>
-          <s-table-header format="numeric">Amount Spent</s-table-header>
+          <s-table-header>Order Status</s-table-header>
+          <s-table-header format="numeric">Spent Amount</s-table-header>
+          <s-table-header format="numeric">Refund Amount</s-table-header>
           <s-table-header>Prizes Won</s-table-header>
           <s-table-header format="numeric">Remaining Credit</s-table-header>
           <s-table-header /> {/* Empty header for Action */}
@@ -205,8 +228,14 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
 
         {/* Table body */}
         <s-table-body>
-          {sortedOrders.map((item) => {
+          {filteredAndSortedOrders.map((item) => {
             const rowDelegateId = `order-${item.orderNumber}-link`;
+            const icon =
+              item.status === OrderStatus.Cancelled
+                ? "incomplete"
+                : item.status === OrderStatus.PartiallyRefunded
+                  ? "in-progress"
+                  : "enabled";
             return (
               <s-table-row key={item.orderNumber} clickDelegate={rowDelegateId}>
                 <s-table-cell>
@@ -226,11 +255,12 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
                   </s-link>
                 </s-table-cell>
                 <s-table-cell>
-                  <s-badge tone="neutral" icon="enabled">
+                  <s-badge tone="neutral" icon={icon}>
                     {capitalize(PAYMENT_STATUS_LABELS[item.status])}
                   </s-badge>
                 </s-table-cell>
-                <s-table-cell>$ {item.order.amountSpent}</s-table-cell>
+                <s-table-cell>$ {item.order.spentAmount}</s-table-cell>
+                <s-table-cell>$ {item.order.refundAmount}</s-table-cell>
                 <s-table-cell>
                   {Array.isArray(item.prizes) && item.prizes.length > 0
                     ? (() => {
@@ -317,7 +347,11 @@ const IndexTablePrizes = ({ orders }: IndexTablePrizesProps) => {
               <strong>Customer:</strong> {selectedOrder.order.customerName}
             </s-text>
             <s-text>
-              <strong>Amount Spent: </strong>$ {selectedOrder.order.amountSpent}
+              <strong>Spent Amount: </strong>$ {selectedOrder.order.spentAmount}
+            </s-text>
+            <s-text>
+              <strong>Refund Amount: </strong>${" "}
+              {selectedOrder.order.refundAmount}
             </s-text>
             <s-stack direction="inline" gap="small" alignItems="center">
               <s-text>

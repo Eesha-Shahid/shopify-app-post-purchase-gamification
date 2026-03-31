@@ -8,6 +8,7 @@ import gsap from "gsap";
 import { Group } from "three";
 import { GameCheckpoint, GiftIcon, Loader } from "@src/components";
 import { useGameStore } from "@src/stores/useGameStore";
+import { getGameHeader } from "@src/utils";
 
 interface GLTFResult {
   scene: THREE.Group;
@@ -361,17 +362,23 @@ const PrizeDisplay: React.FC = () => {
 };
 
 //* Chance Display Component
-  const ChanceDisplay: React.FC = () => {
+  const ChanceDisplay = ({ prizeReveal }:{ prizeReveal: boolean }) => {
     const remainingCredit = useGameStore((s) => s.remainingCredit);
     return (
       <div className="relative z-10 text-center px-4 rounded-lg" style={{ paddingBlock: '2rem' }}>
-        <h1 className="!text-2xl md:!text-4xl !font-bold text-white !mb-4 !drop-shadow-lg">
+        <h1 className="text-2xl! md:text-4xl! font-bold! text-white mb-4! drop-shadow-lg!">
           3D Treasure Box
         </h1>
-        <p className="!text-lg md:!text-xl text-white !drop-shadow-md">
-          You have {remainingCredit} game{" "}
-          {(remainingCredit ?? 0) > 1 ? "credits" : "credit"}. Tap on the
-          treasure box to open it and win your prize.
+        <p className="text-lg! md:text-xl! text-white drop-shadow-md!">
+          {getGameHeader(
+            prizeReveal
+              ? remainingCredit
+                ? remainingCredit - 1
+                : 0
+              : remainingCredit
+                ? remainingCredit
+                : 0,
+          )}
         </p>
       </div>
     );
@@ -381,14 +388,14 @@ const BoxMainGame: React.FC = () => {
   const gameSession = useGameStore((s) => s.gameSession);
   const widgetSettings = useGameStore((s) => s.widgetSettings);
   const remainingCredit = useGameStore((s) => s.remainingCredit);
-  const { prizes, gameStarted, startGame, showWinModal } = useBox3D();
+  const { prizes, gameStarted, startGame, showWinModal, boxClicked } = useBox3D();
 
   //* State for instruction modal
   const [showInstructions, setShowInstructions] = useState<boolean>(false);
 
   const InstructionModal = () => (
     <div className="absolute inset-0 bg-black/60 flex items-center justify-center p-4 z-100">
-      <div className="bg-white text-black p-10 rounded-4xl max-w-lg w-full min-h-[600px] flex flex-col gap-6">
+      <div className="bg-white text-black p-10 rounded-4xl max-w-lg w-full min-h-[600px] flex flex-col gap-3">
         {/* Header */}
         <div className="flex justify-between items-center">
           <p className="text-2xl font-bold">Prizes You Can Win</p>
@@ -461,7 +468,7 @@ const BoxMainGame: React.FC = () => {
       {showInstructions && <InstructionModal />}
 
       {/* Chances Display */}
-      <ChanceDisplay />
+      <ChanceDisplay prizeReveal={boxClicked}/>
 
       {/* Win Modal */}
       {showWinModal && <PrizeDisplay />}
