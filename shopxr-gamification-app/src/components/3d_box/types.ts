@@ -11,6 +11,7 @@ export interface Box3DContextType {
 
   // Box Shaking States
   isShaking: boolean;
+  boxClicked: boolean;
 
   // Prize States
   currentPrize: IPrize | null;

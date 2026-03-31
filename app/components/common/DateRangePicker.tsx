@@ -1,6 +1,8 @@
-import { ButtonVariant } from "app/constants/enums";
+/* eslint-disable jsx-a11y/no-static-element-interactions */
+/* eslint-disable jsx-a11y/click-events-have-key-events */
+import { CallbackEvent } from "@shopify/polaris-types";
 import { capitalize } from "app/utils";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 export interface DateRange {
   since: string;
@@ -151,7 +153,6 @@ function deriveQuickRange(since: string, until: string): QuickRangeKey | null {
 }
 
 export default function DateRangePicker({
-  label,
   since,
   until,
   onChange,
@@ -159,9 +160,6 @@ export default function DateRangePicker({
   const wrapperRef = useRef<HTMLDivElement | null>(null);
 
   const today = new Date();
-  const yyyy = today.getFullYear();
-  const mm = String(today.getMonth() + 1).padStart(2, "0");
-  const dd = String(today.getDate()).padStart(2, "0");
   const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
   const yyyyTomorrow = tomorrow.getFullYear();
   const mmTomorrow = String(tomorrow.getMonth() + 1).padStart(2, "0");
@@ -302,7 +300,7 @@ export default function DateRangePicker({
   };
 
   return (
-    <s-box ref={wrapperRef as any}>
+    <s-box ref={wrapperRef}>
       {/* Trigger field */}
       <s-clickable
         command="--toggle"
@@ -327,41 +325,66 @@ export default function DateRangePicker({
       </s-clickable>
 
       <s-popover id="date-range-popover">
-        <s-box padding="base" inlineSize="100%">
+        <s-box padding="small" inlineSize="100%">
           <s-grid
             gridTemplateColumns="minmax(0, 0.8fr) minmax(0, 1fr)"
             gap="base"
           >
             {/* Column 1: quick ranges */}
-            <s-stack direction="block" gap="small-100">
-              {/* <s-text type="strong">Quick ranges</s-text> */}
-              <s-stack direction="block" gap="small-100">
-                <>
-                  {Object.values(QuickRangeKey).map((range, index) => (
-                    <s-button
-                      key={index}
-                      variant={
-                        selectedQuickRange === range
-                          ? ButtonVariant.Primary
-                          : ButtonVariant.Tertiary
-                      }
-                      onClick={() => applyQuickRange(range as QuickRangeKey)}
-                    >
-                      {capitalize(range)}
-                    </s-button>
-                  ))}
-                </>
-              </s-stack>
+            <s-stack direction="block">
+              <>
+                {Object.values(QuickRangeKey).map(
+                  (range: QuickRangeKey, index) => (
+                    <>
+                      <div
+                        key={index}
+                        className={`range-option flex items-center justify-between cursor-pointer my-0.5 ${
+                          selectedQuickRange === range ? "selected" : ""
+                        }`}
+                        onClick={() => applyQuickRange(range as QuickRangeKey)}
+                      >
+                        {capitalize(range)}
+                        <s-icon
+                          type={
+                            selectedQuickRange === range ? "check" : undefined
+                          }
+                        />
+                      </div>
+                      {(range === QuickRangeKey.Yesterday ||
+                        range === QuickRangeKey.Last12Months) && <s-divider />}
+                    </>
+                  ),
+                )}
+                <style>
+                  {`
+                  .range-option {
+                    padding: 7px 10px;
+                    gap: 0.5px;
+                    border-radius: 8px;
+                    background-color: #fff;
+                  }
+
+                  .range-option:hover {
+                    background-color: #f1f1f1;
+                  }
+
+                  .range-option.selected {
+                    background-color: #ebebeb;
+                    font-weight: 600;
+                  }
+                `}
+                </style>
+              </>
             </s-stack>
 
             {/* Column 2: Date Range Picker*/}
             <s-stack direction="block" gap="small-100">
-              <s-text type="strong">Date Range</s-text>
+              <s-text><strong>Date Range</strong></s-text>
               <s-text-field
                 placeholder="YYYY-MM-DD--YYYY-MM-DD"
                 value={`${sinceInput}--${untilInput}`}
-                onChange={(event: any) => {
-                  const raw = event.target.value as string;
+                onChange={(event: CallbackEvent<"s-text-field">) => {
+                  const raw = (event.target as HTMLInputElement)?.value as string;
                   const [tempSince = "", tempUntil = ""] = raw.split("--");
                   setSinceInput(tempSince);
                   setUntilInput(tempUntil);
@@ -372,8 +395,8 @@ export default function DateRangePicker({
                 type="range"
                 value={`${sinceInput}--${untilInput}`}
                 disallow={disallowFuture}
-                onChange={(event: any) => {
-                  const raw = event.target.value as string;
+                onChange={(event: CallbackEvent<"s-date-picker">) => {
+                  const raw = (event.target as HTMLInputElement)?.value as string;
 
                   if (!raw) return;
 

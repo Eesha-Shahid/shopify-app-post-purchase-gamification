@@ -694,4 +694,5 @@ export type {
 
   // Base Types
   BannerState,
+  PageAction
 };

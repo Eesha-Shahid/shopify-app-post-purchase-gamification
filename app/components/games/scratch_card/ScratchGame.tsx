@@ -5,7 +5,8 @@ import ScratchCard from "./ScratchCard";
 import ScratchPrizeReveal from "./ScratchPrizeReveal";
 import { IPrize } from "app/definitions/types";
 import ScratchCardIcon from "./ScratchCardIcon";
-import { getFileUrl } from "app/utils";
+import { getFileUrl } from "app/utils/file";
+import { getGameHeader } from "app/utils/game";
 
 const ScratchGame: React.FC = () => {
   const {
@@ -22,7 +23,7 @@ const ScratchGame: React.FC = () => {
 
   const InstructionModal = () => (
     <div className="absolute inset-0 bg-black/40 flex items-center justify-center p-3 z-100">
-      <div className="bg-[#232323] text-white p-10 rounded-3xl max-w-sm w-full min-h-[500px] flex flex-col gap-6">
+      <div className="bg-[#232323] text-white p-10 rounded-3xl max-w-sm w-full min-h-[500px] flex flex-col gap-3">
         {/* Header */}
         <div className="flex justify-between items-center">
           <p className="text-lg font-bold">Prizes You Can Win</p>
@@ -135,11 +136,7 @@ const ScratchGame: React.FC = () => {
           Scratch & Win
         </h1>
         <p className="text-gray-100 text-lg! font-medium! shadow-2xl">
-          You have{" "}
-          <span className="font-bold! text-xl! md:!text-2xl!">
-            {remainingChances}
-          </span>{" "}
-          game credits. Scratch the card and win your prize.
+          {getGameHeader(remainingChances ?? 0)}
         </p>
       </div>
 

@@ -1,23 +1,25 @@
+import { extractPrismaError, HttpError } from "app/utils/error";
+import { deleteFiles, uploadFile } from "app/api";
+import { FileUploadType, PrismaErrorType } from "app/constants/enums";
+import db from "../db.server";
+import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
+import { STATUS_LABELS } from "app/constants";
+
 import {
-  areOverlappingDates,
-  extractPrismaError,
   prepareFailedResponse,
   prepareSuccessResponse,
   resolveAll,
   calculateCampaignStatus,
-  formatDBTime,
 } from "app/utils";
+import {
+  areOverlappingDates,
+  formatDBTime,
+} from "app/utils/date";
 import {
   CustomFile,
   IGamificationCampaign,
   IPrize,
 } from "app/definitions/types";
-import { deleteFiles, uploadFile } from "app/api";
-import { FileUploadType, PrismaErrorType } from "app/constants/enums";
-import { HttpError } from "app/utils/error";
-import db from "../db.server";
-import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
-import { STATUS_LABELS } from "app/constants";
 
 const getGamificationCampaigns = async (
   shop: string,
@@ -38,7 +40,7 @@ const getGamificationCampaigns = async (
       status: calculateCampaignStatus(
         campaign.status,
         campaign.start as unknown as string,
-        campaign.end as unknown as string,
+        campaign.end as unknown as string
       ),
       prizes: campaign?.prizes.map((prize) => ({
         ...prize,
@@ -67,8 +69,8 @@ const getGamificationCampaigns = async (
 
 // Only fetches non-deleted
 const getGamificationCampaignById = async (
-  campaignID: number,
   shop: string,
+  campaignID: number,
 ): Promise<Response> => {
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
@@ -78,6 +80,7 @@ const getGamificationCampaignById = async (
       include: {
         prizes: {
           where: { deletedAt: null },
+          orderBy: { createdAt: "asc" },
           include: {
             imageFile: true,
           },
@@ -151,6 +154,7 @@ const getActiveGamificationCampaign = async (shop: string) => {
 const createGamificationCampaign = async (
   admin: AdminApiContext,
   shop: string,
+  ianaTimezone: string,
   campaign: Omit<
     IGamificationCampaign,
     "id" | "startDate" | "startTime" | "endDate" | "endTime" | "prizes"
@@ -162,6 +166,7 @@ const createGamificationCampaign = async (
   },
 ): Promise<Response> => {
   try {
+    console.log({ campaign });
     const [existingCampaigns] = await resolveAll([
       getGamificationCampaigns(shop),
     ]);
@@ -246,11 +251,11 @@ const createGamificationCampaign = async (
       result,
       "Gamification Campaign Created Successfully",
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error instanceof HttpError) {
       return prepareFailedResponse(error.message, null, error.status);
     }
-    if (error.name === PrismaErrorType.ValidationError) {
+    if (error instanceof Error && error.name === PrismaErrorType.ValidationError) {
       return prepareFailedResponse(
         extractPrismaError(error.message),
         "Failed to Create Gamification Campaign",
@@ -266,7 +271,6 @@ const createGamificationCampaign = async (
 const updateGamificationCampaign = async (
   admin: AdminApiContext,
   shop: string,
-  timeZone: string,
   campaign: Omit<
     IGamificationCampaign,
     "startDate" | "startTime" | "endDate" | "endTime" | "prizes"
@@ -318,7 +322,7 @@ const updateGamificationCampaign = async (
     }
 
     const [existingCampaign] = await resolveAll([
-      getGamificationCampaignById(campaign.id, shop),
+      getGamificationCampaignById(shop, campaign.id),
     ]);
     if (existingCampaign.error) throw new Error(existingCampaign.error);
 
@@ -364,6 +368,7 @@ const updateGamificationCampaign = async (
 
     const toCreate = processedPrizes
       .filter((prize) => !prize.id || !previousIds.has(prize.id))
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       .map(({ id, imageFileID, ...rest }) => ({
         ...rest,
         imageFile: imageFileID ? { connect: { id: imageFileID } } : undefined,
@@ -422,8 +427,8 @@ const updateGamificationCampaign = async (
       result,
       "Gamification Campaign Updated Successfully",
     );
-  } catch (error: any) {
-    if (error.name === PrismaErrorType.ValidationError) {
+  } catch (error: unknown) {
+    if (error instanceof Error && error.name === PrismaErrorType.ValidationError) {
       return prepareFailedResponse(
         extractPrismaError(error.message),
         "Failed to Update Gamification Campaign",
@@ -437,13 +442,13 @@ const updateGamificationCampaign = async (
 };
 
 const deleteGamificationCampaign = async (
-  admin: AdminApiContext,
-  campaignID: number,
   shop: string,
+  ianaTimezone: string,
+  campaignID: number,
 ): Promise<Response> => {
   try {
     const [campaign] = await resolveAll([
-      getGamificationCampaignById(campaignID, shop),
+      getGamificationCampaignById(shop, campaignID),
     ]);
     if (campaign.error) throw new Error(campaign.error);
 

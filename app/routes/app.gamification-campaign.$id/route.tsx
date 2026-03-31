@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { IRootData } from "../app";
-import { HttpError } from "app/utils/error";
+import { HttpError, parseError } from "app/utils/error";
 import { authenticate } from "app/shopify.server";
 import { ButtonVariant, ToneValue } from "app/constants/enums";
 import { GamificationCampaignForm, PageLayout } from "app/components";
 
 import {
+  getShopDetails,
   getProductsList,
   getWidgetSettings,
   deleteGamificationCampaign,
@@ -16,12 +17,14 @@ import {
 import {
   capitalize,
   resolveAll,
-  toDateTime,
-  parseDateTime,
   prepareFailedResponse,
-  getShopLocalDateTimeStrings,
-  parseError,
 } from "app/utils";
+
+import {
+  getShopLocalDateTimeStrings,
+  fromUTCToZoned,
+  toUTCDateTime,
+} from "app/utils/date";
 
 import {
   useSubmit,
@@ -65,19 +68,33 @@ export const loader: LoaderFunction = async ({
 
     const { admin, session } = await authenticate.admin(request);
 
+    const [shop] = await resolveAll([getShopDetails(admin)]);
+    if (shop.error) throw new Error(shop.error);
+
+    const ianaTimezone = shop.data.ianaTimezone;
+
     const [products, widgetSettings, campaign] = await resolveAll([
       getProductsList(admin),
       getWidgetSettings(session.shop),
-      getGamificationCampaignById(numericId, session.shop),
+      getGamificationCampaignById(session.shop, numericId),
     ]);
 
     if (products.error) throw new Error(products.error);
     if (widgetSettings.error) throw new Error(widgetSettings.error);
     if (campaign.error) throw new Error(campaign.error);
 
+    const startZoned = fromUTCToZoned(campaign.data.start as unknown as string, ianaTimezone);
+    const endZoned = fromUTCToZoned(campaign.data.end as unknown as string, ianaTimezone);
+
     return {
       products: products.data,
-      campaign: campaign.data,
+      campaign: {
+        ...campaign.data,
+        startDate: startZoned?.date,
+        startTime: startZoned?.time,
+        endDate: endZoned ? endZoned.date : null,
+        endTime: endZoned ? endZoned.time : null
+      },
       settings: widgetSettings.data,
     };
   } catch (error) {
@@ -96,7 +113,29 @@ export const action: ActionFunction = async ({
   const numericId = Number(id);
 
   const { admin, redirect, session } = await authenticate.admin(request);
+
   const formData = await request.formData();
+  const campaign: Record<string, unknown> = {};
+  for (const [key, value] of formData.entries()) {
+    if (key === "prizes") {
+      campaign[key] = JSON.parse(value as string);
+    } else if (["id", "status", "gameType", "creditPerAmount"].includes(key)) {
+      campaign[key] = Number(value);
+    } else if (key === "setEndDate") {
+      campaign[key] = value === "true";
+    } else if (["startDate", "startTime", "endDate", "endTime"].includes(key)) {
+      campaign[key] = value === "null" ? null : value;
+    } else {
+      campaign[key] = value;
+    }
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { startDate, endDate, startTime, endTime, setEndDate, createdAt, formAction,
+    ianaTimezone,
+    ...rest
+  } = campaign;
+
   try {
     switch (formData.get("formAction")) {
       case "delete": {
@@ -104,35 +143,13 @@ export const action: ActionFunction = async ({
           throw new HttpError("Missing or Invalid Campaign ID", 400);
         }
         const [deleteResponse] = await resolveAll([
-          deleteGamificationCampaign(admin, numericId, session.shop),
+          deleteGamificationCampaign(session.shop, ianaTimezone as string, numericId),
         ]);
         if (deleteResponse?.error) throw new Error(deleteResponse.error);
         return redirect("app/gamification-campaigns");
       }
 
       case "save": {
-        const campaign: Record<string, any> = {};
-        for (const [key, value] of formData.entries()) {
-          if (key === "prizes") {
-            campaign[key] = JSON.parse(value as string);
-          } else if (
-            ["id", "status", "gameType", "creditPerAmount"].includes(key)
-          ) {
-            campaign[key] = Number(value);
-          } else if (key === "setEndDate") {
-            campaign[key] = value === "true";
-          } else if (
-            ["startDate", "startTime", "endDate", "endTime"].includes(key)
-          ) {
-            campaign[key] = value === "null" ? null : value;
-          } else {
-            campaign[key] = value;
-          }
-        }
-
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { startDate, endDate, startTime, endTime, setEndDate, createdAt, timeZone, formAction, ...rest } = campaign;
-
         const getCustomFile = (
           index: number,
         ): Omit<CustomFile, "id"> & { id: string | null } =>
@@ -141,23 +158,20 @@ export const action: ActionFunction = async ({
               formData.get(`imageFileId[${index}]`) === "null"
                 ? null
                 : formData.get(`imageFileId[${index}]`),
-            url: formData.get(`imageFileUrl[${index}]`) as
-              | File
-              | string
-              | null,
+            url: formData.get(`imageFileUrl[${index}]`) as File | string | null,
           }) as Omit<CustomFile, "id"> & { id: string | null };
 
         const [updateResponse] = await resolveAll([
-          updateGamificationCampaign(admin, session.shop, timeZone, {
+          updateGamificationCampaign(admin, session.shop, {
             ...rest,
-            start: toDateTime(campaign.startDate, campaign.startTime),
+            start: toUTCDateTime(campaign.startDate as string, campaign.startTime as string, ianaTimezone as string),
             end: campaign.setEndDate
-              ? toDateTime(campaign.endDate, campaign.endTime)
+              ? toUTCDateTime(campaign.endDate as string, campaign.endTime as string, ianaTimezone as string)
               : null,
-            prizes: campaign.prizes.map(
+            prizes: (campaign.prizes as (IPrize & { campaignID: number })[]).map(
               (
                 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                { winningProbability, campaignID, ...prize }: any,
+                { winningProbability, campaignID, ...prize }: IPrize & { campaignID: number },
                 index: number,
               ) => ({
                 ...prize,
@@ -169,7 +183,7 @@ export const action: ActionFunction = async ({
                     : null,
                 winningProbabilityMode: winningProbability.mode,
                 winningProbabilityValue: winningProbability.value,
-                imageFile: getCustomFile(index)
+                imageFile: getCustomFile(index),
               }),
             ),
           } as unknown as Omit<
@@ -183,7 +197,11 @@ export const action: ActionFunction = async ({
           }),
         ]);
         if (updateResponse?.error) throw new Error(updateResponse.error);
-        return { success: true, message: updateResponse?.message };
+        return {
+          success: true,
+          message: updateResponse?.message,
+          timestamp: Date.now(),
+        };
       }
     }
   } catch (error) {
@@ -207,6 +225,7 @@ export default function GamificationCampaign() {
     error?: string;
     success: boolean;
     message: string;
+    timestamp?: number;
   }>();
 
   const { campaign } = useLoaderData<{
@@ -221,23 +240,15 @@ export default function GamificationCampaign() {
       campaign
         ? ({
             ...(campaign as IGamificationCampaign),
-            startDate:
-              campaign && campaign.start
-                ? parseDateTime(new Date(campaign.start)).dateStr
-                : now.dateStr,
-            startTime:
-              campaign && campaign.start
-                ? parseDateTime(new Date(campaign.start)).timeStr
-                : now.timeStr,
             endDate:
-              campaign && campaign.end
-                ? parseDateTime(new Date(campaign.end)).dateStr
+              campaign && campaign.endDate
+                ? campaign.endDate
                 : now.dateStr,
             endTime:
               campaign && campaign.end
-                ? parseDateTime(new Date(campaign.end)).timeStr
+                ? campaign.endTime
                 : now.timeStr,
-            setEndDate: Boolean(campaign.end),
+            setEndDate: Boolean(campaign.endDate && campaign.endTime),
           } as GamificationCampaignFormState)
         : null,
     );
@@ -259,12 +270,14 @@ export default function GamificationCampaign() {
 
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      isDirty && currentLocation.pathname !== nextLocation.pathname
+      isDirty && currentLocation.pathname !== nextLocation.pathname,
   );
 
   useEffect(() => {
     if (blocker.state === "blocked") {
-      const openBtn = document.getElementById("open-unsaved-modal") as HTMLElement | null;
+      const openBtn = document.getElementById(
+        "open-unsaved-modal",
+      ) as HTMLElement | null;
       openBtn?.click();
     }
   }, [blocker.state]);
@@ -309,14 +322,17 @@ export default function GamificationCampaign() {
       editedData as GamificationCampaignFormState,
     )) {
       if (value instanceof File) {
-        formData.append(key, (value as unknown as { url: string }).url as string);
+        formData.append(
+          key,
+          (value as unknown as { url: string }).url as string,
+        );
       } else if (Array.isArray(value) && typeof value[0] === "object") {
         formData.append(key, JSON.stringify(value));
       } else {
         formData.append(key, value);
       }
     }
-    formData.append("timeZone", ianaTimezone);
+    formData.append("ianaTimezone", ianaTimezone);
 
     editedData?.prizes.forEach((prize, index) => {
       const file = prize.imageFile as CustomFile;
@@ -337,12 +353,12 @@ export default function GamificationCampaign() {
   };
 
   const handleDiscard = () => {
-    navigate("/app/gamification-campaigns")
+    navigate("/app/gamification-campaigns");
   };
 
   const handleHide = () => {
     if (blocker.state === "blocked") blocker.reset();
-  }
+  };
 
   useEffect(() => {
     if (actionData?.success) {
@@ -422,7 +438,6 @@ export default function GamificationCampaign() {
             React.SetStateAction<GamificationCampaignFormState>
           >
         }
-        isSubmitting={isSubmitting}
         bannerState={state.bannerState}
         setBannerState={(value) => handleChange(value, "bannerState")}
         validation={state.validation}
@@ -455,7 +470,11 @@ export default function GamificationCampaign() {
           command="--show"
         />
       </div>
-      <s-modal id="unsaved-modal-settings" heading="Unsaved Changes" onHide={handleHide}>
+      <s-modal
+        id="unsaved-modal-settings"
+        heading="Unsaved Changes"
+        onHide={handleHide}
+      >
         <s-text>
           You have unsaved changes. If you leave now, your changes will be lost.
           Are you sure you want to continue without saving?

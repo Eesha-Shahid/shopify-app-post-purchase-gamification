@@ -5,6 +5,7 @@ import ScratchCard from "./ScratchCard";
 import ScratchPrizeReveal from "./ScratchPrizeReveal";
 import { GameCheckpoint, Loader, ScratchCardIcon } from "@src/components";
 import { useGameStore } from "@src/stores/useGameStore";
+import { getGameHeader } from "@src/utils";
 
 const ScratchGame: React.FC = () => {
   const { gameState, isScratchedEnough, startNewGame, prizes } =
@@ -23,7 +24,7 @@ const ScratchGame: React.FC = () => {
 
   const InstructionModal = () => (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-100">
-      <div className="bg-[#232323] text-white p-10 rounded-2xl md:rounded-4xl max-w-lg w-full min-h-[600px] flex flex-col gap-6">
+      <div className="bg-[#232323] text-white p-10 rounded-2xl md:rounded-4xl max-w-lg w-full min-h-[600px] flex flex-col gap-3">
         {/* Header */}
         <div className="flex justify-between items-center">
           <p className="text-2xl font-bold">Prizes You Can Win</p>
@@ -95,14 +96,19 @@ const ScratchGame: React.FC = () => {
 
       {/* Header */}
       <div className="w-full text-center mb-8 px-5 pt-8 rounded-lg">
-        <h1 className="!text-4xl !font-bold text-gray-100 !mb-2 flex items-center justify-center gap-3">
+        <h1 className="text-4xl! font-bold! text-gray-100 mb-2! flex items-center justify-center gap-3">
           Scratch & Win
         </h1>
-        <p className="text-gray-100 !text-xl !font-medium shadow-2xl">
-          You have{" "}
-          <span className="!font-bold !text-2xl">{remainingCredit}</span> game{" "}
-          {(remainingCredit ?? 0 > 1) ? "credits" : "credit"}. Scratch the card
-          and win your prize.
+        <p className="text-gray-100 text-lg! font-medium! shadow-2xl">
+          {getGameHeader(
+              gameState === "revealed"
+              ? remainingCredit
+                ? remainingCredit - 1
+                : 0
+              : remainingCredit
+                ? remainingCredit
+                : 0,
+          )}
         </p>
       </div>
 
@@ -188,16 +194,16 @@ const ScratchGame: React.FC = () => {
                         alt="Gift Box"
                         className="w-28 h-28 md:w-36 md:h-36 mx-auto mb-4 object-contain"
                       />
-                      <h2 className="!text-2xl !font-bold text-white !mb-4">
+                      <h2 className="text-2xl! font-bold! text-white mb-4!">
                         Ready to Play?
                       </h2>
-                      <p className="text-gray-100 !mb-6">
+                      <p className="text-gray-100 mb-6!">
                         Click the button below to get your scratch card!
                       </p>
                       <button
                         onClick={startNewGame}
                         disabled={remainingCredit === 0}
-                        className="w-full md:w-auto text-white !py-2 !px-20 !rounded-4xl !font-semibold transition-transform hover:scale-105 active:scale-95 disabled:bg-gray-600 disabled:cursor-not-allowed cursor-pointer shadow-md"
+                        className="w-full md:w-auto text-white py-2! px-20! rounded-4xl! font-semibold! transition-transform hover:scale-105 active:scale-95 disabled:bg-gray-600 disabled:cursor-not-allowed cursor-pointer shadow-md"
                         style={{
                           backgroundImage:
                             "linear-gradient(111.55deg, #FF0BFF 8.04%, #6853FF 50.47%, #6EFFFF 88.27%)",

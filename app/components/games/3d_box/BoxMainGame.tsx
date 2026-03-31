@@ -8,7 +8,8 @@ import { Play, XIcon } from "lucide-react";
 import gsap from "gsap";
 import { Group } from "three";
 import { GiftIcon } from "app/components/settings";
-import { getFileUrl } from "app/utils";
+import { getFileUrl } from "app/utils/file";
+import { getGameHeader } from "app/utils/game";
 
 interface GLTFResult {
   scene: THREE.Group;
@@ -370,8 +371,7 @@ const ChanceDisplay: React.FC = () => {
         3D Treasure Box
       </h1>
       <p className="text-lg! md:text-xl! text-white drop-shadow-md!">
-        You have {chances} game {(chances ?? 0) > 1 ? "credits" : "credit"}. Tap
-        on the treasure box to open it and win your prize.
+        {getGameHeader(chances ?? 0)}
       </p>
     </div>
   );
@@ -392,7 +392,7 @@ const BoxMainGame: React.FC = () => {
 
   const InstructionModal = () => (
     <div className="absolute inset-0 bg-white/80 flex items-center justify-center p-3 z-100">
-      <div className="bg-white text-black p-10 rounded-3xl max-w-sm w-full min-h-[500px] flex flex-col gap-6">
+      <div className="bg-white text-black p-10 rounded-3xl max-w-sm w-full min-h-[500px] flex flex-col gap-3">
         {/* Header */}
         <div className="flex justify-between items-center">
           <p className="text-lg font-bold">Prizes You Can Win</p>

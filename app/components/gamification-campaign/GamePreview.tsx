@@ -1,10 +1,4 @@
 import { useEffect, useState } from "react";
-import {
-  InlineBanner,
-  ScratchGame,
-  TreasureBoxGame,
-  Typography,
-} from "app/components";
 import { GameProvider } from "../games/treasure_box/GameContext";
 import { ScratchGameProvider } from "../games/scratch_card/ScratchGameContext";
 import { ToneValue } from "app/constants/enums";
@@ -15,6 +9,12 @@ import BoxMainGame from "../games/3d_box/BoxMainGame";
 import { GamePreviewProps } from "./types";
 import { IPrize } from "app/definitions/types";
 import { IWidgetSettings } from "../games/types";
+import {
+  InlineBanner,
+  ScratchGame,
+  TreasureBoxGame,
+  Typography,
+} from "app/components";
 
 const dummyPrizes: IPrize[] = [
   {
@@ -24,7 +24,6 @@ const dummyPrizes: IPrize[] = [
     discountCode: "DUMMY10",
     winningProbability: { mode: 1, value: 30 },
     imageFile: null,
-    message: "Save 10% with this coupon",
   },
   {
     id: 2,
@@ -39,7 +38,6 @@ const dummyPrizes: IPrize[] = [
     name: "Custom Surprise",
     winningProbability: { mode: 1, value: 10 },
     imageFile: null,
-    message: "Special surprise just for you",
   },
 ];
 

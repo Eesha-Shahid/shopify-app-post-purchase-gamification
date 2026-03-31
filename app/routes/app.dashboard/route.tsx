@@ -4,8 +4,13 @@ import { DateRange } from "app/components/common/DateRangePicker";
 import { IRootData } from "../app";
 import { authenticate } from "app/shopify.server";
 import { METRIC_CONFIG } from "app/constants";
-import { getShopLocalDateTimeStrings, resolveAll } from "app/utils";
-import { getDashboardMetrics, getGamificationCampaigns } from "app/api";
+import { resolveAll } from "app/utils";
+import { getShopLocalDateTimeStrings } from "app/utils/date";
+import {
+  getDashboardMetrics,
+  getGamificationCampaigns,
+  getShopDetails,
+} from "app/api";
 import {
   DateRangePicker,
   PageLayout,
@@ -27,7 +32,15 @@ import {
   useNavigate,
   useRouteLoaderData,
   useNavigation,
+  useLocation,
 } from "react-router";
+
+interface IMetric {
+  additionalRevenue: number | undefined,
+  averageOrderValue: number | undefined,
+  returningCustomerRate: number | undefined,
+  averageCustomerLifetimeValue: number | undefined,
+}
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { billing, session } = await authenticate.admin(request);
@@ -61,8 +74,11 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const authenticated = await authenticate.admin(request);
     const { admin, session } = authenticated;
 
+    const [shop] = await resolveAll([getShopDetails(admin)]);
+    if (shop.error) throw new Error(shop.error);
+
     const [campaigns] = await resolveAll([
-      getGamificationCampaigns(session.shop),
+      getGamificationCampaigns(session.shop, shop.data.ianaTimezone),
     ]);
     if (campaigns.error) throw new Error(campaigns.error);
     else if (campaigns.data.length === 0) {
@@ -109,6 +125,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 export default function Dashboard() {
   const navigate = useNavigate();
   const navigation = useNavigation();
+  const location = useLocation();
   const fetcher = useFetcher<{ confirmationUrl?: string }>();
   const { hasUsageSubscription, ianaTimezone } = useRouteLoaderData(
     "routes/app",
@@ -129,8 +146,8 @@ export default function Dashboard() {
   });
 
   const isMetricsLoading =
-    navigation.state !== "idle" &&
-    navigation.location?.pathname === "/app/dashboard";
+    navigation.state === "loading" &&
+    navigation.location?.pathname === location.pathname;
 
   const handleDateRangeChange = (
     valueOrUpdater: DateRange | ((prev: DateRange) => DateRange),
@@ -151,34 +168,34 @@ export default function Dashboard() {
 
   const renderMetrics = () => {
     return (
-        // <div key={metric.key} className="metric-card">
+      // <div key={metric.key} className="metric-card">
       <s-grid gridTemplateColumns="repeat(4, 1fr)" gap="base">
         {METRIC_CONFIG.map((metric) => {
           const data = metrics?.[metric.key];
 
           return (
-              <s-section key={metric.key} heading={metric.title}>
-                <s-stack
-                  direction="inline"
-                  justifyContent="space-between"
-                  alignItems="center"
+            <s-section key={metric.key} heading={metric.title}>
+              <s-stack
+                direction="inline"
+                justifyContent="space-between"
+                alignItems="center"
+              >
+                <s-text
+                  tone={!data ? ToneValue.Caution : "auto"}
+                  color={isMetricsLoading ? "subdued" : "base"}
                 >
-                  <s-text
-                    tone={!data ? ToneValue.Caution : "auto"}
-                    color={isMetricsLoading ? "subdued" : "base"}
-                  >
-                    {isMetricsLoading
-                      ? "Loading..."
-                      : data === null
-                        ? "Undefined"
-                        : metric.format(data)}
-                  </s-text>
-                </s-stack>
-              </s-section>
+                  {isMetricsLoading
+                    ? "Loading..."
+                    : data === null
+                      ? "Undefined"
+                      : metric.format(data)}
+                </s-text>
+              </s-stack>
+            </s-section>
           );
         })}
       </s-grid>
-        // </div>
+      // </div>
     );
   };
 

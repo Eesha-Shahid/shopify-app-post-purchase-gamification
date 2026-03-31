@@ -27,7 +27,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         orderNumber: payload.order_number,
         email: payload.contact_email,
         customerID: payload.customer.admin_graphql_api_id.split("/").pop(),
-        amountSpent: payload.total_price,
+        spentAmount: payload.total_price,
         gameToken: payload.checkout_token,
       },
     });
@@ -44,7 +44,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       id: payload.admin_graphql_api_id.split("/").pop(),
       orderNumber: payload.order_number,
       customerID: payload.customer.admin_graphql_api_id.split("/").pop(),
-      amountSpent: payload.total_price,
+      spentAmount: payload.total_price,
       gameToken: payload.checkout_token,
       hmac: hmac,
     });

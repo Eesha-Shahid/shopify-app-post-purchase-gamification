@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { IGamificationCampaign } from "../types";
-import { toDateTime } from "app/utils";
+import { toDateTime } from "app/utils/date";
 
 const WinningProbabilitySchema = z.discriminatedUnion("mode", [
   z.object({

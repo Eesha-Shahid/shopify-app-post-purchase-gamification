@@ -6,6 +6,7 @@ import {
   PrizeType,
   StatusType,
   ToneValue,
+  SortType,
   WinningProbabilityMode,
 } from "./enums";
 
@@ -28,6 +29,7 @@ export const PAYMENT_STATUS_LABELS: Record<number, PaymentStatusType> = {
   0: PaymentStatusType.Paid,
   1: PaymentStatusType.Cancelled,
   2: PaymentStatusType.Refunded,
+  3: PaymentStatusType.PartiallyRefunded
 };
 
 export const STATUS_VALUES: Record<StatusType, number> = {
@@ -190,3 +192,22 @@ export const METRIC_CONFIG = [
     format: (v: number) => `SGD $${round(v)}`,
   },
 ] as const;
+
+export const SORT_MAP: Record<"date" | "string" | "numeric" | "default", { value: SortType; label: string }[]> = {
+  date: [
+    { value: SortType.Ascending, label: "Oldest to newest" },
+    { value: SortType.Descending, label: "Newest to oldest" },
+  ],
+  string: [
+    { value: SortType.Ascending, label: "A-Z" },
+    { value: SortType.Descending, label: "Z-A" },
+  ],
+  numeric: [
+    { value: SortType.Ascending, label: "Low to High" },
+    { value: SortType.Descending, label: "High to Low" },
+  ],
+  default: [
+    { value: SortType.Ascending, label: "Ascending" },
+    { value: SortType.Descending, label: "Descending" },
+  ],
+};

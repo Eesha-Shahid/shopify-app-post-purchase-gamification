@@ -1,5 +1,6 @@
 import { IPrize } from "app/definitions/types";
-import { getFileUrl, getPrizeMessage } from "app/utils";
+import { getFileUrl } from "app/utils/file";
+import { getPrizeMessage } from "app/utils/game";
 import { PrizeInfo, TreasureLogicReturn } from "./types";
 
 export const useTreasureLogic = (

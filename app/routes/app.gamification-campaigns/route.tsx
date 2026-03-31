@@ -1,21 +1,26 @@
+/* eslint-disable jsx-a11y/no-static-element-interactions */
+/* eslint-disable jsx-a11y/click-events-have-key-events */
 import { useState } from "react";
 import { getGamificationCampaigns } from "app/api";
 import { authenticate } from "app/shopify.server";
 import { CustomEmptyState, PageLayout, Typography } from "app/components";
-import { GAME_LABELS, STATUS_LABELS } from "app/constants";
+import { GAME_LABELS, STATUS_LABELS, SORT_MAP } from "app/constants";
+import { formatDateString } from "app/utils/date";
 
 import {
   PlanType,
   PageSize,
   ToneValue,
   ButtonVariant,
+  CampaignSortValue,
+  SortType,
+  FilterType,
 } from "app/constants/enums";
 
 import {
   capitalize,
   resolveAll,
   getToneForLabel,
-  formatDateString,
 } from "app/utils";
 
 import {
@@ -81,53 +86,66 @@ export default function GamificationCampaigns() {
 
   const { campaigns } = useLoaderData<{ campaigns: IGamificationCampaign[] }>();
 
-  const [filterValue, setFilterValue] = useState<"all" | "active" | "ended">(
-    "all",
+  const [filterValue, setFilterValue] = useState<FilterType>(FilterType.All);
+  const [sortValue, setSortValue] = useState<CampaignSortValue>(
+    CampaignSortValue.Campaign,
   );
-  const [sortValue, setSortValue] = useState<string | null>(null);
-  const [sortType, setSortType] = useState<string | null>(null);
+  const [sortType, setSortType] = useState<SortType>(SortType.Ascending);
 
-  // FILTERING
-  const filteredCampaigns = [...campaigns]
-    .filter((c) => {
-      if (filterValue === "all") return true;
-      if (filterValue === "active") return c.status === 1;
-      if (filterValue === "ended") return c.status === 4;
-      return true;
-    })
-    .sort((a, b) => {
-      if (!sortValue || !sortType) return 0;
+  const SORT_TYPE_MAP: Record<
+    CampaignSortValue,
+    "date" | "string" | "default"
+  > = {
+    [CampaignSortValue.StartDate]: "date",
+    [CampaignSortValue.EndDate]: "date",
+    [CampaignSortValue.Campaign]: "string",
+    [CampaignSortValue.Status]: "string",
+    [CampaignSortValue.Game]: "string",
+  };
+  const sortOptions = SORT_MAP[SORT_TYPE_MAP[sortValue] ?? "default"];
 
-      let fieldA: string | number = "";
-      let fieldB: string | number = "";
+  const getSortedCampaigns = () => {
+    return campaigns
+      .filter((c) => {
+        switch (filterValue) {
+          case FilterType.Active:
+            return c.status === 1;
+          case FilterType.Ended:
+            return c.status === 4;
+          default:
+            return true;
+        }
+      })
+      .sort((a, b) => {
+        if (!sortValue) return 0;
 
-      switch (sortValue) {
-        case "campaign":
-          fieldA = a.name.toLowerCase();
-          fieldB = b.name.toLowerCase();
-          break;
-        case "status":
-          fieldA = (STATUS_LABELS[a.status] ?? "").toLowerCase();
-          fieldB = (STATUS_LABELS[b.status] ?? "").toLowerCase();
-          break;
-        case "start date":
-          fieldA = new Date(a.start as string).getTime();
-          fieldB = new Date(b.start as string).getTime();
-          break;
-        case "end date":
-          fieldA = a.end ? new Date(a.end as string).getTime() : 0;
-          fieldB = b.end ? new Date(b.end as string).getTime() : 0;
-          break;
-        case "game":
-          fieldA = (GAME_LABELS[a.gameType] ?? "").toLowerCase();
-          fieldB = (GAME_LABELS[b.gameType] ?? "").toLowerCase();
-          break;
-      }
+        const getField = (c: IGamificationCampaign) => {
+          switch (sortValue) {
+            case CampaignSortValue.Campaign:
+              return c.name.toLowerCase();
+            case CampaignSortValue.Status:
+              return (STATUS_LABELS[c.status] ?? "").toLowerCase();
+            case CampaignSortValue.StartDate:
+              return new Date(c.start as string).getTime();
+            case CampaignSortValue.EndDate:
+              return c.end ? new Date(c.end as string).getTime() : 0;
+            case CampaignSortValue.Game:
+              return (GAME_LABELS[c.gameType] ?? "").toLowerCase();
+            default:
+              return "";
+          }
+        };
 
-      if (fieldA < fieldB) return sortType === "asc" ? -1 : 1;
-      if (fieldA > fieldB) return sortType === "asc" ? 1 : -1;
-      return 0;
-    });
+        const fieldA = getField(a);
+        const fieldB = getField(b);
+
+        if (fieldA < fieldB) return sortType === SortType.Ascending ? -1 : 1;
+        if (fieldA > fieldB) return sortType === SortType.Ascending ? 1 : -1;
+        return 0;
+      });
+  };
+
+  const filteredCampaigns = getSortedCampaigns();
 
   const actions = {
     primary: {
@@ -218,42 +236,35 @@ export default function GamificationCampaigns() {
                 gridTemplateColumns="1fr auto"
               >
                 {/* Filters */}
-                <s-stack gap="small" direction="inline">
-                  <button
-                    className={`filter ${filterValue === "all" ? "active" : ""}`}
-                    onClick={() => setFilterValue("all")}
-                  >
-                    All
-                  </button>
-                  <button
-                    className={`filter ${filterValue === "active" ? "active" : ""}`}
-                    onClick={() => setFilterValue("active")}
-                  >
-                    Active
-                  </button>
-                  <button
-                    className={`filter ${filterValue === "ended" ? "active" : ""}`}
-                    onClick={() => setFilterValue("ended")}
-                  >
-                    Ended
-                  </button>
-                </s-stack>
+                <div className="flex gap-1">
+                  {Object.values(FilterType).map((type) => (
+                    <button
+                      key={type}
+                      className={`filter${filterValue === type ? " active" : ""}`}
+                      onClick={() => setFilterValue(type)}
+                    >
+                      {capitalize(type)}
+                    </button>
+                  ))}
+                </div>
                 <style>
                   {`
                     .filter {
                       border: none;
                       background: transparent;
-                      padding: 8px 15px;
+                      padding: 6px 13px;
                       border-radius: 0.5rem;
+                      margin-right: 1px;
                     }
 
                     .filter:hover {
                       cursor: pointer;
-                      background: #EBEBEB;
+                      background-color: #f1f1f1;
                     }
 
                     .filter.active {
                       background: #EBEBEB;
+                      font-weight: 600;
                     }
                   `}
                 </style>
@@ -266,25 +277,23 @@ export default function GamificationCampaigns() {
                   interestFor="sort-tooltip"
                   commandFor="sort-popover"
                 />
+                <s-tooltip id="sort-tooltip">Sort by</s-tooltip>
 
                 {/* SORT POPOVER */}
                 <s-popover id="sort-popover">
                   <s-stack gap="none" minInlineSize="150px">
-                    <s-box padding="small">
+                    <s-box padding="small small none small">
                       <s-choice-list
                         label="Sort by"
                         name="Sort by"
-                        onChange={(e) =>
-                          setSortValue(e.currentTarget.values[0])
-                        }
+                        onChange={(e) => {
+                          setSortValue(
+                            e.currentTarget.values[0] as CampaignSortValue,
+                          );
+                          setSortType(SortType.Ascending);
+                        }}
                       >
-                        {[
-                          "campaign",
-                          "status",
-                          "start date",
-                          "end date",
-                          "game",
-                        ].map((option) => (
+                        {Object.values(CampaignSortValue).map((option) => (
                           <s-choice
                             key={option}
                             value={option}
@@ -297,21 +306,43 @@ export default function GamificationCampaigns() {
                     </s-box>
                     <s-divider />
                     <s-box padding="small">
-                      <s-choice-list
-                        label="Order by"
-                        name="Order by"
-                        onChange={(e) => setSortType(e.currentTarget.values[0])}
-                      >
-                        {["asc", "desc"].map((option) => (
-                          <s-choice
-                            key={option}
-                            value={option}
-                            selected={sortType === option}
-                          >
-                            {capitalize(option)}
-                          </s-choice>
-                        ))}
-                      </s-choice-list>
+                      {sortOptions.map((option) => (
+                        <div
+                          key={option.value}
+                          className={`sort-option flex items-center cursor-pointer my-1 ${
+                            sortType === option.value ? "selected" : ""
+                          }`}
+                          onClick={() => setSortType(option.value)}
+                        >
+                          <s-icon
+                            type={
+                              option.value === SortType.Ascending
+                                ? "arrow-up"
+                                : "arrow-down"
+                            }
+                          />
+                          {capitalize(option.label)}
+                        </div>
+                      ))}
+                      <style>
+                        {`
+                          .sort-option {
+                            padding: 5px 10px;
+                            gap: 5px;
+                            border-radius: 8px;
+                            background-color: #fff;
+                          }
+
+                          .sort-option:hover {
+                            background-color: #f1f1f1;
+                          }
+
+                          .sort-option.selected {
+                            background-color: #ebebeb;
+                            font-weight: 600;
+                          }
+                        `}
+                      </style>
                     </s-box>
                   </s-stack>
                 </s-popover>
@@ -336,13 +367,13 @@ export default function GamificationCampaigns() {
                       clickDelegate={rowDelegateId}
                     >
                       <s-table-cell>
-                          <s-link
-                            id={rowDelegateId}
-                            href={`/app/gamification-campaign/${campaign.id}`}
-                            tone="neutral"
-                          >
-                            <s-text>{campaign.name}</s-text>
-                          </s-link>
+                        <s-link
+                          id={rowDelegateId}
+                          href={`/app/gamification-campaign/${campaign.id}`}
+                          tone="neutral"
+                        >
+                          <s-text>{campaign.name}</s-text>
+                        </s-link>
                       </s-table-cell>
                       <s-table-cell>
                         <s-badge

@@ -7,7 +7,7 @@ import {
   GameState,
   PrizeDetail,
 } from "./types";
-import { getPrizeMessage } from "app/utils";
+import { getPrizeMessage } from "app/utils/game";
 
 // Initial game state
 const initialState: GameState = {

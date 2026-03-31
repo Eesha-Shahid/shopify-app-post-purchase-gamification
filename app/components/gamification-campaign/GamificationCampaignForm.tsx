@@ -1,11 +1,17 @@
+import { useEffect, useState } from "react";
+import { Form, useLocation, useRouteLoaderData } from "react-router";
+import { GameType, StatusType } from "app/constants/enums";
+import { capitalize, updateState } from "app/utils";
+import { ErrorPayload, parseError } from "app/utils/error";
+import { GamificationCampaignFormProps } from "./types";
+import { IWidgetSettings } from "../games/types";
+
 import {
   GAME_LABELS,
   STATUS_LABELS,
   GAME_VALUES,
   STATUS_VALUES,
 } from "app/constants";
-import { GameType, StatusType } from "app/constants/enums";
-import { capitalize, ErrorPayload, parseError, updateState } from "app/utils";
 import {
   CustomTextfield,
   CustomSelect,
@@ -16,15 +22,10 @@ import {
   ErrorBanner,
   CustomInlineError,
 } from "app/components";
-import { Form, useLocation, useRouteLoaderData } from "react-router";
-import { useEffect, useState } from "react";
-import { GamificationCampaignFormProps } from "./types";
-import { IWidgetSettings } from "../games/types";
 
 const GamificationCampaignForm = ({
   data,
   setData,
-  isSubmitting,
   bannerState,
   setBannerState,
   validation,
@@ -171,7 +172,6 @@ const GamificationCampaignForm = ({
       </SectionLayout>
       <s-stack rowGap="small">
         <PrizeList
-          isSubmitting={isSubmitting}
           prizes={data.prizes}
           setPrizes={(updater) =>
             setData((prev) => ({

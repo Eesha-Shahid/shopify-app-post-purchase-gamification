@@ -32,11 +32,12 @@ const CustomTabs = ({
 
             .custom-tab:hover {
               cursor: pointer;
-              background: #EBEBEB;
+              background-color: #f1f1f1;
             }
 
             .custom-tab.active {
               background: #EBEBEB;
+              font-weight: 600;
             }
           `}
         </style>

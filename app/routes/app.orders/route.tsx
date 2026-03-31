@@ -131,7 +131,8 @@ export default function OrdersAndPrizesWon() {
 
   const selectedCampaign =
     searchParams.get("campaignId") ||
-    (campaigns && campaigns.length > 0 &&
+    (campaigns &&
+      campaigns.length > 0 &&
       campaigns.find((c) => c.status === 1)?.id.toString()) ||
     (campaigns && campaigns.length > 0 ? campaigns[0].id.toString() : null);
 

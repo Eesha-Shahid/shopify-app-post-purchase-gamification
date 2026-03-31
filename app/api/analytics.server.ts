@@ -1,5 +1,9 @@
+import { getMonthDateRange } from "app/utils/date";
+import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
+import { HttpError } from "app/utils/error";
+import { getAppUsageRecords } from "./shopify/shopify.server";
+import prisma from "app/db.server";
 import {
-  getMonthDateRange,
   prepareFailedResponse,
   prepareSuccessResponse,
   resolveAll,
@@ -11,11 +15,7 @@ import {
   getOrdersAndPrizes,
   getOrdersList,
   getReturningCustomerRate,
-} from ".";
-import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
-import { HttpError } from "app/utils/error";
-import { getAppUsageRecords } from "./shopify/shopify.server";
-import prisma from "app/db.server";
+} from "app/api";
 
 const getDashboardMetrics = async (
   admin: AdminApiContext,

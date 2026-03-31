@@ -2,7 +2,7 @@ import { CustomTextfield, SectionLayout, Typography } from "app/components";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Form, useNavigation, useSubmit } from "react-router";
 import { SupportFormType } from "app/definitions/types";
-import { ErrorPayload, parseError } from "app/utils";
+import { ErrorPayload, parseError } from "app/utils/error";
 import { SupportFormSchema } from "app/definitions/validators/support-form";
 import { ButtonVariant } from "app/constants/enums";
 
@@ -39,7 +39,7 @@ const SupportForm = () => {
   const handleSubmit = () => {
     const validation = SupportFormSchema.safeParse(formState);
     if (validation && !validation.success) {
-      let errorPayload = parseError(validation);
+      const errorPayload = parseError(validation);
       setErrorPayload(errorPayload);
       setTimeout(() => setErrorPayload(null), 3000);
       return;

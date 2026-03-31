@@ -9,13 +9,14 @@ import {
 import type { LoaderFunction, LoaderFunctionArgs } from "react-router";
 import { authenticate } from "../../shopify.server";
 import {
-  getActiveGamificationCampaign,
+  getWidgetSettings,
   getCustomerGameData,
   getGamificationCampaignById,
-  getWidgetSettings,
+  getActiveGamificationCampaign,
 } from "app/api";
 import { BlockHandle } from "app/constants/enums";
 import { error, log } from "app/utils/logger";
+import { IPrize } from "app/definitions/types";
 
 export const loader: LoaderFunction = async ({
   request,
@@ -48,7 +49,7 @@ export const loader: LoaderFunction = async ({
     switch (match) {
       case BlockHandle.GameBar: {
         const customerID = url.searchParams.get("id");
-        if (customerID === 'null') {
+        if (customerID === "null") {
           return prepareSuccessResponse(null, "Customer not logged in!");
         }
 
@@ -73,14 +74,19 @@ export const loader: LoaderFunction = async ({
 
         if (activeCampaign.data) {
           const [campaign] = await resolveAll([
-            getGamificationCampaignById(activeCampaign.data.id, session.shop),
+            getGamificationCampaignById(session.shop, activeCampaign.data.id),
           ]);
           if (campaign.error) throw new Error(campaign.error);
           return prepareSuccessResponse(
             {
               gameDetails: {
                 creditPerAmount: campaign.data.creditPerAmount,
-                prizes: campaign.data.prizes,
+                prizes: campaign.data.prizes.map((prize: IPrize) => ({
+                  id: prize.id,
+                  name: prize.name,
+                  type: prize.type,
+                  imageFile: prize.imageFile,
+                })),
               },
               settings: {
                 ...widgetResponse.data,

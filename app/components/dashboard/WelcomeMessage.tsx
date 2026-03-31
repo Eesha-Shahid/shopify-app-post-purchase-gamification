@@ -1,6 +1,6 @@
 import { ButtonVariant } from "app/constants/enums";
 import { FC, ReactNode } from "react";
-import { Typography } from "../common";
+import { Typography } from "app/components";
 
 interface WelcomeMessageProps {
   title: string;

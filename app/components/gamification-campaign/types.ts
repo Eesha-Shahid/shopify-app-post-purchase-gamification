@@ -1,5 +1,5 @@
 import { IGamificationCampaign, IPrize } from "app/definitions/types";
-import { ErrorPayload } from "app/utils";
+import { ErrorPayload } from "app/utils/error";
 import { GamificationCampaignSchema } from "app/definitions/validators";
 import z, { ZodSafeParseResult } from "zod";
 import { BannerState } from "../common/types";
@@ -32,7 +32,6 @@ interface GamificationCampaignState {
 interface GamificationCampaignFormProps {
   data: GamificationCampaignFormState;
   setData: React.Dispatch<React.SetStateAction<GamificationCampaignFormState>>;
-  isSubmitting: boolean;
   bannerState: BannerState;
   setBannerState: (paylod: BannerState) => void;
   validation: ValidationResult | null;
@@ -42,7 +41,6 @@ interface GamificationCampaignFormProps {
 interface PrizeListProps {
   prizes: IPrize[];
   setPrizes: React.Dispatch<React.SetStateAction<IPrize[]>>;
-  isSubmitting: boolean;
   inlineError?: boolean;
   error?: Omit<ErrorPayload, "field" | "index"> & {
     field: string;

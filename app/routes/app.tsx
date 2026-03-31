@@ -1,25 +1,23 @@
-import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
+import { boundary } from "@shopify/shopify-app-react-router/server";
+import { AppProvider } from "@shopify/shopify-app-react-router/react";
+import { authenticate } from "../shopify.server";
+import { resolveAll } from "app/utils";
+import { SEGMENT_OPTIONS } from "app/constants";
+import { SegmentedControl } from "app/components";
+import {
+  getShopDetails,
+  initializeWebhooks,
+} from "app/api";
 import {
   Outlet,
   useLoaderData,
   useNavigation,
   useRouteError,
+  useLocation
 } from "react-router";
-import { boundary } from "@shopify/shopify-app-react-router/server";
-import { AppProvider } from "@shopify/shopify-app-react-router/react";
 
-import { authenticate } from "../shopify.server";
-import { resolveAll } from "app/utils";
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-import {
-  createWebhookSubscription,
-  deleteWebhookSubscription,
-  getShopDetails,
-  initializeWebhooks,
-} from "app/api";
-import { WebhookSubscriptionTopic } from "app/constants/enums";
-import { SEGMENT_OPTIONS } from "app/constants";
-import { SegmentedControl } from "app/components";
+// Types
+import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 
 export type IRootData = {
   hasUsageSubscription: boolean;
@@ -66,11 +64,11 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 export default function App() {
   const { apiKey } = useLoaderData<typeof loader>();
   const navigation = useNavigation();
+  const location = useLocation();
 
   const isLoading =
-    navigation.state !== "idle" &&
-    navigation.formAction === undefined && 
-    navigation.location?.pathname !== "/app/dashboard";
+    navigation.state === "loading" &&
+    navigation.location?.pathname !== location.pathname;
 
   return (
     <AppProvider embedded apiKey={apiKey}>

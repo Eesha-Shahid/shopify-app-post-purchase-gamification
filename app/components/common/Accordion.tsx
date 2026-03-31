@@ -1,3 +1,5 @@
+/* eslint-disable jsx-a11y/no-static-element-interactions */
+/* eslint-disable jsx-a11y/click-events-have-key-events */
 import { useState } from "react";
 import { AccordionProps } from "./types";
 
@@ -8,7 +10,7 @@ const Accordion = ({ items }: AccordionProps) => {
       {items.map(({ title, content }, index) => {
         const isExpanded = expanded === index;
         return (
-          <s-clickable>
+          <s-clickable key={index}>
             <s-box
               key={index}
               background='strong'

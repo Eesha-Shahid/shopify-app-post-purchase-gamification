@@ -1,7 +1,7 @@
 import { INoPrize, IPrize } from "app/definitions/types";
 import { createContext, useContext, useState, ReactNode, FC } from "react";
 import { IWidgetSettings } from "../types";
-import { getPrizeMessage } from "app/utils";
+import { getPrizeMessage } from "app/utils/game";
 
 export interface Box3DContextType {
   // Game states

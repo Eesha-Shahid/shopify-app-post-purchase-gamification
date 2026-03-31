@@ -104,7 +104,9 @@ export interface IOrder {
   gameToken: string;
   hmac: string;
   gameLink: string;
-  amountSpent: string;
+  spentAmount: number;
+  refundAmount: number
+  netAmount: number;
   customerName: string;
   customerEmail: string | null;
   customerPhone: string | null;
@@ -117,7 +119,7 @@ export interface IOrderAndPrize {
   prizes: string[];
   campaign: IGamificationCampaign;
   status: number;
-};
+}
 
 export interface IShopifyPriceSet {
   shopMoney: {

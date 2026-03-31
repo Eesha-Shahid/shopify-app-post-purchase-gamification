@@ -6,6 +6,7 @@ import type { TreasureBoxProps } from "./types";
 import { useGameStore } from "@src/stores/useGameStore";
 import { GameCheckpoint, BlindBoxIcon, Loader } from "@src/components";
 import type { IPrize } from "@src/types";
+import { getGameHeader } from "@src/utils";
 
 function TreasureBox({
   index,
@@ -234,7 +235,7 @@ export default function BlindBoxGame(): JSX.Element {
 
   const InstructionModal = () => (
     <div className="absolute inset-0 bg-black/70 flex items-center justify-center p-4 z-100">
-      <div className="bg-white text-black p-10 rounded-4xl max-w-lg w-full min-h-[600px] flex flex-col gap-6">
+      <div className="bg-white text-black p-10 rounded-4xl max-w-lg w-full min-h-[600px] flex flex-col gap-3">
         {/* Header */}
         <div className="flex justify-between items-center">
           <p className="text-2xl font-bold">Prizes You Can Win</p>
@@ -350,18 +351,26 @@ export default function BlindBoxGame(): JSX.Element {
               Treasure Box Game
             </h1>
 
-            {(gamePhase === "initial" || gamePhase === "prizeRevealed") && (
+            {(gamePhase === "initial" ||
+              gamePhase === "prizeRevealed" ||
+              gamePhase === "boxSelected") && (
               <p className="text-lg text-white">
-                You have <span className="font-bold">{remainingCredit}</span>{" "}
-                game {(remainingCredit ?? 0) > 1 ? "credits" : "credit"}. Select
-                to start and win your prize.
+                {getGameHeader(
+                  gamePhase === "boxSelected" || gamePhase === "prizeRevealed"
+                    ? remainingCredit
+                      ? remainingCredit - 1
+                      : 0
+                    : remainingCredit
+                      ? remainingCredit
+                      : 0,
+                )}
               </p>
             )}
           </div>
         </div>
 
         <div className="relative flex-1 min-h-0 flex flex-col w-full items-center justify-center">
-           {/* Game Prize Instructions */}
+          {/* Game Prize Instructions */}
           {widgetSettings && widgetSettings.iconDisplay && (
             <BlindBoxIcon
               top={widgetSettings?.verticalPosVal}
@@ -377,7 +386,8 @@ export default function BlindBoxGame(): JSX.Element {
           <div className="w-full flex-1 flex items-center justify-center px-4 relative">
             {/* Prize Display - Positioned behind the boxes, shown during animation */}
             {currentPrize &&
-              (gamePhase === "boxSelected" || gamePhase === "prizeRevealed") && (
+              (gamePhase === "boxSelected" ||
+                gamePhase === "prizeRevealed") && (
                 <div
                   ref={prizeRef}
                   className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 
@@ -437,7 +447,6 @@ export default function BlindBoxGame(): JSX.Element {
               />
             </div>
           </footer>
-
         </div>
         {/* Loading indicator during animations */}
         {isAnimating && (
