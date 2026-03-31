@@ -25,7 +25,7 @@ const GamifcationButton = () => {
   const extensionApi = useExtensionApi();
   const subscription = useSubscription((extensionApi as any).orderConfirmation);
   const orderID = (subscription as any).order.id.split("/").pop();
-  const appUrl = "https://parent-details-choir-modules.trycloudflare.com";
+  const appUrl = "https://shopify-app-post-purchase-gamification.fly.dev";
 
   useEffect(() => {
     const timer = setTimeout(() => {

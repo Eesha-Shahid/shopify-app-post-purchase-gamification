@@ -166,7 +166,6 @@ const createGamificationCampaign = async (
   },
 ): Promise<Response> => {
   try {
-    console.log({ campaign });
     const [existingCampaigns] = await resolveAll([
       getGamificationCampaigns(shop),
     ]);

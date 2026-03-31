@@ -176,7 +176,7 @@ export const action: ActionFunction = async ({
               ) => ({
                 ...prize,
                 message:
-                  prize.message === "" ? undefined : (prize.message as string),
+                  prize.message === "" ? null : (prize.message as string),
                 discountCode:
                   prize.type === 1
                     ? (prize as ICouponPrize).discountCode
