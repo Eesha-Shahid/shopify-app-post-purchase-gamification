@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useScratchGame } from "./ScratchGameContext";
 import { XIcon } from "lucide-react";
 import ScratchCard from "./ScratchCard";
@@ -18,13 +18,25 @@ const ScratchGame: React.FC = () => {
   //* State for instruction modal
   const [showInstructions, setShowInstructions] = useState<boolean>(false);
 
+  useEffect(() => {
+    const setVH = () => {
+      document.documentElement.style.setProperty(
+        "--vh",
+        `${window.innerHeight * 0.01}px`,
+      );
+    };
+    setVH();
+    window.addEventListener("resize", setVH);
+    return () => window.removeEventListener("resize", setVH);
+  }, []);
+
   if (gameSession.status === "loading") {
     return <Loader />;
   }
 
   const InstructionModal = () => (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-100">
-      <div className="bg-[#232323] text-white p-10 rounded-2xl md:rounded-4xl max-w-lg w-full min-h-[600px] flex flex-col gap-3">
+      <div className="bg-[#232323] text-white p-10 rounded-2xl md:rounded-4xl max-w-lg w-full flex flex-col gap-3">
         {/* Header */}
         <div className="flex justify-between items-center">
           <p className="text-2xl font-bold">Prizes You Can Win</p>
@@ -56,7 +68,7 @@ const ScratchGame: React.FC = () => {
         </div>
 
         {/* Bottom text */}
-        <div className="mt-auto flex flex-col gap-3 text-left">
+        <div className="flex flex-col gap-3 text-left">
           <span className="text-lg font-bold">
             The more you shop, the more chances you get to win!
           </span>
@@ -73,14 +85,14 @@ const ScratchGame: React.FC = () => {
 
   return (
     <div
-      className="relative h-svh flex flex-col"
+      className="relative flex flex-col"
       style={{
         background:
           isScratchedEnough || gameState == "revealed"
             ? "rgba(0,0,0,0.5)"
             : "transparent",
         borderRadius: "0.5rem",
-        minHeight: "auto",
+        height: "calc(var(--vh) * 100)"
       }}
     >
       <div

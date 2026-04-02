@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { ButtonVariant, PageSize, PlanType } from "app/constants/enums";
 import { authenticate } from "app/shopify.server";
 import { resolveAll } from "app/utils";
@@ -23,6 +24,7 @@ import {
   ActionFunctionArgs,
   LoaderFunctionArgs,
   useActionData,
+  useNavigation,
 } from "react-router";
 
 // Types
@@ -32,7 +34,6 @@ import {
   IOrderAndPrize,
   IGamificationCampaign,
 } from "app/definitions/types";
-import { useEffect } from "react";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { billing, session } = await authenticate.admin(request);
@@ -109,11 +110,16 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 export default function OrdersAndPrizesWon() {
   const navigate = useNavigate();
+  const navigation = useNavigation();
   const [searchParams] = useSearchParams();
   const fetcher = useFetcher<{ confirmationUrl?: string }>();
 
   const isLoading = fetcher.state !== "idle";
   const confirmationUrl = fetcher.data?.confirmationUrl;
+
+  const isDataLoading =
+    navigation.state === "loading" &&
+    navigation.location?.pathname === location.pathname;
 
   const actionData = useActionData<{
     error?: string;
@@ -238,7 +244,8 @@ export default function OrdersAndPrizesWon() {
             </s-stack>
           }
         >
-          <IndexTablePrizes
+        <IndexTablePrizes
+            isLoading={isDataLoading}
             orders={
               orders as unknown as (IOrderAndPrize &
                 Pick<

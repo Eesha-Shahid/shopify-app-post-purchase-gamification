@@ -30,7 +30,7 @@ import {
   TreasureBoxGame,
   WhackAMole,
   TreasureBoxIcon,
-  ScratchCardIcon
+  ScratchCardIcon,
 } from "./games";
 
 import {
@@ -40,7 +40,12 @@ import {
   PrizeList,
 } from "./gamification-campaign";
 
-import { IndexTablePrizes, CampaignSelector } from "./orders_and_prizes";
+import {
+  IndexTablePrizes,
+  CampaignSelector,
+  OrderTableSkeleton,
+  OrderTableMarkup,
+} from "./orders_and_prizes";
 import { CustomColorPicker, GiftIcon } from "./settings";
 import { SupportForm } from "./support";
 
@@ -76,6 +81,8 @@ export {
   // Orders and Prizes
   IndexTablePrizes,
   CampaignSelector,
+  OrderTableSkeleton,
+  OrderTableMarkup,
 
   // Games
   BoxMain,

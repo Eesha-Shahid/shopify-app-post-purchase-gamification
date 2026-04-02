@@ -171,6 +171,18 @@ const TreasureBoxGame = () => {
     }
   }, [state.gamePhase, state.selectedBox]);
 
+  useEffect(() => {
+    const setVH = () => {
+      document.documentElement.style.setProperty(
+        "--vh",
+        `${window.innerHeight * 0.01}px`,
+      );
+    };
+    setVH();
+    window.addEventListener("resize", setVH);
+    return () => window.removeEventListener("resize", setVH);
+  }, []);
+
   //* Handle box click - generates random prize and updates state
   const handleBoxClick = async (boxIndex: number): Promise<void> => {
     if (state.gamePhase !== "initial") return;
@@ -207,7 +219,7 @@ const TreasureBoxGame = () => {
 
   const InstructionModal = () => (
     <div className="absolute inset-0 bg-white/40 flex items-center justify-center p-4 z-10">
-      <div className="bg-[#101010] text-white p-10 rounded-4xl max-w-lg w-full min-h-[600px] flex flex-col gap-3">
+      <div className="bg-[#101010] text-white p-10 rounded-4xl max-w-lg w-full flex flex-col gap-3">
         {/* Header */}
         <div className="flex justify-between items-center">
           <p className="text-2xl font-bold">Prizes You Can Win</p>
@@ -237,7 +249,7 @@ const TreasureBoxGame = () => {
         </div>
 
         {/* Bottom text */}
-        <div className="mt-auto flex flex-col gap-3">
+        <div className="flex flex-col gap-3">
           <span className="text-lg font-bold">
             The more you shop, the more chances you get to win!
           </span>
@@ -253,7 +265,7 @@ const TreasureBoxGame = () => {
   );
 
   const PrizeDisplay = () => (
-    <div className="flex flex-col items-center justify-center">
+    <div className="flex flex-col items-center justify-center px-4">
       <div ref={selectedBoxRef} className="mb-2">
         {state.selectedBox !== null && state.boxResults[state.selectedBox] && (
           <img
@@ -265,7 +277,7 @@ const TreasureBoxGame = () => {
       </div>
 
       {/* Prize Result Display */}
-      <div ref={prizeResultRef} className="text-center my-8 space-y-6">
+      <div ref={prizeResultRef} className="text-center mt-8 mb-4 space-y-6">
         {state.selectedBox !== null && state.boxResults[state.selectedBox] && (
           <div className="flex flex-col gap-6">
             <div className="relative">
@@ -279,10 +291,10 @@ const TreasureBoxGame = () => {
         )}
       </div>
 
-      {(remainingCredit ?? 0) >= 1 && (
+      {(remainingCredit ? remainingCredit - 1 : 0) >= 1 && (
         <div
           ref={buttonsRef}
-          className="flex flex-col md:flex-row items-center justify-center gap-4 mt-6"
+          className="flex flex-col md:flex-row items-center justify-center gap-4"
         >
           {/* Action Button */}
           <button
@@ -319,9 +331,10 @@ const TreasureBoxGame = () => {
 
   return (
     <div
-      className="h-svh w-full flex flex-col items-center justify-between bg-cover bg-center bg-no-repeat overflow-hidden"
+      className="w-full flex flex-col items-center justify-between bg-cover bg-center bg-no-repeat overflow-hidden"
       style={{
         backgroundImage: "url(/game_assets/treasure_box/box_bg.webp)",
+        height: "calc(var(--vh) * 100)"
       }}
     >
       <GameCheckpoint

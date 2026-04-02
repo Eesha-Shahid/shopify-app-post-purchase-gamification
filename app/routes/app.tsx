@@ -4,16 +4,13 @@ import { authenticate } from "../shopify.server";
 import { resolveAll } from "app/utils";
 import { SEGMENT_OPTIONS } from "app/constants";
 import { SegmentedControl } from "app/components";
-import {
-  getShopDetails,
-  initializeWebhooks,
-} from "app/api";
+import { getShopDetails, initializeWebhooks } from "app/api";
 import {
   Outlet,
   useLoaderData,
   useNavigation,
   useRouteError,
-  useLocation
+  useLocation,
 } from "react-router";
 
 // Types
@@ -21,7 +18,7 @@ import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 
 export type IRootData = {
   hasUsageSubscription: boolean;
-  ianaTimezone: string
+  ianaTimezone: string;
 };
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -49,9 +46,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const [shop] = await resolveAll([getShopDetails(admin)]);
   if (shop.error) throw new Error(shop.error);
 
-  const [webhooksResponse] = await resolveAll([
-    initializeWebhooks(admin),
-  ]);
+  const [webhooksResponse] = await resolveAll([initializeWebhooks(admin)]);
   if (webhooksResponse.error) throw new Error(webhooksResponse.error);
 
   return {
@@ -98,7 +93,6 @@ export default function App() {
       ) : (
         <Outlet />
       )}
-      {/* <Outlet /> */}
     </AppProvider>
   );
 }

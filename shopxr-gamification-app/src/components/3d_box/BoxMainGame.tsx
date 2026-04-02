@@ -342,7 +342,7 @@ const PrizeDisplay: React.FC = () => {
       </h2>
 
       {/* Action Button */}
-      {(remainingCredit ?? 0) >= 1 && (
+      {(remainingCredit ? remainingCredit - 1 : 0) >= 1 && (
         <button
           onClick={startGame}
           onMouseEnter={handleButtonMouseEnter}
@@ -393,9 +393,21 @@ const BoxMainGame: React.FC = () => {
   //* State for instruction modal
   const [showInstructions, setShowInstructions] = useState<boolean>(false);
 
+  useEffect(() => {
+    const setVH = () => {
+      document.documentElement.style.setProperty(
+        "--vh",
+        `${window.innerHeight * 0.01}px`,
+      );
+    };
+    setVH();
+    window.addEventListener("resize", setVH);
+    return () => window.removeEventListener("resize", setVH);
+  }, []);
+
   const InstructionModal = () => (
     <div className="absolute inset-0 bg-black/60 flex items-center justify-center p-4 z-100">
-      <div className="bg-white text-black p-10 rounded-4xl max-w-lg w-full min-h-[600px] flex flex-col gap-3">
+      <div className="bg-white text-black p-10 rounded-4xl max-w-lg w-full flex flex-col gap-3">
         {/* Header */}
         <div className="flex justify-between items-center">
           <p className="text-2xl font-bold">Prizes You Can Win</p>
@@ -427,7 +439,7 @@ const BoxMainGame: React.FC = () => {
         </div>
 
         {/* Bottom text */}
-        <div className="mt-auto flex flex-col gap-3">
+        <div className="flex flex-col gap-3">
           <span className="text-lg font-bold">
             The more you shop, the more chances you get to win!
           </span>
@@ -442,14 +454,11 @@ const BoxMainGame: React.FC = () => {
     </div>
   );
 
-  if (gameSession.status === "loading") {
-    return <Loader />;
-  }
-
   return (
     <div
-      className="flex flex-col h-svh relative"
+      className="flex flex-col relative game-container"
       style={{
+        height: "calc(var(--vh) * 100)",
         background:
           remainingCredit === 0 || showWinModal
             ? "rgba(0,0,0,0.5)"
@@ -471,10 +480,16 @@ const BoxMainGame: React.FC = () => {
       <ChanceDisplay prizeReveal={boxClicked}/>
 
       {/* Win Modal */}
-      {showWinModal && <PrizeDisplay />}
+      {showWinModal &&  gameSession.status !== "loading" && <PrizeDisplay />}
+
+      {gameSession.status === "loading" && gameStarted && (
+        <div className="absolute inset-0 flex items-center justify-center z-50">
+          <Loader />
+        </div>
+      )}
 
       <div className="relative flex-1 min-h-0">
-        <Scene3D />
+        {gameSession.status === "loading" && gameStarted ? null : <Scene3D />}
         {/* Game Prize Instructions */}
         {widgetSettings && widgetSettings.iconDisplay && (
           <GiftIcon
