@@ -7,13 +7,15 @@ import {
   useExtensionApi,
   useSubscription,
   Image,
+  InlineStack,
+  View,
 } from "@shopify/ui-extensions-react/checkout";
-import { IOrder } from "@src/types";
+import type { IOrder } from "@src/types";
 import { useEffect, useState } from "react";
-import { getGameDetails } from '@api/index';
+import { getGameDetails } from "@api/index";
 import { gifMap } from "@src/utils";
 
-const GamifcationButton = () => {
+const GamificationButton = () => {
   const [credits, setCredits] = useState<number | null>(null);
   const [gameLink, setGameLink] = useState<string | null>(null);
   const [gameType, setGameType] = useState<number | null>(null);
@@ -29,7 +31,7 @@ const GamifcationButton = () => {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      async function fetchGameDetails() { 
+      async function fetchGameDetails() {
         const token = await api.sessionToken.get();
         const result = await getGameDetails(appUrl, orderID, token);
 
@@ -41,42 +43,68 @@ const GamifcationButton = () => {
             setExpired(true);
           } else {
             setCredits(order.remainingCredit);
-            setGameLink(order.link);    
+            setGameLink(order.link);
             setGameType(order.gameType);
           }
-          setLoading(false);
         }
+        setLoading(false);
       }
 
       fetchGameDetails();
     }, 5000);
 
     return () => clearTimeout(timer);
-  }, [orderID]);
+  }, [orderID, api.sessionToken]);
 
-  if (loading || ((credits !== null && credits < 1) || expired) || credits === null) return null;
-  else if (error) {
-    <Banner title="Error" status='critical'>
-      <Text>{error ?? "Something's Wrong!"}</Text>
-    </Banner>
+  if (
+    loading ||
+    (credits !== null && credits < 1) ||
+    expired ||
+    credits === null
+  )
+    return null;
+
+  if (error) {
+    return (
+      <Banner title="Error" status="critical">
+        <Text>{error ?? "Something's Wrong!"}</Text>
+      </Banner>
+    );
   }
 
   const gifSource = gameType ? `${appUrl}/${gifMap[gameType]}` : "";
-  
+
   return (
-    <Banner title="🎉 Congratulations!" status="success">
-      <BlockStack spacing="loose">
-        <Text>
-          You earned <Text emphasis="bold">{credits} {credits === 1 ? 'credit' : 'credits' }</Text> with your order.
-          Play now to claim a free reward!
+    <View padding="base" border="base" cornerRadius="base" background="base">
+      <BlockStack spacing="base">
+        <Text size="medium" emphasis="bold">
+          🎉 Congratulations!
         </Text>
-        <Button appearance="monochrome" to={gameLink}>
+        <Text>
+          You earned{" "}
+          <Text emphasis="bold">
+            {credits} {credits === 1 ? "credit" : "credits"}
+          </Text>{" "}
+          with your order. Play now to claim a free reward!
+        </Text>
+        <Button kind="primary" to={gameLink}>
           Play to Claim
         </Button>
-        {gifSource && <Image source={gifSource} />}
+        <InlineStack
+          inlineAlignment="center"
+          blockAlignment="center"
+          spacing="base"
+        >
+          {gifSource && (
+            <Image
+              source={gifSource}
+              accessibilityDescription="Gamified reward preview"
+            />
+          )}
+        </InlineStack>
       </BlockStack>
-    </Banner>
+    </View>
   );
-}
+};
 
-export default GamifcationButton;
+export default GamificationButton;
