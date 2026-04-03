@@ -49,7 +49,7 @@ const getRandomPrize = (prizes: IPrize[], playCount: number): PrizeDisplay => {
   const creditPrize = prizes.find(
     (p) =>
       p.winningProbability.mode === 2 &&
-      p.winningProbability.value === playCount,
+      p.winningProbability.value === playCount-1,
   );
   if (creditPrize) return mapPrizeToDisplay(creditPrize);
 
