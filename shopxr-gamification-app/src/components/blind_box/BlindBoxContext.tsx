@@ -75,7 +75,8 @@ export function BlindBoxProvider({
     const match = prizes.find(
       (p) =>
         p.winningProbability.mode === 2 &&
-        p.winningProbability.value === playCount,
+        playCount &&
+        p.winningProbability.value === playCount-1,
     );
     if (match) return match;
 
