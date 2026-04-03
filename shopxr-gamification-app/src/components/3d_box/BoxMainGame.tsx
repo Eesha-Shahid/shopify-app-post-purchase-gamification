@@ -308,6 +308,9 @@ const PrizeDisplay: React.FC = () => {
   const { currentPrize, startGame } = useBox3D();
   const remainingCredit = useGameStore((s) => s.remainingCredit);
 
+  const description = currentPrize?.message;
+  const descriptionLength = description ? description.length : 0;
+
   //* Handle mouse enter for button animations
   const handleButtonMouseEnter = (
     e: React.MouseEvent<HTMLButtonElement>,
@@ -333,16 +336,22 @@ const PrizeDisplay: React.FC = () => {
   if (!currentPrize) return null;
 
   return (
-    <div className="absolute bottom-20 sm:bottom-40 lg:bottom-25 xl:bottom-32 left-1/2 text-center space-y-2 sm:space-y-6 transform -translate-x-1/2 z-20 w-full flex flex-col items-center px-4 lg:px-28 xl:px-65">
+    <div
+      className={`absolute left-1/2 text-center space-y-2 sm:space-y-6 transform -translate-x-1/2 z-20 w-full flex flex-col items-center  
+        ${descriptionLength > 50 
+          ? "bottom-18 sm:bottom-40 lg:bottom-18 xl:bottom-32" 
+          : "bottom-30 sm:bottom-40 lg:bottom-28 xl:bottom-36"} 
+        px-4 lg:px-28 xl:px-65`}
+    >
       {/* Prize Title */}
-      <h2 className="text-md! sm:text-2xl! md:text-3xl! lg:text-3xl! !font-black !drop-shadow-2xl animate-pulse !mb-12">
+      <h2 className="text-md! sm:text-2xl! md:text-3xl! lg:text-3xl! font-black! drop-shadow-2xl! animate-pulse mb-12!">
         <span className="bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent">
           {currentPrize?.message}
         </span>
       </h2>
 
       {/* Action Button */}
-      {(remainingCredit ? remainingCredit - 1 : 0) >= 1 && (
+      {(remainingCredit ?? 0) >= 1 && (
         <button
           onClick={startGame}
           onMouseEnter={handleButtonMouseEnter}
@@ -362,33 +371,31 @@ const PrizeDisplay: React.FC = () => {
 };
 
 //* Chance Display Component
-  const ChanceDisplay = ({ prizeReveal }:{ prizeReveal: boolean }) => {
-    const remainingCredit = useGameStore((s) => s.remainingCredit);
-    return (
-      <div className="relative z-10 text-center px-4 rounded-lg" style={{ paddingBlock: '2rem' }}>
-        <h1 className="text-2xl! md:text-4xl! font-bold! text-white mb-4! drop-shadow-lg!">
-          3D Treasure Box
-        </h1>
-        <p className="text-lg! md:text-xl! text-white drop-shadow-md!">
-          {getGameHeader(
-            prizeReveal
-              ? remainingCredit
-                ? remainingCredit - 1
-                : 0
-              : remainingCredit
-                ? remainingCredit
-                : 0,
-          )}
-        </p>
-      </div>
-    );
-  };
+const ChanceDisplay = () => {
+  const remainingCredit = useGameStore((s) => s.remainingCredit);
+  return (
+    <div
+      className="relative z-10 text-center px-4 rounded-lg"
+      style={{ paddingBlock: "2rem" }}
+    >
+      <h1 className="text-2xl! md:text-4xl! font-bold! text-white mb-4! drop-shadow-lg!">
+        3D Treasure Box
+      </h1>
+      <p className="text-lg! md:text-xl! text-white drop-shadow-md!">
+        {getGameHeader(
+          remainingCredit ?? 0
+        )}
+      </p>
+    </div>
+  );
+};
 
 const BoxMainGame: React.FC = () => {
   const gameSession = useGameStore((s) => s.gameSession);
   const widgetSettings = useGameStore((s) => s.widgetSettings);
   const remainingCredit = useGameStore((s) => s.remainingCredit);
-  const { prizes, gameStarted, startGame, showWinModal, boxClicked } = useBox3D();
+  const { prizes, gameStarted, startGame, showWinModal } =
+    useBox3D();
 
   //* State for instruction modal
   const [showInstructions, setShowInstructions] = useState<boolean>(false);
@@ -444,10 +451,10 @@ const BoxMainGame: React.FC = () => {
             The more you shop, the more chances you get to win!
           </span>
           <span className="text-lg">
-            For every <strong>${widgetSettings?.creditPerAmount} spent</strong>, you’ll earn{" "}
-            <strong>1 Game Credit</strong>. Use your Game Credits to unlock
-            exciting games and stand a chance to win exclusive prizes with every
-            play.
+            For every <strong>${widgetSettings?.creditPerAmount} spent</strong>,
+            you’ll earn <strong>1 Game Credit</strong>. Use your Game Credits to
+            unlock exciting games and stand a chance to win exclusive prizes
+            with every play.
           </span>
         </div>
       </div>
@@ -477,10 +484,10 @@ const BoxMainGame: React.FC = () => {
       {showInstructions && <InstructionModal />}
 
       {/* Chances Display */}
-      <ChanceDisplay prizeReveal={boxClicked}/>
+      <ChanceDisplay />
 
       {/* Win Modal */}
-      {showWinModal &&  gameSession.status !== "loading" && <PrizeDisplay />}
+      {showWinModal && gameSession.status !== "loading" && <PrizeDisplay />}
 
       {gameSession.status === "loading" && gameStarted && (
         <div className="absolute inset-0 flex items-center justify-center z-50">
