@@ -1,4 +1,4 @@
-import type { INoPrize, IPrize } from "@src/types";
+import type { IPrize } from "@src/types";
 import { createContext, useContext, useState, type FC } from "react";
 import type { Box3DContextType, Box3DProviderProps } from "./types";
 import { useGameStore } from "@src/stores/useGameStore";
@@ -8,7 +8,7 @@ const Box3DContext = createContext<Box3DContextType | undefined>(undefined);
 
 export const Box3DProvider: FC<Box3DProviderProps> = ({ children }) => {
   const prizes = useGameStore((s) => s.prizes);
-  const playCount = useGameStore((s) => s.playCount);
+  const currentPrize = useGameStore((s) => s.currentPrize);
   const startGameSession = useGameStore((s) => s.startGameSession);
   const addPrizeWon = useGameStore((s) => s.addPrizeWon);
 
@@ -21,52 +21,13 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({ children }) => {
   const [boxClicked, setBoxClicked] = useState<boolean>(false);
 
   //* Prize states
-  const [currentPrize, setCurrentPrize] = useState<IPrize | null>(null);
+  const [currentGamePrize, setCurrentGamePrize] = useState<IPrize | null>(null);
 
   //* Gold brick states
   const [showWinModal, setShowWinModal] = useState<boolean>(false);
 
-  // --- Prize generation logic ---
-  const generatePrize = (): IPrize => {
-    // 1. Credit count rule (mode = 2)
-    const match = prizes.find(
-      (p) =>
-        p.winningProbability.mode === 2 &&
-        playCount &&
-        p.winningProbability.value === playCount-1,
-    );
-    if (match) return match;
-
-    // 2. Weighted random (mode = 1)
-    const weightedPrizes = prizes.filter(
-      (p) => p.winningProbability.mode === 1 && p.winningProbability.value,
-    );
-
-    if (weightedPrizes.length > 0) {
-      const totalWeight = weightedPrizes.reduce(
-        (sum, p) => sum + (p.winningProbability.value ?? 0),
-        0,
-      );
-      let random = Math.random() * totalWeight;
-
-      for (const prize of weightedPrizes) {
-        random -= prize.winningProbability.value ?? 0;
-        if (random <= 0) return prize;
-      }
-    }
-
-    // 3. Fallback: NoPrize
-    return {
-      id: -1,
-      name: "No Prize",
-      type: 4,
-      winningProbability: { mode: 1, value: 0 },
-      imageFile: null,
-    } as INoPrize;
-  };
-
   const generatePrizeOutcome = (): IPrize => {
-    const prize = generatePrize();
+    const prize = currentPrize as IPrize;
     const message = getPrizeMessage(prize);
     return { ...prize, message };
   };
@@ -87,7 +48,7 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({ children }) => {
         // Start box opening animation
         setBoxAnimationActive(true);
         const prize = generatePrizeOutcome();
-        setCurrentPrize(prize);
+        setCurrentGamePrize(prize);
         await addPrizeWon(prize.id);
         setShowWinModal(true);
       }, 200); // Wait for shake animation to complete
@@ -101,7 +62,7 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({ children }) => {
     setGameStarted(true);
     setBoxAnimationActive(false);
     setIsShaking(false);
-    setCurrentPrize(null);
+    setCurrentGamePrize(null);
     setShowWinModal(false);
     setBoxClicked(false);
   };
@@ -112,7 +73,7 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({ children }) => {
     boxAnimationActive,
     isShaking,
     boxClicked,
-    currentPrize,
+    currentPrize: currentGamePrize,
     showWinModal,
     setBoxAnimationActive,
     setIsShaking,

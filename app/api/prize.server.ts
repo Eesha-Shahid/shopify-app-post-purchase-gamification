@@ -2,20 +2,20 @@ import {
   prepareSuccessResponse,
   prepareFailedResponse,
   resolveAll,
+  getStatusText,
 } from "app/utils";
 import { HttpError } from "app/utils/error";
 import db from "app/db.server";
 import { IPrize, PrizeSnapshot } from "app/definitions/types";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import { getOrderAndPrizeByID, getOrderNote, updateOrderNote } from ".";
+import { error, log } from "app/utils/logger";
 
 const addPrizeToOrder = async (orderID: number, prizeID: number) => {
   try {
-    // if (!shop) throw new HttpError("Unauthorized Access", 401);
     if (!orderID) throw new HttpError("Missing Order ID", 400);
     if (!prizeID) throw new HttpError("Missing Prize ID", 400);
 
-    // Fetch the current prize data
     const prize = await db.prize.findUnique({
       where: { id: prizeID },
       select: {
@@ -29,7 +29,6 @@ const addPrizeToOrder = async (orderID: number, prizeID: number) => {
 
     if (!prize) throw new HttpError("Prize not found", 404);
 
-    // Create the PrizeWinning record with snapshot
     const data = await db.prizeWinning.create({
       data: {
         orderAndPrizeID: orderID,
@@ -155,4 +154,116 @@ const addPrizeNoteToOrder = async (
   }
 };
 
-export { getPrizeByID, addPrizeToOrder, addPrizeNoteToOrder };
+const generatePrize = async (
+  shop: string,
+  orderID: number,
+  campaignID: number,
+  prizes: IPrize[],
+  playCount: number,
+) => {
+  const ctx = "api/prize.server.ts";
+  try {
+    if (!shop) throw new HttpError("Unauthorized Access", 401);
+    // Check game credit count (mode = 2)
+    const match = prizes.find(
+      (p) =>
+        p.winningProbability.mode === 2 &&
+        p.winningProbability.value === playCount + 1,
+    );
+    if (match) {
+      await db.$transaction(async (tx) => {
+        const existingReservation = await db.prizeReservation.findFirst({
+          where: { prizeID: match.id },
+        });
+        const now = new Date();
+
+        if (existingReservation) {
+          log(ctx, "Existing prize reservation found", { reservation: existingReservation });
+
+          // If existing reservation is for the same order and not expired, extend the reservation
+          if (Number(existingReservation.orderAndPrizeID) === orderID) {
+            const reservation = await tx.prizeReservation.update({
+              where: { id: existingReservation.id },
+              data: {
+                expiresAt: new Date(Date.now() + 1 * 60 * 1000), // 1 minute from now
+              },
+            });
+            log(ctx, `Extending existing prize reservation to 1min`, {
+              reservation,
+            });
+          }
+          // If existing reservation is expired, delete it and allow new prize generation
+          else if (existingReservation.expiresAt < now) {
+            await tx.prizeReservation.delete({
+              where: { id: existingReservation.id },
+            });
+            const reservation = await tx.prizeReservation.create({
+              data: {
+                campaignID: campaignID,
+                orderAndPrizeID: orderID,
+                prizeID: match.id,
+                expiresAt: new Date(Date.now() + 1 * 60 * 1000), // 1 minute from now
+              },
+            });
+            log(
+              ctx,
+              `Existing prize reservation expired. Creating new reservation.`,
+              { reservation },
+            );
+          }
+        } 
+        // No existing reservation, create a new one
+        else {
+          const reservation = await tx.prizeReservation.create({
+            data: {
+              campaignID: campaignID,
+              orderAndPrizeID: orderID,
+              prizeID: match.id,
+              expiresAt: new Date(Date.now() + 1 * 60 * 1000), // 1 minute from now
+            },
+          });
+          log(ctx, `Creating new prize reservation.`, { reservation });
+        }
+      });
+      return prepareSuccessResponse(
+        match,
+        "Prize Generated Successfully",
+      );
+    }
+
+    const weightedPrizes = prizes.filter(
+      (p) => p.winningProbability.mode === 1 && p.winningProbability.value,
+    );
+
+    const totalWeight = weightedPrizes?.reduce(
+      (sum, p) => sum + (p.winningProbability.value || 0),
+      0,
+    );
+
+    let random = Math.random() * totalWeight;
+    for (const prize of weightedPrizes) {
+      random -= prize.winningProbability.value || 0;
+      if (random <= 0) {
+        return prepareSuccessResponse(prize, "Prize Generated Successfully");
+      }
+    }
+
+    return prepareSuccessResponse(
+      prizes.find((p) => p.type === 4) || prizes[0],
+      "Prize Generated Successfully",
+    );
+  } catch (err) {
+    const errMsg = "Failed to Generate Prize";
+    if (err instanceof HttpError) {
+      error(
+        ctx,
+        errMsg,
+        `${err.message} ${err.status} ${getStatusText(err.status)}`,
+      );
+    }
+    error(ctx, errMsg, `${err} ${500} ${getStatusText(500)}`);
+    return prepareFailedResponse(err, errMsg);
+  }
+};
+
+export { getPrizeByID, addPrizeToOrder, addPrizeNoteToOrder, generatePrize };

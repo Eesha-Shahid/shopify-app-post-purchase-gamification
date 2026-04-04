@@ -311,7 +311,7 @@ export default function BlindBoxGame(): JSX.Element {
         </h2>
 
         {/* Action Button */}
-        {(remainingCredit ?? 0) >= 1 && (
+        {(remainingCredit ? remainingCredit - 1 : 0) >= 1 && (
           <div className="flex flex-col md:flex-row items-center justify-center gap-4 mt-6 z-50">
             <button
               onClick={handleStartGame}
@@ -377,7 +377,13 @@ export default function BlindBoxGame(): JSX.Element {
               gamePhase === "boxSelected") && (
               <p className="text-lg text-white">
                 {getGameHeader(
-                  remainingCredit ?? 0
+                  gamePhase === "boxSelected" || gamePhase === "prizeRevealed"
+                    ? remainingCredit
+                      ? remainingCredit - 1
+                      : 0
+                    : remainingCredit
+                      ? remainingCredit
+                      : 0,
                 )}
               </p>
             )}

@@ -1,5 +1,5 @@
 import { createContext, useContext, useReducer, useMemo } from "react";
-import type { INoPrize, IPrize } from "@src/types";
+import type { IPrize } from "@src/types";
 import type {
   BlindBoxContextType,
   BlindBoxProviderProps,
@@ -62,51 +62,12 @@ export function BlindBoxProvider({
   children,
 }: BlindBoxProviderProps): JSX.Element {
   const prizes = useGameStore((s) => s.prizes);
-  const playCount = useGameStore((s) => s.playCount);
+  const currentPrize = useGameStore((s) => s.currentPrize);
 
   const startGameSession = useGameStore((s) => s.startGameSession);
   const addPrizeWon = useGameStore((s) => s.addPrizeWon);
 
   const [state, dispatch] = useReducer(gameReducer, initialState);
-
-  // Function to generate random prize based on weighted probability
-  const generateRandomPrize = (): IPrize => {
-    // Exact-match prize (mode = 2)
-    const match = prizes.find(
-      (p) =>
-        p.winningProbability.mode === 2 &&
-        playCount &&
-        p.winningProbability.value === playCount-1,
-    );
-    if (match) return match;
-
-    // Weighted probability (mode = 1)
-    const weightedPrizes = prizes.filter(
-      (p) => p.winningProbability.mode === 1 && p.winningProbability.value,
-    );
-    if (weightedPrizes.length > 0) {
-      const totalWeight = weightedPrizes.reduce(
-        (sum, p) => sum + (p.winningProbability.value ?? 0),
-        0,
-      );
-      let random = Math.random() * totalWeight;
-
-      for (const prize of weightedPrizes) {
-        random -= prize.winningProbability.value ?? 0;
-        if (random <= 0) return prize;
-      }
-    }
-
-    // Fallback: no prize
-    return {
-      id: -1,
-      name: "No Prize",
-      type: 4,
-      message: "Better luck next time!",
-      winningProbability: { mode: 1, value: 0 },
-      imageFile: null,
-    } as INoPrize;
-  };
 
   // Game action functions
   const selectBox = (boxIndex: number): void => {
@@ -116,8 +77,7 @@ export function BlindBoxProvider({
 
     // Generate prize after a delay to sync with animation
     setTimeout(async () => {
-      const prize = generateRandomPrize();
-
+      const prize = currentPrize as IPrize;
       dispatch({ type: "REVEAL_PRIZE", payload: prize });
       await addPrizeWon(prize.id);
     }, 2000); // 2 second delay for box animation

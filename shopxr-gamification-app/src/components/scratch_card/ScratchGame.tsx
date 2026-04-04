@@ -113,7 +113,13 @@ const ScratchGame: React.FC = () => {
         </h1>
         <p className="text-gray-100 text-lg! font-medium! shadow-2xl">
           {getGameHeader(
-              remainingCredit ?? 0
+              gameState === "revealed"
+              ? remainingCredit
+                ? remainingCredit - 1
+                : 0
+              : remainingCredit
+                ? remainingCredit
+                : 0,
           )}
         </p>
       </div>

@@ -6,6 +6,7 @@ import { useGameStore } from "@src/stores/useGameStore";
 import { GameCheckpoint, TreasureBoxIcon, Loader } from "@src/components";
 import { XIcon } from "lucide-react";
 import { getGameHeader } from "@src/utils";
+import type { IPrize } from "@src/types";
 
 //* Handle mouse enter for button animations
 const handleButtonMouseEnter = (
@@ -50,16 +51,16 @@ const handleBoxMouseLeave = (e: React.MouseEvent<HTMLDivElement>): void => {
 
 const TreasureBoxGame = () => {
   const prizes = useGameStore((s) => s.prizes);
-  const playCount = useGameStore((s) => s.playCount);
   const gameSession = useGameStore((s) => s.gameSession);
   const remainingCredit = useGameStore((s) => s.remainingCredit);
+  const currentPrize = useGameStore((s) => s.currentPrize);
 
   const startGameSession = useGameStore((s) => s.startGameSession);
   const addPrizeWon = useGameStore((s) => s.addPrizeWon);
   const widgetSettings = useGameStore((s) => s.widgetSettings);
 
   const { state, dispatch } = useGameContext();
-  const { generatePrize, getPrizeInfo } = useTreasureLogic(prizes, playCount!);
+  const { getPrizeInfo } = useTreasureLogic();
 
   //* Refs for GSAP animations
   const boxesContainerRef = useRef<HTMLDivElement | null>(null);
@@ -187,7 +188,7 @@ const TreasureBoxGame = () => {
   const handleBoxClick = async (boxIndex: number): Promise<void> => {
     if (state.gamePhase !== "initial") return;
 
-    const prize = generatePrize();
+    const prize = currentPrize as IPrize;
 
     // Add click animation before state change
     const clickedBox = boxesContainerRef.current?.children[
@@ -291,7 +292,7 @@ const TreasureBoxGame = () => {
         )}
       </div>
 
-      {(remainingCredit ?? 0) >= 1 && (
+      {(remainingCredit ? remainingCredit - 1 : 0) >= 1 && (
         <div
           ref={buttonsRef}
           className="flex flex-col md:flex-row items-center justify-center gap-4"
@@ -353,7 +354,13 @@ const TreasureBoxGame = () => {
         </h1>
         <p className="text-lg! md:text-xl! text-white drop-shadow-md!">
           {getGameHeader(
-            remainingCredit ?? 0
+            state.gamePhase === "boxSelected"
+              ? remainingCredit
+                ? remainingCredit - 1
+                : 0
+              : remainingCredit
+                ? remainingCredit
+                : 0,
           )}
         </p>
       </div>

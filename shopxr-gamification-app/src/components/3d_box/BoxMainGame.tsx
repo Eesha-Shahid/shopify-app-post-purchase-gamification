@@ -351,7 +351,7 @@ const PrizeDisplay: React.FC = () => {
       </h2>
 
       {/* Action Button */}
-      {(remainingCredit ?? 0) >= 1 && (
+      {(remainingCredit ? remainingCredit - 1 : 0) >= 1 && (
         <button
           onClick={startGame}
           onMouseEnter={handleButtonMouseEnter}
@@ -371,7 +371,7 @@ const PrizeDisplay: React.FC = () => {
 };
 
 //* Chance Display Component
-const ChanceDisplay = () => {
+const ChanceDisplay = ({ prizeReveal }: { prizeReveal: boolean }) => {
   const remainingCredit = useGameStore((s) => s.remainingCredit);
   return (
     <div
@@ -383,7 +383,13 @@ const ChanceDisplay = () => {
       </h1>
       <p className="text-lg! md:text-xl! text-white drop-shadow-md!">
         {getGameHeader(
-          remainingCredit ?? 0
+          prizeReveal
+            ? remainingCredit
+              ? remainingCredit - 1
+              : 0
+            : remainingCredit
+              ? remainingCredit
+              : 0,
         )}
       </p>
     </div>
@@ -394,7 +400,7 @@ const BoxMainGame: React.FC = () => {
   const gameSession = useGameStore((s) => s.gameSession);
   const widgetSettings = useGameStore((s) => s.widgetSettings);
   const remainingCredit = useGameStore((s) => s.remainingCredit);
-  const { prizes, gameStarted, startGame, showWinModal } =
+  const { prizes, gameStarted, startGame, showWinModal, boxClicked } =
     useBox3D();
 
   //* State for instruction modal
@@ -484,7 +490,7 @@ const BoxMainGame: React.FC = () => {
       {showInstructions && <InstructionModal />}
 
       {/* Chances Display */}
-      <ChanceDisplay />
+      <ChanceDisplay prizeReveal={boxClicked} />
 
       {/* Win Modal */}
       {showWinModal && gameSession.status !== "loading" && <PrizeDisplay />}

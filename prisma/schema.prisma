@@ -52,7 +52,8 @@ model Prize {
   campaignID Int
   campaign   GamificationCampaign? @relation(fields: [campaignID], references: [id], onDelete: Cascade)
 
-  winnings PrizeWinning[]
+  winnings          PrizeWinning[]
+  prizeReservations PrizeReservation[]
 
   @@index([imageFileID])
   @@index([campaignID])
@@ -68,10 +69,33 @@ model PrizeWinning {
   orderAndPrizeID BigInt
   orderAndPrize   OrderAndPrize @relation(fields: [orderAndPrizeID], references: [id], onDelete: Cascade)
 
-  createAt DateTime @default(now())
+  createAt               DateTime              @default(now())
+  gamificationCampaign   GamificationCampaign? @relation(fields: [gamificationCampaignId], references: [id])
+  gamificationCampaignId Int?
 
   @@index([orderAndPrizeID])
   @@index([prizeID])
+}
+
+model PrizeReservation {
+  id Int @id @default(autoincrement())
+
+  prizeID Int
+  prize   Prize @relation(fields: [prizeID], references: [id], onDelete: Cascade)
+
+  orderAndPrizeID BigInt
+  orderAndPrize   OrderAndPrize @relation(fields: [orderAndPrizeID], references: [id], onDelete: Cascade)
+
+  campaignID Int
+  campaign   GamificationCampaign? @relation(fields: [campaignID], references: [id], onDelete: Cascade)
+
+  expiresAt DateTime
+  claimed   Boolean  @default(false)
+  createAt  DateTime @default(now())
+
+  @@index([orderAndPrizeID])
+  @@index([prizeID])
+  @@index([campaignID])
 }
 
 model GamificationCampaign {
@@ -87,8 +111,10 @@ model GamificationCampaign {
   createdAt       DateTime  @default(now())
   deletedAt       DateTime?
 
-  prizes          Prize[]
-  ordersAndPrizes OrderAndPrize[]
+  prizes            Prize[]
+  ordersAndPrizes   OrderAndPrize[]
+  prizeWinnings     PrizeWinning[]
+  prizeReservations PrizeReservation[]
 }
 
 model OrderAndPrize {
@@ -104,8 +130,9 @@ model OrderAndPrize {
 
   prizes PrizeWinning[]
 
-  campaignID Int
-  campaign   GamificationCampaign? @relation(fields: [campaignID], references: [id], onDelete: Cascade)
+  campaignID        Int
+  campaign          GamificationCampaign? @relation(fields: [campaignID], references: [id], onDelete: Cascade)
+  prizeReservations PrizeReservation[]
 
   @@index([campaignID])
 }
