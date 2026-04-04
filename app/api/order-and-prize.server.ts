@@ -318,9 +318,7 @@ const startGameSession = async (
 
     const mappedPrizes = campaign?.prizes.map((prize) => ({
       ...prize,
-      products: (prize.products ?? []).map((productID) =>
-        Number(productID),
-      ),
+      products: (prize.products ?? []).map((productID) => Number(productID)),
       winningProbability: {
         mode: prize.winningProbabilityMode,
         value: prize.winningProbabilityValue,
@@ -350,8 +348,7 @@ const startGameSession = async (
         expired,
         prizes: mappedPrizes,
         remainingCredit: orderAndPrize.remainingCredit,
-        currentPrize: currentPrize.prize,
-        incrementPlaycount: currentPrize.incrementPlayCount,
+        currentPrize: currentPrize
       },
       "Game Session Started Successfully",
     );
@@ -369,7 +366,7 @@ const addPrizeToOrderAndPrize = async (
   orderAndPrize: OrderAndPrize,
   prizeID: number,
 ): Promise<Response> => {
-  const ctx = "api/order-and-prize.server.ts"
+  const ctx = "api/order-and-prize.server.ts";
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
 
@@ -405,6 +402,8 @@ const addPrizeToOrderAndPrize = async (
       update?: OrderAndPrize | null;
     } = await db.$transaction(async (tx) => {
       let success = false;
+
+      // Handle credit based prizes with reservation
       if (prize.winningProbabilityMode === 2) {
         const existingReservation = await db.prizeReservation.findFirst({
           where: { prizeID: prize.id },
@@ -413,6 +412,7 @@ const addPrizeToOrderAndPrize = async (
         const now = new Date();
 
         if (existingReservation) {
+          log(ctx, "Existing prize reservation found", { existingReservation });
           if (Number(existingReservation.orderAndPrizeID) === orderID) {
             const reservation = await tx.prizeReservation.update({
               where: { id: existingReservation.id },
@@ -422,13 +422,17 @@ const addPrizeToOrderAndPrize = async (
           } else {
             // Different order ID
             if (existingReservation.claimed) {
-              error(ctx, "Prize Already Claimed By Another Order", { existingReservation });
+              error(ctx, "Prize Already Claimed By Another Order", {
+                existingReservation,
+              });
               return {
                 success,
                 prize: "claimed",
               };
             } else if (existingReservation.expiresAt > now) {
-              error(ctx, "Prize Currently Reserved By Another Order", { existingReservation });
+              error(ctx, "Prize Currently Reserved By Another Order", {
+                existingReservation,
+              });
               return {
                 success,
                 prize: "reserved",
@@ -450,6 +454,9 @@ const addPrizeToOrderAndPrize = async (
         }
       }
 
+      log(ctx, "Incrementing play count for campaign", {
+        campaignID: campaign?.id,
+      });
       await db.gamificationCampaign.update({
         where: { id: campaign?.id },
         data: {
@@ -463,6 +470,10 @@ const addPrizeToOrderAndPrize = async (
         throw new HttpError("Credit Not Sufficient Enough To Deduct", 422);
       }
 
+      log(ctx, "Deducting remaining credit for order and prize", {
+        orderID,
+        remainingCredit: orderAndPrize.remainingCredit,
+      });
       const updateResponse = await db.orderAndPrize.update({
         where: { id: orderAndPrize.id, shop: shop },
         include: { campaign: { include: { prizes: true } } },
@@ -476,6 +487,7 @@ const addPrizeToOrderAndPrize = async (
       success = true;
 
       if (prize.type === 4) {
+        log(ctx, "No Prize Won, skipping prize fulfillment", { prize });
         return { success, update: updateResponse };
       }
 
@@ -492,6 +504,10 @@ const addPrizeToOrderAndPrize = async (
             discountCode: prize.discountCode!,
           });
         }
+        log(ctx, "Discount Code Sent To Customer", {
+          email: order.customerEmail,
+          discountCode: prize.discountCode!,
+        });
       } else if (prize.type === 2) {
         const [addShopifyResponse] = await resolveAll([
           addFreeProductsToOrder(
@@ -503,6 +519,9 @@ const addPrizeToOrderAndPrize = async (
           ),
         ]);
         if (addShopifyResponse.error) throw new Error(addShopifyResponse.error);
+        log(ctx, "Free Products Added To Order", {
+          products: prize.products,
+        });
       }
       await addPrizeToOrder(orderID, prizeID);
 
@@ -511,6 +530,7 @@ const addPrizeToOrderAndPrize = async (
           addPrizeNoteToOrder(admin, shop, orderID),
         ]);
         if (addNoteResponse.error) throw new Error(addNoteResponse.error);
+        log(ctx, "Prize Note Added To Order", { orderID });
       }
       return { success, update: updateResponse };
     });

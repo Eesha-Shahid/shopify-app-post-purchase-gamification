@@ -207,7 +207,7 @@ const generatePrize = async (
             });
             log(
               ctx,
-              `Existing prize reservation expired. Creating new reservation.`,
+              `Existing prize reservation expired. Creating new reservation`,
               { reservation },
             );
           }
@@ -222,7 +222,7 @@ const generatePrize = async (
               expiresAt: new Date(Date.now() + 1 * 60 * 1000), // 1 minute from now
             },
           });
-          log(ctx, `Creating new prize reservation.`, { reservation });
+          log(ctx, `Creating new prize reservation`, { reservation });
         }
       });
       return prepareSuccessResponse(
@@ -244,6 +244,7 @@ const generatePrize = async (
     for (const prize of weightedPrizes) {
       random -= prize.winningProbability.value || 0;
       if (random <= 0) {
+        log(ctx, "Selected prize based on weighted probability", { prize });
         return prepareSuccessResponse(prize, "Prize Generated Successfully");
       }
     }

@@ -311,9 +311,6 @@ const PrizeDisplay: React.FC = () => {
   const description = currentPrize?.message;
   const descriptionLength = description ? description.length : 0;
 
-  const description = currentPrize?.message;
-  const descriptionLength = description ? description.length : 0;
-
   //* Handle mouse enter for button animations
   const handleButtonMouseEnter = (
     e: React.MouseEvent<HTMLButtonElement>,
@@ -346,15 +343,7 @@ const PrizeDisplay: React.FC = () => {
           : "bottom-30 sm:bottom-40 lg:bottom-28 xl:bottom-36"} 
         px-4 lg:px-28 xl:px-65`}
     >
-    <div
-      className={`absolute left-1/2 text-center space-y-2 sm:space-y-6 transform -translate-x-1/2 z-20 w-full flex flex-col items-center  
-        ${descriptionLength > 50 
-          ? "bottom-18 sm:bottom-40 lg:bottom-18 xl:bottom-32" 
-          : "bottom-30 sm:bottom-40 lg:bottom-28 xl:bottom-36"} 
-        px-4 lg:px-28 xl:px-65`}
-    >
       {/* Prize Title */}
-      <h2 className="text-md! sm:text-2xl! md:text-3xl! lg:text-3xl! font-black! drop-shadow-2xl! animate-pulse mb-12!">
       <h2 className="text-md! sm:text-2xl! md:text-3xl! lg:text-3xl! font-black! drop-shadow-2xl! animate-pulse mb-12!">
         <span className="bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent">
           {currentPrize?.message}
@@ -362,7 +351,7 @@ const PrizeDisplay: React.FC = () => {
       </h2>
 
       {/* Action Button */}
-      {(remainingCredit ?? 0) >= 1 && (
+      {(remainingCredit ? remainingCredit - 1 : 0) >= 1 && (
         <button
           onClick={startGame}
           onMouseEnter={handleButtonMouseEnter}
