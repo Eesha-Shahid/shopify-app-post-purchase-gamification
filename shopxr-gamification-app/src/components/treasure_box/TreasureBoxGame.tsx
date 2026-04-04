@@ -292,7 +292,7 @@ const TreasureBoxGame = () => {
         )}
       </div>
 
-      {(remainingCredit ? remainingCredit - 1 : 0) >= 1 && (
+      {(remainingCredit ?? 0) >= 1 && (
         <div
           ref={buttonsRef}
           className="flex flex-col md:flex-row items-center justify-center gap-4"
@@ -354,13 +354,7 @@ const TreasureBoxGame = () => {
         </h1>
         <p className="text-lg! md:text-xl! text-white drop-shadow-md!">
           {getGameHeader(
-            state.gamePhase === "boxSelected"
-              ? remainingCredit
-                ? remainingCredit - 1
-                : 0
-              : remainingCredit
-                ? remainingCredit
-                : 0,
+            remainingCredit ?? 0
           )}
         </p>
       </div>

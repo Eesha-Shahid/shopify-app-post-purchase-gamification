@@ -68,7 +68,7 @@ const ScratchPrizeReveal: React.FC = () => {
       )}
 
       {/* Action Button */}
-      {(remainingCredit ? remainingCredit - 1 : 0) >= 1 && (
+      {(remainingCredit ?? 0) >= 1 && (
         <button
           onClick={startNewGame}
           onMouseEnter={handleButtonMouseEnter}
