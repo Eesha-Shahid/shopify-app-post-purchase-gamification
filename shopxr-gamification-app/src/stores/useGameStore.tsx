@@ -16,6 +16,7 @@ interface GameState {
   initialized: boolean;
   remainingCredit: number | null;
   prizes: IPrize[];
+  currentPrize: IPrize | null;
   widgetSettings: IWidgetSettings | null;
   playCount: number | null;
   selectedGame: number | null;
@@ -43,6 +44,7 @@ export const useGameStore = create<GameState>((set) => ({
   initialized: false,
   remainingCredit: null,
   prizes: [],
+  currentPrize: null,
   widgetSettings: null,
   playCount: null,
   selectedGame: null,
@@ -98,7 +100,7 @@ export const useGameStore = create<GameState>((set) => ({
     if (game.error) {
       set({ gameSession: { status: 'idle', error: game.error as string }});
     } else {
-      const { remainingCredit, playCount, expired, prizes, selectedGame } = game.data;
+      const { remainingCredit, playCount, expired, prizes, selectedGame, currentPrize } = game.data;
       set((state) => ({
         initialized: state.selectedGame === selectedGame ? true : false,
         remainingCredit,
@@ -106,6 +108,7 @@ export const useGameStore = create<GameState>((set) => ({
         playCount,
         expired,
         prizes,
+        currentPrize,
         gameSession: { status: 'playing' },
       }));
     }
@@ -117,12 +120,14 @@ export const useGameStore = create<GameState>((set) => ({
       set({ gameSession: { error: prize.error } })
     }
     else if (prize.data) {
-      if (prize.data.success) {
-        set({ remainingCredit: prize.data.order.remainingCredit })
-      }
-      else {
-        set({ expired: prize.data.expired })
-      }
+      if (!prize.data.success) {
+        if (prize.data.expired) {
+          set({ expired: prize.data.expired })
+        }
+        else if (prize.data.prize === 'claimed' || prize.data.prize === 'reserved') {
+          set({ gameSession: { status: 'idle' } })
+        }
+      } 
     }
   },
 

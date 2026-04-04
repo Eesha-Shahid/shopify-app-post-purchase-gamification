@@ -55,7 +55,7 @@ import { getProductsList } from "./product.server";
 import { getCustomerGameData } from "./proxy.server";
 import { getDashboardMetrics } from "./analytics.server";
 import { deleteFiles, uploadFile } from "./file.server";
-import { addPrizeNoteToOrder, addPrizeToOrder, getPrizeByID } from "./prize.server";
+import { addPrizeNoteToOrder, addPrizeToOrder, generatePrize, getPrizeByID } from "./prize.server";
 import { initializeWebhooks } from "./webhooks.server";
 
 export {
@@ -84,6 +84,7 @@ export {
   getPrizeByID,
   addPrizeToOrder,
   addPrizeNoteToOrder,
+  generatePrize,
 
   // File
   uploadFile,

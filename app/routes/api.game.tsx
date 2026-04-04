@@ -109,7 +109,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
           ),
         );
 
-        // Update credits and playcount At Play
+        // Sends updated campaign details at play
       } else if (mode && mode === "play") {
         const playResponse = await startGameSession(shop, orderAndPrize);
         const playResult = await playResponse.json();

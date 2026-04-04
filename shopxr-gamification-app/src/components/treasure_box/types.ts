@@ -27,7 +27,6 @@ export interface GameContextType {
 }
 
 export interface TreasureLogicReturn {
-  generatePrize: () => IPrize;
   getPrizeInfo: (prize: IPrize) => PrizeInfo;
 }
 

@@ -3,39 +3,7 @@ import type { IPrize } from "@src/types";
 import type { PrizeInfo, TreasureLogicReturn } from "./types";
 
 export const useTreasureLogic = (
-  prizes: IPrize[],
-  playCount: number,
 ): TreasureLogicReturn => {
-  const generatePrize = (): IPrize => {
-    // Check game credit count (mode = 2)
-    const match = prizes.find(
-      (p) =>
-        p.winningProbability.mode === 2 &&
-        p.winningProbability.value === playCount-1,
-    );
-    if (match) return match;
-
-    // Weighted probability (mode = 1)
-    const weightedPrizes = prizes.filter(
-      (p) => p.winningProbability.mode === 1 && p.winningProbability.value,
-    );
-
-    const totalWeight = weightedPrizes.reduce(
-      (sum, p) => sum + (p.winningProbability.value || 0),
-      0,
-    );
-
-    let random = Math.random() * totalWeight;
-    for (const prize of weightedPrizes) {
-      random -= prize.winningProbability.value || 0;
-      if (random <= 0) return prize;
-    }
-
-    return (
-      prizes.find((p) => p.type === 4) || prizes[0] // fallback to first prize
-    );
-  };
-
   //* Get prize display information
   const getPrizeInfo = (prize: IPrize): PrizeInfo => {
     const imageUrl =
@@ -54,7 +22,6 @@ export const useTreasureLogic = (
   };
 
   return {
-    generatePrize,
     getPrizeInfo,
   };
 };
