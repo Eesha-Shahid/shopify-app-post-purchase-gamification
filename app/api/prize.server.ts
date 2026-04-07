@@ -244,7 +244,6 @@ const generatePrize = async (
     for (const prize of weightedPrizes) {
       random -= prize.winningProbability.value || 0;
       if (random <= 0) {
-        log(ctx, "Selected prize based on weighted probability", { prize });
         return prepareSuccessResponse(prize, "Prize Generated Successfully");
       }
     }
