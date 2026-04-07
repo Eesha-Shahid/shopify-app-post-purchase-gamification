@@ -316,14 +316,17 @@ const startGameSession = async (
     );
     const expired = campaignStatus === 2 || campaign?.deletedAt != null;
 
-    const mappedPrizes = campaign?.prizes.map((prize) => ({
-      ...prize,
-      products: (prize.products ?? []).map((productID) => Number(productID)),
-      winningProbability: {
-        mode: prize.winningProbabilityMode,
-        value: prize.winningProbabilityValue,
-      },
-    })) as IPrize[];
+    const mappedPrizes: IPrize[] = (campaign?.prizes ?? [])
+      .filter((prize) => prize.deletedAt === null)
+      .map((prize) => ({
+        ...prize,
+        products: (prize.products ?? []).map((productID) => Number(productID)),
+        message: prize.message ?? undefined,
+        winningProbability: {
+          mode: prize.winningProbabilityMode,
+          value: prize.winningProbabilityValue,
+        },
+      }));
 
     let currentPrize = null;
     if (!expired) {
@@ -332,7 +335,7 @@ const startGameSession = async (
           shop,
           orderAndPrize.id,
           orderAndPrize.campaignID,
-          mappedPrizes,
+          mappedPrizes as IPrize[],
           campaign?.playCount ?? 0,
         ),
       ]);
@@ -454,9 +457,6 @@ const addPrizeToOrderAndPrize = async (
         }
       }
 
-      log(ctx, "Incrementing play count for campaign", {
-        campaignID: campaign?.id,
-      });
       await db.gamificationCampaign.update({
         where: { id: campaign?.id },
         data: {
@@ -470,10 +470,6 @@ const addPrizeToOrderAndPrize = async (
         throw new HttpError("Credit Not Sufficient Enough To Deduct", 422);
       }
 
-      log(ctx, "Deducting remaining credit for order and prize", {
-        orderID,
-        remainingCredit: orderAndPrize.remainingCredit,
-      });
       const updateResponse = await db.orderAndPrize.update({
         where: { id: orderAndPrize.id, shop: shop },
         include: { campaign: { include: { prizes: true } } },
@@ -487,7 +483,6 @@ const addPrizeToOrderAndPrize = async (
       success = true;
 
       if (prize.type === 4) {
-        log(ctx, "No Prize Won, skipping prize fulfillment", { prize });
         return { success, update: updateResponse };
       }
 
@@ -504,10 +499,6 @@ const addPrizeToOrderAndPrize = async (
             discountCode: prize.discountCode!,
           });
         }
-        log(ctx, "Discount Code Sent To Customer", {
-          email: order.customerEmail,
-          discountCode: prize.discountCode!,
-        });
       } else if (prize.type === 2) {
         const [addShopifyResponse] = await resolveAll([
           addFreeProductsToOrder(
@@ -519,9 +510,6 @@ const addPrizeToOrderAndPrize = async (
           ),
         ]);
         if (addShopifyResponse.error) throw new Error(addShopifyResponse.error);
-        log(ctx, "Free Products Added To Order", {
-          products: prize.products,
-        });
       }
       await addPrizeToOrder(orderID, prizeID);
 
@@ -530,7 +518,6 @@ const addPrizeToOrderAndPrize = async (
           addPrizeNoteToOrder(admin, shop, orderID),
         ]);
         if (addNoteResponse.error) throw new Error(addNoteResponse.error);
-        log(ctx, "Prize Note Added To Order", { orderID });
       }
       return { success, update: updateResponse };
     });

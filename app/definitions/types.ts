@@ -48,6 +48,7 @@ export interface IBasePrize {
   message?: string;
   winningProbability: IWinningProbability;
   imageFile: CustomFile | null;
+  deletedAt: Date | string | null;
 }
 
 export interface ICouponPrize extends IBasePrize {

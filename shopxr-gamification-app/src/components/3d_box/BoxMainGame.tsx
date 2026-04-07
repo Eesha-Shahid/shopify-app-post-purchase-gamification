@@ -420,7 +420,7 @@ const BoxMainGame: React.FC = () => {
 
   const InstructionModal = () => (
     <div className="absolute inset-0 bg-black/60 flex items-center justify-center p-4 z-100">
-      <div className="bg-white text-black p-10 rounded-4xl max-w-lg w-full flex flex-col gap-3">
+      <div className="bg-white text-black p-10 rounded-4xl max-w-lg w-full flex flex-col gap-3 max-h-[80vh]">
         {/* Header */}
         <div className="flex justify-between items-center">
           <p className="text-2xl font-bold">Prizes You Can Win</p>
@@ -431,7 +431,7 @@ const BoxMainGame: React.FC = () => {
         </div>
 
         {/* Prize list */}
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 overflow-y-auto pr-2">
           {prizes.map((prize, index) => {
             if (prize.type === 4) return null;
 

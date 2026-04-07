@@ -12,7 +12,7 @@ import { getPrizeMessage } from "@src/utils";
 //* Prize Logic
 const mapPrizeToDisplay = (prize: IPrize): PrizeDisplay => {
   let icon = "";
-  let defaultName = prize.name;
+  let defaultName = prize?.name;
 
   switch (prize.type) {
     case 1:
@@ -52,7 +52,6 @@ export const ScratchGameProvider: React.FC<ScratchGameProviderProps> = ({
   children,
 }) => {
   const prizes = useGameStore((s) => s.prizes);
-  const currentPrize = useGameStore((s) => s.currentPrize);
 
   const startGameSession = useGameStore((s) => s.startGameSession);
   const addPrizeWon = useGameStore((s) => s.addPrizeWon);
@@ -65,6 +64,7 @@ export const ScratchGameProvider: React.FC<ScratchGameProviderProps> = ({
 
   useEffect(() => {
     if (isScratchedEnough) {
+      const currentPrize = useGameStore.getState().currentPrize;
       if (currentPrize) {
         addPrizeWon(currentPrize.id);
       }
@@ -73,7 +73,8 @@ export const ScratchGameProvider: React.FC<ScratchGameProviderProps> = ({
 
   const startNewGame = async () => {
     await startGameSession();
-    const prize = mapPrizeToDisplay(currentPrize as IPrize);
+    const freshPrize = useGameStore.getState().currentPrize;
+    const prize = mapPrizeToDisplay(freshPrize as IPrize);
     setCurrentGamePrize(prize);
     setIsScratchedEnough(false);
     setGameState("scratching");

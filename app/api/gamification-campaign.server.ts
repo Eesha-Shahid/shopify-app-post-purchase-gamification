@@ -136,6 +136,11 @@ const getActiveGamificationCampaign = async (shop: string) => {
         ) === 1,
     );
 
+    if (activeCampaign) {
+      activeCampaign.prizes = activeCampaign.prizes?.filter(
+        (prize: IPrize) => prize.deletedAt === null,
+      );
+    }
     return prepareSuccessResponse(
       activeCampaign ?? null,
       "Current Gamification Campaign Fetched Successfully",
