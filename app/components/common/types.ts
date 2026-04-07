@@ -49,10 +49,12 @@ interface ConnectedItemsState<T extends ItemProps> {
 
 // /* ---------- Props ---------- */
 interface AccordionProps {
-  items: {
+  items: ({
     title: string;
     content: React.ReactNode;
-  }[];
+  }  & { globalIndex?: number })[];
+  openIndex: number | null;
+  onToggle: (globalIndex: number) => void;
 }
 
 interface ConnectedItemsProps<T extends ItemProps> {
