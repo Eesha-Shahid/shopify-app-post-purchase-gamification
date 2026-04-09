@@ -445,7 +445,7 @@ const addPrizeToOrderAndPrize = async (
           );
         }
 
-        // Either claimed or reserved, fallback to generating a new prize and assigning it to the player
+        // Either claimed or reserved, fallback to generating a new prize
         if (reservationResult && reservationResult.prize) {
           const prizes = await unwrap<IPrize[]>(
             await getPrizesByCampaignID(tx, shop, campaign.id),
