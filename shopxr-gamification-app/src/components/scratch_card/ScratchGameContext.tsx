@@ -63,13 +63,24 @@ export const ScratchGameProvider: React.FC<ScratchGameProviderProps> = ({
   const [scratchPercentage, setScratchPercentage] = useState<number>(0);
 
   useEffect(() => {
-    if (isScratchedEnough) {
-      const currentPrize = useGameStore.getState().currentPrize;
-      if (currentPrize) {
-        addPrizeWon(currentPrize.id);
+    const handleScratchComplete = async () => {
+      if (isScratchedEnough) {
+        const currentPrize = useGameStore.getState().currentPrize;
+        if (currentPrize) {
+          const result = await addPrizeWon(currentPrize.id);
+          if (result.success) {
+            const prize = mapPrizeToDisplay(result.prize as IPrize);
+            setCurrentGamePrize(prize);
+            setGameState("revealed");
+          }
+          else {
+            setGameState("ready")
+          }
+        }
       }
-    }
-  }, [isScratchedEnough]);
+    };
+    handleScratchComplete();
+  }, [isScratchedEnough, addPrizeWon]);
 
   const startNewGame = async () => {
     await startGameSession();
@@ -83,7 +94,6 @@ export const ScratchGameProvider: React.FC<ScratchGameProviderProps> = ({
 
   const finishScratch = async (): Promise<void> => {
     setIsScratchedEnough(true);
-    setGameState("revealed");
   };
 
   const value: ScratchGameContextType = {

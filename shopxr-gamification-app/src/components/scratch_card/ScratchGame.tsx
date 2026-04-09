@@ -190,7 +190,7 @@ const ScratchGame: React.FC = () => {
           <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-3 z-100">
             <GameCheckpoint
               startModal={{
-                visible: gameState === "ready",
+                visible: gameState === "ready" || gameSession.status === 'idle',
                 render: (
                   <div className="space-y-6">
                     <div

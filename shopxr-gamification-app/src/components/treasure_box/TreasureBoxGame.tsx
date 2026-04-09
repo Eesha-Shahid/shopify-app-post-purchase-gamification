@@ -203,13 +203,26 @@ const TreasureBoxGame = () => {
         repeat: 1,
         ease: "power2.inOut",
         onComplete: () => {
-          dispatch({ type: "SELECT_BOX", boxIndex, result: prize });
+          addPrizeWon(prize.id).then((result) => {
+            if (!result.success) {
+              dispatch({ type: "RESET_GAME" }) 
+            }
+            else {
+              dispatch({ type: "SELECT_BOX", boxIndex, result: result.prize! });
+            }
+          });
         },
       });
     } else {
-      dispatch({ type: "SELECT_BOX", boxIndex, result: prize });
+      addPrizeWon(prize.id).then((result) => {
+        if (!result.success) {
+          dispatch({ type: "RESET_GAME" }) 
+        }
+        else {
+          dispatch({ type: "SELECT_BOX", boxIndex, result: result.prize! });
+        }
+      });
     }
-    await addPrizeWon(prize.id);
   };
 
   //* Handle start game - initializes game session and updates state

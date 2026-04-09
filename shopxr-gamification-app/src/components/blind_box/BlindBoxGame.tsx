@@ -217,9 +217,9 @@ export default function BlindBoxGame(): JSX.Element {
   };
 
   // Handle box click
-  const handleBoxClick = (boxIndex: number): void => {
+  const handleBoxClick = async(boxIndex: number): Promise<void> => {
     if (gamePhase === "initial" && !isAnimating) {
-      selectBox(boxIndex);
+      await selectBox(boxIndex);
     }
   };
 

@@ -13,6 +13,7 @@ export interface GameState {
 
 export type GameAction =
   | { type: "SELECT_BOX"; boxIndex: number; result: IPrize }
+  | {type: "RESET_GAME"  }
   | { type: "START_GAME" };
 
 export interface PrizeInfo {

@@ -26,32 +26,35 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({ children }) => {
   //* Gold brick states
   const [showWinModal, setShowWinModal] = useState<boolean>(false);
 
-  const generatePrizeOutcome = (): IPrize => {
-    const prize = currentPrize as IPrize;
+  const generatePrizeOutcome = (prize: IPrize): IPrize => {
     const message = getPrizeMessage(prize);
     return { ...prize, message };
   };
 
   //* Box click function
-  const handleBoxClick = (): void => {
+  const handleBoxClick = async(): Promise<void> => {
     // Only allow clicks when game is active and box is not already animating or shaking
     if (
       gameStarted &&
       !boxAnimationActive &&
-      !isShaking
+      !isShaking && currentPrize
     ) {
-      setBoxClicked(true);
-      setIsShaking(true);
-
-      // Wait for the final shake animation to complete, then open box
-      setTimeout(async () => {
-        // Start box opening animation
-        setBoxAnimationActive(true);
-        const prize = generatePrizeOutcome();
+      const result = await addPrizeWon(currentPrize?.id);
+      if (!result.success) {
+        setGameStarted(false);
+      }
+      else if (result.prize) {
+        const prize = generatePrizeOutcome(result.prize);
         setCurrentGamePrize(prize);
-        await addPrizeWon(prize.id);
-        setShowWinModal(true);
-      }, 200); // Wait for shake animation to complete
+        setBoxClicked(true);
+        setIsShaking(true);
+        // Wait for the final shake animation to complete, then open box
+        setTimeout(async () => {
+          // Start box opening animation
+          setBoxAnimationActive(true);
+          setShowWinModal(true);
+        }, 800); // Wait for shake animation to complete
+      }
     }
   };
 

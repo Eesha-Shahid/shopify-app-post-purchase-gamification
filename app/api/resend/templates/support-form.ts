@@ -88,19 +88,5 @@ export const generateSupportRequestEmail = ({
         </body>
       </html>
   `;
-
-  const text = `
-      New Support Request
-      Name: ${firstName} ${lastName}
-      Email: ${email}
-      Phone: ${phone}
-      Website: ${shop}
-
-      Request Details:
-      ${message}
-
-      This request was submitted through the ShopXR Support form on ${new Date().toLocaleDateString()}.
-    `.trim();
-
-  return { html, text };
+  return html;
 };
