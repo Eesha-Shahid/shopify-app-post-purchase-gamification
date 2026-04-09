@@ -1,19 +1,19 @@
 export const generateDiscountCodeEmail = (
-  discountCode: string,
-  name?: string
+  prize: {
+    discountCode: string;
+    message?: string;
+  },
+  name: string,
 ) => {
+
   return `
     <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
       <h2 style="color: #000;">🎉 Congratulations!</h2>
 
-      <p>Hi ${name ?? "there"},</p>
-
-      <p>
-        Great news! You've unlocked an exclusive reward as part of our game.
-      </p>
+      <p>Hi ${name},</p>
 
       <p style="margin: 20px 0;">
-        Here’s your discount code:
+        ${prize.message ?? "Congratulations! You’ve won a free coupon code"}
       </p>
 
       <div style="
@@ -26,12 +26,14 @@ export const generateDiscountCodeEmail = (
         letter-spacing: 1px;
         border: 1px dashed #ccc;
       ">
-        ${discountCode}
+        ${prize.discountCode}
       </div>
 
-      <p style="margin-top: 20px;">
-        Apply this code at checkout to enjoy your reward.
-      </p>
+      ${!prize.message ? `
+        <p style="margin-top: 20px;">
+          Save it and use it on your next order to enjoy a surprise reward at checkout!
+        </p>
+      ` : ""}
 
       <p>
         Don’t wait too long — rewards like this don’t stick around forever 😉

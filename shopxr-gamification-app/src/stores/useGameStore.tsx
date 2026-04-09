@@ -8,11 +8,11 @@ interface GameState {
   gameData: {
     loading: boolean;
     error?: string | null;
-  }
+  };
   gameSession: {
-    status?: 'idle' | 'loading' | 'playing'
+    status?: "idle" | "loading" | "playing";
     error?: string | null;
-  }
+  };
   initialized: boolean;
   remainingCredit: number | null;
   prizes: IPrize[];
@@ -24,22 +24,23 @@ interface GameState {
 
   fetchGameData: () => Promise<void>;
   startGameSession: () => Promise<void>;
-  addPrizeWon: (prizeID: number) => Promise<void>;
+  addPrizeWon: (
+    prizeID: number,
+  ) => Promise<{ success: boolean; prize?: IPrize }>;
   endGameSession: () => Promise<void>;
   setState: (
-    partial: Partial<GameState> | ((state: GameState) => Partial<GameState>)
+    partial: Partial<GameState> | ((state: GameState) => Partial<GameState>),
   ) => void;
-
 }
 
 export const useGameStore = create<GameState>((set) => ({
   gameData: {
     loading: true,
-    error: null
+    error: null,
   },
   gameSession: {
-    status: 'idle',
-    error: null
+    status: "idle",
+    error: null,
   },
   initialized: false,
   remainingCredit: null,
@@ -54,15 +55,15 @@ export const useGameStore = create<GameState>((set) => ({
     set((state) =>
       typeof partial === "function"
         ? { ...state, ...partial(state) }
-        : { ...state, ...partial }
+        : { ...state, ...partial },
     ),
 
   fetchGameData: async () => {
-    set({ gameData: { loading: true, error: null }});
+    set({ gameData: { loading: true, error: null } });
     const game = await getGameData();
 
     if (game.error) {
-      set({ gameData: { loading: false, error: game.error as string }});
+      set({ gameData: { loading: false, error: game.error as string } });
     } else {
       const { gameDetails, widgetSettings } = game.data;
       set({
@@ -94,13 +95,20 @@ export const useGameStore = create<GameState>((set) => ({
   },
 
   startGameSession: async () => {
-    set({ gameSession: { status: 'loading' }})
-    const game = await startGameSession(); 
+    set({ gameSession: { status: "loading" } });
+    const game = await startGameSession();
 
     if (game.error) {
-      set({ gameSession: { status: 'idle', error: game.error as string }});
+      set({ gameSession: { status: "idle", error: game.error as string } });
     } else {
-      const { remainingCredit, playCount, expired, prizes, selectedGame, currentPrize } = game.data;
+      const {
+        remainingCredit,
+        playCount,
+        expired,
+        prizes,
+        selectedGame,
+        currentPrize,
+      } = game.data;
       set((state) => ({
         initialized: state.selectedGame === selectedGame ? true : false,
         remainingCredit,
@@ -109,29 +117,37 @@ export const useGameStore = create<GameState>((set) => ({
         expired,
         prizes,
         currentPrize,
-        gameSession: { status: 'playing' },
+        gameSession: { status: "playing" },
       }));
     }
   },
 
-  addPrizeWon: async(prizeID: number) => {
-    const prize = await addPrizeWon(prizeID)
+  addPrizeWon: async (
+    prizeID: number,
+  ): Promise<{ success: boolean; prize?: IPrize }> => {
+    set({ gameSession: { status: "loading" } });
+    const prize = await addPrizeWon(prizeID);
     if (prize.error) {
-      set({ gameSession: { error: prize.error } })
-    }
-    else if (prize.data) {
+      set({ gameSession: { error: prize.error } });
+      return { success: false };
+    } else if (prize.data) {
       if (!prize.data.success) {
         if (prize.data.expired) {
-          set({ expired: prize.data.expired })
+          set({ expired: prize.data.expired });
+          return { success: false };
         }
-        else if (prize.data.prize === 'claimed' || prize.data.prize === 'reserved') {
-          set({ gameSession: { status: 'idle' } })
-        }
-      } 
+      } else {
+        set({
+          gameSession: { status: "playing" },
+          currentPrize: prize.data.prize,
+        });
+        return { success: true, prize: prize.data.prize };
+      }
     }
+    return { success: false };
   },
 
-  endGameSession: async() => {
-    await set({ initialized: false })
-  }
+  endGameSession: async () => {
+    await set({ initialized: false });
+  },
 }));

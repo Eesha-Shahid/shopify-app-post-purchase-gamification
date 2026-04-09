@@ -233,3 +233,9 @@ export function signGameToken(token: string) {
 export function buildGameLink(shop: string, token: string, hmac: string) {
   return `${process.env.VITE_APP_URL}?shop=${shop}&token=${token}&hmac=${hmac}`
 }
+
+export const unwrap = async <T>(response: Response): Promise<T> => {
+  const result = await response.json();
+  if (result.error) throw new HttpError(result.error, response.status);
+  return result.data as T;
+};

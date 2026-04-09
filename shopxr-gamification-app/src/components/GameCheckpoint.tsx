@@ -20,6 +20,7 @@ const GameCheckpoint:React.FC<IGameCheckpoint> = ({ game, startModal }) => {
   const credits = useGameStore(s => s.remainingCredit); 
   const initialized = useGameStore(s => s.initialized);
   const expired = useGameStore(s => s.expired);
+  const gameSession = useGameStore(s => s.gameSession);
   const shop = extractShop() ?? "";
   const storeURL = `https://${shop}`;
 
@@ -62,10 +63,24 @@ const GameCheckpoint:React.FC<IGameCheckpoint> = ({ game, startModal }) => {
         <button
           type="button"
           onClick={game.onStart}
-          className="bg-black! hover:bg-black/90! hover:border-black! text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-200 flex items-center gap-2 mx-auto cursor-pointer"
+          className={`text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-200 flex items-center gap-2 mx-auto cursor-pointer
+            ${gameSession.status === 'loading' 
+              ? "bg-gray-400 cursor-not-allowed" 
+              : "bg-black hover:bg-black/90 hover:border-black"
+            }`}
+
         >
-          <Play size={20} />
-          Start Game
+          {gameSession.status === 'loading'  ? (
+            <>
+              <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
+              Starting...
+            </>
+          ) : (
+            <>
+              <Play size={20} />
+              Start Game
+            </>
+          )}
         </button>
       </BaseModal>
     );

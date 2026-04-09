@@ -2,7 +2,6 @@ import "./App.css";
 import { useEffect } from "react";
 import { useGameStore } from "@src/stores/useGameStore";
 import {
-  ErrorBanner,
   Loader,
   ScratchGame,
   TreasureBoxGame,
@@ -13,6 +12,7 @@ import { BlindBoxProvider } from "./components/blind_box/BlindBoxContext";
 import BlindBoxGame from "./components/blind_box/BlindBoxGame";
 import { ScratchGameProvider } from "./components/scratch_card/ScratchGameContext";
 import { GameProvider } from "./components/treasure_box/GameContext";
+import { Trophy, Sparkles, Shield, ArrowUpRight } from "lucide-react";
 
 function App() {
   const gameData = useGameStore((s) => s.gameData);
@@ -23,23 +23,83 @@ function App() {
     fetchGameData();
   }, []);
 
+  useEffect(() => {
+    const setVH = () => {
+      document.documentElement.style.setProperty(
+        "--vh",
+        `${window.innerHeight * 0.01}px`,
+      );
+    };
+    if (gameData.error) {
+      setVH();
+      window.addEventListener("resize", setVH);
+      return () => window.removeEventListener("resize", setVH);
+    }  
+  }, [gameData.error]);
+
   if (gameData.loading) {
     return <Loader />;
   }
 
+  const features = [
+    {
+      icon: Trophy,
+      title: "Reward loyalty",
+      description: "Give customers points, badges, and milestones after every purchase.",
+    },
+    {
+      icon: Sparkles,
+      title: "Drive repeat visits",
+      description: "Treasure boxes and challenges bring customers back to your store.",
+    },
+    {
+      icon: Shield,
+      title: "No dev work needed",
+      description: "Installs directly into your Shopify theme in minutes, no code required.",
+    },
+  ];
+
   if (gameData.error) {
     return (
-      <ErrorBanner
-        message={gameData.error}
-        button={
-          <button
-            onClick={() => window.location.reload()}
-            className="px-6 py-2 bg-red-500 text-white rounded-lg shadow-md transition"
+      <div className="bg-white flex flex-col items-center justify-center min-h-screen px-6" style={{ height: "calc(var(--vh) * 100)" }}>
+        <div className="max-w-md w-full text-center">
+
+          <h1 className="mx-auto mb-6">
+             🎮
+          </h1>
+
+          <p className="text-lg md:text-2xl lg:text-3xl font-bold text-gray-800 mb-4">
+             ShopXR Post Purchase Gamification
+          </p>
+
+          <p className="text-sm md:text-lg text-gray-600 mb-6">
+            Add post-purchase gamification to your Shopify store to boost repeat
+            purchases and increase customer lifetime value.
+          </p>
+
+          <div className="flex flex-col gap-2.5 mb-8 text-left">
+            {features.map(({ icon: Icon, title, description }) => (
+              <div key={title} className="flex items-start gap-3 p-3.5 border border-gray-100 rounded-lg">
+                <Icon className="w-4.5 h-4.5 text-gray-400 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-medium text-gray-900 mb-0.5">{title}</p>
+                  <p className="text-xs text-gray-500 leading-relaxed">{description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <a
+            href="https://gamification.shopxr.org/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-gray-900 text-white! text-sm font-medium rounded-lg hover:bg-gray-700 transition"
           >
-            Retry
-          </button>
-        }
-      />
+            Learn more <ArrowUpRight className="w-4 h-4" />
+          </a>
+
+        </div>
+      </div>
     );
   }
 

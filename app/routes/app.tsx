@@ -9,12 +9,13 @@ import {
   Outlet,
   useLoaderData,
   useNavigation,
-  useRouteError,
   useLocation,
+  isRouteErrorResponse,
 } from "react-router";
 
 // Types
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
+import { Route } from "./+types/route";
 
 export type IRootData = {
   hasUsageSubscription: boolean;
@@ -97,9 +98,106 @@ export default function App() {
   );
 }
 
-export function ErrorBoundary() {
-  return boundary.error(useRouteError());
+// Shopify needs Remix to catch some thrown responses, so that their headers are included in the response.
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  const isRouteError = isRouteErrorResponse(error);
+
+  const title = isRouteError
+    ? `${error.status} ${error.statusText}`
+    : error instanceof Error
+    ? "Something went wrong"
+    : "Unknown Error";
+
+  const message = isRouteError
+    ? error.data
+    : error instanceof Error
+    ? error.message
+    : "An unexpected error occurred.";
+
+  return (
+    <div style={styles.container}>
+      <div style={styles.card}>
+        <h1 style={styles.title}>{title}</h1>
+
+        <p style={styles.message}>{message}</p>
+
+        {error instanceof Error && error.stack && (
+          <details style={styles.details}>
+            <summary style={styles.summary}>View stack trace</summary>
+            <pre style={styles.stack}>{error.stack}</pre>
+          </details>
+        )}
+
+        <div style={styles.actions}>
+          <button style={styles.button} onClick={() => window.location.reload()}>
+            Reload Page
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
+
+const styles: Record<string, React.CSSProperties> = {
+  container: {
+    height: "100vh",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#f5f5f5",
+    padding: "16px",
+  },
+  card: {
+    maxWidth: "500px",
+    width: "100%",
+    backgroundColor: "#fff",
+    borderRadius: "12px",
+    padding: "24px",
+    boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
+    border: "1px solid #e5e5e5",
+  },
+  title: {
+    margin: 0,
+    marginBottom: "12px",
+    fontSize: "22px",
+    color: "#d32f2f",
+  },
+  message: {
+    margin: 0,
+    marginBottom: "16px",
+    color: "#333",
+    lineHeight: 1.5,
+  },
+  details: {
+    marginTop: "12px",
+    backgroundColor: "#fafafa",
+    padding: "10px",
+    borderRadius: "6px",
+    border: "1px solid #eee",
+  },
+  summary: {
+    cursor: "pointer",
+    fontWeight: 500,
+    marginBottom: "6px",
+  },
+  stack: {
+    fontSize: "12px",
+    whiteSpace: "pre-wrap",
+    wordBreak: "break-word",
+  },
+  actions: {
+    marginTop: "20px",
+    textAlign: "right",
+  },
+  button: {
+    padding: "8px 14px",
+    borderRadius: "6px",
+    border: "none",
+    backgroundColor: "#000",
+    color: "#fff",
+    cursor: "pointer",
+  },
+};
 
 export const headers: HeadersFunction = (headersArgs) => {
   return boundary.headers(headersArgs);

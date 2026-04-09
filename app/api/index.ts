@@ -5,6 +5,7 @@ import {
   updateGamificationCampaign,
   getGamificationCampaignById,
   getActiveGamificationCampaign,
+  checkGamificationCampaignExpiryStatus,
 } from "./gamification-campaign.server";
 
 import {
@@ -15,7 +16,7 @@ import {
   getOrderAndPrizeByToken,
   addPrizeToOrderAndPrize,
   getOrdersAndPrizesByCampaignID,
-  updateOrderStatus
+  updateOrderStatus,
 } from "./order-and-prize.server";
 
 import {
@@ -55,8 +56,26 @@ import { getProductsList } from "./product.server";
 import { getCustomerGameData } from "./proxy.server";
 import { getDashboardMetrics } from "./analytics.server";
 import { deleteFiles, uploadFile } from "./file.server";
-import { addPrizeNoteToOrder, addPrizeToOrder, generatePrize, getPrizeByID } from "./prize.server";
+import {
+  addPrizeNoteToOrder,
+  addPrizeToOrder,
+  generatePrize,
+  getPrizeByID,
+  getPrizesByCampaignID,
+} from "./prize.server";
 import { initializeWebhooks } from "./webhooks.server";
+import {
+  createPrizeReservation,
+  deletePrizeReservation,
+  extendPrizeReservation,
+  getPrizeReservationsByCampaignID,
+  getPrizeReservationByPrizeID,
+  getPrizeReservations,
+  replacePrizeReservation,
+  getUnclaimedPrizeReservation,
+  claimPrizeReservation,
+  managePrizeReservationOnAdd
+} from "./prize-reservation.server";
 
 export {
   // Product
@@ -69,6 +88,7 @@ export {
   createGamificationCampaign,
   updateGamificationCampaign,
   deleteGamificationCampaign,
+  checkGamificationCampaignExpiryStatus,
 
   // Orders And Prizes
   getOrdersAndPrizes,
@@ -82,9 +102,22 @@ export {
 
   // Prize
   getPrizeByID,
+  getPrizesByCampaignID,
   addPrizeToOrder,
   addPrizeNoteToOrder,
   generatePrize,
+
+  // Prize Reservation
+  getPrizeReservations,
+  getPrizeReservationByPrizeID,
+  getPrizeReservationsByCampaignID,
+  createPrizeReservation,
+  deletePrizeReservation,
+  extendPrizeReservation,
+  replacePrizeReservation,
+  getUnclaimedPrizeReservation,
+  claimPrizeReservation,
+  managePrizeReservationOnAdd,
 
   // File
   uploadFile,

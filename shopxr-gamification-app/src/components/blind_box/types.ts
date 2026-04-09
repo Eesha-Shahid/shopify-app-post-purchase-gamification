@@ -28,6 +28,7 @@ export type GameAction =
   | { type: "SELECT_BOX"; payload: number }
   | { type: "REVEAL_PRIZE"; payload: IPrize }
   | { type: "START_GAME" }
+  | { type: "RESET_GAME" }
   | { type: "SET_ANIMATING"; payload: boolean };
 
 export interface BlindBoxContextType extends GameState {

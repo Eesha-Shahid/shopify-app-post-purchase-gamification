@@ -78,7 +78,8 @@ model PrizeWinning {
 }
 
 model PrizeReservation {
-  id Int @id @default(autoincrement())
+  id   Int    @id @default(autoincrement())
+  shop String
 
   prizeID Int
   prize   Prize @relation(fields: [prizeID], references: [id], onDelete: Cascade)

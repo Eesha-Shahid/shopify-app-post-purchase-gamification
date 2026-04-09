@@ -48,6 +48,12 @@ function gameReducer(state: GameState, action: GameAction): GameState {
         gameStart: true,
       };
 
+    case "RESET_GAME": 
+      return {
+        ...initialState,
+        gameStart: false
+      }
+
     default:
       return state;
   }
@@ -70,17 +76,24 @@ export function BlindBoxProvider({
   const [state, dispatch] = useReducer(gameReducer, initialState);
 
   // Game action functions
-  const selectBox = (boxIndex: number): void => {
+  const selectBox = async(boxIndex: number): Promise<void> => {
     if (state.isAnimating || state.gamePhase !== "initial") return;
 
-    dispatch({ type: "SELECT_BOX", payload: boxIndex });
+    const prize = currentPrize as IPrize;
+    const result = await addPrizeWon(prize.id);
+    if (!result.success) {
+      dispatch({ type: "RESET_GAME" })
+        
+      }
+    else if (result.prize) {
+      dispatch({ type: "SELECT_BOX", payload: boxIndex });
+  
+      // Reveal prize after a delay to sync with animation
+      setTimeout(async () => {
+        dispatch({ type: "REVEAL_PRIZE", payload: result.prize! });
+      }, 2000); // 2 second delay for box animation
+    }
 
-    // Generate prize after a delay to sync with animation
-    setTimeout(async () => {
-      const prize = currentPrize as IPrize;
-      dispatch({ type: "REVEAL_PRIZE", payload: prize });
-      await addPrizeWon(prize.id);
-    }, 2000); // 2 second delay for box animation
   };
 
   const handleStartGame = async () => {

@@ -11,10 +11,7 @@ import {
   resolveAll,
   calculateCampaignStatus,
 } from "app/utils";
-import {
-  areOverlappingDates,
-  formatDBTime,
-} from "app/utils/date";
+import { areOverlappingDates, formatDBTime } from "app/utils/date";
 import {
   CustomFile,
   IGamificationCampaign,
@@ -40,7 +37,7 @@ const getGamificationCampaigns = async (
       status: calculateCampaignStatus(
         campaign.status,
         campaign.start as unknown as string,
-        campaign.end as unknown as string
+        campaign.end as unknown as string,
       ),
       prizes: campaign?.prizes.map((prize) => ({
         ...prize,
@@ -189,11 +186,14 @@ const createGamificationCampaign = async (
       );
 
       if (conflictingCampaign) {
-        const conflictingStatus = STATUS_LABELS[calculateCampaignStatus(
-          conflictingCampaign.status,
-          conflictingCampaign.start as unknown as string,
-          conflictingCampaign.end as unknown as string,
-        )];
+        const conflictingStatus =
+          STATUS_LABELS[
+            calculateCampaignStatus(
+              conflictingCampaign.status,
+              conflictingCampaign.start as unknown as string,
+              conflictingCampaign.end as unknown as string,
+            )
+          ];
         const conflictingStart = formatDBTime(conflictingCampaign.start);
 
         // Only parse end if it exists
@@ -259,7 +259,10 @@ const createGamificationCampaign = async (
     if (error instanceof HttpError) {
       return prepareFailedResponse(error.message, null, error.status);
     }
-    if (error instanceof Error && error.name === PrismaErrorType.ValidationError) {
+    if (
+      error instanceof Error &&
+      error.name === PrismaErrorType.ValidationError
+    ) {
       return prepareFailedResponse(
         extractPrismaError(error.message),
         "Failed to Create Gamification Campaign",
@@ -304,11 +307,14 @@ const updateGamificationCampaign = async (
           ),
       );
       if (conflictingCampaign) {
-        const conflictingStatus = STATUS_LABELS[calculateCampaignStatus(
-          conflictingCampaign.status,
-          conflictingCampaign.start as unknown as string,
-          conflictingCampaign.end as unknown as string,
-        )];
+        const conflictingStatus =
+          STATUS_LABELS[
+            calculateCampaignStatus(
+              conflictingCampaign.status,
+              conflictingCampaign.start as unknown as string,
+              conflictingCampaign.end as unknown as string,
+            )
+          ];
         const conflictingStart = formatDBTime(conflictingCampaign.start);
 
         // Only parse end if it exists
@@ -432,7 +438,10 @@ const updateGamificationCampaign = async (
       "Gamification Campaign Updated Successfully",
     );
   } catch (error: unknown) {
-    if (error instanceof Error && error.name === PrismaErrorType.ValidationError) {
+    if (
+      error instanceof Error &&
+      error.name === PrismaErrorType.ValidationError
+    ) {
       return prepareFailedResponse(
         extractPrismaError(error.message),
         "Failed to Update Gamification Campaign",
@@ -475,6 +484,47 @@ const deleteGamificationCampaign = async (
   }
 };
 
+const checkGamificationCampaignExpiryStatus = async (
+  shop: string,
+  campaignID: number,
+) => {
+  try {
+    if (!shop) throw new HttpError("Unauthorized Access", 401);
+    if (!campaignID) throw new HttpError("Missing Campaign ID", 400);
+    const campaign = await db.gamificationCampaign.findFirst({
+      where: { id: campaignID, shop: shop },
+      select: {
+        id: true,
+        status: true,
+        start: true,
+        end: true,
+        deletedAt: true,
+        prizes: true,
+        playCount: true,
+      },
+    });
+    if (!campaign) throw new HttpError("Invalid Campaign ID", 404);
+    const campaignStatus = calculateCampaignStatus(
+      campaign?.status as number,
+      campaign?.start as unknown as string,
+      campaign?.end as unknown as string,
+    );
+    const expired = campaignStatus === 2 || campaign?.deletedAt != null;
+    return prepareSuccessResponse(
+      { id: campaign.id, expired, playCount: campaign.playCount },
+      "Expiry Status of Gamification Campaign Checked Successfully",
+    );
+  } catch (error: unknown) {
+    if (error instanceof HttpError) {
+      return prepareFailedResponse(error.message, null, error.status);
+    }
+    return prepareFailedResponse(
+      error,
+      "Failed to Check Expiry Status of Gamification Campaign",
+    );
+  }
+};
+
 export {
   getGamificationCampaigns,
   getGamificationCampaignById,
@@ -482,4 +532,5 @@ export {
   createGamificationCampaign,
   updateGamificationCampaign,
   deleteGamificationCampaign,
+  checkGamificationCampaignExpiryStatus
 };

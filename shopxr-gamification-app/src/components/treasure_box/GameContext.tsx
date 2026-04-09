@@ -29,6 +29,11 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
         ...initialState,
         gameStart: true,
       }
+    case "RESET_GAME":
+      return {
+        ...initialState,
+        gameStart: false,
+      }
     default:
       return state;
   }
