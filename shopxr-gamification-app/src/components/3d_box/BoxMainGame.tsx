@@ -307,6 +307,7 @@ const Scene3D: React.FC = () => {
 const PrizeDisplay: React.FC = () => {
   const { currentPrize, startGame } = useBox3D();
   const remainingCredit = useGameStore((s) => s.remainingCredit);
+  const gameSession = useGameStore(s => s.gameSession);
 
   const description = currentPrize?.message;
   const descriptionLength = description ? description.length : 0;
@@ -354,6 +355,10 @@ const PrizeDisplay: React.FC = () => {
       {(remainingCredit ? remainingCredit - 1 : 0) >= 1 && (
         <button
           onClick={startGame}
+          disabled={
+            remainingCredit === 0 ||
+            gameSession.status === "loading"
+          }
           onMouseEnter={handleButtonMouseEnter}
           onMouseLeave={handleButtonMouseLeave}
           className="flex items-center justify-center  h-10 sm:h-14 px-6 sm:px-8 
@@ -363,7 +368,14 @@ const PrizeDisplay: React.FC = () => {
           cursor-pointer transition-all duration-200 
           min-w-[230px] text-center"
         >
-          Play Again
+          {gameSession.status === "loading" ? (
+            <span className="flex items-center justify-center gap-2">
+              <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
+              Starting...
+            </span>
+          ) : (
+            <>Play Again</>
+          )}
         </button>
       )}
     </div>

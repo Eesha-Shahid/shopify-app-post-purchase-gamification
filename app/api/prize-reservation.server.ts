@@ -33,14 +33,13 @@ const getPrizeReservations = async (shop: string) => {
 };
 
 const getPrizeReservationsByCampaignID = async (
-  tx: Prisma.TransactionClient,
   shop: string,
   campaignID: number,
 ) => {
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
     if (!campaignID) throw new HttpError("Missing Campaign ID", 400);
-    const result = await tx.prizeReservation.findMany({
+    const result = await db.prizeReservation.findMany({
       where: { shop: shop, campaignID: campaignID, prize: { deletedAt: null } },
       include: { prize: true },
     });
@@ -107,7 +106,6 @@ const getPrizeReservationByPrizeID = async (
 };
 
 const createPrizeReservation = async (
-  tx: Prisma.TransactionClient,
   shop: string,
   campaignID: number,
   orderID: number,
@@ -119,7 +117,7 @@ const createPrizeReservation = async (
     if (!campaignID) throw new HttpError("Missing Campaign ID", 400);
     if (!orderID) throw new HttpError("Missing Order ID", 400);
     if (!prizeID) throw new HttpError("Missing Prize ID", 400);
-    const reservation = await tx.prizeReservation.create({
+    const reservation = await db.prizeReservation.create({
       data: {
         shop: shop,
         campaignID: campaignID,
@@ -170,14 +168,13 @@ const deletePrizeReservation = async (
 };
 
 const extendPrizeReservation = async (
-  tx: Prisma.TransactionClient,
   shop: string,
   reservationID: number,
 ) => {
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
     if (!reservationID) throw new HttpError("Missing reservation ID", 400);
-    const reservation = await tx.prizeReservation.update({
+    const reservation = await db.prizeReservation.update({
       where: { id: reservationID, shop: shop },
       data: {
         expiresAt: new Date(Date.now() + 0 * 60 * 1000), // 1 minute from now
@@ -201,7 +198,6 @@ const extendPrizeReservation = async (
 };
 
 const replacePrizeReservation = async (
-  tx: Prisma.TransactionClient,
   shop: string,
   reservationID: number,
   orderID: number,
@@ -211,7 +207,7 @@ const replacePrizeReservation = async (
     if (!shop) throw new HttpError("Unauthorized Access", 401);
     if (!reservationID) throw new HttpError("Missing Reservation ID", 400);
     if (!orderID) throw new HttpError("Missing Order ID", 400);
-    const updatedReservation = await tx.prizeReservation.update({
+    const updatedReservation = await db.prizeReservation.update({
       where: { id: reservationID, shop: shop },
       data: {
         orderAndPrizeID: orderID,
@@ -237,7 +233,6 @@ const replacePrizeReservation = async (
 };
 
 const getUnclaimedPrizeReservation = async (
-  tx: Prisma.TransactionClient,
   shop: string,
   campaignID: number,
 ) => {
@@ -246,7 +241,7 @@ const getUnclaimedPrizeReservation = async (
     if (!campaignID) throw new HttpError("Missing Campaign ID", 400);
 
     const [reservations] = await resolveAll([
-      getPrizeReservationsByCampaignID(tx, shop, campaignID),
+      getPrizeReservationsByCampaignID(shop, campaignID),
     ]);
     if (reservations.error) throw new Error(reservations.error);
 
@@ -316,7 +311,6 @@ const claimPrizeReservation = async (
 
 const managePrizeReservationOnAdd = async (
   ctx: string,
-  tx: Prisma.TransactionClient,
   shop: string,
   prizeID: number,
   orderID: number,
@@ -329,14 +323,13 @@ const managePrizeReservationOnAdd = async (
     if (!campaignID) throw new HttpError("Missing Campaign ID", 400);
 
     const existingReservation = await unwrap<PrizeReservation>(
-      await getPrizeReservationByPrizeID(tx, shop, prizeID),
+      await getPrizeReservationByPrizeID(db, shop, prizeID),
     );
 
     // Step 1: No reservation — create and claim
     if (!existingReservation) {
       const created = await unwrap<PrizeReservation>(
         await createPrizeReservation(
-          tx,
           shop,
           campaignID,
           orderID,
@@ -379,7 +372,7 @@ const managePrizeReservationOnAdd = async (
     // Step 3: Same order → claim it
     if (Number(orderAndPrizeID) === orderID) {
       const reservation = await unwrap<PrizeReservation>(
-        await claimPrizeReservation(tx, shop, id),
+        await claimPrizeReservation(db, shop, id),
       );
       const successMsg = "Prize Claimed";
       log(ctx, successMsg, { reservation });
@@ -395,7 +388,7 @@ const managePrizeReservationOnAdd = async (
     // Step 4: Expired → replace it
     if (new Date(expiresAt) < new Date()) {
       const result = await unwrap<PrizeReservation>(
-        await replacePrizeReservation(tx, shop, id, orderID, true),
+        await replacePrizeReservation(shop, id, orderID, true),
       );
       const successMsg = "Prize Reservation Replaced and Claimed";
       const reservation = {

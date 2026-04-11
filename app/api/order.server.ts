@@ -1,4 +1,4 @@
-import { IOrder, IOrderAndPrize, IShopifyOrder } from "app/definitions/types";
+import { IOrder, IOrderAndPrize, IShopifyOrder, ShopContext } from "app/definitions/types";
 import {
   resolveAll,
   prepareSuccessResponse,
@@ -160,14 +160,14 @@ const getAverageOrderValue = async (
 };
 
 const addFreeProductsToOrder = async (
-  admin: AdminApiContext,
+  context: ShopContext,
   orderID: number,
   productVariants: number[],
 ) => {
   try {
     const [response] = await resolveAll([
       addVariantsToOrder(
-        admin,
+        context,
         orderID,
         productVariants,
         true,

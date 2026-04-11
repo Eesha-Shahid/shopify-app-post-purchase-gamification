@@ -3,7 +3,6 @@ import {
   GET_APP_USAGE_RECORDS,
   GET_CURRENT_APP,
   GET_FILE,
-  GET_ORDER,
   GET_WEBHOOK_SUBSCRIPTIONS,
   SHOP_SHOW,
 } from "./query";
@@ -17,7 +16,6 @@ import {
   ORDER_EDIT_BEGIN,
   ORDER_EDIT_COMMIT,
   ORDER_EDIT_SET_QUANTITY,
-  SET_ORDER_NOTE,
   STAGED_UPLOADS_CREATE,
   WEBHOOK_SUBSCRIPTION_CREATE,
   WEBHOOK_SUBSCRIPTION_DELETE,
@@ -36,7 +34,7 @@ import {
 } from "app/utils";
 
 // Types
-import type { ILineItem } from "app/definitions/types";
+import type { ILineItem, ShopifyMutationError, ShopContext } from "app/definitions/types";
 import type {
   WebhookSubscriptionTopic,
   FileUploadType,
@@ -70,7 +68,7 @@ const stagedUploadsCreate = async (
     if (stagedUploadsCreate.userErrors.length > 0) {
       throw new HttpError(
         stagedUploadsCreate.userErrors
-          .map((e: any) => `${e.field}: ${e.message}`)
+          .map((e: ShopifyMutationError) => `${e.field}: ${e.message}`)
           .join(", "),
       );
     }
@@ -79,7 +77,7 @@ const stagedUploadsCreate = async (
       stagedUploadsCreate.stagedTargets[0],
       "Staged Upload Created Successfully",
     );
-  } catch (error: any) {
+  } catch (error) {
     if (error instanceof HttpError) {
       return prepareFailedResponse(error.message, null, error.status);
     }
@@ -113,7 +111,7 @@ const uploadToStagedTarget = async (
       throw new HttpError(response.statusText, response.status);
     }
     return prepareSuccessResponse(null, "Uploaded to Shopify Successully");
-  } catch (error: any) {
+  } catch (error) {
     if (error instanceof HttpError) {
       return prepareFailedResponse(error.message, null, error.status);
     }
@@ -144,7 +142,7 @@ const registerAsset = async (
     if (fileCreate.userErrors.length > 0) {
       throw new HttpError(
         fileCreate.userErrors
-          .map((e: any) => `${e.field}: ${e.message}`)
+          .map((e: ShopifyMutationError) => `${e.field}: ${e.message}`)
           .join(", "),
       );
     }
@@ -152,7 +150,7 @@ const registerAsset = async (
       fileCreate.files[0],
       "File Created Successfully",
     );
-  } catch (error: any) {
+  } catch (error) {
     if (error instanceof HttpError) {
       return prepareFailedResponse(error.message, null, error.status);
     }
@@ -195,7 +193,7 @@ const fetchFile = async (
       default:
         throw new HttpError("Invalid Field Requested", 400);
     }
-  } catch (error: any) {
+  } catch (error) {
     if (error instanceof HttpError) {
       return prepareFailedResponse(error.message, null, error.status);
     }
@@ -295,7 +293,7 @@ const uploadToStorage = async (
       readyFile.data,
       `File ${file?.name} Uploaded Successfully`,
     );
-  } catch (error: any) {
+  } catch (error) {
     if (error instanceof HttpError) {
       return prepareFailedResponse(error.message, null, error.status);
     }
@@ -313,24 +311,41 @@ const deleteFromStorage = async (
       null,
       "Files Deleted From Storage Successfully",
     );
-  } catch (error: any) {
+  } catch (error) {
     return prepareFailedResponse(error, "Failed to Delete Files From Storage");
   }
 };
 
-const beginOrderEdit = async (admin: AdminApiContext, orderID: number) => {
+const beginOrderEdit = async (context: ShopContext, orderID: number) => {
   try {
-    const [response] = await resolveAll([
-      admin.graphql(ORDER_EDIT_BEGIN, {
-        variables: { id: `gid://shopify/Order/${orderID}` },
-      }),
-    ]);
-    const { orderEditBegin } = response.data;
+    const response = await fetch(
+      `https://${context.shop}/admin/api/2025-10/graphql.json`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Shopify-Access-Token": context.accessToken,
+        },
+        body: JSON.stringify({
+          query: ORDER_EDIT_BEGIN,
+          variables: {
+            id: `gid://shopify/Order/${orderID}`,
+          },
+        }),
+      },
+    );
+
+    const body = await response.json();
+    if (!response.ok || body.errors) {
+      console.error("GraphQL error:", body.errors ?? body);
+      throw new Error("Failed to begin order edit from Shopify");
+    }
+    const { orderEditBegin } = body.data;
 
     if (orderEditBegin.userErrors.length > 0) {
       throw new HttpError(
         orderEditBegin.userErrors
-          .map((e: any) => `${e.field}: ${e.message}`)
+          .map((e: ShopifyMutationError) => `${e.field}: ${e.message}`)
           .join(", "),
       );
     }
@@ -347,29 +362,44 @@ const beginOrderEdit = async (admin: AdminApiContext, orderID: number) => {
 };
 
 const insertVariantOrderEdit = async (
-  admin: AdminApiContext,
+  context: ShopContext,
   orderID: string,
   variantID: number,
   quantity: number,
   allowDuplicates: boolean,
 ) => {
   try {
-    const [response] = await resolveAll([
-      admin.graphql(ORDER_EDIT_ADD_VARIANT, {
-        variables: {
-          id: orderID,
-          variantId: `gid://shopify/ProductVariant/${variantID}`,
-          quantity: quantity,
-          allowDuplicates: allowDuplicates,
+    const response = await fetch(
+      `https://${context.shop}/admin/api/2025-10/graphql.json`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Shopify-Access-Token": context.accessToken,
         },
-      }),
-    ]);
-    const { orderEditAddVariant } = response.data;
+        body: JSON.stringify({
+          query: ORDER_EDIT_ADD_VARIANT,
+          variables: {
+            id: orderID,
+            variantId: `gid://shopify/ProductVariant/${variantID}`,
+            quantity: quantity,
+            allowDuplicates: allowDuplicates,
+          },
+        }),
+      },
+    );
+    const body = await response.json();
+    if (!response.ok || body.errors) {
+      console.error("GraphQL error:", body.errors ?? body);
+      throw new Error("Failed to insert variant in order from Shopify");
+    }
+
+    const { orderEditAddVariant } = body.data;
 
     if (orderEditAddVariant.userErrors.length > 0) {
       throw new HttpError(
         `[${variantID}] ${orderEditAddVariant.userErrors
-          .map((e: any) => `${e.field}: ${e.message}`)
+          .map((e: ShopifyMutationError) => `${e.field}: ${e.message}`)
           .join(", ")}`,
       );
     }
@@ -389,7 +419,7 @@ const insertVariantOrderEdit = async (
 };
 
 const applyDiscountOrderEdit = async (
-  admin: AdminApiContext,
+  context: ShopContext,
   orderID: string,
   variantID: number,
   lineItemID: string,
@@ -399,21 +429,36 @@ const applyDiscountOrderEdit = async (
   },
 ) => {
   try {
-    const [response] = await resolveAll([
-      admin.graphql(ORDER_EDIT_ADD_LINE_ITEM_DISCOUNT, {
-        variables: {
-          id: orderID,
-          lineItemId: lineItemID,
-          discount: discount,
+    const response = await fetch(
+      `https://${context.shop}/admin/api/2025-10/graphql.json`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Shopify-Access-Token": context.accessToken,
         },
-      }),
-    ]);
-    const { orderEditAddLineItemDiscount } = response.data;
+        body: JSON.stringify({
+          query: ORDER_EDIT_ADD_LINE_ITEM_DISCOUNT,
+          variables: {
+            id: orderID,
+            lineItemId: lineItemID,
+            discount: discount,
+          },
+        }),
+      },
+    );
+
+    const body = await response.json();
+    if (!response.ok || body.errors) {
+      console.error("GraphQL error:", body.errors ?? body);
+      throw new Error("Failed to apply discount to order from Shopify");
+    }
+    const { orderEditAddLineItemDiscount } = body.data;
 
     if (orderEditAddLineItemDiscount.userErrors.length > 0) {
       throw new HttpError(
         `[${variantID}] ${orderEditAddLineItemDiscount.userErrors
-          .map((e: any) => `${e.field}: ${e.message}`)
+          .map((e: ShopifyMutationError) => `${e.field}: ${e.message}`)
           .join(", ")}`,
       );
     }
@@ -433,27 +478,43 @@ const applyDiscountOrderEdit = async (
 };
 
 const commitOrderEdit = async (
-  admin: AdminApiContext,
+  context: ShopContext,
   orderID: string,
   notify: boolean,
   note: string,
 ) => {
   try {
-    const [response] = await resolveAll([
-      admin.graphql(ORDER_EDIT_COMMIT, {
-        variables: {
-          id: orderID,
-          notifyCustomer: notify,
-          staffNote: note,
+    const response = await fetch(
+      `https://${context.shop}/admin/api/2025-10/graphql.json`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Shopify-Access-Token": context.accessToken,
         },
-      }),
-    ]);
-    const { orderEditCommit } = response.data;
+        body: JSON.stringify({
+          query: ORDER_EDIT_COMMIT,
+          variables: {
+            id: orderID,
+            notifyCustomer: notify,
+            staffNote: note,
+          },
+        }),
+      },
+    );
+
+    const body = await response.json();
+    if (!response.ok || body.errors) {
+      console.error("GraphQL error:", body.errors ?? body);
+      throw new Error("Failed to commit order edit on Shopify");
+    }
+
+    const { orderEditCommit } = body.data;
 
     if (orderEditCommit.userErrors.length > 0) {
       throw new HttpError(
         orderEditCommit.userErrors
-          .map((e: any) => `${e.field}: ${e.message}`)
+          .map((e: ShopifyMutationError) => `${e.field}: ${e.message}`)
           .join(", "),
       );
     }
@@ -470,7 +531,7 @@ const commitOrderEdit = async (
 };
 
 const incrementVariantQuantity = async (
-  admin: AdminApiContext,
+  context: ShopContext,
   orderID: string,
   variantID: number,
   lineItem: {
@@ -479,22 +540,37 @@ const incrementVariantQuantity = async (
   },
 ) => {
   try {
-    const [response] = await resolveAll([
-      admin.graphql(ORDER_EDIT_SET_QUANTITY, {
-        variables: {
-          id: orderID,
-          lineItemId: lineItem.id,
-          quantity: lineItem.quantity + 1,
+    const response = await fetch(
+      `https://${context.shop}/admin/api/2025-10/graphql.json`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Shopify-Access-Token": context.accessToken,
         },
-      }),
-    ]);
+        body: JSON.stringify({
+          query: ORDER_EDIT_SET_QUANTITY,
+          variables: {
+            id: orderID,
+            lineItemId: lineItem.id,
+            quantity: lineItem.quantity + 1,
+          },
+        }),
+      },
+    );
 
-    const { orderEditSetQuantity } = response.data;
+    const body = await response.json();
+    if (!response.ok || body.errors) {
+      console.error("GraphQL error:", body.errors ?? body);
+      throw new Error("Failed to increment variant quantity in order from Shopify");
+    }
+
+    const { orderEditSetQuantity } = body.data;
 
     if (orderEditSetQuantity.userErrors.length > 0) {
       throw new HttpError(
         orderEditSetQuantity.userErrors
-          .map((e: any) => `${e.field}: ${e.message}`)
+          .map((e: ShopifyMutationError) => `${e.field}: ${e.message}`)
           .join(", "),
       );
     }
@@ -514,7 +590,7 @@ const incrementVariantQuantity = async (
 };
 
 const stageOrderEdit = async (
-  admin: AdminApiContext,
+  context: ShopContext,
   orderID: string,
   variantID: number,
   lineItems: ILineItem[],
@@ -531,20 +607,20 @@ const stageOrderEdit = async (
     if (existingLine) {
       // Increment Quantity of Product
       const [incrementResponse] = await resolveAll([
-        incrementVariantQuantity(admin, orderID, variantID, existingLine),
+        incrementVariantQuantity(context, orderID, variantID, existingLine),
       ]);
       if (incrementResponse.error) throw new Error(incrementResponse.error);
     } else {
       // Insert Product
       const [insertResponse] = await resolveAll([
-        insertVariantOrderEdit(admin, orderID, variantID, 1, allowDuplicates),
+        insertVariantOrderEdit(context, orderID, variantID, 1, allowDuplicates),
       ]);
       if (insertResponse.error) throw new Error(insertResponse.error);
       const { calculatedLineItem } = insertResponse.data;
 
       const [discountResponse] = await resolveAll([
         applyDiscountOrderEdit(
-          admin,
+          context,
           orderID,
           variantID,
           calculatedLineItem.id,
@@ -563,7 +639,7 @@ const stageOrderEdit = async (
 };
 
 const addVariantsToOrder = async (
-  admin: AdminApiContext,
+  context: ShopContext,
   orderID: number,
   productVariants: number[],
   allowDuplicates: boolean,
@@ -572,21 +648,21 @@ const addVariantsToOrder = async (
 ) => {
   try {
     // Stage 1 - Begin Order Edit
-    const [beginResponse] = await resolveAll([beginOrderEdit(admin, orderID)]);
+    const [beginResponse] = await resolveAll([beginOrderEdit(context, orderID)]);
     if (beginResponse.error) throw new Error(beginResponse.error);
     const { id, lineItems } = beginResponse.data;
 
     // Stage 2 - Stage Order Edit
     for (const variantID of productVariants) {
       const [stageResponse] = await resolveAll([
-        stageOrderEdit(admin, id, variantID, lineItems.nodes, allowDuplicates),
+        stageOrderEdit(context, id, variantID, lineItems.nodes, allowDuplicates),
       ]);
       if (stageResponse.error) throw new Error(stageResponse.error);
     }
 
     // Stage 3 - Commit Order Edit
     const [commitResponse] = await resolveAll([
-      commitOrderEdit(admin, id, notify, note),
+      commitOrderEdit(context, id, notify, note),
     ]);
     if (commitResponse.error) throw new Error(commitResponse.error);
 
@@ -635,7 +711,7 @@ const getWebhookByTopic = async (
     if (webhookResponse.error) throw new Error(webhookResponse.error);
 
     const webhook = webhookResponse.data.find(
-      (sub: any) => sub.topic === topic,
+      (sub: { topic: string }) => sub.topic === topic,
     );
     if (!webhook) {
       return prepareSuccessResponse(
@@ -681,7 +757,7 @@ const updateWebhookSubscription = async (
       response.data.webhookSubscriptionUpdate;
     if (userErrors.length > 0) {
       throw new HttpError(
-        userErrors.map((e: any) => `${e.field}: ${e.message}`).join(", "),
+        userErrors.map((e: ShopifyMutationError) => `${e.field}: ${e.message}`).join(", "),
       );
     }
     return prepareSuccessResponse(
@@ -729,7 +805,7 @@ const deleteWebhookSubscription = async (
       response.data.webhookSubscriptionDelete;
     if (userErrors.length > 0) {
       throw new HttpError(
-        userErrors.map((e: any) => `${e.field}: ${e.message}`).join(", "),
+        userErrors.map((e: ShopifyMutationError) => `${e.field}: ${e.message}`).join(", "),
       );
     }
 
@@ -805,7 +881,7 @@ const createWebhookSubscription = async (
 
     if (userErrors.length > 0) {
       throw new HttpError(
-        userErrors.map((e: any) => `${e.field}: ${e.message}`).join(", "),
+        userErrors.map((e: ShopifyMutationError) => `${e.field}: ${e.message}`).join(", "),
       );
     }
     return prepareSuccessResponse(
@@ -925,7 +1001,7 @@ const appUsageRecordCreate = async (
 
     if (userErrors.length > 0) {
       throw new HttpError(
-        userErrors.map((e: any) => `${e.field}: ${e.message}`).join(", "),
+        userErrors.map((e: ShopifyMutationError) => `${e.field}: ${e.message}`).join(", "),
       );
     }
     return prepareSuccessResponse(
@@ -952,47 +1028,6 @@ const getShopDetails = async (admin: AdminApiContext) => {
   }
 };
 
-const getOrderNote = async (admin: AdminApiContext, orderID: number) => {
-  try {
-    const [response] = await resolveAll([admin.graphql(GET_ORDER(orderID))]);
-    if (response.error) throw new Error(response.error);
-    const { order } = response.data;
-    return prepareSuccessResponse(
-      order.note,
-      "Order Note Fetched Successfully",
-    );
-  } catch (error) {
-    return prepareFailedResponse(error, "Failed to Fetch Order Note");
-  }
-};
-
-const updateOrderNote = async (admin: AdminApiContext, orderID: number, note: string) => {
-  try {
-    const [setResponse] = await resolveAll([
-      admin.graphql(SET_ORDER_NOTE, {
-        variables: {
-          orderId: `gid://shopify/Order/${orderID}`,
-          note: note,
-        },
-      }),
-    ]);
-    if (setResponse.error) throw new Error(setResponse.error);
-
-    const { order, userErrors } =
-      setResponse.data.orderUpdate;
-
-    if (userErrors.length > 0) {
-      throw new HttpError(
-        userErrors.map((e: any) => `${e.field}: ${e.message}`).join(", "),
-      );
-    }
-
-    return prepareSuccessResponse(order, "Order Note Updated Successfully");
-  } catch (error) {
-    return prepareFailedResponse(error, "Failed to Update Order Note");
-  }
-}
-
 export {
   uploadToStorage,
   deleteFromStorage,
@@ -1002,6 +1037,4 @@ export {
   getAppUsageRecords,
   appUsageRecordCreate,
   getShopDetails,
-  getOrderNote,
-  updateOrderNote,
 };

@@ -28,21 +28,21 @@ export function withCors(request: Request, response: Response) {
       "X-Requested-With",
       "X-Game-Hmac",
     ],
-    origin: process.env.VITE_APP_URL,
+    origin: "http://10.68.120.8:5173",
   });
 }
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const ctx = "api/game.tsx";
   log(ctx, "Incoming External Game Request", {
-    allowedOrigin: process.env.VITE_APP_URL,
+    allowedOrigin: "http://10.68.120.8:5173",
     origin: request.headers.get("origin"),
   });
   if (request.method === "OPTIONS") {
     return new Response(null, {
       status: 200,
       headers: {
-        "Access-Control-Allow-Origin": process.env.VITE_APP_URL!,
+        "Access-Control-Allow-Origin": "http://10.68.120.8:5173",
         "Access-Control-Allow-Methods": "GET, OPTIONS",
         "Access-Control-Allow-Headers":
           "Content-Type, Accept, Authorization, X-Requested-With, X-Game-Hmac",
@@ -58,7 +58,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     throw new HttpError(authenticate.error, authenticateResponse.status);
 
   const { shop, token } = authenticate.data;
-  const { admin } = await unauthenticated.admin(shop);
+  const { admin, session } = await unauthenticated.admin(shop);
+  const accessToken = session.accessToken;
 
   const url = new URL(request.url);
   const mode = url.searchParams.get("mode");
@@ -128,7 +129,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       // Add prize to db and shopify
       const addResponse = await addPrizeToOrderAndPrize(
         admin,
-        shop,
+        { shop, accessToken },
         orderAndPrize,
         Number(prize),
       );

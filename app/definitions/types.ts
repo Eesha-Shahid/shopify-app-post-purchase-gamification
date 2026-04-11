@@ -32,6 +32,15 @@ export interface ILineItem {
   }
 }
 
+export type ShopContext = {
+  shop: string;
+  accessToken: string;
+}
+
+export type ShopifyMutationError = {
+  field: string,
+  message: string
+}
 export interface CustomFile {
   id: string | null;
   url: File | string | null;

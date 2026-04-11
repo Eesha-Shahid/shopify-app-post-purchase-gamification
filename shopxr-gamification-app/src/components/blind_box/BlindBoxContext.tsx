@@ -93,7 +93,6 @@ export function BlindBoxProvider({
         dispatch({ type: "REVEAL_PRIZE", payload: result.prize! });
       }, 2000); // 2 second delay for box animation
     }
-
   };
 
   const handleStartGame = async () => {

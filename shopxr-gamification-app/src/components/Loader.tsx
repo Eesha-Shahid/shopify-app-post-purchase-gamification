@@ -1,17 +1,57 @@
 const Loader = () => {
   return (
-    <div className="flex items-center justify-center min-h-screen">
-      <div className="relative w-20 h-20 animate-spin">
-        {/* Dot 1 */}
-        <div className="absolute top-0 left-1/2 w-3 h-3 bg-white rounded-full -translate-x-1/2"></div>
-        {/* Dot 2 */}
-        <div className="absolute right-0 top-1/2 w-3 h-3 bg-white rounded-full -translate-y-1/2"></div>
-        {/* Dot 3 */}
-        <div className="absolute bottom-0 left-1/2 w-3 h-3 bg-white rounded-full -translate-x-1/2"></div>
-        {/* Dot 4 */}
-        <div className="absolute left-0 top-1/2 w-3 h-3 bg-white rounded-full -translate-y-1/2"></div>
-      </div>
-    </div>
+    <>
+    <div className="loader"></div>
+    <style>
+    {`
+      .loader {
+        width: 3rem;
+        height: 3rem;
+        clear: both;
+        margin: 1rem auto;
+        border: 2px #fff solid;
+        border-radius: 100%;
+        overflow: hidden;
+        position: relative;
+      }
+
+      .loader:after,
+      .loader:before {
+        content: "";
+        border-radius: 50%;
+        position: absolute;
+        width: inherit;
+        height: inherit;
+        animation: spVortex 1s infinite linear;
+      }
+
+      .loader:before {
+        border-top: 0.5rem #fff solid;
+        top: -0.1875rem;
+        left: calc(-50% - 0.1875rem);
+        transform-origin: right center;
+      }
+
+      .loader:after {
+        border-bottom: 0.5rem #fff solid;
+        top: 0.1875rem;
+        right: calc(-50% - 0.1875rem);
+        transform-origin: left center;
+      }
+
+      @keyframes spVortex {
+        from {
+          transform: rotate(0deg);
+        }
+
+        to {
+          transform: rotate(359deg);
+        }
+      }
+
+    `}
+    </style>
+    </>
   );
 };
 
