@@ -14,7 +14,7 @@ import {
   signGameToken,
 } from "app/utils";
 import { error, log } from "app/utils/logger";
-import { emailQueue } from "redis/lib/queues.server";
+import { emailQueue } from "redis/queue";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/orders.create.tsx";

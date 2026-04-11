@@ -58,7 +58,7 @@ const sendSupportRequest = async ({
 
     await sendEmail({
       subject: `ShopXR Support Request`,
-      to: "eesha@shopxr.org",
+      to: "info@shopxr.org",
       replyTo: sender.email,
       html: generateSupportRequestEmail({
         sender,

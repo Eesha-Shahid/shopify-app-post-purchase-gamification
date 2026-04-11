@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ActionFunctionArgs } from "react-router";
 import { authenticate } from "app/shopify.server";
-import { emailQueue } from "redis/lib/queues.server";
+import { emailQueue } from "redis/queue";
 import { SupportFormType } from "app/definitions/types";
 import { Accordion, PageLayout, SupportForm, Typography } from "app/components";
 

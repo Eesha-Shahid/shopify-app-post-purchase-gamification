@@ -1,5 +1,5 @@
 import { IOrder } from "app/definitions/types";
-import { redis } from "../redis.server";
+import { redis } from "./client";
 
 const TTL = {
   order: 60 * 10,        // 10 mins

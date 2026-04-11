@@ -1,7 +1,7 @@
 import { log } from "app/utils/logger";
 import { GET_ORDER } from "./query";
 import { IOrder, ShopContext } from "app/definitions/types";
-import { cache } from "redis/lib/cache.server";
+import { cache } from "redis/cache";
 import {
   prepareFailedResponse,
   prepareSuccessResponse,
@@ -56,18 +56,17 @@ const getOrderByIDCached = async (
   // 1. Check Redis first
   const cached = await cache.order.get(context.shop, orderID);
   if (cached) {
-    log("cache", "Order cache hit", { orderID });
+    log("CACHE", "Order cache hit", { orderID });
     return cached;
   }
 
   // 2. Miss — fetch from Shopify
   const order = await getOrderByID(context, orderID);
-  console.log({ order });
   if (!order) return null;
 
   // 3. Store in Redis for next time
   await cache.order.set(context.shop, orderID, order);
-  log("cache", "Order cached", { orderID });
+  log("CACHE", "Order cached", { orderID });
 
   return order;
 };

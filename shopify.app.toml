@@ -38,3 +38,5 @@ redirect_urls = ["https://shopify-app-post-purchase-gamification.fly.dev/auth/ca
 
 [pos]
 embedded = false
+
+

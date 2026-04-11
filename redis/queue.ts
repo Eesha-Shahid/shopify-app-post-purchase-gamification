@@ -1,5 +1,5 @@
 import { Queue } from "bullmq";
-import { redis } from "../redis.server";
+import { redis } from "./client";
 
 export const emailQueue = new Queue("emails", { connection: redis });
 export const noteQueue = new Queue("notes", { connection: redis });
