@@ -15,6 +15,7 @@ import {
   getOrderAndPrizeByID,
   getOrderAndPrizeByToken,
   addPrizeToOrderAndPrize,
+  handlePrizeFullfilment,
   getOrdersAndPrizesByCampaignID,
   updateOrderStatus,
 } from "./order-and-prize.server";
@@ -32,8 +33,6 @@ import {
   appUsageRecordCreate,
   createWebhookSubscription,
   deleteWebhookSubscription,
-  updateOrderNote,
-  getOrderNote,
 } from "./shopify/shopify.server";
 
 import {
@@ -47,17 +46,11 @@ import {
   getAverageCustomerLifetimeValue,
 } from "./customer.server";
 
-import {
-  sendSupportRequest,
-  sendGamificationCampaignLink,
-} from "./resend/resend.server";
-
 import { getProductsList } from "./product.server";
 import { getCustomerGameData } from "./proxy.server";
 import { getDashboardMetrics } from "./analytics.server";
 import { deleteFiles, uploadFile } from "./file.server";
 import {
-  addPrizeNoteToOrder,
   addPrizeToOrder,
   generatePrize,
   getPrizeByID,
@@ -99,12 +92,12 @@ export {
   getOrderAndPrizeByID,
   startGameSession,
   updateOrderStatus,
+  handlePrizeFullfilment,
 
   // Prize
   getPrizeByID,
   getPrizesByCampaignID,
   addPrizeToOrder,
-  addPrizeNoteToOrder,
   generatePrize,
 
   // Prize Reservation
@@ -129,12 +122,6 @@ export {
   getRevenueDistribution,
   getAverageOrderValue,
   addFreeProductsToOrder,
-  getOrderNote,
-  updateOrderNote,
-
-  // Resend
-  sendGamificationCampaignLink,
-  sendSupportRequest,
 
   // Dashboard Analytics
   getDashboardMetrics,
@@ -160,5 +147,5 @@ export {
   // Widget
   getWidgetSettings,
   createWidgetSettings,
-  updateWidgetSettings,
+  updateWidgetSettings,  
 };

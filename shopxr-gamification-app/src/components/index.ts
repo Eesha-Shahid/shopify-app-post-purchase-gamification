@@ -18,6 +18,7 @@ import ScratchCardIcon from "./scratch_card/ScratchCardIcon";
 // Treasure Box Game
 import TreasureBoxIcon from "./treasure_box/TreasureBoxIcon";
 import TreasureBoxGame from "./treasure_box/TreasureBoxGame";
+import GameLoader from "./GameLoader";
 
 export {
   BoxMain,
@@ -31,5 +32,6 @@ export {
   GiftIcon,
   TreasureBoxIcon,
   BlindBoxIcon,
-  ScratchCardIcon
+  ScratchCardIcon,
+  GameLoader
 }

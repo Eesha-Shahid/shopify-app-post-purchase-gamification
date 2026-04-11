@@ -1,13 +1,16 @@
-import { SupportFormType } from "app/definitions/types";
+import { Recipient } from "redis/types";
 
 export const generateSupportRequestEmail = ({
-  firstName,
-  lastName,
-  email,
+  sender,
   phone,
   message,
   shop
-}: SupportFormType & { shop: string }) => {
+}: {
+  sender: Recipient,
+  phone: string,
+  message: string,
+  shop: string
+}) => {
   const html = `
    <!DOCTYPE html>
       <html lang="en">
@@ -57,7 +60,7 @@ export const generateSupportRequestEmail = ({
         </head>
         <body>
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <h2>🛍️ New Support Request from ${firstName} ${lastName}</h2>
+            <h2>🛍️ New Support Request from ${sender.name}</h2>
 
             <div class="info-box">
               <h3>📄 Request Details</h3>
@@ -67,7 +70,7 @@ export const generateSupportRequestEmail = ({
               </div>
               <div class="info-row">
                 <span class="label">Email:</span>
-                <span class="value">${email}</span>
+                <span class="value">${sender.email}</span>
               </div>
               <div class="info-row">
                 <span class="label">Phone:</span>

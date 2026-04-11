@@ -131,6 +131,7 @@ export const useGameStore = create<GameState>((set) => ({
       set({ gameSession: { error: prize.error } });
       return { success: false };
     } else if (prize.data) {
+      console.log({ result: prize.data });
       if (!prize.data.success) {
         if (prize.data.expired) {
           set({ expired: prize.data.expired });

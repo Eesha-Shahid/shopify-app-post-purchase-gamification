@@ -1,24 +1,20 @@
 import {
   prepareSuccessResponse,
   prepareFailedResponse,
-  resolveAll,
   getStatusText,
+  unwrap,
 } from "app/utils";
 import { HttpError } from "app/utils/error";
 import db from "app/db.server";
-import { IPrize, PrizeSnapshot } from "app/definitions/types";
-import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
+import { IPrize } from "app/definitions/types";
 import {
-  getOrderAndPrizeByID,
-  getOrderNote,
-  updateOrderNote,
   createPrizeReservation,
   extendPrizeReservation,
   getUnclaimedPrizeReservation,
   replacePrizeReservation,
 } from "app/api";
 import { error, log } from "app/utils/logger";
-import { Prisma } from "@prisma/client";
+import { Prisma, PrizeReservation } from "@prisma/client";
 
 const getPrizesByCampaignID = async (
   tx: Prisma.TransactionClient,
@@ -128,85 +124,6 @@ const getPrizeByID = async (prizeID: number): Promise<Response> => {
   }
 };
 
-const addPrizeNoteToOrder = async (
-  admin: AdminApiContext,
-  shop: string,
-  orderID: number,
-): Promise<Response> => {
-  try {
-    if (!shop) throw new HttpError("Unauthorized Access", 401);
-    const [orderAndPrize] = await resolveAll([
-      getOrderAndPrizeByID(shop, orderID),
-    ]);
-    if (orderAndPrize.error) throw new Error(orderAndPrize.error);
-
-    const prizes = orderAndPrize.data.prizes
-      .filter((item: { prize: IPrize }) => item.prize?.type === 3)
-      .map(
-        (item: { prize: IPrize; prizeSnapshot?: PrizeSnapshot }) =>
-          item.prizeSnapshot?.name ?? item.prize.name,
-      );
-
-    // 1) Aggregate counts by prize name
-    const counts = new Map<string, number>();
-    for (const prize of prizes) {
-      const key = prize.trim();
-      if (!key) continue;
-      counts.set(key, (counts.get(key) ?? 0) + 1);
-    }
-    if (counts.size === 0)
-      return prepareSuccessResponse(
-        null,
-        "Prize Note Added To Order Successfully",
-      );
-
-    // 2) Build lines
-    const lines: string[] = [];
-    for (const [name, count] of counts.entries()) {
-      let formatted: string;
-      if (count === 1) {
-        formatted = name;
-      } else {
-        formatted = `${name} (${count})`;
-      }
-      lines.push(`- ${formatted}`);
-    }
-
-    // 3) Combine into a block
-    const header = "Post-purchase game prizes:";
-    const prizeBlock = header + "\n" + lines.join("\n");
-
-    // Get existing note
-    const [existingNote] = await resolveAll([getOrderNote(admin, orderID)]);
-    if (existingNote.error) throw new Error(existingNote.error);
-
-    let newNote = existingNote.data ?? "";
-    const headerIndex = newNote.indexOf(header);
-    if (headerIndex !== -1) {
-      const beforeHeader = newNote.substring(0, headerIndex);
-      newNote = beforeHeader.trim() + "\n\n" + prizeBlock;
-    } else {
-      newNote = newNote.trim()
-        ? newNote.trim() + "\n\n" + prizeBlock
-        : prizeBlock;
-    }
-
-    const [updateNoteResponse] = await resolveAll([
-      updateOrderNote(admin, orderID, newNote),
-    ]);
-    if (updateNoteResponse.error) throw new Error(updateNoteResponse.error);
-    return prepareSuccessResponse(
-      updateNoteResponse.data,
-      "Prize Note Added To Order Successfully",
-    );
-  } catch (error) {
-    if (error instanceof HttpError) {
-      return prepareFailedResponse(error.message, null, error.status);
-    }
-    return prepareFailedResponse(error, "Failed to Add Prize Note To Order");
-  }
-};
-
 const generatePrize = async (
   passedTx: Prisma.TransactionClient | null,
   shop: string,
@@ -219,50 +136,46 @@ const generatePrize = async (
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
 
-    const result = await db.$transaction(async (builtInTx) => {
+    const transactionResult = await db.$transaction(async (builtInTx) => {
       const tx = passedTx ?? builtInTx;
-      // Step 1: Find lowest unclaimed reservation
-      const [unclaimedReservation] = await resolveAll([
-        getUnclaimedPrizeReservation(tx, shop, campaignID),
-      ]);
-      if (unclaimedReservation.error)
-        throw new Error(unclaimedReservation.error);
+      
+      // Step 1: Check if there is any unclaimed reservation
+      const unclaimedReservation = await unwrap<PrizeReservation | null>(
+        await getUnclaimedPrizeReservation(tx, shop, campaignID),
+      );
 
       const now = new Date();
 
-      if (unclaimedReservation.data) {
-        const prize = prizes.find(
-          (prize) => prize.id === unclaimedReservation.data.prizeID,
-        );
-
-        const expiresAt = new Date(unclaimedReservation.data.expiresAt);
+      let found = false;
+      if (unclaimedReservation) {
+        const { id, prizeID, expiresAt, orderAndPrizeID } =
+          unclaimedReservation;
 
         // If prize is reserved by same order ID
-        if (Number(unclaimedReservation.data.orderAndPrizeID) === orderID) {
-          const [reservation] = await resolveAll([
-            extendPrizeReservation(tx, shop, unclaimedReservation.data.id),
-          ]);
-          if (reservation.error) throw new Error(reservation.error);
+        if (Number(orderAndPrizeID) === orderID) {
+          const reservation = await unwrap<PrizeReservation>(
+            await extendPrizeReservation(tx, shop, id),
+          );
           log(ctx, `Extending Prize Reservation`, {
-            reservation: reservation.data,
+            reservation,
           });
-          return prepareSuccessResponse(prize, "Prize Generated Successfully");
+          found = true;
         }
 
         // If the reservation has expired
-        else if (expiresAt < now) {
-          const [replaceResponse] = await resolveAll([
-            replacePrizeReservation(
-              tx,
-              shop,
-              unclaimedReservation.data.id,
-              orderID,
-            ),
-          ]);
-          if (replaceResponse.error) throw new Error(replaceResponse.error);
+        else if (new Date(expiresAt) < now) {
+          const reservation = await unwrap<PrizeReservation>(
+            await replacePrizeReservation(tx, shop, id, orderID),
+          );
           log(ctx, `Prize Reservation Replaced`, {
-            reservation: replaceResponse.data,
+            reservation,
           });
+          found = true;
+          
+        }
+
+        if (found) {
+          const prize = prizes.find((prize) => prize.id === prizeID);
           return prepareSuccessResponse(prize, "Prize Generated Successfully");
         }
       }
@@ -274,25 +187,18 @@ const generatePrize = async (
           p.winningProbability.value === playCount + 1,
       );
       if (prize) {
-        const reservationResponse = await createPrizeReservation(
-          tx,
-          shop,
-          campaignID,
-          orderID,
-          prize.id,
+        const reservation = await unwrap<PrizeReservation>(
+          await createPrizeReservation(tx, shop, campaignID, orderID, prize.id),
         );
-        const reservation = await reservationResponse.json();
-        if (reservation.error)
-          throw new HttpError(reservation.error, reservationResponse.status);
         log(ctx, `Creating new prize reservation`, {
-          reservation: reservation.data,
+          reservation,
         });
         return prepareSuccessResponse(prize, "Prize Generated Successfully");
       }
     });
 
-    if (result) {
-      return result;
+    if (transactionResult) {
+      return transactionResult;
     }
 
     // Step 3: Finy any probability based prize
@@ -335,6 +241,5 @@ export {
   getPrizeByID,
   getPrizesByCampaignID,
   addPrizeToOrder,
-  addPrizeNoteToOrder,
   generatePrize,
 };

@@ -217,7 +217,7 @@ export default function BlindBoxGame(): JSX.Element {
   };
 
   // Handle box click
-  const handleBoxClick = async(boxIndex: number): Promise<void> => {
+  const handleBoxClick = async (boxIndex: number): Promise<void> => {
     if (gamePhase === "initial" && !isAnimating) {
       await selectBox(boxIndex);
     }
@@ -315,6 +315,9 @@ export default function BlindBoxGame(): JSX.Element {
           <div className="flex flex-col md:flex-row items-center justify-center gap-4 mt-6 z-50">
             <button
               onClick={handleStartGame}
+              disabled={
+                remainingCredit === 0 || gameSession.status === "loading"
+              }
               onMouseEnter={handleButtonMouseEnter}
               onMouseLeave={handleButtonMouseLeave}
               className="flex items-center justify-center h-14 px-8 
@@ -324,7 +327,14 @@ export default function BlindBoxGame(): JSX.Element {
               cursor-pointer transition-all duration-200 
               min-w-[230px] text-center"
             >
-              Play Again
+              {gameSession.status === "loading" ? (
+                <span className="flex items-center justify-center gap-2">
+                  <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
+                  Starting...
+                </span>
+              ) : (
+                <>Play Again</>
+              )}
             </button>
           </div>
         )}
@@ -332,9 +342,9 @@ export default function BlindBoxGame(): JSX.Element {
     );
   };
 
-  if (gameSession.status === "loading") {
-    return <Loader />;
-  }
+  // if (gameSession.status === "loading") {
+  //   return <Loader />;
+  // }
 
   return (
     <div
@@ -470,11 +480,12 @@ export default function BlindBoxGame(): JSX.Element {
           </footer>
         </div>
         {/* Loading indicator during animations */}
-        {isAnimating && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-30 z-30">
-            <Loader />
-          </div>
-        )}
+        {(gameSession.status === "loading" || isAnimating) &&
+          gamePhase !== "prizeRevealed" && gameStart && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-30 z-60">
+              <Loader />
+            </div>
+          )}
       </div>
     </div>
   );

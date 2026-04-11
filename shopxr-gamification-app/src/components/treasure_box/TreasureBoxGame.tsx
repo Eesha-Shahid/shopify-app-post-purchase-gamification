@@ -205,9 +205,8 @@ const TreasureBoxGame = () => {
         onComplete: () => {
           addPrizeWon(prize.id).then((result) => {
             if (!result.success) {
-              dispatch({ type: "RESET_GAME" }) 
-            }
-            else {
+              dispatch({ type: "RESET_GAME" });
+            } else {
               dispatch({ type: "SELECT_BOX", boxIndex, result: result.prize! });
             }
           });
@@ -216,9 +215,8 @@ const TreasureBoxGame = () => {
     } else {
       addPrizeWon(prize.id).then((result) => {
         if (!result.success) {
-          dispatch({ type: "RESET_GAME" }) 
-        }
-        else {
+          dispatch({ type: "RESET_GAME" });
+        } else {
           dispatch({ type: "SELECT_BOX", boxIndex, result: result.prize! });
         }
       });
@@ -313,6 +311,7 @@ const TreasureBoxGame = () => {
           {/* Action Button */}
           <button
             onClick={handleStartGame}
+            disabled={remainingCredit == 0 || gameSession.status === "loading"}
             onMouseEnter={handleButtonMouseEnter}
             onMouseLeave={handleButtonMouseLeave}
             className="
@@ -332,23 +331,30 @@ const TreasureBoxGame = () => {
             text-center
           "
           >
-            Play Again
+            {gameSession.status === "loading" ? (
+              <span className="flex items-center justify-center gap-2">
+                <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
+                Starting...
+              </span>
+            ) : (
+              <>Play Again</>
+            )}
           </button>
         </div>
       )}
     </div>
   );
 
-  if (gameSession.status === "loading") {
-    return <Loader />;
-  }
+  // if (gameSession.status === "loading") {
+  //   return <Loader />;
+  // }
 
   return (
     <div
       className="w-full flex flex-col items-center justify-between bg-cover bg-center bg-no-repeat overflow-hidden"
       style={{
         backgroundImage: "url(/game_assets/treasure_box/box_bg.webp)",
-        height: "calc(var(--vh) * 100)"
+        height: "calc(var(--vh) * 100)",
       }}
     >
       <GameCheckpoint
@@ -381,6 +387,12 @@ const TreasureBoxGame = () => {
       {/* Game Prize Info Modal */}
       {showInstructions && <InstructionModal />}
 
+      {gameSession.status === "loading" && state.gamePhase !== "boxSelected" && (
+        <div className="fixed inset-0 flex items-center justify-center">
+          <Loader />
+        </div>
+      )}
+
       <div className="relative flex-1 min-h-0 flex flex-col w-full items-center justify-center">
         {/* Game Prize Instructions */}
         {widgetSettings && widgetSettings.iconDisplay && (
@@ -395,33 +407,35 @@ const TreasureBoxGame = () => {
         )}
 
         {/* Game Area */}
-        <div className="flex-1 flex items-center justify-center w-full max-w-4xl">
-          {state.gamePhase === "initial" ? (
-            // Initial state: Show 3 boxes
-            <div
-              ref={boxesContainerRef}
-              className="flex flex-col md:flex-row gap-8 md:gap-16 items-center justify-center"
-            >
-              {[0, 1, 2].map((boxIndex) => (
-                <div
-                  key={boxIndex}
-                  className="treasure-box cursor-pointer"
-                  onClick={() => handleBoxClick(boxIndex)}
-                  onMouseEnter={handleBoxMouseEnter}
-                  onMouseLeave={handleBoxMouseLeave}
-                >
-                  <img
-                    src="/game_assets/treasure_box/box_closed.webp"
-                    alt={`Treasure Box ${boxIndex + 1}`}
-                    className="w-32 h-32 md:w-48 md:h-48 lg:w-56 lg:h-56 object-contain drop-shadow-2xl"
-                  />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <PrizeDisplay />
-          )}
-        </div>
+        {
+          <div className="flex-1 flex items-center justify-center w-full max-w-4xl">
+            {state.gamePhase === "initial" &&
+            gameSession.status !== "loading" ? (
+              // Initial state: Show 3 boxes
+              <div
+                ref={boxesContainerRef}
+                className="flex flex-col md:flex-row gap-8 md:gap-16 items-center justify-center"
+              >
+                {[0, 1, 2].map((boxIndex) => (
+                  <div
+                    key={boxIndex}
+                    className="treasure-box cursor-pointer"
+                    onClick={() => handleBoxClick(boxIndex)}
+                    onMouseEnter={handleBoxMouseEnter}
+                    onMouseLeave={handleBoxMouseLeave}
+                  >
+                    <img
+                      src="/game_assets/treasure_box/box_closed.webp"
+                      alt={`Treasure Box ${boxIndex + 1}`}
+                      className="w-32 h-32 md:w-48 md:h-48 lg:w-56 lg:h-56 object-contain drop-shadow-2xl"
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : state.gamePhase === "boxSelected" && <PrizeDisplay />
+            }
+          </div>
+        }
 
         {/* Footer */}
         <footer className="w-full py-4 flex justify-center">

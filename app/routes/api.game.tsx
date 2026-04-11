@@ -58,7 +58,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     throw new HttpError(authenticate.error, authenticateResponse.status);
 
   const { shop, token } = authenticate.data;
-  const { admin } = await unauthenticated.admin(shop);
+  const { admin, session } = await unauthenticated.admin(shop);
+  const accessToken = session.accessToken;
 
   const url = new URL(request.url);
   const mode = url.searchParams.get("mode");
@@ -128,7 +129,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       // Add prize to db and shopify
       const addResponse = await addPrizeToOrderAndPrize(
         admin,
-        shop,
+        { shop, accessToken },
         orderAndPrize,
         Number(prize),
       );

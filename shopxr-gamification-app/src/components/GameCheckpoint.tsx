@@ -63,7 +63,10 @@ const GameCheckpoint:React.FC<IGameCheckpoint> = ({ game, startModal }) => {
         <button
           type="button"
           onClick={game.onStart}
-          className={`text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-200 flex items-center gap-2 mx-auto cursor-pointer
+          className={`
+            text-white font-semibold py-2 px-6 rounded-lg 
+            transition-colors duration-200 flex items-center 
+            gap-2 mx-auto cursor-pointer
             ${gameSession.status === 'loading' 
               ? "bg-gray-400 cursor-not-allowed" 
               : "bg-black hover:bg-black/90 hover:border-black"

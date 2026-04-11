@@ -3,9 +3,10 @@ import { useScratchGame } from "./ScratchGameContext";
 import { XIcon } from "lucide-react";
 import ScratchCard from "./ScratchCard";
 import ScratchPrizeReveal from "./ScratchPrizeReveal";
-import { GameCheckpoint, Loader, ScratchCardIcon } from "@src/components";
+import { GameCheckpoint, ScratchCardIcon } from "@src/components";
 import { useGameStore } from "@src/stores/useGameStore";
 import { getGameHeader } from "@src/utils";
+import { ScratchCardLoader } from "./ScratchCardLoader";
 
 const ScratchGame: React.FC = () => {
   const { gameState, isScratchedEnough, startNewGame, prizes } =
@@ -29,10 +30,6 @@ const ScratchGame: React.FC = () => {
     window.addEventListener("resize", setVH);
     return () => window.removeEventListener("resize", setVH);
   }, []);
-
-  if (gameSession.status === "loading") {
-    return <Loader />;
-  }
 
   const InstructionModal = () => (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-100">
@@ -92,7 +89,7 @@ const ScratchGame: React.FC = () => {
             ? "rgba(0,0,0,0.5)"
             : "transparent",
         borderRadius: "0.5rem",
-        height: "calc(var(--vh) * 100)"
+        height: "calc(var(--vh) * 100)",
       }}
     >
       <div
@@ -113,7 +110,7 @@ const ScratchGame: React.FC = () => {
         </h1>
         <p className="text-gray-100 text-lg! font-medium! shadow-2xl">
           {getGameHeader(
-              gameState === "revealed"
+            gameState === "revealed"
               ? remainingCredit
                 ? remainingCredit - 1
                 : 0
@@ -124,13 +121,19 @@ const ScratchGame: React.FC = () => {
         </p>
       </div>
 
+      {gameSession.status === 'loading' && 
+        <div className="absolute inset-0 flex items-center justify-center">
+          <ScratchCardLoader />
+        </div>
+      }
+
       {/* Game Area */}
       <div className="relative flex-1 min-h-0 flex flex-col w-fullitems-center justify-start">
-        <div className="max-w-2xl mx-auto px-4 md:px-0 h-full ">
-          {gameState === "scratching" && (
-            <div className="flex justify-center h-full items-center">
-              <div
-                className="
+          <div className="max-w-2xl mx-auto px-4 md:px-0 h-full ">
+            {gameState === "scratching" && gameSession.status !== "loading" ? (
+              <div className="flex justify-center h-full items-center">
+                <div
+                  className="
                     relative
                     w-[90vw]
                     h-[360px] md:h-[400px]
@@ -140,15 +143,15 @@ const ScratchGame: React.FC = () => {
                     p-4 sm:p-6
                     mb-20
                   "
-                style={{
-                  backgroundImage:
-                    "url('/game_assets/scratch/scratch_card.png')",
-                }}
-              >
-                {/* Content */}
-                <div className="relative z-10 flex flex-col items-center gap-4">
-                  <span
-                    className="
+                  style={{
+                    backgroundImage:
+                      "url('/game_assets/scratch/scratch_card.png')",
+                  }}
+                >
+                  {/* Content */}
+                  <div className="relative z-10 flex flex-col items-center gap-4">
+                    <span
+                      className="
                         font-bold
                         pb-2
                         text-xl sm:text-2xl md:text-2xl
@@ -159,18 +162,18 @@ const ScratchGame: React.FC = () => {
                         bg-clip-text
                         text-transparent
                       "
-                  >
-                    Scratch & Win!
-                  </span>
+                    >
+                      Scratch & Win!
+                    </span>
 
-                  <ScratchCard />
+                    <ScratchCard />
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
-
-          {gameState === "revealed" && <ScratchPrizeReveal />}
-        </div>
+            ) : gameState === "revealed" ? (
+              <ScratchPrizeReveal />
+            ) : null}
+          </div>
 
         {/* Game Prize Instructions */}
         {widgetSettings && widgetSettings.iconDisplay && (
@@ -190,7 +193,7 @@ const ScratchGame: React.FC = () => {
           <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-3 z-100">
             <GameCheckpoint
               startModal={{
-                visible: gameState === "ready" || gameSession.status === 'idle',
+                visible: gameState === "ready" || gameSession.status === "idle",
                 render: (
                   <div className="space-y-6">
                     <div
@@ -214,14 +217,26 @@ const ScratchGame: React.FC = () => {
                       </p>
                       <button
                         onClick={startNewGame}
-                        disabled={remainingCredit === 0}
-                        className="w-full md:w-auto text-white py-2! px-20! rounded-4xl! font-semibold! transition-transform hover:scale-105 active:scale-95 disabled:bg-gray-600 disabled:cursor-not-allowed cursor-pointer shadow-md"
+                        disabled={
+                          remainingCredit === 0 ||
+                          gameSession.status === "loading"
+                        }
+                        className="w-full md:w-auto text-white py-2! px-20! rounded-4xl!
+                          font-semibold! transition-transform hover:scale-105 active:scale-95 
+                          disabled:bg-gray-600 disabled:cursor-not-allowed cursor-pointer shadow-md"
                         style={{
                           backgroundImage:
                             "linear-gradient(111.55deg, #FF0BFF 8.04%, #6853FF 50.47%, #6EFFFF 88.27%)",
                         }}
                       >
-                        Get Scratch Card
+                        {gameSession.status === "loading" ? (
+                          <span className="flex items-center justify-center gap-2">
+                            <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
+                            Starting...
+                          </span>
+                        ) : (
+                          <>Get Scratch Card</>
+                        )}
                       </button>
                     </div>
                   </div>

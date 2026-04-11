@@ -1,42 +1,41 @@
-import {
-  prepareSuccessResponse,
-  prepareFailedResponse,
-  resolveAll,
-  calculateCampaignStatus,
-  buildGameLink,
-  getStatusText,
-  unwrap,
-} from "app/utils";
-import {
-  IGamificationCampaign,
-  IOrder,
-  IOrderAndPrize,
-  IPrize,
-  PrizeSnapshot,
-} from "app/definitions/types";
-import { HttpError } from "app/utils/error";
-import {
-  addFreeProductsToOrder,
-  addPrizeNoteToOrder,
-  addPrizeToOrder,
-  checkGamificationCampaignExpiryStatus,
-  generatePrize,
-  getActiveGamificationCampaign,
-  getOrderByID,
-  getPrizeByID,
-  getPrizesByCampaignID,
-  managePrizeReservationOnAdd,
-} from "app/api";
-import { OrderAndPrize, Prize, PrizeReservation } from "@prisma/client";
 import db from "app/db.server";
+import { HttpError } from "app/utils/error";
+import { getFileUrl } from "app/utils/file";
+import { error, log } from "app/utils/logger";
+import { OrderStatus } from "app/constants/enums";
+import { OrderAndPrize, Prize, PrizeReservation } from "@prisma/client";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import {
-  sendCustomPrizeMessage,
-  sendDiscountCode,
-} from "./resend/resend.server";
-import { OrderStatus } from "app/constants/enums";
-import { error, log } from "app/utils/logger";
-import { getFileUrl } from "app/utils/file";
+  unwrap,
+  resolveAll,
+  buildGameLink,
+  getStatusText,
+  prepareFailedResponse,
+  prepareSuccessResponse,
+  calculateCampaignStatus,
+} from "app/utils";
+import {
+  IOrder,
+  IPrize,
+  PrizeSnapshot,
+  IOrderAndPrize,
+  IGamificationCampaign,
+} from "app/definitions/types";
+import {
+  getOrderByID,
+  getPrizeByID,
+  generatePrize,
+  addPrizeToOrder,
+  getPrizesByCampaignID,
+  // sendDiscountCode,
+  // addPrizeNoteToOrder,
+  // addFreeProductsToOrder,
+  // sendCustomPrizeMessage,
+  managePrizeReservationOnAdd,
+  getActiveGamificationCampaign,
+  checkGamificationCampaignExpiryStatus,
+} from "app/api";
+import { emailQueue, cartQueue, noteQueue } from "redis/lib/queues.server";
 
 const getOrdersAndPrizes = async (
   shop: string,
@@ -372,15 +371,31 @@ const startGameSession = async (
   }
 };
 
+const measure = async <T>(label: string, fn: () => Promise<T>): Promise<T> => {
+  const start = Date.now();
+  try {
+    const result = await fn();
+    console.log(`[PERF] ${label}: ${Date.now() - start}ms`);
+    return result;
+  } catch (err) {
+    console.log(`[PERF] ${label} FAILED after ${Date.now() - start}ms`);
+    throw err;
+  }
+};
+
 const addPrizeToOrderAndPrize = async (
   admin: AdminApiContext,
-  shop: string,
-  orderAndPrize: OrderAndPrize,
+  context: {
+    shop: string;
+    accessToken: string | undefined;
+  },
+  orderAndPrize: IOrderAndPrize & { campaignID: number },
   prizeID: number,
 ): Promise<Response> => {
   const ctx = "api/order-and-prize.server.ts";
   try {
-    if (!shop) throw new HttpError("Unauthorized Access", 401);
+    if (!context.shop || !context.accessToken)
+      throw new HttpError("Unauthorized Access", 401);
     const orderID = Number(orderAndPrize.id);
 
     // Step 1: Check If the Campaign has expired
@@ -390,7 +405,7 @@ const addPrizeToOrderAndPrize = async (
       playCount: number;
     }>(
       await checkGamificationCampaignExpiryStatus(
-        shop,
+        context.shop,
         orderAndPrize.campaignID,
       ),
     );
@@ -404,13 +419,90 @@ const addPrizeToOrderAndPrize = async (
       );
     }
 
+    if (orderAndPrize.remainingCredit <= 0) {
+      throw new HttpError("Credit Not Sufficient Enough To Deduct", 422);
+    }
+
     // Step 2: Fetch Prize Details
     if (!prizeID) throw new HttpError("Missing Prize ID", 400);
-    let prize = await unwrap<Prize> (await getPrizeByID(prizeID));
+    let prize = await unwrap<Prize>(await getPrizeByID(prizeID));
 
-    let success = false;
+    if (prize.winningProbabilityMode === 1) {
+      await measure("Increment Playcount", () =>
+        db.gamificationCampaign.update({
+          where: { id: campaign?.id },
+          data: {
+            playCount: {
+              increment: 1,
+            },
+          },
+        }),
+      );
 
-    const result: {
+      const update = await measure("Decrement Remaining Credit", () =>
+        db.orderAndPrize.update({
+          where: { id: orderAndPrize.id, shop: context.shop },
+          include: { campaign: { include: { prizes: true } } },
+          data: {
+            remainingCredit: {
+              decrement: 1,
+            },
+          },
+        }),
+      );
+
+      const updateResponse = {
+        ...update,
+        id: Number(update.id),
+        orderNumber: Number(update.orderNumber),
+        customerID: Number(update.customerID),
+      };
+      
+      // const prizes = [
+      //   ...(orderAndPrize.prizes as unknown as IPrize[])
+      //     .filter((p) => p.type === 3)
+      //     .map(
+      //       (item: { prize: IPrize; prizeSnapshot?: PrizeSnapshot }) =>
+      //         item.prizeSnapshot?.name ?? item.prize.name,
+      //     )
+      //     .filter(Boolean),
+      //   ...(prize.type === 4 ? [prize.name] : []),
+      // ];
+
+      const prizeFullfilment = await measure("Prize Fulfilment", async () => {
+        const result = await handlePrizeFullfilment(
+          ctx,
+          { shop: context.shop!, accessToken: context.accessToken! },
+          orderID,
+          prize,
+        );
+        return unwrap<{ success: boolean }>(result);
+      });
+
+      return prepareSuccessResponse(
+        {
+          success: prizeFullfilment.success,
+          prize: {
+            id: prize.id,
+            type: prize.type,
+            name: prize.name,
+            discountCode: prize.discountCode,
+            message: prize.message,
+            products: (prize.products ?? []).map((productID: bigint) =>
+              Number(productID),
+            ),
+          },
+          order: {
+            remainingCredit: updateResponse
+              ? updateResponse.remainingCredit
+              : 0,
+          },
+        },
+        "Prize Added to Order and Prize Successfully",
+      );
+    }
+
+    const txResult: {
       success?: boolean;
       prize?: "claimed" | "reserved" | Partial<IPrize>;
       update?:
@@ -427,6 +519,7 @@ const addPrizeToOrderAndPrize = async (
           prize?: "claimed" | "reserved";
           reservation: PrizeReservation;
         } | null = null;
+
         // Step 3: Check if the prize is credit-based
         if (prize.winningProbabilityMode === 2) {
           reservationResult = await unwrap<{
@@ -437,7 +530,7 @@ const addPrizeToOrderAndPrize = async (
             await managePrizeReservationOnAdd(
               ctx,
               tx,
-              shop,
+              context.shop,
               prizeID,
               orderID,
               campaign.id,
@@ -448,12 +541,12 @@ const addPrizeToOrderAndPrize = async (
         // Either claimed or reserved, fallback to generating a new prize
         if (reservationResult && reservationResult.prize) {
           const prizes = await unwrap<IPrize[]>(
-            await getPrizesByCampaignID(tx, shop, campaign.id),
+            await getPrizesByCampaignID(tx, context.shop, campaign.id),
           );
           const result = await unwrap<IPrize>(
             await generatePrize(
               tx,
-              shop,
+              context.shop,
               orderID,
               campaign.id,
               prizes,
@@ -466,19 +559,19 @@ const addPrizeToOrderAndPrize = async (
             winningProbabilityValue: result.winningProbability.value,
           } as unknown as Prize;
           const addResponse = await unwrap<{
-            success: boolean,
-            prize: Partial<IPrize> | "claimed" | "reserved",
+            success: boolean;
+            prize: Partial<IPrize> | "claimed" | "reserved";
             order: {
-              remainingCredit: number
-            }
+              remainingCredit: number;
+            };
           }>(
             await addPrizeToOrderAndPrize(
               admin,
-              shop,
+              context,
               orderAndPrize,
               prize.id,
-            )
-          )
+            ),
+          );
           return addResponse;
         }
 
@@ -492,13 +585,9 @@ const addPrizeToOrderAndPrize = async (
           },
         });
 
-        if (orderAndPrize.remainingCredit <= 0) {
-          throw new HttpError("Credit Not Sufficient Enough To Deduct", 422);
-        }
-
         // Decrement Remaining Credit
         const update = await db.orderAndPrize.update({
-          where: { id: orderAndPrize.id, shop: shop },
+          where: { id: orderAndPrize.id, shop: context.shop },
           include: { campaign: { include: { prizes: true } } },
           data: {
             remainingCredit: {
@@ -514,157 +603,31 @@ const addPrizeToOrderAndPrize = async (
           customerID: Number(update.customerID),
         };
 
-        let emailSent = null;
-        let note = null;
-        let cart = null;
-        let prizeWinning = null;
-
-        if (prize.type === 4) {
-          return { success: true, update: updateResponse };
-        }
-
-        if (prize.type === 2) {
-          const [addShopifyResponse] = await resolveAll([
-            addFreeProductsToOrder(
-              admin,
-              orderID,
-              (prize.products ?? []).map((productID: bigint) =>
-                Number(productID),
-              ),
-            ),
-          ]);
-          if (addShopifyResponse.error) {
-            cart = {
-              success,
-              error: addShopifyResponse.error,
-            };
-          } else {
-            success = true;
-            cart = addShopifyResponse.data;
-          }
-        } else if (prize.type === 1) {
-          const [orderResponse] = await resolveAll([
-            getOrderByID(admin, orderID),
-          ]);
-          if (orderResponse.error) throw new Error(orderResponse.error);
-          const order = orderResponse.data as IOrder;
-          if (!order) throw new HttpError("Order Not Found", 404);
-          if (order.customerEmail) {
-            log(ctx, "Sending Discount Code Email", {
-              recipent: {
-                name: order.customerName,
-                email: order.customerEmail,
-              },
-              prize: {
-                discountCode: prize.discountCode!,
-                message: prize.message ?? undefined,
-              },
-            });
-            const [emailResponse] = await resolveAll([
-              sendDiscountCode({
-                recipent: {
-                  name: order.customerName,
-                  email: order.customerEmail,
-                },
-                prize: {
-                  discountCode: prize.discountCode!,
-                  message: prize.message ?? undefined,
-                },
-              }),
-            ]);
-            emailSent = emailResponse.error ? false : true;
-            success = true;
-          }
-        }
-
-        const [addResponse] = await resolveAll([
-          addPrizeToOrder(Number(orderID), Number(prizeID)),
-        ]);
-        if (addResponse.error) {
-          prizeWinning = {
-            success,
-            error: addResponse.error,
-          };
-        } else {
-          prizeWinning = addResponse.data.prizeSnapshot;
-        }
-
-        if (prize.type === 3) {
-          const [orderResponse] = await resolveAll([
-            getOrderByID(admin, orderID),
-          ]);
-          if (orderResponse.error) throw new Error(orderResponse.error);
-          const order = orderResponse.data as IOrder;
-          if (!order) throw new HttpError("Order Not Found", 404);
-          if (order.customerEmail) {
-            log(ctx, "Sending Custom Prize Email", {
-              recipent: {
-                name: order.customerName,
-                email: order.customerEmail,
-              },
-              prize: {
-                name: prize.name,
-                message: prize.message ?? undefined,
-                image: getFileUrl((prize as unknown as IPrize).imageFile),
-              },
-            });
-            const [emailResponse] = await resolveAll([
-              sendCustomPrizeMessage({
-                recipent: {
-                  name: order.customerName,
-                  email: order.customerEmail,
-                },
-                prize: {
-                  name: prize.name,
-                  message: prize.message ?? undefined,
-                  image: getFileUrl((prize as unknown as IPrize).imageFile),
-                },
-              }),
-            ]);
-            emailSent = emailResponse.error ? false : true;
-          }
-          const [addNoteResponse] = await resolveAll([
-            addPrizeNoteToOrder(admin, shop, orderID),
-          ]);
-          if (addNoteResponse.error) {
-            note = {
-              success,
-              error: addNoteResponse.error,
-            };
-          } else {
-            success = true;
-            note = addNoteResponse.data;
-          }
-        }
-
-        // For credit-based prizes, return result
-        if (reservationResult && reservationResult.success) {
-          return { ...reservationResult, update: updateResponse };
-        }
-
-        log(
-          ctx,
-          "Prize Fulfillment Successful",
-          Object.fromEntries(
-            Object.entries({
-              emailSent,
-              note,
-              cart,
-              prizeWinning,
-            }).filter(([, value]) => value !== null),
+        const prizeFullfilment = await unwrap<{ success: boolean }>(
+          await handlePrizeFullfilment(
+            ctx,
+            { shop: context.shop!, accessToken: context.accessToken! },
+            orderID,
+            prize,
           ),
         );
-        return { success, update: updateResponse };
+
+        // For credit-based prizes
+        if (reservationResult && reservationResult.success) {
+          return { ...reservationResult, update: updateResponse };
+        } else {
+          return { success: prizeFullfilment.success, update: updateResponse };
+        }
       },
       {
-        timeout: 120000, // ✅ 60 seconds (1 minute)
+        timeout: 120000, // ✅ 120 seconds (2 minute)
       },
     );
 
     return prepareSuccessResponse(
       {
-        success: result.success,
-        prize: result.success
+        success: txResult.success,
+        prize: txResult.success
           ? {
               id: prize.id,
               type: prize.type,
@@ -675,9 +638,11 @@ const addPrizeToOrderAndPrize = async (
                 Number(productID),
               ),
             }
-          : result.prize,
+          : txResult.prize,
         order: {
-          remainingCredit: result.update ? result.update.remainingCredit : 0,
+          remainingCredit: txResult.update
+            ? txResult.update.remainingCredit
+            : 0,
         },
       },
       "Prize Added to Order and Prize Successfully",
@@ -705,6 +670,160 @@ const addPrizeToOrderAndPrize = async (
     }
     error(ctx, errMsg, `${err} ${500} ${getStatusText(500)}`);
     return prepareFailedResponse(err, errMsg);
+  }
+};
+
+const handlePrizeFullfilment = async (
+  ctx: string,
+  context: {
+    shop: string;
+    accessToken: string;
+  },
+  orderID: number,
+  prize: Prize,
+) => {
+  let success = false;
+  try {
+    if (!context.shop) throw new HttpError("Unauthorized Access", 401);
+
+    let emailQueued = null;
+    let noteQueued = null;
+    let cartQueued = null;
+    let prizeWinning = null;
+
+    const { id, type, message, discountCode, products } = prize;
+
+    switch (type) {
+      case 1: {
+        await measure("Discount Code", async () => {
+          emailQueue.add(
+            "discount-code",
+            {
+              type: "discount_code",
+              orderID,
+              context,
+              prize: {
+                discountCode: discountCode ?? "",
+                message: message ?? undefined,
+              },
+            },
+            {
+              attempts: 3,
+              backoff: { type: "exponential", delay: 2000 },
+            },
+          );
+          emailQueued = true;
+          success = true;
+        });
+        break;
+      }
+      case 2: {
+        await measure("Add Free Product To Order", async () => {
+          cartQueue.add(
+            "add-free-products",
+            {
+              context,
+              orderID,
+              products: (products ?? []).map((productID: bigint) =>
+                Number(productID),
+              ),
+            },
+            {
+              attempts: 3,
+              backoff: { type: "exponential", delay: 2000 },
+            },
+          );
+          success = true;
+          cartQueued = true;
+        });
+        break;
+      }
+      case 4: {
+        return prepareSuccessResponse(
+          { success: true },
+          "Empty Prize Not Added",
+        );
+      }
+      default: {
+        break;
+      }
+    }
+
+    // Adding the prize in db
+    await measure("Add Prize To DB", async () => {
+      const [addResponse] = await resolveAll([addPrizeToOrder(orderID, id)]);
+      if (addResponse.error) {
+        prizeWinning = {
+          success,
+          error: addResponse.error,
+        };
+      } else {
+        prizeWinning = addResponse.data.prizeSnapshot;
+      }
+    });
+
+    if (prize.type === 3) {
+      await measure("Custom Prize", async () => {
+        emailQueue.add(
+          "custom-prize",
+          {
+            type: "custom_prize",
+            orderID,
+            context,
+            prize: {
+              name: prize.name,
+              message: prize.message ?? undefined,
+              image: getFileUrl((prize as unknown as IPrize).imageFile),
+            },
+          },
+          {
+            attempts: 3,
+            backoff: { type: "exponential", delay: 2000 },
+          },
+        );
+        noteQueue.add(
+          "add-prize-note",
+          {
+            context,
+            orderID,
+          },
+          {
+            attempts: 3,
+            backoff: { type: "exponential", delay: 2000 },
+          },
+        );
+        emailQueued = true;
+        noteQueued = true;
+        success = true;
+      });
+    }
+    log(
+      ctx,
+      "Prize Fulfillment Successful",
+      Object.fromEntries(
+        Object.entries({
+          emailQueued,
+          noteQueued,
+          cartQueued,
+          prizeWinning,
+        }).filter(([, value]) => value !== null),
+      ),
+    );
+    return prepareSuccessResponse(
+      { success },
+      "Prize Fullfilment Successfull.",
+    );
+  } catch (err) {
+    const errMsg = "Prize Fillment Failed";
+    if (err instanceof HttpError) {
+      error(
+        ctx,
+        errMsg,
+        `${err.message} ${err.status} ${getStatusText(err.status)}`,
+      );
+      return prepareFailedResponse(err.message, null, err.status);
+    }
+    return prepareFailedResponse({ success }, errMsg);
   }
 };
 
@@ -792,5 +911,6 @@ export {
   startGameSession,
   createOrderAndPrize,
   addPrizeToOrderAndPrize,
+  handlePrizeFullfilment,
   updateOrderStatus,
 };

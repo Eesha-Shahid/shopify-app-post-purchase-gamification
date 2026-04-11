@@ -26,6 +26,7 @@ const handleButtonMouseLeave = (
 
 const ScratchPrizeReveal: React.FC = () => {
   const remainingCredit = useGameStore((s) => s.remainingCredit);
+  const gameSession = useGameStore(s => s.gameSession);
   const { currentPrize, isScratchedEnough, gameState, startNewGame } =
     useScratchGame();
 
@@ -73,6 +74,7 @@ const ScratchPrizeReveal: React.FC = () => {
           onClick={startNewGame}
           onMouseEnter={handleButtonMouseEnter}
           onMouseLeave={handleButtonMouseLeave}
+          disabled={gameSession.status === 'loading'}
           style={{
             backgroundImage:
               "linear-gradient(111.55deg, #FF0BFF 8.04%, #6853FF 50.47%, #6EFFFF 88.27%)",
@@ -91,7 +93,14 @@ const ScratchPrizeReveal: React.FC = () => {
             shadow-md
           "
         >
-          Play Again
+          {gameSession.status === "loading" ? (
+            <span className="flex items-center justify-center gap-2">
+              <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
+              Starting...
+            </span>
+          ) : (
+            <>Play Again</>
+          )}
         </button>
       )}
     </div>

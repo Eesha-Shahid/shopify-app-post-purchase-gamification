@@ -2,7 +2,6 @@ import type { ActionFunctionArgs } from "react-router";
 import {
   appUsageRecordCreate,
   createOrderAndPrize,
-  sendGamificationCampaignLink,
 } from "app/api";
 import { authenticate } from "../shopify.server";
 
@@ -15,6 +14,7 @@ import {
   signGameToken,
 } from "app/utils";
 import { error, log } from "app/utils/logger";
+import { emailQueue } from "redis/lib/queues.server";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/orders.create.tsx";
@@ -36,7 +36,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     const gameToken = payload.checkout_token;
     const hmac = signGameToken(gameToken);
 
-    let emailSent = false;
+    let emailQueued = false;
     let usageRecord = null;
 
     // Creates order and prize record in db
@@ -71,18 +71,15 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       // 1️⃣ Send Email
       if (payload.contact_email) {
         try {
-          const [emailResponse] = await resolveAll([
-            sendGamificationCampaignLink({
+          await emailQueue.add("gamification-link", {
+            type: "gamification-link",
+            recipient: {
               name: payload.billing_address.name,
               email: payload.contact_email,
-              link: buildGameLink(shop, gameToken, hmac),
-            }),
-          ]);
-
-          if (emailResponse.error) {
-            errors.push(`Sending Email to ${payload.contact_email} failed: ${emailResponse.error}`);
-          }
-          emailSent = true;
+            },
+            link: buildGameLink(shop, gameToken, hmac),
+          })
+          emailQueued = true;
         } catch (err: any) {
           errors.push(`Sending Email to ${payload.contact_email} failed: ${err.message}`);
         }
@@ -121,7 +118,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
       log(ctx, "Successfully Processed Order Creation Webhook", {
         order: createResult.data,
-        emailSent,
+        emailQueued,
         usageRecord,
       });
       return prepareSuccessResponse(

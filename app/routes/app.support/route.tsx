@@ -1,17 +1,24 @@
-import { ActionFunctionArgs } from "react-router";
-import { sendSupportRequest } from "app/api";
-import { Accordion, PageLayout, SupportForm, Typography } from "app/components";
-import { SupportFormType } from "app/definitions/types";
-import { authenticate } from "app/shopify.server";
 import { useState } from "react";
+import { ActionFunctionArgs } from "react-router";
+import { authenticate } from "app/shopify.server";
+import { emailQueue } from "redis/lib/queues.server";
+import { SupportFormType } from "app/definitions/types";
+import { Accordion, PageLayout, SupportForm, Typography } from "app/components";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { session } = await authenticate.admin(request);
-  const formData = Object.fromEntries(await request.formData());
-  return await sendSupportRequest({
-    ...(formData as unknown as SupportFormType),
-    shop: `https://${session.shop}`,
-  });
+  const formData = Object.fromEntries(await request.formData()) as unknown as SupportFormType;
+  await emailQueue.add("support-request", {
+    type: "support-request",
+    sender: {
+      name: `${formData.firstName} ${formData.lastName}`,
+      email: formData.email
+    },
+    phone: formData.phone,
+    message: formData.message,
+    shop: `https://${session.shop}`
+  })
+  return null;
 };
 
 

@@ -1,11 +1,7 @@
 import "./App.css";
 import { useEffect } from "react";
 import { useGameStore } from "@src/stores/useGameStore";
-import {
-  Loader,
-  ScratchGame,
-  TreasureBoxGame,
-} from "@src/components";
+import { GameLoader, ScratchGame, TreasureBoxGame } from "@src/components";
 import { Box3DProvider } from "./components/3d_box/Box3DContext";
 import BoxMainGame from "./components/3d_box/BoxMainGame";
 import { BlindBoxProvider } from "./components/blind_box/BlindBoxContext";
@@ -34,42 +30,49 @@ function App() {
       setVH();
       window.addEventListener("resize", setVH);
       return () => window.removeEventListener("resize", setVH);
-    }  
+    }
   }, [gameData.error]);
 
   if (gameData.loading) {
-    return <Loader />;
+    return (
+      <div className="absolute inset-0 flex items-center justify-center">
+        <GameLoader />
+      </div>
+    );
   }
 
   const features = [
     {
       icon: Trophy,
       title: "Reward loyalty",
-      description: "Give customers points, badges, and milestones after every purchase.",
+      description:
+        "Give customers points, badges, and milestones after every purchase.",
     },
     {
       icon: Sparkles,
       title: "Drive repeat visits",
-      description: "Treasure boxes and challenges bring customers back to your store.",
+      description:
+        "Treasure boxes and challenges bring customers back to your store.",
     },
     {
       icon: Shield,
       title: "No dev work needed",
-      description: "Installs directly into your Shopify theme in minutes, no code required.",
+      description:
+        "Installs directly into your Shopify theme in minutes, no code required.",
     },
   ];
 
   if (gameData.error) {
     return (
-      <div className="bg-white flex flex-col items-center justify-center min-h-screen px-6" style={{ height: "calc(var(--vh) * 100)" }}>
+      <div
+        className="bg-white flex flex-col items-center justify-center min-h-screen px-6"
+        style={{ height: "calc(var(--vh) * 100)" }}
+      >
         <div className="max-w-md w-full text-center">
-
-          <h1 className="mx-auto mb-6">
-             🎮
-          </h1>
+          <h1 className="mx-auto mb-6">🎮</h1>
 
           <p className="text-lg md:text-2xl lg:text-3xl font-bold text-gray-800 mb-4">
-             ShopXR Post Purchase Gamification
+            ShopXR Post Purchase Gamification
           </p>
 
           <p className="text-sm md:text-lg text-gray-600 mb-6">
@@ -79,11 +82,18 @@ function App() {
 
           <div className="flex flex-col gap-2.5 mb-8 text-left">
             {features.map(({ icon: Icon, title, description }) => (
-              <div key={title} className="flex items-start gap-3 p-3.5 border border-gray-100 rounded-lg">
+              <div
+                key={title}
+                className="flex items-start gap-3 p-3.5 border border-gray-100 rounded-lg"
+              >
                 <Icon className="w-4.5 h-4.5 text-gray-400 shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-medium text-gray-900 mb-0.5">{title}</p>
-                  <p className="text-xs text-gray-500 leading-relaxed">{description}</p>
+                  <p className="text-sm font-medium text-gray-900 mb-0.5">
+                    {title}
+                  </p>
+                  <p className="text-xs text-gray-500 leading-relaxed">
+                    {description}
+                  </p>
                 </div>
               </div>
             ))}
@@ -97,7 +107,6 @@ function App() {
           >
             Learn more <ArrowUpRight className="w-4 h-4" />
           </a>
-
         </div>
       </div>
     );
