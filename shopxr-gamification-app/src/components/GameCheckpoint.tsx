@@ -69,13 +69,13 @@ const GameCheckpoint:React.FC<IGameCheckpoint> = ({ game, startModal }) => {
             gap-2 mx-auto cursor-pointer
             ${gameSession.status === 'loading' 
               ? "bg-gray-400 cursor-not-allowed" 
-              : "bg-black hover:bg-black/90 hover:border-black"
+              : "bg-black! hover:bg-black/90! hover:border-black!"
             }`}
 
         >
           {gameSession.status === 'loading'  ? (
             <>
-              <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
+              <span className="animate-spin h-4 w-4 border-2 border-white! border-t-transparent rounded-full" />
               Starting...
             </>
           ) : (

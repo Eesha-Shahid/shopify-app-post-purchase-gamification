@@ -35,7 +35,7 @@ function App() {
 
   if (gameData.loading) {
     return (
-      <div className="absolute inset-0 flex items-center justify-center">
+      <div className="absolute inset-0 flex items-center justify-center bg-gray-950">
         <GameLoader />
       </div>
     );
