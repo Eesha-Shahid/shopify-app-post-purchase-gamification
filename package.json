@@ -17,7 +17,7 @@
     "worker:note": "tsx watch redis/worker/note.worker.ts",
     "worker:cart": "tsx watch redis/worker/cart.worker.ts",
     "workers": "concurrently \"npm run worker:email\" \"npm run worker:note\" \"npm run worker:cart\"",
-    "worker:prod": "tsx redis/worker/index.ts",
+    "worker:prod": "prisma generate && tsx redis/worker/index.ts",
     "lint": "eslint --ignore-path .gitignore --cache --cache-location ./node_modules/.cache/eslint .",
     "shopify": "shopify",
     "prisma": "prisma",
