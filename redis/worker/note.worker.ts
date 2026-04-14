@@ -23,7 +23,6 @@ const worker = new Worker<NoteJobData>(
     const [response] = await resolveAll([
       addPrizeNoteToOrder(context, orderID),
     ]);
-    console.log({ response })
     if (response.error) throw new Error(response.error);
     return { duration: Date.now() - start };
   },

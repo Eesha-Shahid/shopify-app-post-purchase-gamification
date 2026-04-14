@@ -61,7 +61,7 @@ const updateOrderNote = async (
   }
 };
 
-const getOrderAndPrizeByID = async (
+const getPrizesByOrderID = async (
   shop: string,
   orderID: number,
 ): Promise<Response> => {
@@ -69,29 +69,24 @@ const getOrderAndPrizeByID = async (
     if (!orderID) throw new HttpError("Missing Order ID", 400);
     const data = await db.orderAndPrize.findUnique({
       where: { id: orderID, shop: shop },
-      include: { campaign: true, prizes: { include: { prize: true } } },
+      include: { prizes: true },
     });
     if (!data) throw new HttpError("Order And Prize Not Found", 404);
 
-    const response = {
-      ...data,
-      id: Number(data.id),
-      orderNumber: Number(data.orderNumber),
-      customerID: Number(data.customerID),
-      gameType: data.campaign?.gameType,
-      prizes: data.prizes.map(
-        (prize: Partial<IPrize> & { orderAndPrizeID: bigint }) => ({
-          ...prize,
-          orderAndPrizeID: Number(prize.orderAndPrizeID),
-          products: (
-            (prize as unknown as { products: bigint[] }).products ?? []
-          ).map((productID: bigint) => Number(productID)),
-        }),
-      ),
-    };
+    const prizes = data.prizes.map((winning) => {
+      const snapshot = winning.prizeSnapshot as Partial<IPrize> & {
+        products?: bigint[];
+      };
+
+      return {
+        ...snapshot,
+        orderAndPrizeID: Number(winning.orderAndPrizeID),
+        products: (snapshot.products ?? []).map((id) => Number(id)),
+      };
+    });
 
     return prepareSuccessResponse(
-      response,
+      prizes,
       "Order And Prizes Fetched Successfully",
     );
   } catch (error) {
@@ -112,16 +107,13 @@ const addPrizeNoteToOrder = async (
   try {
     if (!context.shop) throw new HttpError("Unauthorized Access", 401);
     const [orderAndPrize] = await resolveAll([
-      getOrderAndPrizeByID(context.shop, orderID),
+      getPrizesByOrderID(context.shop, orderID),
     ]);
     if (orderAndPrize.error) throw new Error(orderAndPrize.error);
-
-    const prizes = orderAndPrize.data.prizes
-      .filter((item: { prize: IPrize }) => item.prize?.type === 3)
-      .map(
-        (item: { prize: IPrize; prizeSnapshot?: PrizeSnapshot }) =>
-          item.prizeSnapshot?.name ?? item.prize.name,
-      );
+    
+    const prizes = orderAndPrize.data
+    .filter((item: PrizeSnapshot) => item?.type === 3)
+    .map((item: PrizeSnapshot) => item.name);
 
     // 1) Aggregate counts by prize name
     const counts = new Map<string, number>();
@@ -183,6 +175,4 @@ const addPrizeNoteToOrder = async (
   }
 };
 
-export {
-  addPrizeNoteToOrder
-}
+export { addPrizeNoteToOrder };

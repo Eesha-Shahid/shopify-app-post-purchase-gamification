@@ -70,7 +70,7 @@ export const getGameHeader = (credits: number): string => {
   const creditText = `${credits} game ${credits === 1 ? "credit" : "credits"}`;
   const actionText =
     credits > 0
-      ? "Play again and win your prize."
+      ? "Select to start and win your prize."
       : "Shop to earn more game credits.";
 
   return `You have ${creditText} left. ${actionText}`;

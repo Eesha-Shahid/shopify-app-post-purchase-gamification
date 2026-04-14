@@ -1,12 +1,25 @@
+import { useRouteLoaderData } from "react-router";
+import { IRootData } from "app/routes/app";
+import { DateSchedulerProps } from "./types";
+import { DateTime } from "luxon";
 import {
   CustomInlineError,
   CustomTimepicker,
   PopoverDateField,
   Typography,
 } from "app/components";
-import { DateSchedulerProps } from "./types";
 
 const DateScheduler = (props: DateSchedulerProps) => {
+  const { ianaTimezone } = useRouteLoaderData("routes/app") as IRootData;
+  const abbr = DateTime.now()
+    .setZone(ianaTimezone)
+    .toFormat("ZZ")        // +08:00
+    .replace(":00", "")    // +08
+    .replace("+0", "+")    // optional: +08 → +8
+    .replace("-0", "-");   // optional: -08 → -8
+
+  const formattedAbbr = `UTC${abbr}`;
+
   enum ColumnKey {
     StartDate = "startDate",
     EndDate = "endDate",
@@ -21,7 +34,7 @@ const DateScheduler = (props: DateSchedulerProps) => {
         <div className="flex-1">
           <PopoverDateField
             id={`dateScheduler-${ColumnKey.StartDate}`}
-            label="Start date"
+            label="Start Date"
             value={props.start.date.value}
             onChange={(value) => props.start.date.onChange(value)}
           />
@@ -29,7 +42,7 @@ const DateScheduler = (props: DateSchedulerProps) => {
         <div className="flex-1">
           <CustomTimepicker
             id="start-time"
-            label="Start Time"
+            label={`Start Time (${formattedAbbr})`}
             value={props.start.time.value}
             onChange={props.start.time.onChange}
           />
@@ -55,7 +68,7 @@ const DateScheduler = (props: DateSchedulerProps) => {
           <div className="flex-1">
             <PopoverDateField
               id={`dateScheduler-${ColumnKey.EndDate}`}
-              label="End date"
+              label="End Date"
               value={props.end.date.value}
               onChange={(value) => props.end.date.onChange(value)}
             />
@@ -63,7 +76,7 @@ const DateScheduler = (props: DateSchedulerProps) => {
           <div className="flex-1">
             <CustomTimepicker
               id="end-time"
-              label="End Time"
+              label={`End Time (${formattedAbbr})`}
               value={props.end.time.value}
               onChange={props.end.time.onChange}
             />

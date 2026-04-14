@@ -144,6 +144,7 @@ const CustomTextfield: React.FC<CustomTextfieldProps> = ({
           value={currentValue}
           placeholder={placeholder}
           rows={5}
+          maxLength={170}
           {...(onChange ? { onChange: handleEvent } : { onInput: handleEvent })}
         />
       );

@@ -92,20 +92,19 @@ const GameCheckpoint:React.FC<IGameCheckpoint> = ({ game, startModal }) => {
   const OutOfCreditModal = () => {
     return (
       <div className="flex flex-col items-center justify-center p-8 text-center text-gray-800">
-        <div className="text-6xl mb-4">🪙</div>
         <h2 className="text-2xl font-bold text-red-500 mb-3">
-          Out of Credits
+          Out of Game Credits
         </h2>
         <p className="text-gray-600 text-lg mb-6 max-w-md">
-          You’ve used all your credits for this game. Earn more credits by shopping with us again!
+          You have used all your same credits. Earn more game credits by shopping with us again!
         </p>
         <a
           href={storeURL}
           target="_blank"
           rel="noopener noreferrer"
-          className="px-6 py-2 bg-black hover:bg-gray-800 !text-white font-medium rounded-lg shadow-md transition"
+          className="px-6 py-2 bg-black hover:bg-gray-800 text-white! font-medium rounded-lg shadow-md transition"
         >
-          Conntinue Shopping
+          Continue Shopping
         </a>
       </div>
     )

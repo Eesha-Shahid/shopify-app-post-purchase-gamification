@@ -252,3 +252,16 @@ model CronLog {
   @@index([shop, year, month])
   @@map("cron_log")
 }
+
+model UsageRecord {
+  id          Int      @id @default(autoincrement())
+  shop        String
+  orderID     BigInt   @unique
+  amount      Float
+  description String
+  status      Int      @default(0) // 0 = pending, 1 = billed, 2 = cancelled
+  createdAt   DateTime @default(now())
+
+  @@index([shop])
+  @@index([status])
+}

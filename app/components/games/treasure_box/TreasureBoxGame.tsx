@@ -208,7 +208,7 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
 
   const InstructionModal = () => (
     <div className="absolute inset-0 bg-white/40 flex items-center justify-center p-3 z-100">
-      <div className="bg-[#101010] text-white p-10 rounded-3xl max-w-sm w-full flex flex-col gap-3">
+      <div className="bg-[#101010] text-white p-10 rounded-3xl max-w-sm w-full flex flex-col gap-3 max-h-[70vh]">
         {/* Header */}
         <div className="flex justify-between items-center">
           <p className="text-lg font-bold">Prizes You Can Win</p>
@@ -219,7 +219,7 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
         </div>
 
         {/* Prize list */}
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 overflow-y-auto pr-2">
           {prizes.map((prize: IPrize, index: number) => {
             if (prize.type === 4) return null;
 
@@ -286,7 +286,7 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
       <div ref={selectedBoxRef} className="mb-0 md:mb-8">
         {state.selectedBox !== null && state.boxResults[state.selectedBox] && (
           <img
-            src="/game_assets/treasure_box/box_prize1.webp"
+            src="/game_assets/treasure_box/box_prize1.png"
             alt={getPrizeInfo(state.boxResults[state.selectedBox]!).text}
             className="w-40 h-40 md:w-52 md:h-52 lg:w-56 lg:h-56 object-contain drop-shadow-2xl"
           />
@@ -406,7 +406,7 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
 
         {/* Footer */}
         <footer className="w-full py-4 flex justify-center">
-          <div className="flex items-center justify-center gap-2">
+          <div className="flex items-center justify-center gap-1.5">
             <span className="text-white text-sm font-normal">Powered by</span>
             <img
               src="/assets/logos/logo-white.png"

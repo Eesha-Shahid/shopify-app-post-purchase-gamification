@@ -1,0 +1,19 @@
+name: Monthly Usage Records Billing
+
+on:
+  schedule:
+    - cron: "0 0 1 * *"
+  workflow_dispatch:
+
+jobs:
+  bill-usage-records:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Call billing cron endpoint
+        run: |
+          echo "Triggering usage records billing"
+
+          curl -X POST "${{ secrets.SHOPIFY_APP_URL }}/api/cron/bill-usage-records" \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
+            -H "Content-Type: application/json"

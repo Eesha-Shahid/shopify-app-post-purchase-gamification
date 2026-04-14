@@ -17,6 +17,9 @@ type Pages = {
   "/webhooks/app/orders/cancelled": {
     params: {};
   };
+  "/api/cron/bill-usage-records": {
+    params: {};
+  };
   "/webhooks/app/refunds/create": {
     params: {};
   };
@@ -80,11 +83,15 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/webhooks/app/orders/cancelled" | "/webhooks/app/refunds/create" | "/webhooks/app/orders/create" | "/webhooks/app/scopes_update" | "/webhooks/app/uninstalled" | "/api/cron/sync-analytics" | "/api/checkout" | "/auth/login" | "/api/game" | "/auth/*" | "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy";
+    page: "/" | "/webhooks/app/orders/cancelled" | "/api/cron/bill-usage-records" | "/webhooks/app/refunds/create" | "/webhooks/app/orders/create" | "/webhooks/app/scopes_update" | "/webhooks/app/uninstalled" | "/api/cron/sync-analytics" | "/api/checkout" | "/auth/login" | "/api/game" | "/auth/*" | "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy";
   };
   "routes/webhooks.app.orders.cancelled.tsx": {
     id: "routes/webhooks.app.orders.cancelled";
     page: "/webhooks/app/orders/cancelled";
+  };
+  "routes/api.cron.bill-usage-records.tsx": {
+    id: "routes/api.cron.bill-usage-records";
+    page: "/api/cron/bill-usage-records";
   };
   "routes/webhooks.app.refunds.create.tsx": {
     id: "routes/webhooks.app.refunds.create";
@@ -171,6 +178,7 @@ type RouteFiles = {
 type RouteModules = {
   "root": typeof import("./app/root.tsx");
   "routes/webhooks.app.orders.cancelled": typeof import("./app/routes/webhooks.app.orders.cancelled.tsx");
+  "routes/api.cron.bill-usage-records": typeof import("./app/routes/api.cron.bill-usage-records.tsx");
   "routes/webhooks.app.refunds.create": typeof import("./app/routes/webhooks.app.refunds.create.tsx");
   "routes/webhooks.app.orders.create": typeof import("./app/routes/webhooks.app.orders.create.tsx");
   "routes/webhooks.app.scopes_update": typeof import("./app/routes/webhooks.app.scopes_update.tsx");

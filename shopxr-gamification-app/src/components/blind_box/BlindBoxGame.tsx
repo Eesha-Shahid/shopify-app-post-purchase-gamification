@@ -467,7 +467,7 @@ export default function BlindBoxGame(): JSX.Element {
           </div>
 
           <footer className="w-full py-4 flex justify-center">
-            <div className="flex items-center justify-center gap-2">
+            <div className="flex items-center justify-center gap-1.5">
               <span className="text-white text-xs md:text-base font-normal">
                 Powered by
               </span>

@@ -1,7 +1,7 @@
 import type { ActionFunctionArgs } from "react-router";
 import {
-  appUsageRecordCreate,
   createOrderAndPrize,
+  createUsageRecord,
 } from "app/api";
 import { authenticate } from "../shopify.server";
 
@@ -32,7 +32,6 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       },
     });
 
-
     const gameToken = payload.checkout_token;
     const hmac = signGameToken(gameToken);
 
@@ -57,15 +56,10 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     )
       throw new Error(createResult.error);
 
-    if (createResult.error &&
-      createResponse.status !== 409) {
-        log(ctx, createResult.error)
-        return prepareSuccessResponse(
-          null,
-          createResult.error,
-        );
-      }
-    else if (createResult.data && createResult.data.remainingCredit >= 1) {
+    if (createResult.error && createResponse.status === 409 || createResponse.status === 422) {
+      log(ctx, createResult.error);
+      return prepareSuccessResponse(null, createResult.error);
+    } else if (createResult.data && createResult.data.remainingCredit >= 1) {
       const errors: string[] = [];
 
       // 1️⃣ Send Email
@@ -78,10 +72,12 @@ export const action = async ({ request }: ActionFunctionArgs) => {
               email: payload.contact_email,
             },
             link: buildGameLink(shop, gameToken, hmac),
-          })
+          });
           emailQueued = true;
         } catch (err: any) {
-          errors.push(`Sending Email to ${payload.contact_email} failed: ${err.message}`);
+          errors.push(
+            `Sending Email to ${payload.contact_email} failed: ${err.message}`,
+          );
         }
       }
 
@@ -91,24 +87,26 @@ export const action = async ({ request }: ActionFunctionArgs) => {
           const fee = Number(payload.total_price) * 0.019;
 
           const [recordCreateResponse] = await resolveAll([
-            appUsageRecordCreate(
-              admin,
-              fee,
-              `[Order #${payload.order_number}] Credit order fee - 1.9% of $${payload.total_price}`,
-            ),
+            createUsageRecord({
+              shop,
+              orderID: payload.admin_graphql_api_id.split("/").pop(),
+              amount: Number(fee.toFixed(2)),
+              description: `[Order #${payload.order_number}] Credit order fee - 1.9% of $${payload.total_price}`,
+            }),
           ]);
 
           if (recordCreateResponse.error) {
-            errors.push(`App Usage charge for Order #${payload.order_number} failed: ${recordCreateResponse.error}`);
+            errors.push(`Usage charge for Order #${payload.order_number} failed: ${recordCreateResponse.error}`);
           }
 
           usageRecord = {
             id: recordCreateResponse.data,
             fee: fee,
           };
-
         } catch (err: any) {
-          errors.push(`App Usage Charge for Order #${payload.order_number} failed: ${err.message}`);
+          errors.push(
+            `App Usage Charge for Order #${payload.order_number} failed: ${err.message}`,
+          );
         }
       }
 
@@ -126,7 +124,6 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         "Order And Prize Created Successfully",
       );
     }
-
   } catch (err) {
     error(
       ctx,

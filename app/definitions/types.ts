@@ -57,7 +57,7 @@ export interface IBasePrize {
   message?: string;
   winningProbability: IWinningProbability;
   imageFile: CustomFile | null;
-  deletedAt: Date | string | null;
+  deletedAt?: Date | string | null;
 }
 
 export interface ICouponPrize extends IBasePrize {
@@ -99,7 +99,7 @@ export interface IGamificationCampaign {
   creditPerAmount: number | null;
   prizes: IPrize[];
   ordersAndPrizes: IOrderAndPrize[];
-  deletedAt: string | null;
+  deletedAt?: string | null;
 }
 
 export interface IAddress {
@@ -163,3 +163,10 @@ export interface PrizeSnapshot {
   imageFileID?: string;
 }
 
+export interface IUsageRecord {
+  shop: string;
+  orderID: number;
+  amount: number;
+  description: string;
+  status: number;
+}

@@ -463,6 +463,39 @@ const addPrizeToOrderAndPrize = async (
 
     // Step 4: Probability based prize — just increment playcount and decrement credit
     if (prize.winningProbabilityMode === 1) {
+      const prizeFullfilment = await measure("Prize Fulfilment", async () =>
+        unwrap<{ success: boolean }>(
+          await handlePrizeFullfilment(
+            ctx,
+            { shop: context.shop!, accessToken: context.accessToken! },
+            orderID,
+            prize,
+          ),
+        ),
+      );
+
+      if (!prizeFullfilment.success) {
+        return prepareSuccessResponse(
+          { 
+            success: false,
+            prize: {
+              id: prize.id,
+              type: prize.type,
+              name: prize.name,
+              discountCode: prize.discountCode,
+              message: prize.message,
+              products: (prize.products ?? []).map((productID: bigint) =>
+                Number(productID),
+              ),
+            },
+            order: {
+              remainingCredit: orderAndPrize.remainingCredit
+            },
+          },
+          "Prize fulfilment failed — credit not deducted",
+        );
+      }
+
       await measure("Increment Playcount", () =>
         db.gamificationCampaign.update({
           where: { id: campaign.id },
@@ -485,17 +518,6 @@ const addPrizeToOrderAndPrize = async (
         customerID: Number(update.customerID),
       };
 
-      const prizeFullfilment = await measure("Prize Fulfilment", async () =>
-        unwrap<{ success: boolean }>(
-          await handlePrizeFullfilment(
-            ctx,
-            { shop: context.shop!, accessToken: context.accessToken! },
-            orderID,
-            prize,
-          ),
-        ),
-      );
-
       return prepareSuccessResponse(
         {
           success: prizeFullfilment.success,
@@ -509,7 +531,11 @@ const addPrizeToOrderAndPrize = async (
               Number(productID),
             ),
           },
-          order: { remainingCredit: updateResponse.remainingCredit },
+          order: {
+            remainingCredit: prizeFullfilment.success
+              ? updateResponse.remainingCredit
+              : orderAndPrize.remainingCredit,
+          },
         },
         "Prize Added to Order and Prize Successfully",
       );
@@ -566,14 +592,19 @@ const addPrizeToOrderAndPrize = async (
             }
           : null,
         order: {
-          remainingCredit: txResult.update ? txResult.update.remainingCredit : 0,
+          remainingCredit: txResult.update
+            ? txResult.update.remainingCredit
+            : 0,
         },
       },
       "Prize Added to Order and Prize Successfully",
     );
   } catch (err) {
     const errMsg = "Failed to Add Prize to Order And Prize";
-    if (err instanceof Error && err.message.includes("Transaction already closed")) {
+    if (
+      err instanceof Error &&
+      err.message.includes("Transaction already closed")
+    ) {
       error(ctx, "Transaction Timeout", err.message);
       return prepareFailedResponse(
         "Transaction timeout - operation took too long",
@@ -581,7 +612,11 @@ const addPrizeToOrderAndPrize = async (
         500,
       );
     } else if (err instanceof HttpError) {
-      error(ctx, errMsg, `${err.message} ${err.status} ${getStatusText(err.status)}`);
+      error(
+        ctx,
+        errMsg,
+        `${err.message} ${err.status} ${getStatusText(err.status)}`,
+      );
       return prepareFailedResponse(err.message, null, err.status);
     }
     error(ctx, errMsg, `${err} ${500} ${getStatusText(500)}`);
@@ -754,13 +789,21 @@ const updateOrderStatus = async (
     if (!shop) throw new HttpError("Unauthorized Access", 401);
     if (!orderID) throw new HttpError("Missing Order ID", 400);
 
-    const orderAndPrize = await db.orderAndPrize.findUnique({
+    const result = await db.orderAndPrize.findUnique({
       where: { id: orderID, shop },
       include: { campaign: true },
     });
 
-    if (!orderAndPrize) throw new HttpError("Order Not Found", 404);
-
+    
+    if (!result) throw new HttpError("Invalid Order ID", 404);
+    
+    const orderAndPrize = {
+      ...result, 
+      id: Number(result.id),
+      orderNumber: Number(result.orderNumber),
+      customerID: Number(result.customerID)
+    }
+    
     if (
       status === OrderStatus.Refunded &&
       orderAndPrize.status === OrderStatus.Cancelled

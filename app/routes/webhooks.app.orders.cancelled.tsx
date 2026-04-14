@@ -7,15 +7,19 @@ import {
   resolveAll,
 } from "app/utils";
 import { error, log } from "app/utils/logger";
-import { updateOrderStatus } from "app/api";
-import { OrderStatus } from "app/constants/enums";
+import { updateOrderStatus, updateUsageRecord } from "app/api";
+import { OrderStatus, UsageRecordStatus } from "app/constants/enums";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/orders.cancelled.tsx";
   try {
     const { admin, payload, shop } = await authenticate.webhook(request);
     if (!admin) {
-      return prepareFailedResponse("Unauthorized Access", "Failed to Process Refund Creation Webhook", 401)
+      return prepareFailedResponse(
+        "Unauthorized Access",
+        "Failed to Process Refund Creation Webhook",
+        401,
+      );
     }
 
     const order = {
@@ -26,15 +30,27 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       shop,
       order,
     });
-    const [cancelResponse] = await resolveAll([
+    const [cancelResponse, recordResponse] = await resolveAll([
       updateOrderStatus(admin, shop, order.id, OrderStatus.Cancelled),
+      updateUsageRecord(admin, {
+        shop,
+        orderID: order.id,
+        status: UsageRecordStatus.Cancelled,
+      }),
     ]);
     if (cancelResponse.error) {
       throw new Error(cancelResponse.error);
     }
+    if (recordResponse.error) {
+      throw new Error(recordResponse.error);
+    }
     log(ctx, "Successfully Cancelled Order and Reset Credits", {
       shop,
-      order: { ...order, remainingCredit: cancelResponse.data.remainingCredit },
+      order: {
+        ...order,
+        remainingCredit: cancelResponse.data.remainingCredit,
+      },
+      usageRecord: recordResponse.data,
     });
     return prepareSuccessResponse(
       {

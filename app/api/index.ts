@@ -67,8 +67,9 @@ import {
   replacePrizeReservation,
   getUnclaimedPrizeReservation,
   claimPrizeReservation,
-  managePrizeReservationOnAdd
+  managePrizeReservationOnAdd,
 } from "./prize-reservation.server";
+import { createUsageRecord, updateUsageRecord, billUsageRecords } from "./usage-record.server";
 
 export {
   // Product
@@ -112,6 +113,11 @@ export {
   claimPrizeReservation,
   managePrizeReservationOnAdd,
 
+  // Usage Records
+  createUsageRecord,
+  updateUsageRecord,
+  billUsageRecords,
+
   // File
   uploadFile,
   deleteFiles,
@@ -147,5 +153,5 @@ export {
   // Widget
   getWidgetSettings,
   createWidgetSettings,
-  updateWidgetSettings,  
+  updateWidgetSettings,
 };
