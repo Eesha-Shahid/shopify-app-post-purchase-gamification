@@ -2,7 +2,7 @@ name: Monthly Usage Records Billing
 
 on:
   schedule:
-    - cron: "0 0 1 * *"
+    - cron: "0 0 1 * *" # Runs at 00:00 UTC on the 1st of every month
   workflow_dispatch:
 
 jobs:
@@ -10,10 +10,19 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Get current date
+        id: date
+        run: |
+          echo "year=$(date -u +%Y)" >> $GITHUB_OUTPUT
+          echo "month=$(date -u +%m | sed 's/^0//')" >> $GITHUB_OUTPUT
+
       - name: Call billing cron endpoint
         run: |
-          echo "Triggering usage records billing"
+          YEAR=${{ steps.date.outputs.year }}
+          MONTH=${{ steps.date.outputs.month }}
+          echo "Triggering usage records billing for $YEAR-$MONTH"
 
           curl -X POST "${{ secrets.SHOPIFY_APP_URL }}/api/cron/bill-usage-records" \
             -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
-            -H "Content-Type: application/json"
+            -H "Content-Type: application/json" \
+            -d "{\"year\": $YEAR, \"month\": $MONTH}"
