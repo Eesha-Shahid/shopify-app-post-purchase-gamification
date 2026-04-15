@@ -416,8 +416,7 @@ const addPrizeToOrderAndPrize = async (
     if (!prizeID) throw new HttpError("Missing Prize ID", 400);
     let prize = await unwrap<Prize>(await getPrizeByID(prizeID));
 
-    // Step 3: Handle reservation OUTSIDE transaction (uses Redis lock internally)
-    // If credit-based, validate/claim reservation first
+    // Step 3: If credit-based, validate/claim reservation first
     if (prize.winningProbabilityMode === 2) {
       const reservationResult = await unwrap<{
         success: boolean;
