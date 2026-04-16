@@ -26,6 +26,7 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
         ...state,
         gamePhase: "boxSelected",
         selectedBox: action.boxIndex,
+        chances: state.chances - 1,
         boxResults: state.boxResults.map((result, index) =>
           index === action.boxIndex ? action.result : result,
         ),
@@ -33,7 +34,6 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
     case "PLAY_AGAIN":
       return {
         ...state,
-        chances: state.chances - 1,
         gamePhase: "initial",
         selectedBox: null,
         boxResults: [null, null, null],

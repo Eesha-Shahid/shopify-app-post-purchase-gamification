@@ -124,6 +124,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         "Order And Prize Created Successfully",
       );
     }
+    return prepareSuccessResponse(null, "Order Creationg Webhook Processed Successfully")
   } catch (err) {
     error(
       ctx,
