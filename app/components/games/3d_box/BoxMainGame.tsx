@@ -412,7 +412,7 @@ const BoxMainGame: React.FC = () => {
                 <img
                   src={
                     getFileUrl(prize.imageFile) ??
-                    "/game_assets/treasure_box/box_prize1.webp"
+                    "/game_assets/treasure_box/box_prize1.png"
                   }
                   alt={prize.name}
                   className="w-18 h-18 object-contain"

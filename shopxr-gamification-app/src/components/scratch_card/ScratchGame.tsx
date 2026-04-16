@@ -121,37 +121,37 @@ const ScratchGame: React.FC = () => {
         </p>
       </div>
 
-      {gameSession.status === 'loading' && 
+      {gameSession.status === "loading" && (
         <div className="absolute inset-0 flex items-center justify-center">
           <ScratchCardLoader />
         </div>
-      }
+      )}
 
       {/* Game Area */}
       <div className="relative flex-1 min-h-0 flex flex-col w-fullitems-center justify-start">
-          <div className="max-w-2xl mx-auto px-4 md:px-0 h-full ">
-            {gameState === "scratching" && gameSession.status !== "loading" ? (
-              <div className="flex justify-center h-full items-center">
-                <div
-                  className="
-                    relative
-                    w-[90vw]
-                    h-[360px] md:h-[400px]
-                    rounded-xl
-                    bg-center bg-contain bg-no-repeat
-                    flex flex-col items-center justify-center text-center
-                    p-4 sm:p-6
-                    mb-20
-                  "
-                  style={{
-                    backgroundImage:
-                      "url('/game_assets/scratch/scratch_card.png')",
-                  }}
-                >
-                  {/* Content */}
-                  <div className="relative z-10 flex flex-col items-center gap-4">
-                    <span
-                      className="
+        <div className="max-w-2xl mx-auto px-4 md:px-0 h-full z-100">
+          {gameState === "scratching" && gameSession.status !== "loading" ? (
+            <div className="flex justify-center h-full items-center">
+              <div
+                className="
+                  relative
+                  w-[90vw]
+                  h-[360px] md:h-[400px]
+                  rounded-xl
+                  bg-center bg-contain bg-no-repeat
+                  flex flex-col items-center justify-center text-center
+                  p-4 sm:p-6
+                  mb-20
+                "
+                style={{
+                  backgroundImage:
+                    "url('/game_assets/scratch/scratch_card.png')",
+                }}
+              >
+                {/* Content */}
+                <div className="relative z-10 flex flex-col items-center gap-4">
+                  <span
+                    className="
                         font-bold
                         pb-2
                         text-xl sm:text-2xl md:text-2xl
@@ -162,18 +162,18 @@ const ScratchGame: React.FC = () => {
                         bg-clip-text
                         text-transparent
                       "
-                    >
-                      Scratch & Win!
-                    </span>
+                  >
+                    Scratch & Win!
+                  </span>
 
-                    <ScratchCard />
-                  </div>
+                  <ScratchCard />
                 </div>
               </div>
-            ) : gameState === "revealed" ? (
-              <ScratchPrizeReveal />
-            ) : null}
-          </div>
+            </div>
+          ) : gameState === "revealed" ? (
+            <ScratchPrizeReveal />
+          ) : null}
+        </div>
 
         {/* Game Prize Instructions */}
         {widgetSettings && widgetSettings.iconDisplay && (

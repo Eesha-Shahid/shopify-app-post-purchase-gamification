@@ -286,7 +286,7 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
       <div ref={selectedBoxRef} className="mb-0 md:mb-8">
         {state.selectedBox !== null && state.boxResults[state.selectedBox] && (
           <img
-            src="/game_assets/treasure_box/box_prize1.png"
+            src="/game_assets/treasure_box/box_prize1.webp"
             alt={getPrizeInfo(state.boxResults[state.selectedBox]!).text}
             className="w-40 h-40 md:w-52 md:h-52 lg:w-56 lg:h-56 object-contain drop-shadow-2xl"
           />
@@ -309,7 +309,7 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
       </div>
 
       {/* Action Buttons */}
-      {state.chances > 1 && (
+      {state.chances >= 1 && (
         <div
           ref={buttonsRef}
           className="space-y-4"
@@ -319,18 +319,18 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
         >
           <button
             className="
-                    flex items-center justify-center
-                    px-8 py-3
-                    bg-yellow-600! hover:bg-yellow-500!
-                    text-white
-                    font-bold
-                    rounded-lg
-                    border border-yellow-300
-                    shadow-lg
-                    cursor-pointer
-                    transition-all duration-200
-                    text-center
-                  "
+              flex items-center justify-center
+              px-8 py-3
+              bg-yellow-600! hover:bg-yellow-500!
+              text-white
+              font-bold
+              rounded-lg
+              border border-yellow-300
+              shadow-lg
+              cursor-pointer
+              transition-all duration-200
+              text-center
+            "
           >
             Play Again
           </button>

@@ -839,7 +839,6 @@ const createWebhookSubscription = async (
     ]);
     if (webhookResponse.error) throw new Error(webhookResponse.error);
 
-    //
     if (webhookResponse.data) {
       const currentUrl = webhookResponse.data.endpoint?.callbackUrl;
       const baseUrl = currentUrl.substring(0, currentUrl.indexOf(".com") + 4);

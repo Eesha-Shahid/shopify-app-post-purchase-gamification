@@ -11,14 +11,10 @@ import {
 
 const DateScheduler = (props: DateSchedulerProps) => {
   const { ianaTimezone } = useRouteLoaderData("routes/app") as IRootData;
-  const abbr = DateTime.now()
-    .setZone(ianaTimezone)
-    .toFormat("ZZ")        // +08:00
-    .replace(":00", "")    // +08
-    .replace("+0", "+")    // optional: +08 → +8
-    .replace("-0", "-");   // optional: -08 → -8
-
-  const formattedAbbr = `UTC${abbr}`;
+  const zone = DateTime.now().setZone(ianaTimezone);
+  const offset = zone.toFormat("ZZ"); // +08:00
+  const location = ianaTimezone.split("/").pop()?.replace("_", " ") ?? "";
+  const formattedAbbr = `GMT${offset} ${location}`;
 
   enum ColumnKey {
     StartDate = "startDate",
