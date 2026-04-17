@@ -69,7 +69,6 @@ import {
   claimPrizeReservation,
   managePrizeReservationOnAdd,
 } from "./prize-reservation.server";
-import { createUsageRecord, updateUsageRecord, billUsageRecords } from "./usage-record.server";
 
 export {
   // Product
@@ -112,11 +111,6 @@ export {
   getUnclaimedPrizeReservation,
   claimPrizeReservation,
   managePrizeReservationOnAdd,
-
-  // Usage Records
-  createUsageRecord,
-  updateUsageRecord,
-  billUsageRecords,
 
   // File
   uploadFile,
