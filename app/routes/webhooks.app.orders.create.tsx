@@ -1,7 +1,7 @@
 import type { ActionFunctionArgs } from "react-router";
 import {
+  appUsageRecordCreate,
   createOrderAndPrize,
-  createUsageRecord,
 } from "app/api";
 import { authenticate } from "../shopify.server";
 
@@ -87,16 +87,15 @@ export const action = async ({ request }: ActionFunctionArgs) => {
           const fee = Number(payload.total_price) * 0.019;
 
           const [recordCreateResponse] = await resolveAll([
-            createUsageRecord({
-              shop,
-              orderID: payload.admin_graphql_api_id.split("/").pop(),
-              amount: Number(fee.toFixed(2)),
-              description: `[Order #${payload.order_number}] Credit order fee - 1.9% of $${payload.total_price}`,
-            }),
+            appUsageRecordCreate(
+              admin,
+              fee,
+              `[Order #${payload.order_number}] Credit order fee - 1.9% of $${payload.total_price}`,
+            ),
           ]);
 
           if (recordCreateResponse.error) {
-            errors.push(`Usage charge for Order #${payload.order_number} failed: ${recordCreateResponse.error}`);
+            errors.push(`App Usage charge for Order #${payload.order_number} failed: ${recordCreateResponse.error}`);
           }
 
           usageRecord = {
