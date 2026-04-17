@@ -7,8 +7,8 @@ import {
   resolveAll,
 } from "app/utils";
 import { error, log } from "app/utils/logger";
-import { updateOrderStatus, updateUsageRecord } from "app/api";
-import { OrderStatus, UsageRecordStatus } from "app/constants/enums";
+import { updateOrderStatus } from "app/api";
+import { OrderStatus } from "app/constants/enums";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/orders.cancelled.tsx";
@@ -30,19 +30,11 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       shop,
       order,
     });
-    const [cancelResponse, recordResponse] = await resolveAll([
+    const [cancelResponse] = await resolveAll([
       updateOrderStatus(admin, shop, order.id, OrderStatus.Cancelled),
-      updateUsageRecord(admin, {
-        shop,
-        orderID: order.id,
-        status: UsageRecordStatus.Cancelled,
-      }),
     ]);
     if (cancelResponse.error) {
       throw new Error(cancelResponse.error);
-    }
-    if (recordResponse.error) {
-      throw new Error(recordResponse.error);
     }
     log(ctx, "Successfully Cancelled Order and Reset Credits", {
       shop,
@@ -50,7 +42,6 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         ...order,
         remainingCredit: cancelResponse.data.remainingCredit,
       },
-      usageRecord: recordResponse.data,
     });
     return prepareSuccessResponse(
       {

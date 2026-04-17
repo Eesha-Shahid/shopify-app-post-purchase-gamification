@@ -326,12 +326,6 @@ export enum OrderStatus {
   PartiallyRefunded = 3
 }
 
-export enum UsageRecordStatus {
-  Pending = 0,
-  Billed = 1,
-  Cancelled = 2
-}
-
 export enum SortType {
   Ascending = "asc",
   Descending = "desc"
