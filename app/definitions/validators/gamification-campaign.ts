@@ -86,6 +86,26 @@ export const GamificationCampaignSchema = z
       }
     }
 
+    const creditPrizes = data.prizes.filter(
+      (p) => p.winningProbability.mode === 2,
+    );
+
+    const seenValues = new Set<number>();
+
+    creditPrizes.forEach(p => {
+      const value = p.winningProbability.value;
+
+      if (seenValues.has(value)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Game Credit Count values must be unique for each prize",
+          path: ["prizes", -1, "prizes"],
+        });
+      }
+
+      seenValues.add(value);
+    });
+
     if (
       data.setEndDate && 
       (data as IGamificationCampaign).endDate &&
