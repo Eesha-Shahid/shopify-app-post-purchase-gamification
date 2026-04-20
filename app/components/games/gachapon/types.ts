@@ -8,6 +8,7 @@ export interface GameContextType {
   // Game states
   chances: number;
   gameState: GameState;
+  initialized: boolean;
   setGameState: (state: GameState) => void;
   isMobile: boolean;
   
@@ -20,6 +21,7 @@ export interface GameContextType {
 
   // Game Functions
   spin: () => void;
+  startGame: () => void;
   resetGame: () => void;
 }
 

@@ -67,7 +67,7 @@ const GachaponGame = () => {
                 <img
                   src={
                     (prize.imageFile?.url as string) ??
-                    "/game_assets/blind_box/mystery_box.png"
+                    `${assetPath}ball_purple.webp`
                   }
                   alt={prize.name}
                   className="w-20 h-20 object-contain"

@@ -14,6 +14,7 @@ export const GachaponProvider : React.FC<GachaponProviderProps> = ({
   const [chances, setChances] = useState(3);
   const [prize, setPrize] = useState<IPrize | null>(null);
   const [gameState, setGameState] = useState<GameState>("idle");
+  const [initialized, setInitialized] = useState<boolean>(false);
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
@@ -84,6 +85,10 @@ export const GachaponProvider : React.FC<GachaponProviderProps> = ({
     }
   };
 
+  const startGame = () => {
+    setInitialized(true);
+  }
+
   const resetGame = () => {
     setChances(3);
     setPrize(null);
@@ -94,6 +99,7 @@ export const GachaponProvider : React.FC<GachaponProviderProps> = ({
     <GachaponContext.Provider
       value={{
         chances,
+        initialized,
         currentPrize: prize,
         prizes,
         widgetSettings,
@@ -101,6 +107,7 @@ export const GachaponProvider : React.FC<GachaponProviderProps> = ({
         setGameState,
         isMobile,
         spin,
+        startGame,
         resetGame,
         PRIZE_DETAILS
       }}

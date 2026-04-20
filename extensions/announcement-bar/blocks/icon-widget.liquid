@@ -39,8 +39,9 @@
         2: 'blind-box-icon',
         3: 'gift-icon',
         4: 'scratch-game-icon',
+        5: 'gift-icon'
       };
-      const widgetID = widgetTypeMap[Number(settings.widgetType)] || 'treasure-box-icon';
+      const widgetID = widgetTypeMap[Number(settings.widgetType)] || 'gift-icon';
       const widget = document.getElementById(widgetID);
 
       if (!widget) return;
@@ -136,8 +137,11 @@
                   : settings.widgetType === 4 
                     ? `<img src="{{ "gift_box3.png" | asset_img_url: '500x' }}" height="45" width="45" alt="${prize.name}" />
                       <p style="margin-left: 10px">${prize.name}</p>`
-                    : `<img src="{{ "box_closed.png" | asset_img_url: '500x' }}" height="45" width="45" alt="${prize.name}" />
-                      <p style="margin-left: 10px">${prize.name}</p>`
+                    : settings.widgetType === 5 
+                      ? `<img src="{{ "ball_purple.png" | asset_img_url: '500x' }}" height="45" width="45" alt="${prize.name}" />
+                        <p style="margin-left: 10px">${prize.name}</p>`
+                      : `<img src="{{ "box_closed.png" | asset_img_url: '500x' }}" height="45" width="45" alt="${prize.name}" />
+                        <p style="margin-left: 10px">${prize.name}</p>`
 
         prizeContainer.appendChild(prizeDiv);
       });

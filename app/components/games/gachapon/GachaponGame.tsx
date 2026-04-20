@@ -2,9 +2,10 @@
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { useState } from "react";
 import { useGacha } from "./GachaponContext";
-import { XIcon } from "lucide-react";
+import { Play, XIcon } from "lucide-react";
 import { getFileUrl } from "app/utils/file";
 import { GiftIcon } from "app/components/settings";
+import { getGameHeader } from "app/utils/game";
 
 const GachaponGame = () => {
   const {
@@ -17,6 +18,8 @@ const GachaponGame = () => {
     setGameState,
     isMobile,
     spin,
+    initialized,
+    startGame,
     resetGame,
   } = useGacha();
 
@@ -44,6 +47,32 @@ const GachaponGame = () => {
     }    
   }
 
+  //* Start game modal component
+  const StartGameModal: React.FC = () => {
+    return (
+      <div className="absolute inset-0 bg-black/60 flex items-center justify-center p-3 z-100">
+        <div className="bg-white rounded-xl p-8 shadow-2xl max-w-md w-full mx-4">
+          <div className="text-center">
+            <h1 className="text-3xl! font-bold! text-gray-700 mb-4!">
+              Spin & Win
+            </h1>
+            <p className="text-gray-600 mb-6! text-lg!">
+              Click on the lever to spin it and win amazing prizes. You
+              have 3 game credits.
+            </p>
+            <button
+              onClick={startGame}
+              className="bg-black! hover:bg-gray-800! text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-200 flex items-center gap-2 mx-auto cursor-pointer"
+            >
+              <Play size={20} />
+              Start Game
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   const InstructionModal = () => (
     <div className="absolute inset-0 bg-black/60 flex items-center justify-center p-3 z-100">
       <div className="bg-white text-black p-10 rounded-3xl max-w-sm w-full flex flex-col gap-3 max-h-[70vh]">
@@ -66,7 +95,7 @@ const GachaponGame = () => {
                 <img
                   src={
                     getFileUrl(prize.imageFile) ??
-                    "/game_assets/treasure_box/box_prize1.png"
+                    imgPaths.ball.purple
                   }
                   alt={prize.name}
                   className="w-18 h-18 object-contain"
@@ -112,15 +141,16 @@ const GachaponGame = () => {
         <div className="relative text-center mb-3 pl-10 text-black leading-tight select-none">
           <h1 className="text-3xl font-bold tracking-wide">Spin & Win</h1>
           <p
-            className={`${isMobile ? "text-[13px] mt-1 text-wrap pr-4" : "text-lg mt-1"}`}
+            className={`${isMobile ? "text-[14px] mt-1 text-wrap pl-12 pr-16" : "text-lg mt-1"}`}
           >
-            You have <span className="font-bold">{chances}</span> game credits
-            left. Spin to reveal your prize!
+            {getGameHeader(chances ?? 0)}
           </p>
         </div>
       </div>
 
       {showInstructions && <InstructionModal />}
+      
+      {!initialized && <StartGameModal />}
 
       {/* Main Machine Area */}
       <div

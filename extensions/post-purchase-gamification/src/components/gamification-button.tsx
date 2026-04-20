@@ -72,7 +72,7 @@ const GamificationButton = () => {
     );
   }
 
-  const gifSource = gameType ? `${appUrl}/${gifMap[gameType]}` : "";
+  const gifSource = gameType && gifMap[gameType] ? `${appUrl}/${gifMap[gameType]}` : null;
 
   return (
     <View padding="base" border="base" cornerRadius="base" background="base">
