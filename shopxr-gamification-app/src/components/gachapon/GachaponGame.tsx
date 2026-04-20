@@ -1,9 +1,21 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useGacha } from "./GachaponContext";
+import { useGameStore } from "@src/stores/useGameStore";
+import { getGameHeader } from "@src/utils";
+import { GameCheckpoint, GiftIcon, Loader } from "..";
+import { XIcon } from "lucide-react";
 
 const GachaponGame = () => {
-  const { chances, prize, gameState, setGameState, isMobile, spin, resetGame } =
+  const { currentPrize, PRIZE_DETAILS, gameState, isMobile, spin, startGame } =
     useGacha();
+
+  const prizes = useGameStore((s) => s.prizes);
+  const gameSession = useGameStore((s) => s.gameSession);
+  const widgetSettings = useGameStore((s) => s.widgetSettings);
+  const remainingCredit = useGameStore((s) => s.remainingCredit);
+
+  //* State for instruction modal
+  const [showInstructions, setShowInstructions] = useState<boolean>(false);
 
   const assetPath = "/game_assets/gachapon/";
 
@@ -33,6 +45,55 @@ const GachaponGame = () => {
     };
   }, []);
 
+  const InstructionModal = () => (
+    <div className="absolute inset-0 bg-black/70 flex items-center justify-center p-4 z-100">
+      <div className="bg-white text-black p-10 rounded-4xl max-w-lg w-full flex flex-col gap-3 max-h-[80vh]">
+        {/* Header */}
+        <div className="flex justify-between items-center">
+          <p className="text-2xl font-bold">Prizes You Can Win</p>
+          <XIcon
+            className="cursor-pointer"
+            onClick={() => setShowInstructions(false)}
+          />
+        </div>
+
+        {/* Prize list */}
+        <div className="flex flex-col gap-4 overflow-y-auto pr-2">
+          {prizes.map((prize, index) => {
+            if (prize.type === 4) return null;
+
+            return (
+              <div key={index} className="flex items-center gap-3">
+                <img
+                  src={
+                    (prize.imageFile?.url as string) ??
+                    "/game_assets/blind_box/mystery_box.png"
+                  }
+                  alt={prize.name}
+                  className="w-20 h-20 object-contain"
+                />
+                <p className="text-xl">{prize.name}</p>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Bottom text */}
+        <div className="flex flex-col gap-3">
+          <span className="text-lg font-bold">
+            The more you shop, the more chances you get to win!
+          </span>
+          <span className="text-lg">
+            For every <strong>${widgetSettings?.creditPerAmount} spent</strong>,
+            you’ll earn <strong>1 Game Credit</strong>. Use your Game Credits to
+            unlock exciting games and stand a chance to win exclusive prizes
+            with every play.
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div
       className="relative w-screen h-[100dvh] overflow-hidden overscroll-none flex flex-col items-center font-pixel"
@@ -42,6 +103,23 @@ const GachaponGame = () => {
         backgroundPosition: "center",
       }}
     >
+      <GameCheckpoint
+        game={{
+          name: "Spin & Win",
+          detail: `Spin the level and win amazing prizes. You have ${remainingCredit} game ${(remainingCredit ?? 0) > 1 ? "credits" : "credit"}`,
+          status: gameState === "idle" ? "idle" : "started",
+          onStart: startGame,
+        }}
+      />
+
+      {showInstructions && <InstructionModal />}
+
+      {gameSession.status === "loading" && gameState === 'validating' && (
+        <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-30 z-60">
+          <Loader />
+        </div>
+      )}
+
       {/* Top UI - Header Bubble */}
       <div className="relative mt-8 z-10 w-[100%] max-w-[600px] h-32 flex items-center justify-center">
         <img
@@ -52,23 +130,42 @@ const GachaponGame = () => {
         <div className="relative text-center mb-3 pl-10 text-black leading-tight select-none">
           <h1 className="text-3xl font-bold tracking-wide">Spin & Win</h1>
           <p
-            className={`${isMobile ? "text-[14px] mt-1 text-wrap pr-4" : "text-lg mt-1"}`}
+            className={`${isMobile ? "text-[14px] mt-1 text-wrap pr-4" : "text-md mt-1"}`}
           >
-            You have <span className="font-bold ">{chances}</span> game credits
-            left. Spin to reveal your prize!
+            {getGameHeader(
+              gameState === "reward"
+                ? remainingCredit
+                  ? remainingCredit - 1
+                  : 0
+                : remainingCredit
+                  ? remainingCredit
+                  : 0,
+            )}
           </p>
         </div>
       </div>
 
       {/* Main Machine Area */}
       <div
-        className={`relative flex-1 w-full flex flex-col items-center justify-center transition-transform duration-500 ${isMobile ? "scale-100" : "scale-110"}`}
+        className={`relative flex-1 w-full flex flex-col items-center justify-center transition-transform duration-500`}
       >
+        {/* Game Prize Instructions */}
+        {widgetSettings && widgetSettings.iconDisplay && (
+          <GiftIcon
+            top={widgetSettings?.verticalPosVal}
+            offset={widgetSettings?.horizontalPosVal}
+            side={widgetSettings.position}
+            bgColor={widgetSettings.iconBg}
+            iconColor={widgetSettings.iconColor}
+            onClick={() => setShowInstructions(!showInstructions)}
+          />
+        )}
+
         {/* The Machine */}
         <div className="relative z-20">
           <img
             src={`${assetPath}gachapon_machine.webp`}
-            className={`${isMobile ? "w-[280px]" : "w-[300px]"} drop-shadow-2xl rounded-t-full`}
+            className={`${isMobile ? "w-[280px] scale-100" : "w-[300px] scale-110"} drop-shadow-2xl rounded-t-full`}
             alt="Machine"
           />
 
@@ -129,6 +226,7 @@ const GachaponGame = () => {
                 className={`absolute w-[80%] h-12 bg-[#C0A0D5] rounded-[100%] z-0 ${isMobile ? "bottom-2 right-[-2px]" : "bottom-4 right-[-10px]"}`}
               />
               <img
+                alt="red-ball"
                 src={`${assetPath}ball_red.webp`}
                 className="relative z-10 w-full select-none"
               />
@@ -141,6 +239,7 @@ const GachaponGame = () => {
                 className={`absolute  w-[80%] h-16 bg-[#C0A0D5] rounded-[100%] z-0 ${isMobile ? "bottom-20 right-[30px] rotate-z-40" : "bottom-25 right-[100px]"}`}
               />
               <img
+                alt="purple-ball"
                 src={`${assetPath}ball_purple.webp`}
                 className="relative z-10 w-full rotate-12 select-none"
               />
@@ -160,6 +259,7 @@ const GachaponGame = () => {
                 className={`absolute w-[80%] h-12 bg-[#C0A0D5] rounded-[100%] z-0  ${isMobile ? "bottom-4 -right-[8px] -rotate-z-6" : "bottom-2 right-[8px] rotate-z-315"}`}
               />
               <img
+                alt="red-ball"
                 src={`${assetPath}ball_red.webp`}
                 className="relative z-10 w-full select-none"
               />
@@ -170,7 +270,7 @@ const GachaponGame = () => {
               <img
                 src={`${assetPath}ball_green.webp`}
                 className="absolute right-[1%] bottom-[-30px] w-52 -rotate-360 select-none"
-                alt=""
+                alt="green-ball"
               />
             )}
           </div>
@@ -197,54 +297,64 @@ const GachaponGame = () => {
             </div>
           )} */}
 
-          {gameState === "reward" && (
+          {gameState === "reward" && currentPrize && (
             <div className="relative w-[90%] max-w-[300px] flex flex-col items-center">
               <img
+                alt="light-ball"
                 src={`${assetPath}light.webp`}
                 className="absolute top-1/3 right-4 -translate-y-1/2 w-full opacity-70"
               />
 
               <div className="relative z-10 flex flex-col items-center text-center space-y-6">
                 {/* Prize Text Bubble */}
-                <div className="relative p-8 pr-3 min-w-[400px] md:min-w-[500px] mr-8">
+                <div className="relative pt-12 pb-14 pl-16 pr-14 md:pl-18 md:pr-16 min-w-[300px] md:min-w-[400px] mr-8">
                   <img
+                    alt="bubble-top"
                     src={`${assetPath}bubble_top.webp`}
-                    className="absolute inset-0 w-full h-full"
+                    className="absolute inset-0 w-full h-full -z-10"
                   />
+
                   <div className="relative text-black">
-                    <h2 className="text-xl font-bold">
-                      {prize === "Better luck next time"
-                        ? "Oops!"
-                        : "Congratulation!"}
+                    <h2 className="text-lg font-bold">
+                      {PRIZE_DETAILS[currentPrize.id].description}
                     </h2>
-                    <p className="text-lg mt-1 font-semibold">{prize}</p>
                   </div>
                 </div>
 
                 {/* Open Ball halves displayed like award_display.webp */}
                 <div className="flex -space-x-13 ml-4">
                   <img
+                    alt="gachapon-2"
                     src={`${assetPath}gachapon2.webp`}
                     className="w-40 -rotate-12"
                   />
                   <img
+                    alt="gachapon-1"
                     src={`${assetPath}gachapon1.webp`}
                     className="w-40 rotate-12"
                   />
                 </div>
 
-                <button
-                  onClick={chances > 0 ? () => setGameState("idle") : resetGame}
-                  className="relative group p-12 py-4 transition-transform cursor-pointer active:scale-95"
-                >
-                  <img
-                    src={`${assetPath}bubble_top.webp`}
-                    className="absolute inset-0 w-full h-full"
-                  />
-                  <span className="relative text-black text-lg pl-3 font-bold tracking-widest">
-                    {chances > 0 ? "Play Again" : "Play Again"}
-                  </span>
-                </button>
+                {(remainingCredit ? remainingCredit - 1 : 0) >= 1 && (
+                  <button
+                    disabled={
+                      remainingCredit === 0 || gameSession.status === "loading"
+                    }
+                    onClick={startGame}
+                    className="relative group p-12 py-4 transition-transform cursor-pointer active:scale-95"
+                  >
+                    <img
+                      alt="bubble-top"
+                      src={`${assetPath}bubble_top.webp`}
+                      className="absolute inset-0 w-full h-full"
+                    />
+                    <span className="relative text-black text-lg pl-3 font-bold tracking-widest">
+                      {gameSession.status === "loading"
+                        ? "Starting..."
+                        : "Play Again"}
+                    </span>
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -254,11 +364,7 @@ const GachaponGame = () => {
       <div className="absolute inset-x-0 bottom-0 z-20 flex justify-center pb-3 md:pb-4 pointer-events-none">
         <p className="flex justify-center items-center gap-2 text-sm font-medium">
           Powered by{" "}
-          <img
-            className="w-20"
-            src="/logos/logo.png"
-            alt="ShopXR Logo"
-          />
+          <img className="w-20" src="/logos/logo.png" alt="ShopXR Logo" />
         </p>
       </div>
 

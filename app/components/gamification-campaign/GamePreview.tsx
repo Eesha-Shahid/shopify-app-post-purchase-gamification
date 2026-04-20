@@ -15,6 +15,9 @@ import {
   TreasureBoxGame,
   Typography,
 } from "app/components";
+import { GachaponProvider } from "../games/gachapon/GachaponContext";
+import GachaponLogic from "../games/gachapon/GachaponLogic";
+import GachaponGame from "../games/gachapon/GachaponGame";
 
 const dummyPrizes: IPrize[] = [
   {
@@ -52,8 +55,8 @@ const GamePreview = ({
 
   const widgetSettings = {
     ...settings,
-    creditPerAmount
-  } as IWidgetSettings & { creditPerAmount: number }
+    creditPerAmount,
+  } as IWidgetSettings & { creditPerAmount: number };
 
   useEffect(() => {
     setError(null);
@@ -130,6 +133,18 @@ const GamePreview = ({
           >
             <ScratchGame />
           </ScratchGameProvider>
+        );
+      case 5:
+        return (
+          <GachaponProvider
+            prizes={validPrizes}
+            playCount={playCount}
+            widgetSettings={widgetSettings}
+          >
+            <GachaponLogic>
+              <GachaponGame />
+            </GachaponLogic>
+          </GachaponProvider>
         );
       default:
         return (

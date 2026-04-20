@@ -1,22 +1,21 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
-
-export interface GameContextType {
-  chances: number;
-  prize: string | null;
-  gameState: GameState;
-  setGameState: (state: GameState) => void;
-  isMobile: boolean;
-  spin: () => void;
-  resetGame: () => void;
-}
-
-export type GameState = 'idle' | 'spinning' | 'opening' | "reward";
+import { createContext, useContext, useState, useEffect, type ReactNode, useMemo } from "react";
+import type { GameContextType, GameState, PrizeDetail } from "./types";
+import { useGameStore } from "@src/stores/useGameStore";
+import type { IPrize } from "@src/types";
+import { getPrizeMessage } from "@src/utils";
 
 const GachaponContext = createContext<GameContextType | undefined>(undefined);
 
 export const GachaponProvider = ({ children }: { children: ReactNode }) => {
-  const [chances, setChances] = useState(3);
-  const [prize, setPrize] = useState<string | null>(null);
+  const prizes = useGameStore((s) => s.prizes);
+  const currentPrize = useGameStore((s) => s.currentPrize);
+  const remainingCredit = useGameStore((s) => s.remainingCredit);
+
+  const startGameSession = useGameStore((s) => s.startGameSession);
+  const addPrizeWon = useGameStore((s) => s.addPrizeWon);
+
+  // const [chances, setChances] = useState(3);
+  const [prize, setPrize] = useState<IPrize | null>(null);
   const [gameState, setGameState] = useState<GameState>("idle");
   const [isMobile, setIsMobile] = useState(false);
 
@@ -27,88 +26,55 @@ export const GachaponProvider = ({ children }: { children: ReactNode }) => {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  const prizes = [
-    "Smartwatch",
-    "Mobile",
-    "Laptop",
-    "Gift Hamper",
-    "Better luck next time",
-  ];
+  // Build prize details once per prizes array
+  const PRIZE_DETAILS = useMemo(
+    () =>
+      prizes.reduce<Record<number, PrizeDetail>>((acc, prize) => {
+        const description = getPrizeMessage(prize);
+        acc[prize.id] = {
+          name: prize.name,
+          description,
+        };
+        return acc;
+      }, {}),
+    [prizes],
+  );
 
-  // const prizes2 = [
-  //   {
-  //     id: 1,
-  //     name: "Smartwatch",
-  //     type: 2,
-  //     winningProbability: {
-  //       mode: 1,
-  //       value: 20
-  //     }
-  //   },
-  //   {
-  //     id: 2,
-  //     name: "Mobile",
-  //     type: 3,
-  //     winningProbability: {
-  //       mode: 1,
-  //       value: 20
-  //     }
-  //   },
-  //   {
-  //     id: 3,
-  //     name: "Laptop",
-  //     type: 3,
-  //     winningProbability: {
-  //       mode: 1,
-  //       value: 20
-  //     }
-  //   },
-  //   {
-  //     id: 4,
-  //     name: "Gift Hamper",
-  //     type: 1,
-  //     discountCode: 'GIFT10%',
-  //     winningProbability: {
-  //       mode: 1,
-  //       value: 20
-  //     }
-  //   },
-  //   {
-  //     id: 4,
-  //     name: "Better luck next time",
-  //     type: 4,
-  //     winningProbability: {
-  //       mode: 1,
-  //       value: 20
-  //     } 
-  //   }
-  // ]
-
-  const spin = () => {
-    if (chances > 0 && gameState === "idle") {
-      const randomPrize = prizes[Math.floor(Math.random() * prizes.length)];
-      setPrize(randomPrize);
+  const spin = async() => {
+    if (remainingCredit && remainingCredit > 0 && gameState === "idle") {
+      setGameState('validating')
+      const prize = currentPrize as IPrize;
+      const result = await addPrizeWon(prize.id);
+      if (!result.success) {
+        resetGame()
+      }
+      else if (result.prize) {
+        setPrize(result.prize);
+      }
       setGameState("spinning");
-      setChances((prev) => prev - 1);
     }
   };
 
-  const resetGame = () => {
-    setChances(3);
-    setPrize(null);
-    setGameState("idle");
+  const startGame = async () => {
+    await startGameSession();
+    resetGame();
   };
+
+  const resetGame = () => {
+    setPrize(null);
+    setGameState("idle")
+  }
 
   return (
     <GachaponContext.Provider
       value={{
-        chances,
-        prize,
+        currentPrize: prize,
+        PRIZE_DETAILS,
         gameState,
         setGameState,
         isMobile,
         spin,
-        resetGame,
+        startGame,
       }}
     >
       {children}

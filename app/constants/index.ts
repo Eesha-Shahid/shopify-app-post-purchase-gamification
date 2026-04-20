@@ -44,6 +44,7 @@ export const GAME_LABELS: Record<number, GameType> = {
   2: GameType.BlindBox,
   3: GameType.ThreeDTreausreBox,
   4: GameType.ScratchTheCard,
+  5: GameType.Gachapon
 };
 
 export const GAME_VALUES: Record<
@@ -69,6 +70,11 @@ export const GAME_VALUES: Record<
     value: 4,
     description:
       "Modeled after the nostalgic scratch card experience, this game invites customers to ‘scratch’ a digital card to reveal a hidden prize beneath. It’s quick, visual, and engaging. Offering a playful post-purchase moment that turns every order into an opportunity to win.",
+  },
+  [GameType.Gachapon]: {
+    value: 5,
+    description:
+      "Inspired by classic capsule toy machines, this game lets customers spin or activate a virtual gachapon to receive a random prize. Each interaction builds anticipation as the capsule opens to reveal the reward inside, creating a fun, collectible-style experience that encourages repeat engagement.",
   },
 };
 

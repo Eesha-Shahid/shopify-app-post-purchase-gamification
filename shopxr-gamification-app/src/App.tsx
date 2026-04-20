@@ -14,16 +14,13 @@ import GachaponLogic from "./components/gachapon/GachaponLogic";
 import GachaponGame from "./components/gachapon/GachaponGame";
 
 function App() {
-  // const gameData = useGameStore((s) => s.gameData);
-  // const gameType = useGameStore((state) => state.selectedGame);
-  // const fetchGameData = useGameStore((s) => s.fetchGameData);
+  const gameData = useGameStore((s) => s.gameData);
+  const gameType = useGameStore((state) => state.selectedGame);
+  const fetchGameData = useGameStore((s) => s.fetchGameData);
 
-  const gameData = { error: null, loading: false };
-  const gameType = 5;
-
-  // useEffect(() => {
-  //   fetchGameData();
-  // }, []);
+  useEffect(() => {
+    fetchGameData();
+  }, []);
 
   useEffect(() => {
     const setVH = () => {

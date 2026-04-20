@@ -124,11 +124,20 @@
         prizeDiv.innerHTML = prize.imageFile
           ? `<img src="${prize.imageFile.url}" height="45" width="45" alt="${prize.name}" />
             <p style="margin-left: 10px">${prize.name}</p>`
-          : settings.widgetType === 4
-          ? `<img src="{{ "gift_box3.png" | asset_img_url: '500x' }}" height="45" width="45" alt="${prize.name}" />
-            <p style="margin-left: 10px">${prize.name}</p>`
-          : `<img src="{{ "box_closed.png" | asset_img_url: '500x' }}" height="45" width="45" alt="${prize.name}" />
-            <p style="margin-left: 10px">${prize.name}</p>`;
+          : settings.widgetType === 1
+            ? `<img src="{{ "treasure_box.png" | asset_img_url: '500x' }}" height="45" width="45" alt="${prize.name}" />
+              <p style="margin-left: 10px">${prize.name}</p>`
+            : settings.widgetType === 2 
+              ? `<img src="{{ "mystery_box.png" | asset_img_url: '500x' }}" height="45" width="45" alt="${prize.name}" />
+                <p style="margin-left: 10px">${prize.name}</p>`
+              : settings.widgetType === 3 
+                ? `<img src="{{ "3d_box.png" | asset_img_url: '500x' }}" height="45" width="45" alt="${prize.name}" />
+                  <p style="margin-left: 10px">${prize.name}</p>`
+                  : settings.widgetType === 4 
+                    ? `<img src="{{ "gift_box3.png" | asset_img_url: '500x' }}" height="45" width="45" alt="${prize.name}" />
+                      <p style="margin-left: 10px">${prize.name}</p>`
+                    : `<img src="{{ "box_closed.png" | asset_img_url: '500x' }}" height="45" width="45" alt="${prize.name}" />
+                      <p style="margin-left: 10px">${prize.name}</p>`
 
         prizeContainer.appendChild(prizeDiv);
       });

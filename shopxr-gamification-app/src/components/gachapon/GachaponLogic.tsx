@@ -9,7 +9,7 @@ const GachaponLogic = ({ children }: { children: React.ReactNode }) => {
       // Time for lever pull and ball to drop/scale
       const timer = setTimeout(() => {
         setGameState("opening");
-      }, 1000);
+      }, 500);
       return () => clearTimeout(timer);
     }
 

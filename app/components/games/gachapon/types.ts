@@ -1,0 +1,36 @@
+import { ReactNode } from "react";
+import { IPrize } from "app/definitions/types";
+import { IWidgetSettings } from "../types";
+
+export type GameState = 'idle' | 'spinning' | 'opening' | "reward";
+
+export interface GameContextType {
+  // Game states
+  chances: number;
+  gameState: GameState;
+  setGameState: (state: GameState) => void;
+  isMobile: boolean;
+  
+  widgetSettings: (IWidgetSettings & { creditPerAmount: number }) | null;
+  prizes: IPrize[];
+
+  // Prize states
+  PRIZE_DETAILS: Record<number, PrizeDetail>;
+  currentPrize: IPrize | null;
+
+  // Game Functions
+  spin: () => void;
+  resetGame: () => void;
+}
+
+export interface GachaponProviderProps {
+  children: ReactNode;
+  prizes: IPrize[];
+  playCount: number;
+  widgetSettings: (IWidgetSettings & { creditPerAmount: number }) | null;
+}
+
+export interface PrizeDetail {
+  name: string;
+  description: string;
+}
