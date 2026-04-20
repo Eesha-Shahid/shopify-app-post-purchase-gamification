@@ -342,10 +342,6 @@ export default function BlindBoxGame(): JSX.Element {
     );
   };
 
-  // if (gameSession.status === "loading") {
-  //   return <Loader />;
-  // }
-
   return (
     <div
       ref={containerRef}

@@ -9,6 +9,9 @@ import BlindBoxGame from "./components/blind_box/BlindBoxGame";
 import { ScratchGameProvider } from "./components/scratch_card/ScratchGameContext";
 import { GameProvider } from "./components/treasure_box/GameContext";
 import { Trophy, Sparkles, Shield, ArrowUpRight } from "lucide-react";
+import { GachaponProvider } from "./components/gachapon/GachaponContext";
+import GachaponLogic from "./components/gachapon/GachaponLogic";
+import GachaponGame from "./components/gachapon/GachaponGame";
 
 function App() {
   const gameData = useGameStore((s) => s.gameData);
@@ -145,6 +148,15 @@ function App() {
           <ScratchGame />
         </ScratchGameProvider>
       );
+    case 5: {
+      return (
+        <GachaponProvider>
+          <GachaponLogic>
+            <GachaponGame />
+          </GachaponLogic>
+        </GachaponProvider>
+      )
+    }
     default:
       return null;
   }

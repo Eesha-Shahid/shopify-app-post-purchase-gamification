@@ -82,9 +82,8 @@ export function BlindBoxProvider({
     const prize = currentPrize as IPrize;
     const result = await addPrizeWon(prize.id);
     if (!result.success) {
-      dispatch({ type: "RESET_GAME" })
-        
-      }
+      dispatch({ type: "RESET_GAME" })    
+    }
     else if (result.prize) {
       dispatch({ type: "SELECT_BOX", payload: boxIndex });
   
