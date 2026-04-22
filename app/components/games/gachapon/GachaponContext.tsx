@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useMemo } from "react";
+import { createContext, useContext, useState, useMemo } from "react";
 import { GachaponProviderProps, GameContextType, GameState, PrizeDetail } from "./types";
 import { INoPrize, IPrize } from "app/definitions/types";
 import { getPrizeMessage } from "app/utils/game";
@@ -15,14 +15,6 @@ export const GachaponProvider : React.FC<GachaponProviderProps> = ({
   const [prize, setPrize] = useState<IPrize | null>(null);
   const [gameState, setGameState] = useState<GameState>("idle");
   const [initialized, setInitialized] = useState<boolean>(false);
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 1024 || window.innerWidth >= 1440);
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
 
   // Function to generate random prize based on weighted probability
   const generateRandomPrize = (): IPrize => {
@@ -105,7 +97,6 @@ export const GachaponProvider : React.FC<GachaponProviderProps> = ({
         widgetSettings,
         gameState,
         setGameState,
-        isMobile,
         spin,
         startGame,
         resetGame,

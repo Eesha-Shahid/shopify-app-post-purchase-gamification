@@ -16,7 +16,6 @@ const GachaponGame = () => {
     PRIZE_DETAILS,
     gameState,
     setGameState,
-    isMobile,
     spin,
     initialized,
     startGame,
@@ -30,7 +29,7 @@ const GachaponGame = () => {
 
   const imgPaths = {
     logo: "/assets/logos/logo-white.png",
-    backgroundImage: `url(${assetPath}${isMobile ? "gachapon_mobile _bg.webp" : "gachapon_desktop_bg.webp"})`,
+    backgroundImage: `url(${assetPath}"gachapon_mobile _bg.webp"})`,
     bubble: `${assetPath}bubble_top.webp`,
     machine: `${assetPath}gachapon_machine.webp`,
     messageLever: `${assetPath}bubble_message_lever.webp`,
@@ -132,16 +131,16 @@ const GachaponGame = () => {
       }}
     >
       {/* Top UI - Header Bubble */}
-      <div className="relative mt-8 z-10 w-[100%] max-w-[600px] h-32 flex items-center justify-center">
+      <div className="relative mt-8 z-10 w-[100%] max-w-[600px] min-h-[128px] pt-[25px] pb-[23px] flex items-center justify-center">
         <img
           src={imgPaths.bubble}
           className="absolute inset-0 w-full h-full"
           alt="UI"
         />
-        <div className="relative text-center mb-3 pl-10 text-black leading-tight select-none">
-          <h1 className="text-3xl font-bold tracking-wide">Spin & Win</h1>
+        <div className="relative text-center mb-3 pl-6 md:pl-8 text-black leading-tight select-none">
+          <h1 className="text-2xl md:text-3xl font-bold tracking-wide">Spin & Win</h1>
           <p
-            className={`${isMobile ? "text-[14px] mt-1 text-wrap pl-12 pr-16" : "text-lg mt-1"}`}
+            className="text-[14px] mt-1 text-wrap pl-8 md:pl-6 pr-10 md:pr-10"
           >
             {getGameHeader(chances ?? 0)}
           </p>
@@ -154,7 +153,7 @@ const GachaponGame = () => {
 
       {/* Main Machine Area */}
       <div
-        className={`relative flex-1 w-full flex flex-col items-center justify-center transition-transform duration-500 ${isMobile ? "scale-100" : "scale-110"}`}
+        className="relative flex-1 w-full flex flex-col items-center justify-center transition-transform duration-500 scale-100"
       >
         {/* Game Prize Instructions */}
         {widgetSettings && widgetSettings.iconDisplay === "enabled" && (
@@ -172,7 +171,7 @@ const GachaponGame = () => {
         <div className="relative z-20">
           <img
             src={imgPaths.machine}
-            className={`${isMobile ? "w-[280px]" : "w-[300px]"} drop-shadow-2xl rounded-t-full`}
+            className="w-[180px] sm:w-[280px] scale-100 sm:scale-110 drop-shadow-2xl rounded-t-full"
             alt="Machine"
           />
 
@@ -180,26 +179,25 @@ const GachaponGame = () => {
 
           {/* Lever Area */}
           <div
-            className={`absolute ${isMobile ? "right-[38.7%] bottom-[108px]" : "right-[38.4%] bottom-[115px]"} z-20`}
+            className="absolute right-[39%] sm:right-[38.7%] bottom-[71px] sm:bottom-[108px] z-20"
           >
             {gameState === "idle" && (
               <div
-                className={`${isMobile ? "absolute bottom-full left-13 -mb-1 w-36" : "absolute bottom-full left-20 mb-10 w-40"}`}
+                className="absolute bottom-full left-7 sm:left-13 -mb-1 w-28 sm:w-36"
               >
                 <img
                   src={imgPaths.messageLever}
                   className="w-full"
                   alt="Click"
                 />
-                <span className="absolute inset-0 flex items-center justify-center text-lg text-wrap font-bold text-black pb-3 animate-pulse">
+                <span className="absolute inset-0 flex items-center justify-center text-sm sm:text-lg text-wrap font-bold text-black pb-3 animate-pulse">
                   Click To Spin
                 </span>
               </div>
             )}
             <img
               src={imgPaths.lever}
-              className={`cursor-pointer transition-transform duration-300 transform-gpu
-                ${isMobile ? "w-16" : "w-18"}
+              className={`cursor-pointer transition-transform duration-300 transform-gpu w-10 sm:w-16
                 ${gameState !== "idle" ? "rotate-90" : "active:scale-100"}`}
               onClick={spin}
               alt="Lever"
@@ -218,14 +216,14 @@ const GachaponGame = () => {
 
         {/* Surface/Floor */}
         <div
-          className={`absolute bottom-0 w-full bg-[#EFD9FD] z-10 ${isMobile ? "h-[280px]" : "h-[240px]"}`}
+          className="absolute bottom-0 w-full bg-[#EFD9FD] z-10 h-[280px]"
         >
           {/* Red Ball Top Left */}
           <div
-            className={`absolute -rotate-1 ${isMobile ? "-left-[3.5%] top-[-35px] w-28" : "left-[19%] top-[-80px] w-44"}`}
+            className="absolute -rotate-1 -left-[3.5%] top-[-35px] w-24 sm:w-28"
           >
             <div
-              className={`absolute w-[80%] h-12 bg-[#C0A0D5] rounded-[100%] z-0 ${isMobile ? "bottom-2 right-[-2px]" : "bottom-4 right-[-10px]"}`}
+              className="absolute w-[80%] h-12 bg-[#C0A0D5] rounded-[100%] z-0 bottom-2 right-[-2px]"
             />
             <img
               alt="red-ball"
@@ -236,10 +234,10 @@ const GachaponGame = () => {
 
           {/* Purple Ball Bottom Left */}
           <div
-            className={`absolute ${isMobile ? "-left-[7%] bottom-[-14px] w-28 rotate-150" : "left-[2%] bottom-[-20px] w-44 rotate-180"}`}
+            className="absolute -left-[7%] bottom-[-14px] rotate-150 w-24 sm:w-28"
           >
             <div
-              className={`absolute w-[80%] h-16 bg-[#C0A0D5] rounded-[100%] z-0 ${isMobile ? "bottom-20 right-[30px] rotate-z-40" : "bottom-25 right-[100px]"}`}
+              className="absolute w-[80%] h-16 bg-[#C0A0D5] rounded-[100%] z-0 bottom-20 right-[30px] rotate-z-40"
             />
             <img
               alt="purple-ball"
@@ -250,10 +248,10 @@ const GachaponGame = () => {
 
           {/* Red Ball Top Right */}
           <div
-            className={`absolute ${isMobile ? "-right-[6%] bottom-[30px] rotate-y-180 -rotate-10 w-32" : "right-[18%] top-[-30px] rotate-y-180 -rotate-45 w-44"}`}
+            className="absolute -right-[6%] bottom-[30px] rotate-y-180 -rotate-10 w-28 sm:w-32"
           >
             <div
-              className={`absolute w-[80%] h-12 bg-[#C0A0D5] rounded-[100%] z-0 ${isMobile ? "bottom-4 -right-[8px] -rotate-z-6" : "bottom-2 right-[8px] rotate-z-315"}`}
+              className="absolute w-[80%] h-12 bg-[#C0A0D5] rounded-[100%] z-0 bottom-4 -right-[8px] -rotate-z-6"
             />
             <img
               alt="red-ball"
@@ -261,15 +259,6 @@ const GachaponGame = () => {
               className="relative z-10 w-full select-none"
             />
           </div>
-
-          {/* Green Ball Bottom Right */}
-          {!isMobile && (
-            <img
-              src={imgPaths.ball.green}
-              className="absolute right-[1%] bottom-[-30px] w-52 -rotate-360 select-none"
-              alt="green-ball"
-            />
-          )}
         </div>
       </div>
 
@@ -289,7 +278,11 @@ const GachaponGame = () => {
 
               <div className="relative z-10 flex flex-col items-center text-center space-y-6">
                 {/* Prize Text Bubble */}
-                <div className="relative pt-12 pb-14 pl-16 pr-14 md:pl-18 md:pr-16 min-w-[300px] md:min-w-[400px] mr-8">
+                <div className="relative pt-12 pb-14 mr-5 sm:mr-8
+                  pl-16 sm:pl-22 md:pl-18 
+                  pr-14 sm:pr-16 md:pr-16
+                  w-[300px] sm:w-[500px] md:w-[400px]"
+                  >
                   <img
                     alt="bubble-top"
                     src={imgPaths.bubble}
@@ -297,7 +290,7 @@ const GachaponGame = () => {
                   />
 
                   <div className="relative text-black">
-                    <h2 className="text-lg font-bold">
+                    <h2 className="text-md sm:text-lg font-bold">
                       {PRIZE_DETAILS[currentPrize.id].description}
                     </h2>
                   </div>
@@ -341,7 +334,7 @@ const GachaponGame = () => {
       )}
 
       <div className="absolute inset-x-0 bottom-0 z-20 flex justify-center pb-3 md:pb-4 pointer-events-none">
-        <p className="flex justify-center items-center gap-2 text-sm font-medium">
+        <p className="flex justify-center items-center gap-2 text-sm font-medium text-white">
           Powered by{" "}
           <img
             className="w-20"

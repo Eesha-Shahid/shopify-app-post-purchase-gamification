@@ -10,7 +10,6 @@ export interface GameContextType {
   gameState: GameState;
   initialized: boolean;
   setGameState: (state: GameState) => void;
-  isMobile: boolean;
   
   widgetSettings: (IWidgetSettings & { creditPerAmount: number }) | null;
   prizes: IPrize[];
