@@ -114,7 +114,7 @@ const GachaponGame = () => {
 
       {showInstructions && <InstructionModal />}
 
-      {gameSession.status === "loading" && gameState === 'validating' && (
+      {gameSession.status === "loading" && gameState === "validating" && (
         <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-30 z-60">
           <Loader />
         </div>
@@ -128,9 +128,9 @@ const GachaponGame = () => {
           alt="UI"
         />
         <div className="relative text-center mb-3 pl-10 text-black leading-tight select-none">
-          <h1 className="text-3xl font-bold tracking-wide">Spin & Win</h1>
+          <p className="text-2xl md:text-3xl font-bold tracking-wide">Spin & Win</p>
           <p
-            className={`${isMobile ? "text-[14px] mt-1 text-wrap pr-4" : "text-md mt-1"}`}
+            className={`${isMobile ? "text-[14px] mt-1 text-wrap pr-12 md:pr-4 pl-6" : "text-md mt-1 pr-14 pl-14"}`}
           >
             {getGameHeader(
               gameState === "reward"
@@ -307,7 +307,10 @@ const GachaponGame = () => {
 
               <div className="relative z-10 flex flex-col items-center text-center space-y-6">
                 {/* Prize Text Bubble */}
-                <div className="relative pt-12 pb-14 pl-16 pr-14 md:pl-18 md:pr-16 min-w-[300px] md:min-w-[400px] mr-8">
+                <div className="relative pt-12 pb-14 mr-6 sm:mr-8
+                  pl-18 sm:pl-24 md:pl-28 lg:pl-32 
+                  pr-14 sm:pr-18 md:pr-20 lg:pr-20 
+                  min-w-[400px] sm:min-w-[600px] md:min-w-[700px] lg:min-w-[900px]">
                   <img
                     alt="bubble-top"
                     src={`${assetPath}bubble_top.webp`}
@@ -341,7 +344,7 @@ const GachaponGame = () => {
                       remainingCredit === 0 || gameSession.status === "loading"
                     }
                     onClick={startGame}
-                    className="relative group p-12 py-4 transition-transform cursor-pointer active:scale-95"
+                    className="relative group p-12 py-4 transition-transform cursor-pointer active:scale-95 bg-transparent! !outline-none focus:!outline-none hover:!outline-none focus:ring-0 border-transparent!"
                   >
                     <img
                       alt="bubble-top"
