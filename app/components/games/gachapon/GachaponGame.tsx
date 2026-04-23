@@ -171,7 +171,9 @@ const GachaponGame = () => {
         <div className="relative z-20">
           <img
             src={imgPaths.machine}
-            className="w-[180px] sm:w-[280px] scale-100 sm:scale-110 drop-shadow-2xl rounded-t-full"
+            className="drop-shadow-2xl rounded-t-full
+            w-[180px] md:w-[280px] lg:w-[180px] xl:w-[280px]
+            scale-100 md:scale-110 lg:scale-100 xl:scale-110"
             alt="Machine"
           />
 
@@ -179,26 +181,32 @@ const GachaponGame = () => {
 
           {/* Lever Area */}
           <div
-            className="absolute right-[39%] sm:right-[38.7%] bottom-[71px] sm:bottom-[108px] z-20"
+            className="absolute z-20
+              right-[39%] md:right-[38.7%] lg:right-[39%] xl:right-[38.7%]
+              bottom-[71px] md:bottom-[108px] lg:bottom-[71px] xl:bottom-[100px]"
           >
             {gameState === "idle" && (
               <div
-                className="absolute bottom-full left-7 sm:left-13 -mb-1 w-28 sm:w-36"
+                className="absolute bottom-full -mb-1 
+                left-7 md:left-13 lg:left-7 xl:left-13 
+                w-28 md:w-36 lg:w-28 xl:w-36"
               >
                 <img
                   src={imgPaths.messageLever}
                   className="w-full"
                   alt="Click"
                 />
-                <span className="absolute inset-0 flex items-center justify-center text-sm sm:text-lg text-wrap font-bold text-black pb-3 animate-pulse">
+                <span className="absolute inset-0 flex items-center justify-center text-wrap font-bold text-black pb-3 animate-pulse 
+                text-sm md:text-lg lg:text-sm xl:text-lg">
                   Click To Spin
                 </span>
               </div>
             )}
             <img
               src={imgPaths.lever}
-              className={`cursor-pointer transition-transform duration-300 transform-gpu w-10 sm:w-16
-                ${gameState !== "idle" ? "rotate-90" : "active:scale-100"}`}
+              className={`cursor-pointer transition-transform duration-300 transform-gpu 
+                ${gameState !== "idle" ? "rotate-90" : "active:scale-100"}
+                w-10 md:w-16 lg:w-10 xl:w-16`}
               onClick={spin}
               alt="Lever"
             />
@@ -220,7 +228,7 @@ const GachaponGame = () => {
         >
           {/* Red Ball Top Left */}
           <div
-            className="absolute -rotate-1 -left-[3.5%] top-[-35px] w-24 sm:w-28"
+            className="absolute -rotate-1 -left-[3.5%] top-[-35px] w-24 md:w-28 lg:w-24 xl:w-28"
           >
             <div
               className="absolute w-[80%] h-12 bg-[#C0A0D5] rounded-[100%] z-0 bottom-2 right-[-2px]"
@@ -234,7 +242,7 @@ const GachaponGame = () => {
 
           {/* Purple Ball Bottom Left */}
           <div
-            className="absolute -left-[7%] bottom-[-14px] rotate-150 w-24 sm:w-28"
+            className="absolute -left-[7%] bottom-[-14px] rotate-150 w-24 md:w-28 lg:w-24 xl:w-28"
           >
             <div
               className="absolute w-[80%] h-16 bg-[#C0A0D5] rounded-[100%] z-0 bottom-20 right-[30px] rotate-z-40"
@@ -248,7 +256,7 @@ const GachaponGame = () => {
 
           {/* Red Ball Top Right */}
           <div
-            className="absolute -right-[6%] bottom-[30px] rotate-y-180 -rotate-10 w-28 sm:w-32"
+            className="absolute -right-[6%] bottom-[30px] rotate-y-180 -rotate-10 w-28 md:w-32 lg:w-28 xl:w-32"
           >
             <div
               className="absolute w-[80%] h-12 bg-[#C0A0D5] rounded-[100%] z-0 bottom-4 -right-[8px] -rotate-z-6"
