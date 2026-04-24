@@ -189,7 +189,7 @@ const ScratchGame: React.FC = () => {
 
         {showInstructions && <InstructionModal />}
 
-        {gameState === "ready" && (
+        {(gameState === "ready" || gameState === 'gameover') && (
           <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-3 z-100">
             <GameCheckpoint
               startModal={{

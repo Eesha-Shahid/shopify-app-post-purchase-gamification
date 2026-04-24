@@ -4,8 +4,8 @@ import { useState } from "react";
 import { useGacha } from "./GachaponContext";
 import { Play, XIcon } from "lucide-react";
 import { getFileUrl } from "app/utils/file";
-import { GiftIcon } from "app/components/settings";
 import { getGameHeader } from "app/utils/game";
+import GachaponIcon from "./GachaponIcon";
 
 const GachaponGame = () => {
   const {
@@ -24,12 +24,15 @@ const GachaponGame = () => {
 
   //* State for instruction modal
   const [showInstructions, setShowInstructions] = useState<boolean>(false);
-  
+
   const assetPath = "/game_assets/gachapon/";
 
   const imgPaths = {
     logo: "/assets/logos/logo-white.png",
-    backgroundImage: `url(${assetPath}"gachapon_mobile _bg.webp"})`,
+    backgroundImage: {
+      desktop: `url(${assetPath}"gachapon_desktop_bg.webp"})`,
+      mobile: `url(${assetPath}"gachapon_mobile _bg.webp"})`,
+    },
     bubble: `${assetPath}bubble_top.webp`,
     machine: `${assetPath}gachapon_machine.webp`,
     messageLever: `${assetPath}bubble_message_lever.webp`,
@@ -42,9 +45,9 @@ const GachaponGame = () => {
     },
     gachapon: {
       1: `${assetPath}gachapon1.webp`,
-      2: `${assetPath}gachapon2.webp`
-    }    
-  }
+      2: `${assetPath}gachapon2.webp`,
+    },
+  };
 
   //* Start game modal component
   const StartGameModal: React.FC = () => {
@@ -56,8 +59,8 @@ const GachaponGame = () => {
               Spin & Win
             </h1>
             <p className="text-gray-600 mb-6! text-lg!">
-              Click on the lever to spin it and win amazing prizes. You
-              have 3 game credits.
+              Click on the lever to spin it and win amazing prizes. You have 3
+              game credits.
             </p>
             <button
               onClick={startGame}
@@ -92,10 +95,7 @@ const GachaponGame = () => {
             return (
               <div key={index} className="flex items-center gap-2">
                 <img
-                  src={
-                    getFileUrl(prize.imageFile) ??
-                    imgPaths.ball.purple
-                  }
+                  src={getFileUrl(prize.imageFile) ?? imgPaths.ball.purple}
                   alt={prize.name}
                   className="w-18 h-18 object-contain"
                 />
@@ -123,9 +123,11 @@ const GachaponGame = () => {
 
   return (
     <div
-      className="relative w-full h-[100dvh] overflow-hidden flex flex-col items-center font-pixel"
+      className={`relative w-full h-[100dvh] overflow-hidden flex flex-col items-center font-pixel
+        bg-[${imgPaths.backgroundImage.mobile}] md:bg-[${imgPaths.backgroundImage.desktop}] 
+        lg:bg-[${imgPaths.backgroundImage.mobile}] 2xl:bg-[${imgPaths.backgroundImage.desktop}]
+        `}
       style={{
-        backgroundImage: imgPaths.backgroundImage,
         backgroundSize: "cover",
         backgroundPosition: "center",
       }}
@@ -138,26 +140,24 @@ const GachaponGame = () => {
           alt="UI"
         />
         <div className="relative text-center mb-3 pl-6 md:pl-8 text-black leading-tight select-none">
-          <h1 className="text-2xl md:text-3xl font-bold tracking-wide">Spin & Win</h1>
-          <p
-            className="text-[14px] mt-1 text-wrap pl-8 md:pl-6 pr-10 md:pr-10"
-          >
+          <h1 className="text-2xl md:text-3xl font-bold tracking-wide">
+            Spin & Win
+          </h1>
+          <p className="text-[14px] mt-1 text-wrap pl-8 md:pl-6 pr-10 md:pr-10">
             {getGameHeader(chances ?? 0)}
           </p>
         </div>
       </div>
 
       {showInstructions && <InstructionModal />}
-      
+
       {!initialized && <StartGameModal />}
 
       {/* Main Machine Area */}
-      <div
-        className="relative flex-1 w-full flex flex-col items-center justify-center transition-transform duration-500 scale-100"
-      >
+      <div className="relative flex-1 w-full flex flex-col items-center justify-center transition-transform duration-500 scale-100">
         {/* Game Prize Instructions */}
         {widgetSettings && widgetSettings.iconDisplay === "enabled" && (
-          <GiftIcon
+          <GachaponIcon
             top={widgetSettings?.verticalPosVal}
             offset={widgetSettings?.horizontalPosVal}
             side={widgetSettings.position}
@@ -172,8 +172,8 @@ const GachaponGame = () => {
           <img
             src={imgPaths.machine}
             className="drop-shadow-2xl rounded-t-full
-            w-[180px] md:w-[280px] lg:w-[180px] xl:w-[280px]
-            scale-100 md:scale-110 lg:scale-100 xl:scale-110"
+            w-[180px] md:w-[280px] lg:w-[180px] 2xl:w-[280px]
+            scale-100 md:scale-110 lg:scale-100 2xl:scale-110"
             alt="Machine"
           />
 
@@ -182,22 +182,24 @@ const GachaponGame = () => {
           {/* Lever Area */}
           <div
             className="absolute z-20
-              right-[39%] md:right-[38.7%] lg:right-[39%] xl:right-[38.7%]
-              bottom-[71px] md:bottom-[108px] lg:bottom-[71px] xl:bottom-[100px]"
+              right-[39%] md:right-[38.7%] lg:right-[39%] 2xl:right-[38.7%]
+              bottom-[71px] md:bottom-[108px] lg:bottom-[71px] 2xl:bottom-[100px]"
           >
             {gameState === "idle" && (
               <div
                 className="absolute bottom-full -mb-1 
-                left-7 md:left-13 lg:left-7 xl:left-13 
-                w-28 md:w-36 lg:w-28 xl:w-36"
+                left-7 md:left-13 lg:left-7 2xl:left-13 
+                w-28 md:w-36 lg:w-28 2xl:w-36"
               >
                 <img
                   src={imgPaths.messageLever}
                   className="w-full"
                   alt="Click"
                 />
-                <span className="absolute inset-0 flex items-center justify-center text-wrap font-bold text-black pb-3 animate-pulse 
-                text-sm md:text-lg lg:text-sm xl:text-lg">
+                <span
+                  className="absolute inset-0 flex items-center justify-center text-wrap font-bold text-black pb-3 animate-pulse 
+                text-sm md:text-lg lg:text-sm  2xl:text-lg"
+                >
                   Click To Spin
                 </span>
               </div>
@@ -206,7 +208,7 @@ const GachaponGame = () => {
               src={imgPaths.lever}
               className={`cursor-pointer transition-transform duration-300 transform-gpu 
                 ${gameState !== "idle" ? "rotate-90" : "active:scale-100"}
-                w-10 md:w-16 lg:w-10 xl:w-16`}
+                w-10 md:w-16 lg:w-10  2xl:w-16`}
               onClick={spin}
               alt="Lever"
             />
@@ -223,16 +225,10 @@ const GachaponGame = () => {
         </div>
 
         {/* Surface/Floor */}
-        <div
-          className="absolute bottom-0 w-full bg-[#EFD9FD] z-10 h-[280px]"
-        >
+        <div className="absolute bottom-0 w-full bg-[#EFD9FD] z-10 h-[280px]">
           {/* Red Ball Top Left */}
-          <div
-            className="absolute -rotate-1 -left-[3.5%] top-[-35px] w-24 md:w-28 lg:w-24 xl:w-28"
-          >
-            <div
-              className="absolute w-[80%] h-12 bg-[#C0A0D5] rounded-[100%] z-0 bottom-2 right-[-2px]"
-            />
+          <div className="absolute -rotate-1 -left-[3.5%] top-[-35px] w-24 md:w-28 lg:w-24 2xl:w-28">
+            <div className="absolute w-[80%] h-12 bg-[#C0A0D5] rounded-[100%] z-0 bottom-2 right-[-2px]" />
             <img
               alt="red-ball"
               src={imgPaths.ball.red}
@@ -241,12 +237,8 @@ const GachaponGame = () => {
           </div>
 
           {/* Purple Ball Bottom Left */}
-          <div
-            className="absolute -left-[7%] bottom-[-14px] rotate-150 w-24 md:w-28 lg:w-24 xl:w-28"
-          >
-            <div
-              className="absolute w-[80%] h-16 bg-[#C0A0D5] rounded-[100%] z-0 bottom-20 right-[30px] rotate-z-40"
-            />
+          <div className="absolute -left-[7%] bottom-[-14px] rotate-150 w-24 md:w-28 lg:w-24 2xl:w-28">
+            <div className="absolute w-[80%] h-16 bg-[#C0A0D5] rounded-[100%] z-0 bottom-20 right-[30px] rotate-z-40" />
             <img
               alt="purple-ball"
               src={imgPaths.ball.purple}
@@ -255,12 +247,8 @@ const GachaponGame = () => {
           </div>
 
           {/* Red Ball Top Right */}
-          <div
-            className="absolute -right-[6%] bottom-[30px] rotate-y-180 -rotate-10 w-28 md:w-32 lg:w-28 xl:w-32"
-          >
-            <div
-              className="absolute w-[80%] h-12 bg-[#C0A0D5] rounded-[100%] z-0 bottom-4 -right-[8px] -rotate-z-6"
-            />
+          <div className="absolute -right-[6%] bottom-[30px] rotate-y-180 -rotate-10 w-28 md:w-32 lg:w-28 2xl:w-32">
+            <div className="absolute w-[80%] h-12 bg-[#C0A0D5] rounded-[100%] z-0 bottom-4 -right-[8px] -rotate-z-6" />
             <img
               alt="red-ball"
               src={imgPaths.ball.red}
@@ -286,11 +274,12 @@ const GachaponGame = () => {
 
               <div className="relative z-10 flex flex-col items-center text-center space-y-6">
                 {/* Prize Text Bubble */}
-                <div className="relative pt-12 pb-14 mr-5 sm:mr-8
+                <div
+                  className="relative pt-12 pb-14 mr-5 sm:mr-8
                   pl-16 sm:pl-22 md:pl-18 
                   pr-14 sm:pr-16 md:pr-16
                   w-[300px] sm:w-[500px] md:w-[400px]"
-                  >
+                >
                   <img
                     alt="bubble-top"
                     src={imgPaths.bubble}
@@ -344,11 +333,7 @@ const GachaponGame = () => {
       <div className="absolute inset-x-0 bottom-0 z-20 flex justify-center pb-3 md:pb-4 pointer-events-none">
         <p className="flex justify-center items-center gap-2 text-sm font-medium text-white">
           Powered by{" "}
-          <img
-            className="w-20"
-            src={imgPaths.logo}
-            alt="ShopXR Logo"
-          />
+          <img className="w-20" src={imgPaths.logo} alt="ShopXR Logo" />
         </p>
       </div>
 
