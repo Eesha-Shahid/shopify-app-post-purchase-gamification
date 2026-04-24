@@ -23,7 +23,7 @@ interface GameState {
   expired: boolean;
 
   fetchGameData: () => Promise<void>;
-  startGameSession: () => Promise<void>;
+  startGameSession: () => Promise<{ success: boolean }>;
   addPrizeWon: (
     prizeID: number,
   ) => Promise<{ success: boolean; prize?: IPrize }>;
@@ -100,6 +100,7 @@ export const useGameStore = create<GameState>((set) => ({
 
     if (game.error) {
       set({ gameSession: { status: "idle", error: game.error as string } });
+      return { success: false }
     } else {
       const {
         remainingCredit,
@@ -119,6 +120,7 @@ export const useGameStore = create<GameState>((set) => ({
         currentPrize,
         gameSession: { status: "playing" },
       }));
+      return { success: !expired }
     }
   },
 
