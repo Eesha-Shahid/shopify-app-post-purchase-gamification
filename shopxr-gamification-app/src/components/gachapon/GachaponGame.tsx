@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { useGacha } from "./GachaponContext";
 import { useGameStore } from "@src/stores/useGameStore";
 import { getGameHeader } from "@src/utils";
-import { GameCheckpoint, GiftIcon, Loader } from "..";
+import { GameCheckpoint, Loader } from "..";
 import { XIcon } from "lucide-react";
+import GachaponIcon from "./GachaponIcon";
 
 const GachaponGame = () => {
   const { currentPrize, PRIZE_DETAILS, gameState, isMobile, spin, startGame } =
@@ -151,7 +152,7 @@ const GachaponGame = () => {
       >
         {/* Game Prize Instructions */}
         {widgetSettings && widgetSettings.iconDisplay && (
-          <GiftIcon
+          <GachaponIcon
             top={widgetSettings?.verticalPosVal}
             offset={widgetSettings?.horizontalPosVal}
             side={widgetSettings.position}

@@ -3,6 +3,7 @@
 {% render 'scratch-game-icon' %}
 {% render 'treasure-box-icon' %}
 {% render 'blind-box-icon' %}
+{% render 'gachapon-icon' %}
 
 <!-- Overlay -->
 <div id="icon-popup-overlay"></div>
@@ -39,7 +40,7 @@
         2: 'blind-box-icon',
         3: 'gift-icon',
         4: 'scratch-game-icon',
-        5: 'gift-icon'
+        5: 'gachapon-icon'
       };
       const widgetID = widgetTypeMap[Number(settings.widgetType)] || 'gift-icon';
       const widget = document.getElementById(widgetID);
