@@ -793,63 +793,83 @@ const updateOrderStatus = async (
       include: { campaign: true },
     });
 
-    
     if (!result) throw new HttpError("Invalid Order ID", 404);
-    
-    const orderAndPrize = {
-      ...result, 
-      id: Number(result.id),
-      orderNumber: Number(result.orderNumber),
-      customerID: Number(result.customerID)
-    }
-    
-    if (
-      status === OrderStatus.Refunded &&
-      orderAndPrize.status === OrderStatus.Cancelled
-    ) {
-      return prepareSuccessResponse(
-        {
-          remainingCredit: orderAndPrize.remainingCredit,
-          status: orderAndPrize.status,
-        },
-        "Order is already cancelled, refund not applied",
-      );
-    }
 
-    let remainingCredit = 0;
-    let newStatus = status as OrderStatus;
+    let remainingCredit = result.remainingCredit ?? 0;
+    let newStatus: OrderStatus = status;
 
+    // ✅ Only compute — don't decide based on DB state
     if (status === OrderStatus.Refunded && refundAmount) {
       const [response] = await resolveAll([
-        getOrderByID(admin, Number(orderAndPrize.id)),
+        getOrderByID(admin, Number(result.id)),
       ]);
 
       if (response.error) throw new Error(response.error);
 
-      const { refundAmount, spentAmount, netAmount } = response.data as IOrder;
-      if (orderAndPrize.campaign && refundAmount < spentAmount) {
+      const { refundAmount: totalRefund, spentAmount, netAmount } =
+        response.data as IOrder;
+
+      if (result.campaign && totalRefund < spentAmount) {
         newStatus = OrderStatus.PartiallyRefunded;
-        const creditPerAmount = orderAndPrize.campaign.creditPerAmount;
-        remainingCredit = Math.max(Math.floor(netAmount / creditPerAmount), 0);
+
+        const creditPerAmount = result.campaign.creditPerAmount;
+        remainingCredit = Math.max(
+          Math.floor(netAmount / creditPerAmount),
+          0,
+        );
+      } else {
+        remainingCredit = 0;
       }
     }
 
-    const updatedOrder = await db.orderAndPrize.update({
+    // 🔒 ATOMIC UPDATE (race-safe)
+    const updated = await db.orderAndPrize.updateMany({
+      where: {
+        id: orderID,
+        shop,
+
+        // 👇 prevent overwrite if already cancelled
+        NOT: {
+          status: OrderStatus.Cancelled,
+        },
+      },
+      data: {
+        remainingCredit,
+        status: newStatus,
+      },
+    });
+
+    // ✅ If nothing updated → race condition avoided
+    if (updated.count === 0) {
+      const current = await db.orderAndPrize.findUnique({
+        where: { id: orderID, shop },
+      });
+
+      return prepareSuccessResponse(
+        {
+          remainingCredit: current?.remainingCredit,
+          status: current?.status,
+        },
+        "Skipped due to concurrent update",
+      );
+    }
+
+    // ✅ Fetch updated row (since updateMany doesn't return it)
+    const updatedOrder = await db.orderAndPrize.findUnique({
       where: { id: orderID, shop },
-      data: { remainingCredit, status: newStatus },
     });
 
     const message =
       status === OrderStatus.Cancelled
         ? "cancelled"
         : newStatus === OrderStatus.PartiallyRefunded
-          ? "partially refunded"
-          : "refunded";
+        ? "partially refunded"
+        : "refunded";
 
     return prepareSuccessResponse(
       {
-        remainingCredit: updatedOrder.remainingCredit,
-        status: updatedOrder.status,
+        remainingCredit: updatedOrder?.remainingCredit,
+        status: updatedOrder?.status,
       },
       `Order ${message} successfully`,
     );

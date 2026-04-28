@@ -154,7 +154,7 @@ const GachaponGame = () => {
         {widgetSettings && widgetSettings.iconDisplay && (
           <GachaponIcon
             top={widgetSettings?.verticalPosVal}
-            offset={widgetSettings?.horizontalPosVal}
+            offset={widget!Settings?.horizontalPosVal}
             side={widgetSettings.position}
             bgColor={widgetSettings.iconBg}
             iconColor={widgetSettings.iconColor}
@@ -368,7 +368,7 @@ const GachaponGame = () => {
       <div className="absolute inset-x-0 bottom-0 z-20 flex justify-center pb-3 md:pb-4 pointer-events-none">
         <p className="flex justify-center items-center gap-2 text-sm font-medium">
           Powered by{" "}
-          <img className="w-20" src="/logos/logo.png" alt="ShopXR Logo" />
+          <img className="w-20" src="/logos/logo-white.png" alt="ShopXR Logo" />
         </p>
       </div>
 
