@@ -143,10 +143,10 @@ export interface IShopifyOrder {
   customer: {
     id: string;
   }
-  currentTotalPriceSet: IShopifyPriceSet;
-  subtotalPriceSet: IShopifyPriceSet;
-  totalDiscountsSet: IShopifyPriceSet;
+  totalPriceSet: IShopifyPriceSet;
   totalRefundedSet: IShopifyPriceSet;
+  originalTotalPriceSet: IShopifyPriceSet;
+  currentTotalPriceSet: IShopifyPriceSet;
 }
 
 export interface SupportFormType {

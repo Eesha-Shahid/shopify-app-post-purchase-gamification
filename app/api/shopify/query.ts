@@ -225,6 +225,8 @@ export const GET_ORDERS_LIST = (
     query = `, query: "created_at:<=${endDate}T23:59:59Z"`;
   }
 
+  // Add -test:true to remove test orders
+
   return `
     query {
       orders(first: 250${after}${query}) {
@@ -237,22 +239,22 @@ export const GET_ORDERS_LIST = (
             customer {
               id
             }
-            currentTotalPriceSet {
-              shopMoney {
-                amount
-              }
-            }
-            subtotalPriceSet {
-              shopMoney {
-                amount
-              }
-            }
-            totalDiscountsSet {
+            totalPriceSet {
               shopMoney {
                 amount
               }
             }
             totalRefundedSet {
+              shopMoney {
+                amount
+              }
+            }
+            originalTotalPriceSet {
+              shopMoney {
+                amount
+              }
+            }
+            cartDiscountAmountSet {
               shopMoney {
                 amount
               }

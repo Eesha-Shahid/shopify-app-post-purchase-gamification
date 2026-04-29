@@ -78,12 +78,10 @@ const getTotalRevenue = async (orders: IShopifyOrder[]): Promise<Response> => {
   try {
     let totalRevenue = 0;
     for (const order of orders) {
-      // actual revenue retained from those orders.
-      // net amount after returns, refunds, edits, cancellations.
-      const netOrderAmount = parseFloat(
-        order.currentTotalPriceSet?.shopMoney?.amount ?? "0",
-      );
-      totalRevenue += netOrderAmount;
+      // The total price of the order 
+      // including taxes, discounts, shipping, adjustments
+      const netRevenue = Number(order.currentTotalPriceSet.shopMoney.amount);
+      totalRevenue += netRevenue;
     }
     return prepareSuccessResponse(
       totalRevenue,
@@ -132,8 +130,13 @@ const getRevenueDistribution = async (
 };
 
 /**
- * Calculate Average Order Value (AOV).
- * Formula: (gross - discounts - refunds) / numberOfOrders
+ * Measure the average amount spent at checkout every time a customer places an order.
+ * 
+ * Uses original order totals at the time of creation (includes taxes, shipping, and discounts),
+ * and ignores later adjustments (edits, exchanges, returns, refunds).
+ *
+ * Approximate formula (Shopify-style AOV):
+ *   AOV ≈ Σ(originalTotalPriceAtCreation) / numberOfOrders
  */
 const getAverageOrderValue = async (
   orders: IShopifyOrder[],
@@ -143,9 +146,18 @@ const getAverageOrderValue = async (
       return prepareSuccessResponse(0, "No orders found");
     }
 
-    const [totalRevenue] = await resolveAll([getTotalRevenue(orders)]);
+    let totalRevenue = 0;
+    for (const order of orders) {
+      // The total price of the order at the time of order creation, 
+      // including taxes, discounts, shipping
+      // excluding adjustments
+      const orderValueAtCreation = Number(
+        order.originalTotalPriceSet.shopMoney.amount,
+      );
+      totalRevenue += orderValueAtCreation;
+    }
     const averageOrderValue = parseFloat(
-      (totalRevenue.data / orders.length).toFixed(2),
+      (totalRevenue / orders.length).toFixed(2),
     );
 
     return prepareSuccessResponse(
