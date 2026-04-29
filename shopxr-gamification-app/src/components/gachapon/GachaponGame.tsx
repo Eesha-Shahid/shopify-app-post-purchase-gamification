@@ -154,7 +154,7 @@ const GachaponGame = () => {
         {widgetSettings && widgetSettings.iconDisplay && (
           <GachaponIcon
             top={widgetSettings?.verticalPosVal}
-            offset={widget!Settings?.horizontalPosVal}
+            offset={widgetSettings?.horizontalPosVal}
             side={widgetSettings.position}
             bgColor={widgetSettings.iconBg}
             iconColor={widgetSettings.iconColor}

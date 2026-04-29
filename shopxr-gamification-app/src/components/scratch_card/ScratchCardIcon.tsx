@@ -5,6 +5,7 @@ interface ScratchCardIconProps {
   bgColor: string;
   iconColor: string;
   onClick: () => void;
+  disabled?: boolean;
 }
 
 const ScratchCardIcon = ({
@@ -14,11 +15,12 @@ const ScratchCardIcon = ({
   offset,
   bgColor,
   iconColor,
+  disabled
 }: ScratchCardIconProps) => {
   return (
     <div
-      onClick={onClick}
-      className="absolute cursor-pointer"
+      onClick={disabled ? undefined : onClick}
+      className={`absolute cursor-pointer z-[150] ${disabled ? 'pointer-events-none opacity-60' : 'pointer-events-auto opacity-100'}`}
       style={{
         top: `min(${top}%, calc(100% - 25px))`,
         transform: "translateY(-50%)",

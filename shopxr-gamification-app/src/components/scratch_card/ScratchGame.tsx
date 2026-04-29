@@ -32,7 +32,7 @@ const ScratchGame: React.FC = () => {
   }, []);
 
   const InstructionModal = () => (
-    <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-100">
+    <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-[300]">
       <div className="bg-[#232323] text-white p-10 rounded-2xl md:rounded-4xl max-w-lg w-full flex flex-col gap-3 max-h-[80vh]">
         {/* Header */}
         <div className="flex justify-between items-center">
@@ -128,8 +128,8 @@ const ScratchGame: React.FC = () => {
       )}
 
       {/* Game Area */}
-      <div className="relative flex-1 min-h-0 flex flex-col w-fullitems-center justify-start">
-        <div className="max-w-2xl mx-auto px-4 md:px-0 h-full z-100">
+      <div className="relative flex-1 min-h-0 flex flex-col w-full items-center justify-start" style={{ overflow: 'visible', minHeight: 0 }}>
+        <div className={`max-w-2xl mx-auto px-4 md:px-0 h-full ${gameState === "revealed" ? "z-[200]" : ""}`}>
           {gameState === "scratching" && gameSession.status !== "loading" ? (
             <div className="flex justify-center h-full items-center">
               <div
@@ -184,13 +184,14 @@ const ScratchGame: React.FC = () => {
             bgColor={widgetSettings.iconBg}
             iconColor={widgetSettings.iconColor}
             onClick={() => setShowInstructions(!showInstructions)}
+            disabled={gameState === 'revealed' || gameState === 'ready' || gameState === 'gameover'}
           />
         )}
 
         {showInstructions && <InstructionModal />}
 
         {(gameState === "ready" || gameState === 'gameover') && (
-          <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-3 z-100">
+          <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-3 z-[200]">
             <GameCheckpoint
               startModal={{
                 visible: gameState === "ready" || gameSession.status === "idle",
