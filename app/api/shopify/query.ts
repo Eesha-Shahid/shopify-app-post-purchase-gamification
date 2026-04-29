@@ -237,6 +237,11 @@ export const GET_ORDERS_LIST = (
             customer {
               id
             }
+            currentTotalPriceSet {
+              shopMoney {
+                amount
+              }
+            }
             subtotalPriceSet {
               shopMoney {
                 amount

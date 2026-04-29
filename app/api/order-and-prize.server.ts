@@ -475,7 +475,7 @@ const addPrizeToOrderAndPrize = async (
 
       if (!prizeFullfilment.success) {
         return prepareSuccessResponse(
-          { 
+          {
             success: false,
             prize: {
               id: prize.id,
@@ -488,7 +488,7 @@ const addPrizeToOrderAndPrize = async (
               ),
             },
             order: {
-              remainingCredit: orderAndPrize.remainingCredit
+              remainingCredit: orderAndPrize.remainingCredit,
             },
           },
           "Prize fulfilment failed — credit not deducted",
@@ -798,31 +798,31 @@ const updateOrderStatus = async (
     let remainingCredit = result.remainingCredit ?? 0;
     let newStatus: OrderStatus = status;
 
-    // ✅ Only compute — don't decide based on DB state
-    if (status === OrderStatus.Refunded && refundAmount) {
+    if (status === OrderStatus.Cancelled) {
+      remainingCredit = 0;
+    } else if (status === OrderStatus.Refunded && refundAmount) {
       const [response] = await resolveAll([
         getOrderByID(admin, Number(result.id)),
       ]);
 
       if (response.error) throw new Error(response.error);
 
-      const { refundAmount: totalRefund, spentAmount, netAmount } =
-        response.data as IOrder;
+      const {
+        refundAmount: totalRefund,
+        spentAmount,
+        netAmount,
+      } = response.data as IOrder;
 
       if (result.campaign && totalRefund < spentAmount) {
         newStatus = OrderStatus.PartiallyRefunded;
 
         const creditPerAmount = result.campaign.creditPerAmount;
-        remainingCredit = Math.max(
-          Math.floor(netAmount / creditPerAmount),
-          0,
-        );
+        remainingCredit = Math.max(Math.floor(netAmount / creditPerAmount), 0);
       } else {
         remainingCredit = 0;
       }
     }
 
-    // 🔒 ATOMIC UPDATE (race-safe)
     const updated = await db.orderAndPrize.updateMany({
       where: {
         id: orderID,
@@ -863,8 +863,8 @@ const updateOrderStatus = async (
       status === OrderStatus.Cancelled
         ? "cancelled"
         : newStatus === OrderStatus.PartiallyRefunded
-        ? "partially refunded"
-        : "refunded";
+          ? "partially refunded"
+          : "refunded";
 
     return prepareSuccessResponse(
       {

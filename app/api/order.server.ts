@@ -78,14 +78,12 @@ const getTotalRevenue = async (orders: IShopifyOrder[]): Promise<Response> => {
   try {
     let totalRevenue = 0;
     for (const order of orders) {
-      // subtotal = gross - discounts
-      const subtotal = parseFloat(
-        order.subtotalPriceSet?.shopMoney?.amount ?? "0",
+      // actual revenue retained from those orders.
+      // net amount after returns, refunds, edits, cancellations.
+      const netOrderAmount = parseFloat(
+        order.currentTotalPriceSet?.shopMoney?.amount ?? "0",
       );
-      const refunded = parseFloat(
-        order.totalRefundedSet?.shopMoney?.amount ?? "0",
-      );
-      totalRevenue += subtotal - refunded;
+      totalRevenue += netOrderAmount;
     }
     return prepareSuccessResponse(
       totalRevenue,

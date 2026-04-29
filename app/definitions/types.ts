@@ -143,6 +143,7 @@ export interface IShopifyOrder {
   customer: {
     id: string;
   }
+  currentTotalPriceSet: IShopifyPriceSet;
   subtotalPriceSet: IShopifyPriceSet;
   totalDiscountsSet: IShopifyPriceSet;
   totalRefundedSet: IShopifyPriceSet;
