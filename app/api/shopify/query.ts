@@ -239,22 +239,12 @@ export const GET_ORDERS_LIST = (
             customer {
               id
             }
-            totalPriceSet {
-              shopMoney {
-                amount
-              }
-            }
-            totalRefundedSet {
+            currentTotalPriceSet {
               shopMoney {
                 amount
               }
             }
             originalTotalPriceSet {
-              shopMoney {
-                amount
-              }
-            }
-            cartDiscountAmountSet {
               shopMoney {
                 amount
               }
