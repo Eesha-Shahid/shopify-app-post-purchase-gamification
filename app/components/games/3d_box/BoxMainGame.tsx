@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useBox3D } from "./Box3DContext";
 import { OrbitControls, useGLTF } from "@react-three/drei";
-import { Canvas, useFrame, ThreeEvent } from "@react-three/fiber";
+import { Canvas, useFrame, ThreeEvent, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { Play, XIcon } from "lucide-react";
 import gsap from "gsap";
@@ -18,6 +18,7 @@ interface GLTFResult {
 
 //* Treasure Box Model
 const TreasureBox: React.FC = () => {
+  const { viewport } = useThree();
   const groupRef = useRef<Group>(null);
   const mixerRef = useRef<THREE.AnimationMixer | null>(null);
   const actionRef = useRef<THREE.AnimationAction | null>(null);
@@ -30,6 +31,12 @@ const TreasureBox: React.FC = () => {
     isShaking,
     setIsShaking,
   } = useBox3D();
+
+  const isSmallScreen = viewport.width < 6;
+
+  // Base responsive values
+  const baseScale = isSmallScreen ? 0.7 : 1;
+  const baseY = isSmallScreen ? -2.5 : -1.5;
 
   // Loading 3d model
   const { scene, animations } = useGLTF(
@@ -249,8 +256,8 @@ const TreasureBox: React.FC = () => {
   return (
     <group
       ref={groupRef}
-      scale={[1, 1, 1]}
-      position={[0, -1.5, 0]}
+      scale={[baseScale, baseScale, baseScale]}
+      position={[0, baseY, 0]}
       onClick={onBoxClick}
       onPointerOver={onPointerOver}
       onPointerOut={onPointerOut}
@@ -341,7 +348,7 @@ const PrizeDisplay: React.FC = () => {
     <div className="absolute bottom-20 md:bottom-32 left-1/2 -translate-x-1/2 w-full flex items-center justify-center z-50 px-8">
       <div className="text-center">
         {/* Prize Title */}
-        <h2 className="text-lg md:text-xl font-black! drop-shadow-2xl! animate-pulse mb-12!">
+        <h2 className="text-md sm:text-lg md:text-xl font-black! drop-shadow-2xl! animate-pulse mb-12!">
           <span className="bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent">
             {currentPrize?.message}
           </span>

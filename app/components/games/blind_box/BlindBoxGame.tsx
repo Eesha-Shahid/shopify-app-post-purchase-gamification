@@ -440,7 +440,7 @@ export default function BlindBoxGame(): JSX.Element {
         </div>
         {/* Loading indicator during animations */}
         {isAnimating && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-30 z-30">
+          <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-30 z-60">
             <Loader />
           </div>
         )}

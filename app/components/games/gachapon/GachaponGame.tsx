@@ -29,10 +29,6 @@ const GachaponGame = () => {
 
   const imgPaths = {
     logo: "/assets/logos/logo-white.png",
-    backgroundImage: {
-      desktop: `url(${assetPath}"gachapon_desktop_bg.webp"})`,
-      mobile: `url(${assetPath}"gachapon_mobile _bg.webp"})`,
-    },
     bubble: `${assetPath}bubble_top.webp`,
     machine: `${assetPath}gachapon_machine.webp`,
     messageLever: `${assetPath}bubble_message_lever.webp`,
@@ -124,10 +120,9 @@ const GachaponGame = () => {
   return (
     <div
       className={`relative w-full h-[100dvh] overflow-hidden flex flex-col items-center font-pixel
-        bg-[${imgPaths.backgroundImage.mobile}] md:bg-[${imgPaths.backgroundImage.desktop}] 
-        lg:bg-[${imgPaths.backgroundImage.mobile}] 2xl:bg-[${imgPaths.backgroundImage.desktop}]
-        `}
+      `}
       style={{
+        backgroundImage: "url('/game_assets/gachapon/gachapon_mobile _bg.webp')",
         backgroundSize: "cover",
         backgroundPosition: "center",
       }}

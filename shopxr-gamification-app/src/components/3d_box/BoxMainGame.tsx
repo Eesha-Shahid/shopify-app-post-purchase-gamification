@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useBox3D } from "./Box3DContext";
 import { OrbitControls, useGLTF } from "@react-three/drei";
-import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
+import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { XIcon } from "lucide-react";
 import gsap from "gsap";
@@ -17,6 +17,7 @@ interface GLTFResult {
 
 //* Treasure Box Model
 const TreasureBox: React.FC = () => {
+  const { viewport } = useThree();
   const groupRef = useRef<Group>(null);
   const mixerRef = useRef<THREE.AnimationMixer | null>(null);
   const actionRef = useRef<THREE.AnimationAction | null>(null);
@@ -28,6 +29,8 @@ const TreasureBox: React.FC = () => {
     isShaking,
     setIsShaking,
   } = useBox3D();
+
+  const scaleFactor = viewport.width < 6 ? 0.7 : 1;
 
   // Loading 3d model
   const { scene, animations } = useGLTF(
@@ -247,7 +250,7 @@ const TreasureBox: React.FC = () => {
   return (
     <group
       ref={groupRef}
-      scale={[1, 1, 1]}
+      scale={[scaleFactor, scaleFactor, scaleFactor]}
       position={[0, -1.5, 0]}
       onClick={onBoxClick}
       onPointerOver={onPointerOver}
