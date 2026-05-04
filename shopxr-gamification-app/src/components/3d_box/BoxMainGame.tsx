@@ -394,7 +394,7 @@ const ChanceDisplay = ({ prizeReveal }: { prizeReveal: boolean }) => {
       style={{ paddingBlock: "2rem" }}
     >
       <h1 className="text-2xl! md:text-4xl! font-bold! text-white mb-4! drop-shadow-lg!">
-        3D Treasure Box
+        3D Treasure Box Game
       </h1>
       <p className="text-lg! md:text-xl! text-white drop-shadow-md!">
         {getGameHeader(
@@ -495,7 +495,7 @@ const BoxMainGame: React.FC = () => {
     >
       <GameCheckpoint
         game={{
-          name: "Treasure Box Game",
+          name: "3D Treasure Box Game",
           detail: `Click on the treasure box to open it and win amazing prizes. You have ${remainingCredit} game ${(remainingCredit ?? 0) > 1 ? "credits" : "credit"}.`,
           status: gameStarted ? "started" : "idle",
           onStart: startGame,

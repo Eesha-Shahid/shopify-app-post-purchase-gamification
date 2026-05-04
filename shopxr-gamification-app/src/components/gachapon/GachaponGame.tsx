@@ -20,6 +20,8 @@ const GachaponGame = () => {
 
   const assetPath = "/game_assets/gachapon/";
 
+  const descLength = currentPrize ? PRIZE_DETAILS[currentPrize.id].description.length : 0;
+
   useEffect(() => {
     const bodyStyle = {
       overflow: document.body.style.overflow,
@@ -303,7 +305,11 @@ const GachaponGame = () => {
               <img
                 alt="light-ball"
                 src={`${assetPath}light.webp`}
-                className="absolute top-1/3 right-4 -translate-y-1/2 w-full opacity-70"
+                className={`absolute -translate-y-1/2 w-full opacity-70
+                ${descLength > 50 
+                  ? "top-64 md:top-50 lg:top-42 right-4 md:right-4 lg:right-4"
+                  : "top-36 right-4"}
+                `}
               />
 
               <div className="relative z-10 flex flex-col items-center text-center space-y-6">

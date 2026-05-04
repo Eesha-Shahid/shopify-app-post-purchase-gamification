@@ -24,7 +24,7 @@ const dummyPrizes: IPrize[] = [
     id: 1,
     type: 1,
     name: "Dummy Coupon",
-    discountCode: "DUMMY10",
+    discountCode: "FREE30%OFF",
     winningProbability: { mode: 1, value: 30 },
     imageFile: null,
   },
@@ -36,7 +36,7 @@ const dummyPrizes: IPrize[] = [
     imageFile: null,
   },
   {
-    id: 2,
+    id: 3,
     type: 3,
     name: "Custom Surprise",
     winningProbability: { mode: 1, value: 10 },

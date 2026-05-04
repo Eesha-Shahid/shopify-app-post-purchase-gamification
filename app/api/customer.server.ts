@@ -134,14 +134,14 @@ const getAverageCustomerLifetimeValue = async (
 ) => {
   try {
     const groupedOrders = getGroupedOrders(orders);
-    const ordersCount = groupedOrders.size;
+    const customersCount = groupedOrders.size;
 
-    if (ordersCount === 0) {
-      return prepareSuccessResponse(0, "No orders found");
+    if (customersCount === 0) {
+      return prepareSuccessResponse(0, "No customers found");
     }
 
     const [averageCustomerValue, averageCustomerLifespan] = await resolveAll([
-      getAverageCustomerValue(averageOrderValue, orders.length, ordersCount),
+      getAverageCustomerValue(averageOrderValue, orders.length, customersCount),
       getAverageCustomerLifespan(groupedOrders),
     ]);
     const error = averageCustomerValue.error ?? averageCustomerLifespan.error;

@@ -49,9 +49,17 @@ const ScratchPrizeReveal: React.FC = () => {
     >
       {/* Prize Display */}
       <div className="flex justify-center items-center">
-        <div className="text-6xl sm:text-8xl md:text-9xl">
-          {currentPrize?.icon}
-        </div>
+        {currentPrize?.iconImage ? (
+            <img
+              src={currentPrize.iconImage}
+              alt="Prize icon"
+              className="w-20 h-20 md:w-32 md:h-32 object-contain"
+            />
+          ) : (
+            <div className="text-6xl sm:text-8xl md:text-9xl">
+              {currentPrize?.icon}
+            </div>
+          )}
       </div>
 
       {/* Prize Message */}

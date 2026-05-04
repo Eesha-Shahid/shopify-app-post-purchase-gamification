@@ -27,6 +27,8 @@ const GachaponGame = () => {
 
   const assetPath = "/game_assets/gachapon/";
 
+  const descLength = currentPrize ? PRIZE_DETAILS[currentPrize.id].description.length : 0;
+
   const imgPaths = {
     logo: "/assets/logos/logo-white.png",
     bubble: `${assetPath}bubble_top.webp`,
@@ -73,7 +75,7 @@ const GachaponGame = () => {
 
   const InstructionModal = () => (
     <div className="absolute inset-0 bg-black/60 flex items-center justify-center p-3 z-100">
-      <div className="bg-white text-black p-10 rounded-3xl max-w-sm w-full flex flex-col gap-3 max-h-[70vh]">
+      <div className="bg-white text-black p-10 rounded-3xl max-w-sm w-full flex flex-col gap-3 max-h-[90vh]">
         {/* Header */}
         <div className="flex justify-between items-center">
           <p className="text-lg font-bold">Prizes You Can Win</p>
@@ -264,16 +266,23 @@ const GachaponGame = () => {
               <img
                 alt="light-ball"
                 src={imgPaths.ball.light}
-                className="absolute top-1/3 right-4 -translate-y-1/2 w-full opacity-70"
+                className={`absolute -translate-y-1/2 w-full opacity-70
+                ${descLength > 50 
+                  ? "top-64! right-4! md:top-78! md:right-4! lg:top-44! lg:right-2! lg-expanded:top-22! lg-expanded:right-1! lg-max:top-40! lg-max:right-2! xl:top-64! xl:right-2! xl-mid:top-72! xl-mid:right-4!" 
+                  : "top-40! right-6! lg:top-20! lg:right-0! xl:top-38! xl:right-4! xl-mid:top-44! xl-mid:right-4!"
+                 }`}
               />
 
               <div className="relative z-10 flex flex-col items-center text-center space-y-6">
                 {/* Prize Text Bubble */}
                 <div
-                  className="relative pt-12 pb-14 mr-5 sm:mr-8
-                  pl-16 sm:pl-22 md:pl-18 
-                  pr-14 sm:pr-16 md:pr-16
-                  w-[300px] sm:w-[500px] md:w-[400px]"
+                  className="relative 
+                  mr-5 sm:mr-8 md:mr-8 lg:mr-5 xl:mr-8
+                  pt-12 lg:pt-8 lg-expanded:pt-8 xl:pt-12 
+                  pb-14 lg:pb-10 lg-expanded:pb-10 xl:pb-14
+                  pl-16 sm:pl-22 md:pl-18 lg:pl-12 lg-expanded:pl-12 xl:pl-14 xl-mid:pl-16
+                  pr-14 sm:pr-16 md:pr-16 lg:pr-10 lg-expanded:pr-10 xl:pr-12 xl-mid:pr-14
+                  w-[300px]! sm:w-[500px]! md:w-[400px]! lg:w-[300px]! lg-expanded:w-[280px]! lg-max:w-[300px]! xl:w-[300px]! xl-mid:w-[440px]!"
                 >
                   <img
                     alt="bubble-top"
@@ -282,7 +291,7 @@ const GachaponGame = () => {
                   />
 
                   <div className="relative text-black">
-                    <h2 className="text-md sm:text-lg font-bold">
+                    <h2 className="text-md sm:text-lg lg:text-sm lg-expanded:text-[10px] lg-max:text-sm xl:text-sm xl-mid:text-lg font-bold">
                       {PRIZE_DETAILS[currentPrize.id].description}
                     </h2>
                   </div>
@@ -293,12 +302,12 @@ const GachaponGame = () => {
                   <img
                     alt="gachapon-2"
                     src={imgPaths.gachapon[2]}
-                    className="w-40 -rotate-12"
+                    className="w-40! lg:w-24! xl:w-40! -rotate-12"
                   />
                   <img
                     alt="gachapon-1"
                     src={imgPaths.gachapon[1]}
-                    className="w-40 rotate-12"
+                    className="w-40! lg:w-24! xl:w-40! rotate-12"
                   />
                 </div>
 
@@ -314,7 +323,8 @@ const GachaponGame = () => {
                       src={imgPaths.bubble}
                       className="absolute inset-0 w-full h-full"
                     />
-                    <span className="relative text-black text-lg pl-3 font-bold tracking-widest">
+                    <span className="relative text-black pl-3 font-bold tracking-widest
+                      text-lg lg:text-sm xl:text-md">
                       Play Again
                     </span>
                   </button>

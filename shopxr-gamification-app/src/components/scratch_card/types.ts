@@ -27,6 +27,7 @@ export interface PrizeDisplay {
   type: number;
   discountCode: string | null;
   icon: string;
+  iconImage: string | null;
   name: string;
   message: string;
   image: string | null;

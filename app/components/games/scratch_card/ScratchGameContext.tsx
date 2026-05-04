@@ -8,10 +8,11 @@ import { getPrizeMessage } from "app/utils/game";
 const mapPrizeToDisplay = (prize: IPrize): PrizeDisplay => {
   let icon = "";
   let defaultName = prize.name;
+  let iconImage: string | null = null;
 
   switch (prize.type) {
     case 1:
-      icon = "💰";
+      iconImage = "/game_assets/scratch/coupon.png";
       break;
     case 2:
       icon = "🎁";
@@ -29,13 +30,14 @@ const mapPrizeToDisplay = (prize: IPrize): PrizeDisplay => {
 
   return {
     icon,
+    iconImage,
     type: prize.type,
     discountCode: (prize as ICouponPrize).discountCode,
     name: defaultName,
     message,
     image:
       prize.imageFile?.url instanceof File
-        ? window.URL.createObjectURL(prize.imageFile?.url)
+        ? window.URL.createObjectURL(prize.imageFile.url)
         : (prize.imageFile?.url as string | null),
   };
 };

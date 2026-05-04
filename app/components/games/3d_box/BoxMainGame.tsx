@@ -321,7 +321,7 @@ const StartGameModal: React.FC = () => {
       <div className="bg-white rounded-xl p-8 shadow-2xl max-w-md w-full mx-4">
         <div className="text-center">
           <h1 className="text-3xl! font-bold! text-gray-700 mb-4!">
-            Treasure Box Game
+            3D Treasure Box Game
           </h1>
           <p className="text-gray-600 mb-6! text-lg!">
             Click on the treasure box to open it and win amazing prizes. You
@@ -375,7 +375,7 @@ const ChanceDisplay: React.FC = () => {
       style={{ paddingBlock: "2rem" }}
     >
       <h1 className="text-2xl! md:text-4xl! font-bold! text-white mb-4! drop-shadow-lg!">
-        3D Treasure Box
+        3D Treasure Box Game
       </h1>
       <p className="text-lg! md:text-xl! text-white drop-shadow-md!">
         {getGameHeader(chances ?? 0)}
@@ -399,7 +399,7 @@ const BoxMainGame: React.FC = () => {
 
   const InstructionModal = () => (
     <div className="absolute inset-0 bg-white/80 flex items-center justify-center p-3 z-100">
-      <div className="bg-white text-black p-10 rounded-3xl max-w-sm w-full flex flex-col gap-3 max-h-[70vh]">
+      <div className="bg-white text-black p-10 rounded-3xl max-w-sm w-full flex flex-col gap-3 max-h-[90vh]">
         {/* Header */}
         <div className="flex justify-between items-center">
           <p className="text-lg font-bold">Prizes You Can Win</p>

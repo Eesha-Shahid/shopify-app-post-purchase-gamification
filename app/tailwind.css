@@ -3,6 +3,19 @@
 @import url("https://fonts.cdnfonts.com/css/wow-dino");
 @import url("https://fonts.cdnfonts.com/css/sf-espresso-shack");
 
+@theme {
+  --breakpoint-lg-mid: 68.75rem;       /* 1100px */
+  --breakpoint-lg-plus: 71.875rem;     /* 1150px */
+  --breakpoint-lg-wide: 75rem;         /* 1200px */
+  --breakpoint-lg-expanded: 77.5rem;   /* 1240px */
+  --breakpoint-lg-max: 78.75rem;       /* 1260px */
+
+  --breakpoint-xl-mid: 87.5rem;        /* 1400px */
+  --breakpoint-xl-plus: 90.625rem;     /* 1450px */
+  --breakpoint-xl-wide: 93.75rem;      /* 1500px */
+  --breakpoint-xl-expanded: 95.9375rem;/* 1535px */
+}
+
 :root {
 	--PhoneInput-color--focus: #03b2cb;
 	--PhoneInputInternationalIconPhone-opacity: 0.8;
