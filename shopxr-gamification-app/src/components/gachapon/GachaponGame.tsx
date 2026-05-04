@@ -308,7 +308,9 @@ const GachaponGame = () => {
                 className={`absolute -translate-y-1/2 w-full opacity-70
                 ${descLength > 50 
                   ? "top-64 md:top-50 lg:top-42 right-4 md:right-4 lg:right-4"
-                  : "top-36 right-4"}
+                  : descLength > 100 
+                    ? "top-64 md:top-50 lg:top-42 right-4 md:right-4 lg:right-4"
+                    : "top-36 right-4"}
                 `}
               />
 

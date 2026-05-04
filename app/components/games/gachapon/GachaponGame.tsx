@@ -268,8 +268,10 @@ const GachaponGame = () => {
                 src={imgPaths.ball.light}
                 className={`absolute -translate-y-1/2 w-full opacity-70
                 ${descLength > 50 
-                  ? "top-64! right-4! md:top-78! md:right-4! lg:top-44! lg:right-2! lg-expanded:top-22! lg-expanded:right-1! lg-max:top-40! lg-max:right-2! xl:top-64! xl:right-2! xl-mid:top-72! xl-mid:right-4!" 
-                  : "top-40! right-6! lg:top-20! lg:right-0! xl:top-38! xl:right-4! xl-mid:top-44! xl-mid:right-4!"
+                  ? "top-70! right-4! md:top-64! md:right-4! lg:top-34! lg:right-2! lg-expanded:top-16! lg-expanded:right-1! lg-max:top-32! lg-max:right-2! xl:top-54! xl:right-2! xl-mid:top-56! xl-mid:right-4!" 
+                  : descLength > 100 
+                    ? "top-64! right-4! md:top-78! md:right-4! lg:top-44! lg:right-2! lg-expanded:top-22! lg-expanded:right-1! lg-max:top-40! lg-max:right-2! xl:top-64! xl:right-2! xl-mid:top-72! xl-mid:right-4!"
+                    : "top-40! right-6! lg:top-20! lg:right-0! xl:top-38! xl:right-4! xl-mid:top-44! xl-mid:right-4!"
                  }`}
               />
 
