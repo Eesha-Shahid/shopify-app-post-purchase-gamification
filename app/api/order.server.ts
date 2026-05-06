@@ -129,14 +129,37 @@ const getRevenueDistribution = async (
   }
 };
 
+function computeOrderGrossAndDiscount(order: IShopifyOrder) {
+  let grossProduct = 0;     // gross before discounts (products only)
+  let discountsTotal = 0;   // total discounts applied to this order
+
+  for (const li of order.lineItems.nodes) {
+    const unit = Number(li.originalUnitPriceSet.shopMoney.amount);
+    const qty = li.quantity;
+
+    // Gross = unit price before discounts * quantity
+    grossProduct += unit * qty;
+
+    // Sum all discount allocations on this line
+    for (const alloc of li.discountAllocations ?? []) {
+      const allocAmount = Number(
+        alloc.allocatedAmountSet.shopMoney.amount,
+      );
+      discountsTotal += allocAmount;
+    }
+  }
+
+  return { grossProduct, discountsTotal };
+}
+
 /**
  * Measure the average amount spent at checkout every time a customer places an order.
  * 
- * Uses original order totals at the time of creation (includes taxes, shipping, and discounts),
+ * Uses original order totals at the time of creation (excluding taxes, shipping, duties, additional fees, and discounts),
  * and ignores later adjustments (edits, exchanges, returns, refunds).
  *
  * Approximate formula (Shopify-style AOV):
- *   AOV ≈ Σ(originalTotalPriceAtCreation) / numberOfOrders
+ *   AOV ≈ Σ(productRevenue) / numberOfOrders
  */
 const getAverageOrderValue = async (
   orders: IShopifyOrder[],
@@ -148,13 +171,9 @@ const getAverageOrderValue = async (
 
     let totalRevenue = 0;
     for (const order of orders) {
-      // The total price of the order at the time of order creation, 
-      // including taxes, discounts, shipping
-      // excluding adjustments
-      const orderValueAtCreation = Number(
-        order.originalTotalPriceSet.shopMoney.amount,
-      );
-      totalRevenue += orderValueAtCreation;
+      const { grossProduct, discountsTotal } = computeOrderGrossAndDiscount(order);
+      const productRevenue = (grossProduct - discountsTotal).toFixed(2);
+      totalRevenue += parseFloat(productRevenue);
     }
     const averageOrderValue = parseFloat(
       (totalRevenue / orders.length).toFixed(2),

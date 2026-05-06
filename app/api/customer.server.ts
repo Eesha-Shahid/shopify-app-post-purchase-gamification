@@ -110,11 +110,17 @@ const getAverageCustomerLifespan = async (
       const maxTime = Math.max(...times);
 
       // Lifespan in days, at least 1 day
-      totalLifespanDays += Math.max(1, (maxTime - minTime) / DAY_MS);
+      const lifespanDays = Math.max(
+        1,
+        Math.round((maxTime - minTime) / DAY_MS)
+      );
+      totalLifespanDays += lifespanDays;
     }
 
-    const averageCustomersLifespan =
+    const averageCustomersLifespanInDays =
       totalLifespanDays / groupedOrders.size;
+
+    const averageCustomersLifespan = averageCustomersLifespanInDays / 365;
 
     return prepareSuccessResponse(
       +averageCustomersLifespan.toFixed(2),

@@ -139,14 +139,28 @@ export interface IShopifyPriceSet {
 
 export interface IShopifyOrder {
   id: string;
+  number: number;
   createdAt: string;
   customer: {
     id: string;
+    displayName: string;
+    defaultEmailAddress: {
+      emailAddress: string;
+    };
   }
   totalPriceSet: IShopifyPriceSet;
   totalRefundedSet: IShopifyPriceSet;
   originalTotalPriceSet: IShopifyPriceSet;
   currentTotalPriceSet: IShopifyPriceSet;
+  lineItems: {
+    nodes: {
+      quantity: number;
+      originalUnitPriceSet: IShopifyPriceSet;
+      discountAllocations: {
+        allocatedAmountSet: IShopifyPriceSet;
+      }[];
+    }[];
+  }
 }
 
 export interface SupportFormType {

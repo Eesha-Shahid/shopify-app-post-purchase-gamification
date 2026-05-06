@@ -235,9 +235,14 @@ export const GET_ORDERS_LIST = (
           node {
             id
             name
+            number
             createdAt
             customer {
               id
+              displayName
+              defaultEmailAddress {
+                emailAddress
+              }
             }
             currentTotalPriceSet {
               shopMoney {
@@ -247,6 +252,24 @@ export const GET_ORDERS_LIST = (
             originalTotalPriceSet {
               shopMoney {
                 amount
+              }
+            }
+            lineItems(first: 250) {
+              nodes {
+                quantity
+                originalUnitPriceSet {
+                  shopMoney {
+                    amount
+                  }
+                }
+                discountAllocations {
+                  allocatedAmountSet {
+                    shopMoney {
+                      amount
+                      currencyCode
+                    }
+                  }
+                }
               }
             }
           }
