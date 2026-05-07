@@ -7,5 +7,5 @@ export const gifMap: Record<number, string> = {
   2: "game_assets/blind_box/blind_box.gif",
   3: "game_assets/3d_Box/3d_box.gif",
   4: "game_assets/scratch/scratch_game.gif",
-  5: "game_assets/gachapon/final_desktop.webp"
+  5: "game_assets/gachapon/gachapon.gif"
 };

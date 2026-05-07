@@ -27,8 +27,6 @@ const GachaponGame = () => {
 
   const assetPath = "/game_assets/gachapon/";
 
-  const descLength = currentPrize ? PRIZE_DETAILS[currentPrize.id].description.length : 0;
-
   const imgPaths = {
     logo: "/assets/logos/logo-white.png",
     bubble: `${assetPath}bubble_top.webp`,
@@ -263,18 +261,6 @@ const GachaponGame = () => {
         >
           {gameState === "reward" && currentPrize && (
             <div className="relative w-[90%] max-w-[300px] flex flex-col items-center">
-              <img
-                alt="light-ball"
-                src={imgPaths.ball.light}
-                className={`absolute -translate-y-1/2 w-full opacity-70
-                ${descLength > 50 
-                  ? "top-70! right-4! md:top-64! md:right-4! lg:top-34! lg:right-2! lg-expanded:top-16! lg-expanded:right-1! lg-max:top-32! lg-max:right-2! xl:top-54! xl:right-2! xl-mid:top-56! xl-mid:right-4!" 
-                  : descLength > 100 
-                    ? "top-64! right-4! md:top-78! md:right-4! lg:top-44! lg:right-2! lg-expanded:top-22! lg-expanded:right-1! lg-max:top-40! lg-max:right-2! xl:top-64! xl:right-2! xl-mid:top-72! xl-mid:right-4!"
-                    : "top-40! right-6! lg:top-20! lg:right-0! xl:top-38! xl:right-4! xl-mid:top-44! xl-mid:right-4!"
-                 }`}
-              />
-
               <div className="relative z-10 flex flex-col items-center text-center space-y-6">
                 {/* Prize Text Bubble */}
                 <div
@@ -298,19 +284,29 @@ const GachaponGame = () => {
                     </h2>
                   </div>
                 </div>
-
-                {/* Open Ball halves */}
-                <div className="flex -space-x-13 ml-4">
+                {/* Open Ball halves displayed like award_display.webp */}
+                <div className="relative flex flex-col items-center">
                   <img
-                    alt="gachapon-2"
-                    src={imgPaths.gachapon[2]}
-                    className="w-40! lg:w-24! xl:w-40! -rotate-12"
+                    alt="light-ball"
+                    src={imgPaths.ball.light}
+                    className={`opacity-70 pointer-events-none
+                      w-64! lg:w-34! xl:w-64!`}
                   />
-                  <img
-                    alt="gachapon-1"
-                    src={imgPaths.gachapon[1]}
-                    className="w-40! lg:w-24! xl:w-40! rotate-12"
-                  />
+                  {/* Open Ball halves */}
+                  <div className="flex -space-x-13 
+                    ml-6 lg:ml-2 xl:ml-6!
+                    -mt-38 lg:-mt-20 xl:-mt-38!">
+                    <img
+                      alt="gachapon-2"
+                      src={imgPaths.gachapon[2]}
+                      className="w-40! lg:w-24! xl:w-40! -rotate-12"
+                    />
+                    <img
+                      alt="gachapon-1"
+                      src={imgPaths.gachapon[1]}
+                      className="w-40! lg:w-24! xl:w-40! rotate-12"
+                    />
+                  </div>
                 </div>
 
                 {chances >= 1 && (

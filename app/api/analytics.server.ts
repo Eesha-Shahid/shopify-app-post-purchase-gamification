@@ -24,6 +24,7 @@ const getDashboardMetrics = async (
 ) => {
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
+    console.log(`Fetching dashboard metrics for shop ${shop} from ${dateRange.startDate} to ${dateRange.endDate}`);
     // 1. Fetch orders & prizes
     const [ordersResponse, orderAndPrizeResponse] = await resolveAll([
       getOrdersList(admin, dateRange.startDate, dateRange.endDate),
@@ -47,7 +48,7 @@ const getDashboardMetrics = async (
         dateRange.startDate,
         dateRange.endDate
       ),
-      getAverageCustomerLifetimeValue(ordersResponse.data, avgOrderValue.data),
+      getAverageCustomerLifetimeValue(ordersResponse.data, avgOrderValue.data, dateRange),
       getRevenueDistribution(ordersResponse.data, orderAndPrizeResponse.data),
     ]);
 

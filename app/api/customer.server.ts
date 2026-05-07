@@ -117,10 +117,7 @@ const getAverageCustomerLifespan = async (
       totalLifespanDays += lifespanDays;
     }
 
-    const averageCustomersLifespanInDays =
-      totalLifespanDays / groupedOrders.size;
-
-    const averageCustomersLifespan = averageCustomersLifespanInDays / 365;
+    const averageCustomersLifespan = totalLifespanDays / groupedOrders.size;
 
     return prepareSuccessResponse(
       +averageCustomersLifespan.toFixed(2),
@@ -137,6 +134,7 @@ const getAverageCustomerLifespan = async (
 const getAverageCustomerLifetimeValue = async (
   orders: IShopifyOrder[],
   averageOrderValue: number,
+  dateRange: { startDate: string; endDate: string },
 ) => {
   try {
     const groupedOrders = getGroupedOrders(orders);
@@ -146,15 +144,24 @@ const getAverageCustomerLifetimeValue = async (
       return prepareSuccessResponse(0, "No customers found");
     }
 
-    const [averageCustomerValue, averageCustomerLifespan] = await resolveAll([
+    const [
+      averageCustomerValue, averageCustomerLifespan] = await resolveAll([
       getAverageCustomerValue(averageOrderValue, orders.length, customersCount),
       getAverageCustomerLifespan(groupedOrders),
     ]);
     const error = averageCustomerValue.error ?? averageCustomerLifespan.error;
     if (error) throw new Error(error);
 
+    const DAY_MS = 1000 * 60 * 60 * 24;
+
+    const start = new Date(dateRange.startDate);
+    const end = new Date(dateRange.endDate);
+
+    const numberOfDays =
+      Math.round((end.getTime() - start.getTime()) / DAY_MS) + 1;
+
     const averageCustomerLifetimeValue = +(
-      averageCustomerValue.data * averageCustomerLifespan.data
+      (averageCustomerValue.data / numberOfDays) * averageCustomerLifespan.data
     ).toFixed(2);
     return prepareSuccessResponse(
       averageCustomerLifetimeValue,

@@ -20,8 +20,6 @@ const GachaponGame = () => {
 
   const assetPath = "/game_assets/gachapon/";
 
-  const descLength = currentPrize ? PRIZE_DETAILS[currentPrize.id].description.length : 0;
-
   useEffect(() => {
     const bodyStyle = {
       overflow: document.body.style.overflow,
@@ -302,17 +300,6 @@ const GachaponGame = () => {
 
           {gameState === "reward" && currentPrize && (
             <div className="relative w-[90%] max-w-[300px] flex flex-col items-center">
-              <img
-                alt="light-ball"
-                src={`${assetPath}light.webp`}
-                className={`absolute -translate-y-1/2 w-full opacity-70
-                ${descLength > 50 
-                  ? "top-64 md:top-50 lg:top-42 right-4 md:right-4 lg:right-4"
-                  : descLength > 100 
-                    ? "top-64 md:top-50 lg:top-42 right-4 md:right-4 lg:right-4"
-                    : "top-36 right-4"}
-                `}
-              />
 
               <div className="relative z-10 flex flex-col items-center text-center space-y-6">
                 {/* Prize Text Bubble */}
@@ -334,17 +321,26 @@ const GachaponGame = () => {
                 </div>
 
                 {/* Open Ball halves displayed like award_display.webp */}
-                <div className="flex -space-x-13 ml-4">
+                <div className="relative flex flex-col items-center">
+                  {/* Light behind gachapons */}
                   <img
-                    alt="gachapon-2"
-                    src={`${assetPath}gachapon2.webp`}
-                    className="w-40 -rotate-12"
+                    alt="light-ball"
+                    src={`${assetPath}light.webp`}
+                    className="w-64 opacity-70 pointer-events-none"
                   />
-                  <img
-                    alt="gachapon-1"
-                    src={`${assetPath}gachapon1.webp`}
-                    className="w-40 rotate-12"
-                  />
+                  {/* Gachapons overlapping the light */}
+                  <div className="flex -space-x-13 ml-6 -mt-38">
+                    <img
+                      alt="gachapon-2"
+                      src={`${assetPath}gachapon2.webp`}
+                      className="w-40 -rotate-12"
+                    />
+                    <img
+                      alt="gachapon-1"
+                      src={`${assetPath}gachapon1.webp`}
+                      className="w-40 rotate-12"
+                    />
+                  </div>
                 </div>
 
                 {(remainingCredit ? remainingCredit - 1 : 0) >= 1 && (

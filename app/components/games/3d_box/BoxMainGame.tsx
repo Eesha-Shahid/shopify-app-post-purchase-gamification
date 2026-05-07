@@ -35,7 +35,7 @@ const TreasureBox: React.FC = () => {
   const isSmallScreen = viewport.width < 6;
 
   // Base responsive values
-  const baseScale = isSmallScreen ? 0.7 : 1;
+  const baseScale = isSmallScreen ? 0.6 : 1;
   const baseY = isSmallScreen ? -2.5 : -1.5;
 
   // Loading 3d model
