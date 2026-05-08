@@ -5,9 +5,17 @@ import { HttpError } from "app/utils/error";
 const getCustomerGameData = async(shop: string, customerID: number) => {
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
+    const ordersAndPrizes = await db.orderAndPrize.findMany({
+      where: { 
+        customerID: 9151208652976, //testing
+      },
+      orderBy: { createdAt: "desc" },
+      include: { campaign: true }
+    });
+    console.log("Customer Orders and Prizes: ", ordersAndPrizes);
     const data = await db.orderAndPrize.findFirst({
       where: { 
-        customerID: customerID,
+        customerID: 9151208652976, //testing
         remainingCredit: { gt: 0 }
       },
       orderBy: { createdAt: "desc" },
@@ -17,6 +25,8 @@ const getCustomerGameData = async(shop: string, customerID: number) => {
     if (!data) {
       return prepareSuccessResponse(null, "No more credits left!")
     }
+
+    console.log("Customer Campaign: ", data.campaign);
 
     return prepareSuccessResponse({
       credits: data.remainingCredit,
