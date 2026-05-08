@@ -207,10 +207,10 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
   };
 
   const InstructionModal = () => (
-    <div className="absolute inset-0 bg-white/40 flex items-center justify-center p-3 z-100">
-      <div className="bg-[#101010] text-white p-10 rounded-3xl max-w-sm w-full flex flex-col gap-3 max-h-[90vh]">
+    <div className="absolute inset-0 bg-white/40 flex items-center justify-center p-6 z-[100]">
+      <div className="bg-[#101010] text-white rounded-3xl max-w-sm w-full flex flex-col overflow-hidden p-6 max-h-[85%] ">
         {/* Header */}
-        <div className="flex justify-between items-center">
+        <div className="flex justify-between items-center shrink-0 mb-3">
           <p className="text-lg font-bold">Prizes You Can Win</p>
           <XIcon
             className="text-sm cursor-pointer"
@@ -219,7 +219,7 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
         </div>
 
         {/* Prize list */}
-        <div className="flex flex-col gap-2 overflow-y-auto pr-2">
+        <div className="flex flex-col gap-2 overflow-y-auto pr-2 flex-1 min-h-0">
           {prizes.map((prize: IPrize, index: number) => {
             if (prize.type === 4) return null;
 
@@ -240,7 +240,7 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
         </div>
 
         {/* Bottom text */}
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 shrink-0 mt-3">
           <span className="text-md font-bold">
             The more you shop, the more chances you get to win!
           </span>
@@ -341,7 +341,7 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
 
   return (
     <div
-      className="w-full flex flex-col items-center justify-center bg-cover bg-center bg-no-repeat"
+      className="relative w-full flex flex-col items-center justify-center bg-cover bg-center bg-no-repeat"
       style={{
         backgroundImage: "url(/game_assets/treasure_box/box_bg.webp)",
       }}

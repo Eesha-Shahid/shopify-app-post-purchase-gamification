@@ -35,8 +35,8 @@ const TreasureBox: React.FC = () => {
   const isSmallScreen = viewport.width < 6;
 
   // Base responsive values
-  const baseScale = isSmallScreen ? 0.6 : 1;
-  const baseY = isSmallScreen ? -2.5 : -1.5;
+  const baseScale = isSmallScreen ? 0.5 : 1;
+  const baseY = isSmallScreen ? -2.7 : -1.5;
 
   // Loading 3d model
   const { scene, animations } = useGLTF(
@@ -348,7 +348,7 @@ const PrizeDisplay: React.FC = () => {
     <div className="absolute bottom-20 md:bottom-32 left-1/2 -translate-x-1/2 w-full flex items-center justify-center z-50 px-8">
       <div className="text-center">
         {/* Prize Title */}
-        <h2 className="text-md sm:text-lg md:text-xl font-black! drop-shadow-2xl! animate-pulse mb-12!">
+        <h2 className="text-sm sm:text-lg md:text-xl font-black! drop-shadow-2xl! animate-pulse mb-12!">
           <span className="bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent">
             {currentPrize?.message}
           </span>
@@ -399,7 +399,7 @@ const BoxMainGame: React.FC = () => {
 
   const InstructionModal = () => (
     <div className="absolute inset-0 bg-white/80 flex items-center justify-center p-3 z-100">
-      <div className="bg-white text-black p-10 rounded-3xl max-w-sm w-full flex flex-col gap-3 max-h-[90vh]">
+      <div className="bg-white text-black p-10 rounded-3xl max-w-sm w-full flex flex-col gap-3 max-h-[85%]">
         {/* Header */}
         <div className="flex justify-between items-center">
           <p className="text-lg font-bold">Prizes You Can Win</p>
@@ -410,7 +410,7 @@ const BoxMainGame: React.FC = () => {
         </div>
 
         {/* Prize list */}
-        <div className="flex flex-col gap-2 overflow-y-auto pr-2">
+        <div className="flex flex-col gap-2 overflow-y-auto pr-2 lex-1 min-h-0">
           {prizes.map((prize, index) => {
             if (prize.type === 4) return null;
 
@@ -431,7 +431,7 @@ const BoxMainGame: React.FC = () => {
         </div>
 
         {/* Bottom text */}
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 rink-0 mt-3">
           <span className="text-md font-bold">
             The more you shop, the more chances you get to win!
           </span>
@@ -448,7 +448,7 @@ const BoxMainGame: React.FC = () => {
 
   return (
     <div
-      className="flex flex-col relative"
+      className="relative flex flex-col relative"
       style={{
         background:
           chances === 3 || showWinModal || gameOver

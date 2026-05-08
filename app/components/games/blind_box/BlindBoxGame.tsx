@@ -221,7 +221,7 @@ export default function BlindBoxGame(): JSX.Element {
 
   const InstructionModal = () => (
     <div className="absolute inset-0 bg-black/70 flex items-center justify-center p-3 z-100">
-      <div className="bg-white text-black p-10 rounded-3xl max-w-sm w-full flex flex-col gap-3 max-h-[90vh]">
+      <div className="bg-white text-black p-10 rounded-3xl max-w-sm w-full flex flex-col gap-3 overflow-hidden max-h-[85%]">
         {/* Header */}
         <div className="flex justify-between items-center">
           <p className="text-lg font-bold">Prizes You Can Win</p>
@@ -232,7 +232,7 @@ export default function BlindBoxGame(): JSX.Element {
         </div>
 
         {/* Prize list */}
-        <div className="flex flex-col gap-2 overflow-y-auto pr-2">
+        <div className="flex flex-col gap-2 overflow-y-auto pr-2 flex-1 min-h-0">
           {prizes.map((prize: IPrize, index: number) => {
             if (prize.type === 4) return null;
 
@@ -253,7 +253,7 @@ export default function BlindBoxGame(): JSX.Element {
         </div>
 
         {/* Bottom text */}
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 shrink-0 mt-3">
           <span className="text-md font-bold">
             The more you shop, the more chances you get to win!
           </span>
@@ -325,7 +325,7 @@ export default function BlindBoxGame(): JSX.Element {
   return (
     <div
       ref={containerRef}
-      className="w-full h-full flex flex-col relative overflow-hidden bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900"
+      className="relative w-full h-full flex flex-col relative overflow-hidden bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900"
       style={{
         backgroundImage: 'url("/game_assets/blind_box/blind_bg.webp")',
         backgroundSize: "cover",

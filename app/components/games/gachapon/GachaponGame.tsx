@@ -261,31 +261,31 @@ const GachaponGame = () => {
         >
           {gameState === "reward" && currentPrize && (
             <div className="relative w-[90%] max-w-[300px] flex flex-col items-center">
-              <div className="relative z-10 flex flex-col items-center text-center space-y-6">
-                {/* Prize Text Bubble */}
-                <div
-                  className="relative 
-                  mr-5 sm:mr-8 md:mr-8 lg:mr-5 xl:mr-8
-                  pt-12 lg:pt-8 lg-expanded:pt-8 xl:pt-12 
-                  pb-14 lg:pb-10 lg-expanded:pb-10 xl:pb-14
-                  pl-16 sm:pl-22 md:pl-18 lg:pl-12 lg-expanded:pl-12 xl:pl-14 xl-mid:pl-16
-                  pr-14 sm:pr-16 md:pr-16 lg:pr-10 lg-expanded:pr-10 xl:pr-12 xl-mid:pr-14
-                  w-[300px]! sm:w-[500px]! md:w-[400px]! lg:w-[300px]! lg-expanded:w-[280px]! lg-max:w-[300px]! xl:w-[300px]! xl-mid:w-[440px]!"
-                >
-                  <img
-                    alt="bubble-top"
-                    src={imgPaths.bubble}
-                    className="absolute inset-0 w-full h-full -z-10"
-                  />
-
-                  <div className="relative text-black">
-                    <h2 className="text-md sm:text-lg lg:text-sm lg-expanded:text-[10px] lg-max:text-sm xl:text-sm xl-mid:text-lg font-bold">
-                      {PRIZE_DETAILS[currentPrize.id].description}
-                    </h2>
-                  </div>
-                </div>
+              <div className="relative z-10 flex flex-col items-center text-center gap-2">                
                 {/* Open Ball halves displayed like award_display.webp */}
                 <div className="relative flex flex-col items-center">
+                  {/* Prize Text Bubble */}
+                  <div
+                    className="relative 
+                    mr-5 sm:mr-8 md:mr-8 lg:mr-5 xl:mr-8
+                    pt-12 lg:pt-8 lg-expanded:pt-8 xl:pt-12 
+                    pb-14 lg:pb-10 lg-expanded:pb-10 xl:pb-14
+                    pl-16 sm:pl-22 md:pl-18 lg:pl-12 lg-expanded:pl-12 xl:pl-14 xl-mid:pl-16
+                    pr-14 sm:pr-16 md:pr-16 lg:pr-10 lg-expanded:pr-10 xl:pr-12 xl-mid:pr-14
+                    w-[300px]! sm:w-[500px]! md:w-[400px]! lg:w-[300px]! lg-expanded:w-[280px]! lg-max:w-[300px]! xl:w-[300px]! xl-mid:w-[440px]!"
+                  >
+                    <img
+                      alt="bubble-top"
+                      src={imgPaths.bubble}
+                      className="absolute inset-0 w-full h-full -z-10"
+                    />
+
+                    <div className="relative text-black">
+                      <h2 className="text-md sm:text-lg lg:text-sm lg-expanded:text-[10px] lg-max:text-sm xl:text-sm xl-mid:text-lg font-bold">
+                        {PRIZE_DETAILS[currentPrize.id].description}
+                      </h2>
+                    </div>
+                  </div>
                   <img
                     alt="light-ball"
                     src={imgPaths.ball.light}

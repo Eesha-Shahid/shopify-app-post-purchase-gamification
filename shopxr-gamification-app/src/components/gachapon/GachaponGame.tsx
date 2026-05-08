@@ -301,51 +301,52 @@ const GachaponGame = () => {
           {gameState === "reward" && currentPrize && (
             <div className="relative w-[90%] max-w-[300px] flex flex-col items-center">
 
-              <div className="relative z-10 flex flex-col items-center text-center space-y-6">
-                {/* Prize Text Bubble */}
-                <div className="relative pt-12 pb-14 mr-6 sm:mr-8
-                  pl-18 sm:pl-24 md:pl-28 lg:pl-32 
-                  pr-14 sm:pr-18 md:pr-20 lg:pr-20 
-                  min-w-[400px] sm:min-w-[600px] md:min-w-[700px] lg:min-w-[900px]">
-                  <img
-                    alt="bubble-top"
-                    src={`${assetPath}bubble_top.webp`}
-                    className="absolute inset-0 w-full h-full -z-10"
-                  />
-
-                  <div className="relative text-black">
-                    <h2 className="text-lg font-bold">
-                      {PRIZE_DETAILS[currentPrize.id].description}
-                    </h2>
-                  </div>
-                </div>
-
-                {/* Open Ball halves displayed like award_display.webp */}
+              <div className="relative z-10 flex flex-col items-center text-center gap-2 sm:gap-8 md:gap-10 lg:gap-12">
                 <div className="relative flex flex-col items-center">
-                  {/* Light behind gachapons */}
-                  <img
-                    alt="light-ball"
-                    src={`${assetPath}light.webp`}
-                    className="w-64 opacity-70 pointer-events-none"
-                  />
-                  {/* Gachapons overlapping the light */}
-                  <div className="flex -space-x-13 ml-6 -mt-38">
+                  {/* Prize Text Bubble */}
+                  <div className="relative pt-12 pb-14 mr-6 sm:mr-8 z-20
+                    pl-18 sm:pl-24 md:pl-28 lg:pl-32 
+                    pr-14 sm:pr-18 md:pr-20 lg:pr-20 
+                    min-w-[400px] sm:min-w-[600px] md:min-w-[700px] lg:min-w-[900px]">
                     <img
-                      alt="gachapon-2"
-                      src={`${assetPath}gachapon2.webp`}
-                      className="w-40 -rotate-12"
+                      alt="bubble-top"
+                      src={`${assetPath}bubble_top.webp`}
+                      className="absolute inset-0 w-full h-full -z-10"
                     />
+
+                    <div className="relative text-black">
+                      <h2 className="text-lg font-bold">
+                        {PRIZE_DETAILS[currentPrize.id].description}
+                      </h2>
+                    </div>
+                  </div>
+                  
+                  <div className="relative -mt-18 z-10">
+                    {/* Light behind gachapons */}
                     <img
-                      alt="gachapon-1"
-                      src={`${assetPath}gachapon1.webp`}
-                      className="w-40 rotate-12"
+                      alt="light-ball"
+                      src={`${assetPath}light.webp`}
+                      className="w-64 opacity-70 pointer-events-none"
                     />
+                    {/* Gachapons overlapping the light */}
+                    <div className="flex -space-x-13 ml-6 -mt-36">
+                      <img
+                        alt="gachapon-2"
+                        src={`${assetPath}gachapon2.webp`}
+                        className="w-40 -rotate-12"
+                      />
+                      <img
+                        alt="gachapon-1"
+                        src={`${assetPath}gachapon1.webp`}
+                        className="w-40 rotate-12"
+                      />
+                    </div>
                   </div>
                 </div>
 
                 {(remainingCredit ? remainingCredit - 1 : 0) >= 1 && (
                   <button
-                    disabled={
+                    disabled={  
                       remainingCredit === 0 || gameSession.status === "loading"
                     }
                     onClick={startGame}
