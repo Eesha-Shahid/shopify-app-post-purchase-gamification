@@ -24,6 +24,7 @@ const TreasureBox: React.FC = () => {
   const actionRef = useRef<THREE.AnimationAction | null>(null);
   const {
     handleBoxClick,
+    currentPrize,
     boxAnimationActive,
     gameStarted,
     gameOver,
@@ -32,11 +33,19 @@ const TreasureBox: React.FC = () => {
     setIsShaking,
   } = useBox3D();
 
-  const isSmallScreen = viewport.width < 6;
+  const mediumHeight = 8;
+  const largeHeight = 10;
+  const descriptionLength = currentPrize?.message?.length;
 
   // Base responsive values
-  const baseScale = isSmallScreen ? 0.5 : 1;
-  const baseY = isSmallScreen ? -2.7 : -1.5;
+  const baseY = 0.5;
+  const baseScale = 1;
+  
+  // Revealed responsive values
+  let revealedY = viewport.height <= mediumHeight ? 2.5 : viewport.height <= largeHeight ? 2.3 : 1.5;
+  revealedY += descriptionLength ? descriptionLength < 50 ? -1 : descriptionLength < 100 ? -0.5 : 0 : 0;
+  let revealedScale = viewport.height <= mediumHeight ? 0.5 : viewport.height <= largeHeight ? 0.7 : 0.8;
+  revealedScale += descriptionLength ? descriptionLength < 50 ? 0.2 : descriptionLength < 100 ? 0.1 : 0 : 0;
 
   // Loading 3d model
   const { scene, animations } = useGLTF(
@@ -112,7 +121,7 @@ const TreasureBox: React.FC = () => {
           gsap.to(groupRef.current!.position, {
             duration: 0.05,
             x: 0,
-            y: -1.5,
+            y: baseY,
             z: 0,
             ease: "power2.out",
             onComplete: () => {
@@ -124,35 +133,6 @@ const TreasureBox: React.FC = () => {
       });
     }
   }, [isShaking, setIsShaking]); // Added dependencies
-
-  // Zoom in effect when box is about to open (only when boxAnimationActive is true)
-  useEffect(() => {
-    if (boxAnimationActive && groupRef.current) {
-      // Zoom in slightly when box opens
-      gsap.to(groupRef.current.scale, {
-        duration: 0.5,
-        x: 1.2,
-        y: 1.2,
-        z: 1.2,
-        ease: "power2.out",
-      });
-
-      // Zoom back out when box closes
-      const timeout = setTimeout(() => {
-        if (groupRef.current) {
-          gsap.to(groupRef.current.scale, {
-            duration: 0.5,
-            x: 1,
-            y: 1,
-            z: 1,
-            ease: "power2.out",
-          });
-        }
-      }, 3000); // Match the box closing timeout
-
-      return () => clearTimeout(timeout);
-    }
-  }, [boxAnimationActive]); // Only trigger on boxAnimationActive change
 
   useEffect(() => {
     if (animations && animations.length > 0 && scene) {
@@ -224,30 +204,30 @@ const TreasureBox: React.FC = () => {
       // When prize is revealed
       gsap.to(groupRef.current.position, {
         duration: 1,
-        y: 0.9,
+        y: revealedY,
         ease: "power3.out",
       });
 
       gsap.to(groupRef.current.scale, {
         duration: 1,
-        x: 0.85,
-        y: 0.85,
-        z: 0.85,
+        x: revealedScale,
+        y: revealedScale,
+        z: revealedScale,
         ease: "power3.out",
       });
     } else if (gameStarted) {
       // Reset to default position when game restarts
       gsap.to(groupRef.current.position, {
         duration: 1,
-        y: 0,
+        y: baseY,
         ease: "power2.inOut",
       });
 
       gsap.to(groupRef.current.scale, {
         duration: 1,
-        x: 1,
-        y: 1,
-        z: 1,
+        x: baseScale,
+        y: baseScale,
+        z: baseScale,
         ease: "power2.inOut",
       });
     }
