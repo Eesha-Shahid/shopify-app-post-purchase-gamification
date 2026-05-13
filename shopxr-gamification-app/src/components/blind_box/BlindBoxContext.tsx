@@ -1,4 +1,4 @@
-import { createContext, useContext, useReducer, useMemo } from "react";
+import { createContext, useContext, useReducer, useMemo, useState, useEffect } from "react";
 import type { IPrize } from "@src/types";
 import type {
   BlindBoxContextType,
@@ -75,6 +75,23 @@ export function BlindBoxProvider({
 
   const [state, dispatch] = useReducer(gameReducer, initialState);
 
+  const [dimensions, setDimensions] = useState({
+    width: window.innerWidth,
+    height: window.innerHeight,
+  });
+
+  useEffect(() => {
+      const handleResize = () => {
+        setDimensions({
+          width: window.innerWidth,
+          height: window.innerHeight,
+        });
+      }
+      handleResize();
+      window.addEventListener("resize", handleResize);
+      return () => window.removeEventListener("resize", handleResize);
+    }, []);
+
   // Game action functions
   const selectBox = async(boxIndex: number): Promise<void> => {
     if (state.isAnimating || state.gamePhase !== "initial") return;
@@ -124,6 +141,7 @@ export function BlindBoxProvider({
     prizes,
     selectBox,
     handleStartGame,
+    dimensions,
     setAnimating,
   };
 

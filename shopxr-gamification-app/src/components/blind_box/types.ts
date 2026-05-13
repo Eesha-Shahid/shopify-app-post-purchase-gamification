@@ -37,6 +37,7 @@ export interface BlindBoxContextType extends GameState {
   selectBox: (boxIndex: number) => void;
   handleStartGame: () => void;
   setAnimating: (isAnimating: boolean) => void;
+  dimensions: { width: number; height: number };
 }
 
 /* ---------- Props ---------- */
@@ -50,4 +51,5 @@ export interface TreasureBoxProps {
   onClick: (index: number) => void;
   disabled: boolean;
   boxRef: (el: HTMLDivElement | null) => void;
+  dimensions: { width: number; height: number };
 }

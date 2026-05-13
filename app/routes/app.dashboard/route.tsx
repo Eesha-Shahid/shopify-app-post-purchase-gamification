@@ -35,13 +35,6 @@ import {
   useLocation,
 } from "react-router";
 
-interface IMetric {
-  additionalRevenue: number | undefined,
-  averageOrderValue: number | undefined,
-  returningCustomerRate: number | undefined,
-  averageCustomerLifetimeValue: number | undefined,
-}
-
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { billing, session } = await authenticate.admin(request);
   const shop = session.shop.replace(".myshopify.com", "");
@@ -82,7 +75,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     ]);
     if (campaigns.error) throw new Error(campaigns.error);
     else if (campaigns.data.length === 0) {
-      return { metrics: [], isNewUser: true };
+      return { metrics: null, isNewUser: true };
     }
 
     const url = new URL(request.url);
@@ -160,11 +153,29 @@ export default function Dashboard() {
   };
 
   useEffect(() => {
-    navigate(
-      `?startDate=${activeDateRange.since}&endDate=${activeDateRange.until}`,
-      { replace: true },
-    );
-  }, [activeDateRange, navigate]);
+    const params = new URLSearchParams(location.search);
+    const currentStart = params.get("startDate");
+    const currentEnd = params.get("endDate");
+
+    // Only navigate if params are missing or differ from active range
+    if (
+      currentStart !== activeDateRange.since ||
+      currentEnd !== activeDateRange.until
+    ) {
+      navigate(
+        `?startDate=${activeDateRange.since}&endDate=${activeDateRange.until}`,
+        { replace: true },
+      );
+    }
+  }, [activeDateRange, navigate, location.search]);
+
+  useEffect(() => {
+    const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
+    setActiveDateRange({
+      since: now.dateStr,
+      until: now.dateStr,
+    });
+  }, [location.pathname]);
 
   const renderMetrics = () => {
     return (
@@ -181,7 +192,7 @@ export default function Dashboard() {
                 alignItems="center"
               >
                 <s-text
-                  tone={!data ? ToneValue.Caution : "auto"}
+                  tone={!data ? ToneValue.Caution : "neutral"}
                   color={isMetricsLoading ? "subdued" : "base"}
                 >
                   {isMetricsLoading

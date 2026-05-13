@@ -86,7 +86,6 @@ export const ScratchGameProvider: React.FC<ScratchGameProviderProps> = ({
 
   const startNewGame = async () => {
     const result = await startGameSession();
-    console.log({ result })
     if (!result.success) {
       setGameState("gameover")
     }

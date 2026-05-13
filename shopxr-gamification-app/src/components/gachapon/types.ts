@@ -12,6 +12,7 @@ export interface GameContextType {
   gameState: GameState;
   setGameState: (state: GameState) => void;
   isMobile: boolean;
+  currentHeight: number;
 
   // Prize states
   PRIZE_DETAILS: Record<number, PrizeDetail>;

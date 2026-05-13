@@ -292,6 +292,12 @@ export default function SupportPage() {
                     card and can interactively scratch off the surface to uncover
                     the hidden prize, just like a physical scratch card.
                   </s-list-item>
+                  <s-list-item>
+                    <strong>Gachapon:</strong> Customers interact with a virtual
+                    capsule machine and spin or activate it to receive a random
+                    capsule containing a hidden prize, recreating the fun and
+                    excitement of real-life gachapon machines.
+                  </s-list-item>
                 </s-unordered-list>
                 <s-paragraph>New games will be added regularly</s-paragraph>
               </s-stack>

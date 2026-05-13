@@ -59,7 +59,7 @@ const TreasureBoxGame = () => {
   const addPrizeWon = useGameStore((s) => s.addPrizeWon);
   const widgetSettings = useGameStore((s) => s.widgetSettings);
 
-  const { state, dispatch } = useGameContext();
+  const { state, dispatch, dimensions } = useGameContext();
   const { getPrizeInfo } = useTreasureLogic();
 
   //* Refs for GSAP animations
@@ -276,78 +276,75 @@ const TreasureBoxGame = () => {
     </div>
   );
 
-  const PrizeDisplay = () => (
-    <div className="flex flex-col items-center justify-center px-4">
-      <div ref={selectedBoxRef} className="mb-2">
-        {state.selectedBox !== null && state.boxResults[state.selectedBox] && (
-          <img
-            src="/game_assets/treasure_box/box_prize1.webp"
-            alt={getPrizeInfo(state.boxResults[state.selectedBox]!).text}
-            className="w-40 h-40 md:w-64 md:h-64 object-contain drop-shadow-2xl"
-          />
-        )}
-      </div>
+  const PrizeDisplay = () => {
+    const { width, height } = dimensions;
 
-      {/* Prize Result Display */}
-      <div ref={prizeResultRef} className="text-center mt-8 mb-4 space-y-6">
-        {state.selectedBox !== null && state.boxResults[state.selectedBox] && (
-          <div className="flex flex-col gap-6">
-            <div className="relative">
-              <h2 className="text-2xl! md:text-4xl! font-black! mb-3! drop-shadow-2xl! animate-pulse">
-                <span className="bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent">
-                  {getPrizeInfo(state.boxResults[state.selectedBox]!).text}
-                </span>
-              </h2>
+    return (
+      <div className="flex flex-col items-center justify-center px-4">
+        <div ref={selectedBoxRef} className="mb-2">
+          {state.selectedBox !== null && state.boxResults[state.selectedBox] && (
+            <img
+              src="/game_assets/treasure_box/box_prize1.webp"
+              alt={getPrizeInfo(state.boxResults[state.selectedBox]!).text}
+              className={`object-contain drop-shadow-2xl
+                ${width < 768 || height < 600 ? 'w-40 h-40' : 'w-64 h-64'} 
+              `}
+            />
+          )}
+        </div>
+
+        {/* Prize Result Display */}
+        <div ref={prizeResultRef} className="text-center mt-8 mb-4 space-y-6">
+          {state.selectedBox !== null && state.boxResults[state.selectedBox] && (
+            <div className="flex flex-col gap-6">
+              <div className="relative">
+                <h2 className={`font-black mb-3 drop-shadow-2xl animate-pulse
+                    ${width < 550 || height < 600 ? "text-xl" : width < 768 ? 'text-2xl' : width < 850 ? "text-3xl" : 'text-4xl'} 
+                  `}>
+                  <span className="bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent">
+                    {getPrizeInfo(state.boxResults[state.selectedBox]!).text}
+                  </span>
+                </h2>
+              </div>
             </div>
+          )}
+        </div>
+
+        {(remainingCredit ? remainingCredit - 1 : 0) >= 1 && (
+          <div
+            ref={buttonsRef}
+            className="flex flex-col md:flex-row items-center justify-center gap-4"
+          >
+            {/* Action Button */}
+            <button
+              onClick={handleStartGame}
+              disabled={remainingCredit == 0 || gameSession.status === "loading"}
+              onMouseEnter={handleButtonMouseEnter}
+              onMouseLeave={handleButtonMouseLeave}
+              className={`flex items-center justify-center bg-yellow-600! hover:bg-yellow-500!
+              text-white font-bold text-center rounded-xl border border-yellow-300
+              shadow-lg transition-all duration-200 cursor-pointer
+              ${width < 640 
+                ? `h-12 px-6 text-base min-w-[180px]` 
+                : width < 768 
+                  ? 'h-12 px-8 text-lg min-w-[200px]' 
+                  : 'h-12 px-10 text-xl min-w-[230px]'}
+            `}
+            >
+              {gameSession.status === "loading" ? (
+                <span className="flex items-center justify-center gap-2">
+                  <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
+                  Starting...
+                </span>
+              ) : (
+                <>Play Again</>
+              )}
+            </button>
           </div>
         )}
       </div>
-
-      {(remainingCredit ? remainingCredit - 1 : 0) >= 1 && (
-        <div
-          ref={buttonsRef}
-          className="flex flex-col md:flex-row items-center justify-center gap-4"
-        >
-          {/* Action Button */}
-          <button
-            onClick={handleStartGame}
-            disabled={remainingCredit == 0 || gameSession.status === "loading"}
-            onMouseEnter={handleButtonMouseEnter}
-            onMouseLeave={handleButtonMouseLeave}
-            className="
-            flex items-center justify-center
-            h-12 sm:h-14 md:h-16
-            px-6 sm:px-8 md:px-12
-            bg-yellow-600! hover:bg-yellow-500!
-            text-white
-            text-base sm:text-lg md:text-xl
-            font-bold
-            rounded-xl
-            border border-yellow-300
-            shadow-lg
-            cursor-pointer
-            transition-all duration-200
-            min-w-[180px] sm:min-w-[200px] md:min-w-[230px]
-            text-center
-          "
-          >
-            {gameSession.status === "loading" ? (
-              <span className="flex items-center justify-center gap-2">
-                <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
-                Starting...
-              </span>
-            ) : (
-              <>Play Again</>
-            )}
-          </button>
-        </div>
-      )}
-    </div>
-  );
-
-  // if (gameSession.status === "loading") {
-  //   return <Loader />;
-  // }
+    )
+  };
 
   return (
     <div

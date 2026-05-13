@@ -49,12 +49,12 @@ const getReturningCustomerRate = async (
     }
 
     const returningCustomerRate =
-      ordersCount > 0 && returningCustomers > 0
+      ordersCount > 0 && returningCustomers > 0 && customersInPeriod > 0
         ? ((returningCustomers / customersInPeriod) * 100).toFixed(2)
         : 0;
 
     return prepareSuccessResponse(
-      returningCustomerRate,
+      Number(returningCustomerRate),
       "Returning Customer Rate Fetched Successfully",
     );
   } catch (error) {

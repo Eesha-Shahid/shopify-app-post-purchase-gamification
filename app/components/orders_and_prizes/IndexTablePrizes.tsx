@@ -252,7 +252,7 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
           )}
         </s-table-body>
       </s-table>
-      {!isLoading && orders.length === 0 && (
+      {!isLoading && filteredAndSortedOrders.length === 0 && (
         <CustomEmptyState keyword="orders" />
       )}
       <div style={{ display: "none" }}>

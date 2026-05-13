@@ -42,9 +42,19 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
 //* Context Provider Component
 export const GameProvider: React.FC<GameProviderProps> = ({ children }) => {
   const [state, dispatch] = useReducer(gameReducer, initialState);
+  const [dimensions, setDimensions] = React.useState({ width: window.innerWidth, height: window.innerHeight });
+
+  // Update dimensions on window resize
+  React.useEffect(() => {
+    const handleResize = () => {
+      setDimensions({ width: window.innerWidth, height: window.innerHeight });
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   return (
-    <GameContext.Provider value={{ state, dispatch }}>
+    <GameContext.Provider value={{ state, dispatch, dimensions }}>
       {children}
     </GameContext.Provider>
   );

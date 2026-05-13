@@ -1,4 +1,9 @@
-import { IOrder, IOrderAndPrize, IShopifyOrder, ShopContext } from "app/definitions/types";
+import {
+  IOrder,
+  IOrderAndPrize,
+  IShopifyOrder,
+  ShopContext,
+} from "app/definitions/types";
 import {
   resolveAll,
   prepareSuccessResponse,
@@ -30,7 +35,7 @@ const getOrderByID = async (
       netAmount: Number(order.netPaymentSet.presentmentMoney.amount),
       customerName: order.customer.displayName,
       customerEmail: order.customer.defaultEmailAddress?.emailAddress,
-      customerPhone: order.customer.defaultPhoneNumber?.phoneNumber
+      customerPhone: order.customer.defaultPhoneNumber?.phoneNumber,
     } as IOrder;
 
     return prepareSuccessResponse(data, "Fetched Order Successfully");
@@ -78,7 +83,7 @@ const getTotalRevenue = async (orders: IShopifyOrder[]): Promise<Response> => {
   try {
     let totalRevenue = 0;
     for (const order of orders) {
-      // The total price of the order 
+      // The total price of the order
       // including taxes, discounts, shipping, adjustments
       const netRevenue = Number(order.currentTotalPriceSet.shopMoney.amount);
       totalRevenue += netRevenue;
@@ -98,7 +103,13 @@ const getRevenueDistribution = async (
 ): Promise<Response> => {
   try {
     if (!orders || orders.length === 0) {
-      return prepareSuccessResponse(0, "No orders found");
+      return prepareSuccessResponse(
+        {
+          gamificationRevenue: 0,
+          normalRevenue: 0,
+        },
+        "No orders found",
+      );
     }
 
     const gamificationOrderIDs = new Set(
@@ -130,8 +141,8 @@ const getRevenueDistribution = async (
 };
 
 function computeOrderGrossAndDiscount(order: IShopifyOrder) {
-  let grossProduct = 0;     // gross before discounts (products only)
-  let discountsTotal = 0;   // total discounts applied to this order
+  let grossProduct = 0; // gross before discounts (products only)
+  let discountsTotal = 0; // total discounts applied to this order
 
   for (const li of order.lineItems.nodes) {
     const unit = Number(li.originalUnitPriceSet.shopMoney.amount);
@@ -142,9 +153,7 @@ function computeOrderGrossAndDiscount(order: IShopifyOrder) {
 
     // Sum all discount allocations on this line
     for (const alloc of li.discountAllocations ?? []) {
-      const allocAmount = Number(
-        alloc.allocatedAmountSet.shopMoney.amount,
-      );
+      const allocAmount = Number(alloc.allocatedAmountSet.shopMoney.amount);
       discountsTotal += allocAmount;
     }
   }
@@ -154,7 +163,7 @@ function computeOrderGrossAndDiscount(order: IShopifyOrder) {
 
 /**
  * Measure the average amount spent at checkout every time a customer places an order.
- * 
+ *
  * Uses original order totals at the time of creation (excluding taxes, shipping, duties, additional fees, and discounts),
  * and ignores later adjustments (edits, exchanges, returns, refunds).
  *
@@ -171,7 +180,8 @@ const getAverageOrderValue = async (
 
     let totalRevenue = 0;
     for (const order of orders) {
-      const { grossProduct, discountsTotal } = computeOrderGrossAndDiscount(order);
+      const { grossProduct, discountsTotal } =
+        computeOrderGrossAndDiscount(order);
       const productRevenue = (grossProduct - discountsTotal).toFixed(2);
       totalRevenue += parseFloat(productRevenue);
     }

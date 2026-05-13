@@ -25,6 +25,7 @@ export interface PrizeInfo {
 export interface GameContextType {
   state: GameState;
   dispatch: React.Dispatch<GameAction>;
+  dimensions: { width: number; height: number };
 }
 
 export interface TreasureLogicReturn {

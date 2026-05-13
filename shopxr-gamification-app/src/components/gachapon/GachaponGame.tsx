@@ -7,8 +7,15 @@ import { XIcon } from "lucide-react";
 import GachaponIcon from "./GachaponIcon";
 
 const GachaponGame = () => {
-  const { currentPrize, PRIZE_DETAILS, gameState, isMobile, spin, startGame } =
-    useGacha();
+  const {
+    currentPrize,
+    PRIZE_DETAILS,
+    gameState,
+    isMobile,
+    currentHeight,
+    spin,
+    startGame,
+  } = useGacha();
 
   const prizes = useGameStore((s) => s.prizes);
   const gameSession = useGameStore((s) => s.gameSession);
@@ -95,11 +102,14 @@ const GachaponGame = () => {
     </div>
   );
 
+  const isSmallScreen = isMobile || currentHeight < 670;
+  const isExtraSmallScreen = currentHeight < 570 || (isMobile && currentHeight < 670);
+
   return (
     <div
       className="relative w-screen h-[100dvh] overflow-hidden overscroll-none flex flex-col items-center font-pixel"
       style={{
-        backgroundImage: `url(${assetPath}${isMobile ? "gachapon_mobile _bg.webp" : "gachapon_desktop_bg.webp"})`,
+        backgroundImage: `url(${assetPath}${isSmallScreen ? "gachapon_mobile _bg.webp" : "gachapon_desktop_bg.webp"})`,
         backgroundSize: "cover",
         backgroundPosition: "center",
       }}
@@ -129,9 +139,11 @@ const GachaponGame = () => {
           alt="UI"
         />
         <div className="relative text-center mb-3 pl-10 text-black leading-tight select-none">
-          <p className="text-2xl md:text-3xl font-bold tracking-wide">Spin & Win</p>
+          <p className="text-2xl md:text-3xl font-bold tracking-wide">
+            Spin & Win
+          </p>
           <p
-            className={`${isMobile ? "text-[14px] mt-1 text-wrap pr-12 md:pr-4 pl-6" : "text-md mt-1 pr-14 pl-14"}`}
+            className={`${isSmallScreen ? "text-[14px] mt-1 text-wrap pr-12 md:pr-4 pl-6" : "text-md mt-1 pr-14 pl-14"}`}
           >
             {getGameHeader(
               gameState === "reward"
@@ -166,7 +178,11 @@ const GachaponGame = () => {
         <div className="relative z-20">
           <img
             src={`${assetPath}gachapon_machine.webp`}
-            className={`${isMobile ? "w-[280px] scale-100" : "w-[300px] scale-110"} drop-shadow-2xl rounded-t-full`}
+            className={`drop-shadow-2xl rounded-t-full ${isExtraSmallScreen
+              ? "w-[240px] scale-90" 
+              : isSmallScreen 
+                ? "w-[280px] scale-100" 
+                : "w-[300px] scale-110"}`}
             alt="Machine"
           />
 
@@ -176,18 +192,27 @@ const GachaponGame = () => {
 
           {/* Lever Area */}
           <div
-            className={`absolute ${isMobile ? "right-[38.7%] bottom-[108px]" : "right-[38.4%] bottom-[115px]"} z-20`}
+            className={`absolute ${isExtraSmallScreen
+              ? "right-[36.5%] bottom-[98px]" 
+              : isSmallScreen 
+                ? "right-[38.7%] bottom-[108px]" 
+                : "right-[38.4%] bottom-[115px]"} z-20`}
           >
             {gameState === "idle" && (
               <div
-                className={`${isMobile ? "absolute bottom-full left-13 -mb-1 w-36" : "absolute bottom-full left-20 mb-10 w-40 "}`}
+                className={`absolute bottom-full ${isExtraSmallScreen
+                  ? "left-14 -mb-6 w-32"
+                  : isSmallScreen 
+                    ? "left-13 -mb-1 w-36" 
+                    : "left-20 mb-10 w-40 "}`}
               >
                 <img
                   src={`${assetPath}bubble_message_lever.webp`}
                   className="w-full"
                   alt="Click"
                 />
-                <span className="absolute inset-0 flex items-center justify-center text-lg text-wrap font-bold text-black pb-3 animate-pulse">
+                <span className={`absolute inset-0 flex items-center justify-center  text-wrap font-bold text-black pb-3 animate-pulse 
+                  ${isExtraSmallScreen ? "text-md" : "text-lg"}`}>
                   Click To Spin
                 </span>
               </div>
@@ -195,7 +220,7 @@ const GachaponGame = () => {
             <img
               src={`${assetPath}lever.webp`}
               className={`cursor-pointer transition-transform duration-300 transform-gpu
-                ${isMobile ? "w-16" : "w-18"} 
+                ${isSmallScreen ? "w-16" : "w-18"} 
                 ${gameState !== "idle" ? "rotate-90" : "active:scale-100"}`}
               onClick={spin}
               alt="Lever"
@@ -215,16 +240,16 @@ const GachaponGame = () => {
         {/* Surface/Floor decorations from reference */}
         {
           <div
-            className={`absolute bottom-0 w-full bg-[#EFD9FD] z-10 ${isMobile ? "h-[280px]" : "h-[240px]"}`}
+            className={`absolute bottom-0 w-full bg-[#EFD9FD] z-10 ${isSmallScreen ? "h-[280px]" : "h-[240px]"}`}
           >
             {/* Left Side Balls */}
 
             {/* Red Ball Top Left */}
             <div
-              className={`absolute -rotate-1 ${isMobile ? "-left-[3.5%] top-[-35px] w-28" : "left-[19%] top-[-80px] w-44"}`}
+              className={`absolute -rotate-1 ${isSmallScreen ? "-left-[3.5%] top-[-35px] w-28" : "left-[19%] top-[-80px] w-44"}`}
             >
               <div
-                className={`absolute w-[80%] h-12 bg-[#C0A0D5] rounded-[100%] z-0 ${isMobile ? "bottom-2 right-[-2px]" : "bottom-4 right-[-10px]"}`}
+                className={`absolute w-[80%] h-12 bg-[#C0A0D5] rounded-[100%] z-0 ${isSmallScreen ? "bottom-2 right-[-2px]" : "bottom-4 right-[-10px]"}`}
               />
               <img
                 alt="red-ball"
@@ -234,10 +259,10 @@ const GachaponGame = () => {
             </div>
             {/* Purple Ball Bottom Left */}
             <div
-              className={`absolute ${isMobile ? "-left-[7%] bottom-[-14px] w-28 rotate-150" : "left-[2%] bottom-[-20px] w-44 rotate-180"}`}
+              className={`absolute ${isSmallScreen ? "-left-[7%] bottom-[-14px] w-28 rotate-150" : "left-[2%] bottom-[-20px] w-44 rotate-180"}`}
             >
               <div
-                className={`absolute  w-[80%] h-16 bg-[#C0A0D5] rounded-[100%] z-0 ${isMobile ? "bottom-20 right-[30px] rotate-z-40" : "bottom-25 right-[100px]"}`}
+                className={`absolute  w-[80%] h-16 bg-[#C0A0D5] rounded-[100%] z-0 ${isSmallScreen ? "bottom-20 right-[30px] rotate-z-40" : "bottom-25 right-[100px]"}`}
               />
               <img
                 alt="purple-ball"
@@ -254,10 +279,10 @@ const GachaponGame = () => {
             /> */}
             {/* Red Ball Top Right */}
             <div
-              className={`absolute ${isMobile ? "-right-[6%] bottom-[30px] rotate-y-180 -rotate-10 w-32" : "right-[18%] top-[-30px] rotate-y-180 -rotate-45 w-44"}`}
+              className={`absolute ${isSmallScreen ? "-right-[6%] bottom-[30px] rotate-y-180 -rotate-10 w-32" : "right-[18%] top-[-30px] rotate-y-180 -rotate-45 w-44"}`}
             >
               <div
-                className={`absolute w-[80%] h-12 bg-[#C0A0D5] rounded-[100%] z-0  ${isMobile ? "bottom-4 -right-[8px] -rotate-z-6" : "bottom-2 right-[8px] rotate-z-315"}`}
+                className={`absolute w-[80%] h-12 bg-[#C0A0D5] rounded-[100%] z-0  ${isSmallScreen ? "bottom-4 -right-[8px] -rotate-z-6" : "bottom-2 right-[8px] rotate-z-315"}`}
               />
               <img
                 alt="red-ball"
@@ -267,7 +292,7 @@ const GachaponGame = () => {
             </div>
 
             {/* Green Ball Bottom Right */}
-            {!isMobile && (
+            {!isSmallScreen && (
               <img
                 src={`${assetPath}ball_green.webp`}
                 className="absolute right-[1%] bottom-[-30px] w-52 -rotate-360 select-none"
@@ -300,14 +325,15 @@ const GachaponGame = () => {
 
           {gameState === "reward" && currentPrize && (
             <div className="relative w-[90%] max-w-[300px] flex flex-col items-center">
-
               <div className="relative z-10 flex flex-col items-center text-center gap-2 sm:gap-8 md:gap-10 lg:gap-12">
                 <div className="relative flex flex-col items-center">
                   {/* Prize Text Bubble */}
-                  <div className="relative pt-12 pb-14 mr-6 sm:mr-8 z-20
+                  <div
+                    className="relative pt-12 pb-14 mr-6 sm:mr-8 z-20
                     pl-18 sm:pl-24 md:pl-28 lg:pl-32 
                     pr-14 sm:pr-18 md:pr-20 lg:pr-20 
-                    min-w-[400px] sm:min-w-[600px] md:min-w-[700px] lg:min-w-[900px]">
+                    min-w-[400px] sm:min-w-[600px] md:min-w-[700px] lg:min-w-[900px]"
+                  >
                     <img
                       alt="bubble-top"
                       src={`${assetPath}bubble_top.webp`}
@@ -320,7 +346,7 @@ const GachaponGame = () => {
                       </h2>
                     </div>
                   </div>
-                  
+
                   <div className="relative -mt-18 z-10">
                     {/* Light behind gachapons */}
                     <img
@@ -346,7 +372,7 @@ const GachaponGame = () => {
 
                 {(remainingCredit ? remainingCredit - 1 : 0) >= 1 && (
                   <button
-                    disabled={  
+                    disabled={
                       remainingCredit === 0 || gameSession.status === "loading"
                     }
                     onClick={startGame}

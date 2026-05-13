@@ -18,9 +18,13 @@ export const GachaponProvider = ({ children }: { children: ReactNode }) => {
   const [prize, setPrize] = useState<IPrize | null>(null);
   const [gameState, setGameState] = useState<GameState>("idle");
   const [isMobile, setIsMobile] = useState(false);
-
+  const [currentHeight, setCurrentHeight] = useState(0);
+3
   useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 1024);
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 1024);
+      setCurrentHeight(window.innerHeight);
+    };
     handleResize();
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
@@ -73,6 +77,7 @@ export const GachaponProvider = ({ children }: { children: ReactNode }) => {
         gameState,
         setGameState,
         isMobile,
+        currentHeight,
         spin,
         startGame,
       }}

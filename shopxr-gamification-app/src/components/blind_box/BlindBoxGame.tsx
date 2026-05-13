@@ -14,8 +14,10 @@ function TreasureBox({
   onClick,
   disabled,
   boxRef,
+  dimensions,
 }: TreasureBoxProps): JSX.Element {
   const tiltDirection = index % 2 === 0 ? "hover:-rotate-8" : "hover:rotate-8";
+  const { height, width } = dimensions;
   return (
     <div
       ref={boxRef}
@@ -27,7 +29,9 @@ function TreasureBox({
       <img
         src="/game_assets/blind_box/blind_box2.webp"
         alt={`Treasure Box ${index + 1}`}
-        className={`${isSelected ? "w-28 h-28 sm:w-48 sm:h-48 md:w-42 md:h-42 xl:h-44 xl:w-44" : "w-32 h-32 sm:w-48 sm:h-48 md:w-52 md:h-52  xl:h-56 xl:w-56"} object-contain drop-shadow-lg`}
+        className={`object-contain drop-shadow-lg ${isSelected 
+          ? width >= 2500 ? "h-84 w-84" : width >= 1440 && height > 900 ? "h-64 w-64" : width >= 1280 ? "h-44 w-44" : width >= 1000 && height > 770 ? "h-64 w-64" : width >= 800 && height >= 1200 ? "w-64 h-64" : width >= 800 && height >= 570 ? "w-38 h-38" : width >= 768 ? "w-42 h-42" : width >= 640 ? "w-48 h-48" : width >= 400 ? "w-40 h-40" : width >= 300 && height > 580 ? "w-32 h-32" : "w-28 h-28" 
+          : "w-32 h-32 sm:w-48 sm:h-48 md:w-52 md:h-52  xl:h-56 xl:w-56"}`}
         draggable={false}
       />
     </div>
@@ -47,6 +51,7 @@ export default function BlindBoxGame(): JSX.Element {
     handleStartGame,
     setAnimating,
     PRIZE_DETAILS,
+    dimensions,
   } = useBlindBox();
 
   const gameSession = useGameStore((s) => s.gameSession);
@@ -297,13 +302,22 @@ export default function BlindBoxGame(): JSX.Element {
   const PrizeDisplay = ({ prize }: { prize: IPrize }) => {
     const description = PRIZE_DETAILS[prize.id]?.description;
     const descriptionLength = description ? description.length : 0;
+    const { height, width} = dimensions;
     return (
       <div
-        className={`w-full z-50 absolute ${descriptionLength > 50 ? "bottom-10 md:bottom-24 lg:bottom-26" : "bottom-36 md:bottom-24 lg:bottom-28"} left-1/2 transform -translate-x-1/2 text-center space-y-6 px-4 lg:px-28 xl:px-65`}
+        className={`w-full z-50 absolute left-1/2 transform -translate-x-1/2 text-center space-y-6 px-4 lg:px-28 xl:px-65 
+          ${descriptionLength > 50 
+            ? height > 1200 && width > 2500 ? "bottom-48" : height > 1000 ? "bottom-28" : height > 800 && width > 440 ? "bottom-24" : height > 700 ? "bottom-14" : height > 590 && width > 380 ? "bottom-10" : height > 570 && width > 380 ? "bottom-6" : "bottom-1"
+            : height > 1200 ? "bottom-34" : height > 700 ? "bottom-20" : height > 590 ? "bottom-28" : "bottom-18"}`
+          }
       >
         {/* Prize Title */}
         <h2
-          className={`${descriptionLength > 50 ? "text-xl!" : "text-2xl"} md:text-3xl! lg:text-3xl! font-black! drop-shadow-2xl! animate-pulse`}
+          className={`font-black! drop-shadow-2xl! animate-pulse 
+            ${descriptionLength > 50 
+              ? height > 1200 && width > 1400 ? "text-5xl!" : height > 1000 && width > 800 ? "text-4xl!" : height > 800 && width > 440 ? "text-3xl!" : height > 590 ? "text-2xl!" : height > 550 && width > 300 ? "text-lg" : "text-2xl"
+              : height > 1000 && width >= 800 ? "text-5xl" : width > 760 ? "text-3xl" : height > 590 ? "text-2xl" : "text-xl"} 
+            `}
         >
           <span className="bg-gradient-to-r from-yellow-700 via-yellow-600 to-yellow-500 bg-clip-text text-transparent">
             {description}
@@ -312,7 +326,9 @@ export default function BlindBoxGame(): JSX.Element {
 
         {/* Action Button */}
         {(remainingCredit ? remainingCredit - 1 : 0) >= 1 && (
-          <div className="flex flex-col md:flex-row items-center justify-center gap-4 mt-6 z-50">
+          <div className={`flex flex-col md:flex-row items-center justify-center gap-4 z-50
+            ${width > 2500 || height > 1000 ? "mt-16" : width > 1400 ? "mt-12" : height > 570 && width > 330 ? "mt-6" : "-mt-2"}
+          `}>
             <button
               onClick={handleStartGame}
               disabled={
@@ -320,12 +336,11 @@ export default function BlindBoxGame(): JSX.Element {
               }
               onMouseEnter={handleButtonMouseEnter}
               onMouseLeave={handleButtonMouseLeave}
-              className="flex items-center justify-center h-14 px-8 
-              bg-yellow-600! hover:bg-yellow-500! 
-              text-white text-lg md:text-xl font-bold 
-              rounded-xl border border-yellow-300! shadow-lg 
-              cursor-pointer transition-all duration-200 
-              min-w-[230px] text-center"
+              className={`flex items-center justify-center bg-yellow-600! hover:bg-yellow-500! 
+              text-white font-bold text-center rounded-xl border border-yellow-300!              
+              shadow-lg cursor-pointer transition-all duration-200 min-w-[230px]
+              ${width > 2500 ? "h-20 text-3xl!" : height > 1200 ? "h-16 text-2xl!" : height > 570 && width > 380 ? "h-14 text-lg!" : "h-10 text-sm"} px-8
+              `}
             >
               {gameSession.status === "loading" ? (
                 <span className="flex items-center justify-center gap-2">
@@ -452,6 +467,7 @@ export default function BlindBoxGame(): JSX.Element {
                     (gamePhase !== "initial" && gamePhase !== "prizeRevealed")
                   }
                   boxRef={(el) => (boxRefs.current[index] = el)}
+                  dimensions={dimensions}
                 />
               ))}
             </div>
