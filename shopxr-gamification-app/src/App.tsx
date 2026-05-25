@@ -12,6 +12,8 @@ import { Trophy, Sparkles, Shield, ArrowUpRight } from "lucide-react";
 import { GachaponProvider } from "./components/gachapon/GachaponContext";
 import GachaponLogic from "./components/gachapon/GachaponLogic";
 import GachaponGame from "./components/gachapon/GachaponGame";
+import MainSpin from "./components/spin_the_wheel/MainSpin";
+import { SpinProvider } from "./components/spin_the_wheel/SpinContext";
 
 function App() {
   const gameData = useGameStore((s) => s.gameData);
@@ -155,6 +157,13 @@ function App() {
             <GachaponGame />
           </GachaponLogic>
         </GachaponProvider>
+      )
+    }
+    case 6: {
+      return (
+        <SpinProvider>
+          <MainSpin />
+        </SpinProvider>
       )
     }
     default:

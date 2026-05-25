@@ -1,5 +1,5 @@
 import { PRIZE_LABELS, PRIZE_VALUES } from "app/constants";
-import { IPrize, ICouponPrize } from "app/definitions/types";
+import { IPrize, ICouponPrize, INoPrize } from "app/definitions/types";
 
 export const getPrizeMessage = (prize: IPrize): string => {
   if (prize.message?.trim()) return prize.message;
@@ -30,3 +30,40 @@ export const getGameHeader = (credits: number): string => {
 
   return `You have ${creditText} left. ${actionText}`;
 };
+
+export const generateRandomPrize = (prizes: IPrize[], playCount: number): IPrize => {
+    // Exact-match prize (mode = 2)
+    const match = prizes.find(
+      (p) =>
+        p.winningProbability.mode === 2 &&
+        p.winningProbability.value === playCount,
+    );
+    if (match) return match;
+
+    // Weighted probability (mode = 1)
+    const weightedPrizes = prizes.filter(
+      (p) => p.winningProbability.mode === 1 && p.winningProbability.value,
+    );
+    if (weightedPrizes.length > 0) {
+      const totalWeight = weightedPrizes.reduce(
+        (sum, p) => sum + (p.winningProbability.value ?? 0),
+        0,
+      );
+      let random = Math.random() * totalWeight;
+
+      for (const prize of weightedPrizes) {
+        random -= prize.winningProbability.value ?? 0;
+        if (random <= 0) return prize;
+      }
+    }
+
+    // Fallback: no prize
+    return {
+      id: -1,
+      name: "No Prize",
+      type: 4,
+      message: "Better luck next time!",
+      winningProbability: { mode: 1, value: 0 },
+      imageFile: null,
+    } as INoPrize;
+  };

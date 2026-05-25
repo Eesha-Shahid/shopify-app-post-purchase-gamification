@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useReducer, ReactNode } from "react";
+import React, { createContext, useContext, useReducer } from "react";
 import { GameAction, GameContextType, GameProviderProps, GameState } from "./types";
 
 export const GameContext = createContext<GameContextType | undefined>(

@@ -44,7 +44,8 @@ export const GAME_LABELS: Record<number, GameType> = {
   2: GameType.BlindBox,
   3: GameType.ThreeDTreausreBox,
   4: GameType.ScratchTheCard,
-  5: GameType.Gachapon
+  5: GameType.Gachapon,
+  6: GameType.SpinTheWheel,
 };
 
 export const GAME_VALUES: Record<
@@ -75,6 +76,11 @@ export const GAME_VALUES: Record<
     value: 5,
     description:
       "Inspired by classic capsule toy machines, this game lets customers spin or activate a virtual gachapon to receive a random prize. Each interaction builds anticipation as the capsule opens to reveal the reward inside, creating a fun, collectible-style experience that encourages repeat engagement.",
+  },
+  [GameType.SpinTheWheel]: {
+    value: 6,
+    description:
+      "A vibrant, interactive wheel appears after checkout, divided into segments representing different prizes. Customers tap to spin the wheel, which slows down and lands on a segment to reveal their reward. The dynamic motion and suspense of the spinning wheel create an exciting post-purchase experience that keeps customers engaged and eager to return.",
   },
 };
 

@@ -26,7 +26,8 @@ export enum GameType {
   BlindBox = '3-blind box',
   ThreeDTreausreBox = '3d treasure box',
   ScratchTheCard = 'scratch the card',
-  Gachapon = 'gachapon'
+  Gachapon = 'gachapon',
+  SpinTheWheel = 'spin the wheel',
 }
 
 export enum PrizeType {

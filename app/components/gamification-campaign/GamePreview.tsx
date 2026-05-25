@@ -18,6 +18,8 @@ import {
 import { GachaponProvider } from "../games/gachapon/GachaponContext";
 import GachaponLogic from "../games/gachapon/GachaponLogic";
 import GachaponGame from "../games/gachapon/GachaponGame";
+import { SpinProvider } from "../games/spin_the_wheel/SpinContext";
+import MainSpin from "../games/spin_the_wheel/MainSpin";
 
 const dummyPrizes: IPrize[] = [
   {
@@ -146,6 +148,16 @@ const GamePreview = ({
             </GachaponLogic>
           </GachaponProvider>
         );
+      case 6:
+        return (
+          <SpinProvider
+            prizes={validPrizes}
+            playCount={playCount}
+            widgetSettings={widgetSettings}
+          >
+            <MainSpin />
+          </SpinProvider>
+        )
       default:
         return (
           <InlineBanner
