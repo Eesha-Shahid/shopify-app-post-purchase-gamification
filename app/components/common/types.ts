@@ -633,6 +633,7 @@ interface CustomTextfieldProps {
   suffix?: string;
   min?: number;
   max?: number;
+  maxLength?: number;
   inputMode?: "decimal" | "numeric";
   includeNeg?: boolean;
 }

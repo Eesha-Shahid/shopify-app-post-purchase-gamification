@@ -4,6 +4,7 @@ import { authenticate } from "app/shopify.server";
 import { emailQueue } from "redis/queue";
 import { SupportFormType } from "app/definitions/types";
 import { Accordion, PageLayout, SupportForm, Typography } from "app/components";
+import { EmailJobData } from "redis/types";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { session } = await authenticate.admin(request);
@@ -17,7 +18,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     phone: formData.phone,
     message: formData.message,
     shop: `https://${session.shop}`
-  })
+  } as EmailJobData)
   return null;
 };
 

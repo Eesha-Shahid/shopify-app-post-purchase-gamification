@@ -68,7 +68,7 @@ const GameCheckpoint:React.FC<IGameCheckpoint> = ({ game, startModal }) => {
             transition-colors duration-200 flex items-center 
             gap-2 mx-auto cursor-pointer
             ${gameSession.status === 'loading' 
-              ? "bg-gray-400 cursor-not-allowed" 
+              ? "bg-[#171717]! cursor-not-allowed" 
               : "bg-black! hover:bg-black/90! hover:border-black!"
             }`}
 
@@ -96,7 +96,7 @@ const GameCheckpoint:React.FC<IGameCheckpoint> = ({ game, startModal }) => {
           Out of Game Credits
         </h2>
         <p className="text-gray-600 text-lg mb-6 max-w-md">
-          You have used all your same credits. Earn more game credits by shopping with us again!
+          You have used all your game credits. Earn more game credits by shopping with us again!
         </p>
         <a
           href={storeURL}

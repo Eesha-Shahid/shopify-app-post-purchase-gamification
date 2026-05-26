@@ -25,18 +25,19 @@ const getOrderByID = async (
     if (response.error) throw new Error(response.error);
     if (!response.data) throw new HttpError("Invalid Order ID", 400);
 
-    const { order } = response.data;
+    const body = response.data;
+    const order = body.order as IShopifyOrder;
 
     const data = {
-      id: order.id,
+      id: Number(order.id),
       orderNumber: Number(order.name.replace(/^#/, "")),
-      spentAmount: Number(order.totalPriceSet.presentmentMoney.amount),
-      refundAmount: Number(order.totalRefundedSet.presentmentMoney.amount),
-      netAmount: Number(order.netPaymentSet.presentmentMoney.amount),
+      spentAmount: Number(order.totalPriceSet.shopMoney.amount),
+      refundAmount: Number(order.totalRefundedSet.shopMoney.amount),
+      netAmount: Number(order.netPaymentSet.shopMoney.amount),
       customerName: order.customer.displayName,
       customerEmail: order.customer.defaultEmailAddress?.emailAddress,
       customerPhone: order.customer.defaultPhoneNumber?.phoneNumber,
-    } as IOrder;
+    } as Partial<IOrder>;
 
     return prepareSuccessResponse(data, "Fetched Order Successfully");
   } catch (error: unknown) {
@@ -140,27 +141,6 @@ const getRevenueDistribution = async (
   }
 };
 
-function computeOrderGrossAndDiscount(order: IShopifyOrder) {
-  let grossProduct = 0; // gross before discounts (products only)
-  let discountsTotal = 0; // total discounts applied to this order
-
-  for (const li of order.lineItems.nodes) {
-    const unit = Number(li.originalUnitPriceSet.shopMoney.amount);
-    const qty = li.quantity;
-
-    // Gross = unit price before discounts * quantity
-    grossProduct += unit * qty;
-
-    // Sum all discount allocations on this line
-    for (const alloc of li.discountAllocations ?? []) {
-      const allocAmount = Number(alloc.allocatedAmountSet.shopMoney.amount);
-      discountsTotal += allocAmount;
-    }
-  }
-
-  return { grossProduct, discountsTotal };
-}
-
 /**
  * Measure the average amount spent at checkout every time a customer places an order.
  *
@@ -180,10 +160,7 @@ const getAverageOrderValue = async (
 
     let totalRevenue = 0;
     for (const order of orders) {
-      const { grossProduct, discountsTotal } =
-        computeOrderGrossAndDiscount(order);
-      const productRevenue = (grossProduct - discountsTotal).toFixed(2);
-      totalRevenue += parseFloat(productRevenue);
+      totalRevenue += parseFloat(order.originalTotalPriceSet.shopMoney.amount ?? "0");
     }
     const averageOrderValue = parseFloat(
       (totalRevenue / orders.length).toFixed(2),

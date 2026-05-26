@@ -73,9 +73,9 @@ const GachaponGame = () => {
 
   const InstructionModal = () => (
     <div className="absolute inset-0 bg-black/60 flex items-center justify-center p-3 z-100">
-      <div className="bg-white text-black p-10 rounded-3xl max-w-sm w-full flex flex-col gap-3 max-h-[90vh]">
+      <div className="bg-white text-black p-10 rounded-3xl max-w-sm w-full flex flex-col gap-3 max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex justify-between items-center">
+        <div className="sticky top-0 z-10 px-10 pt-10 pb-4 flex justify-between items-center">
           <p className="text-lg font-bold">Prizes You Can Win</p>
           <XIcon
             className="text-sm cursor-pointer"
@@ -84,7 +84,7 @@ const GachaponGame = () => {
         </div>
 
         {/* Prize list */}
-        <div className="flex flex-col gap-2 overflow-y-auto pr-2">
+        <div className="flex flex-col gap-2 pr-2">
           {prizes.map((prize, index) => {
             if (prize.type === 4) return null;
 
@@ -181,10 +181,12 @@ const GachaponGame = () => {
               bottom-[71px] md:bottom-[108px] lg:bottom-[71px] 2xl:bottom-[100px]"
           >
             {gameState === "idle" && (
+              // eslint-disable-next-line jsx-a11y/no-static-element-interactions
               <div
-                className="absolute bottom-full -mb-1 
+                className="absolute bottom-full -mb-1 cursor-pointer
                 left-7 md:left-13 lg:left-7 2xl:left-13 
                 w-28 md:w-36 lg:w-28 2xl:w-36"
+                onClick={spin}
               >
                 <img
                   src={imgPaths.messageLever}
@@ -336,7 +338,7 @@ const GachaponGame = () => {
       <div className="absolute inset-x-0 bottom-0 z-20 flex justify-center pb-3 md:pb-4 pointer-events-none">
         <p className="flex justify-center items-center gap-2 text-sm font-medium text-white">
           Powered by{" "}
-          <img className="w-20" src={imgPaths.logo} alt="ShopXR Logo" />
+          <img className="w-18" src={imgPaths.logo} alt="ShopXR Logo" />
         </p>
       </div>
 

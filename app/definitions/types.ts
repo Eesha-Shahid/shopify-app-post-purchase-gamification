@@ -139,6 +139,7 @@ export interface IShopifyPriceSet {
 
 export interface IShopifyOrder {
   id: string;
+  name: string;
   number: number;
   createdAt: string;
   customer: {
@@ -147,11 +148,16 @@ export interface IShopifyOrder {
     defaultEmailAddress: {
       emailAddress: string;
     };
+    defaultPhoneNumber: {
+      phoneNumber: string;
+    }
   }
   totalPriceSet: IShopifyPriceSet;
+  subtotalPriceSet: IShopifyPriceSet;
   totalRefundedSet: IShopifyPriceSet;
   originalTotalPriceSet: IShopifyPriceSet;
   currentTotalPriceSet: IShopifyPriceSet;
+  netPaymentSet: IShopifyPriceSet;
   lineItems: {
     nodes: {
       quantity: number;
@@ -160,6 +166,19 @@ export interface IShopifyOrder {
         allocatedAmountSet: IShopifyPriceSet;
       }[];
     }[];
+  }
+}
+
+export interface IShopifyCustomer {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  numberOfOrders: number;
+  amountSpent: {
+    amount: number;
+    currencyCode: string;
   }
 }
 

@@ -5,12 +5,16 @@ export type EmailData = {
   subject: string;
   html: string;
   replyTo?: string | string[];
+  from?: string;
 }
 
-export type Recipient = {
+export type ContactInfo = {
   name: string;
   email: string;
 }
+
+export interface Recipient extends ContactInfo {}
+export interface Sender extends Pick<ContactInfo, 'name'> {}
 
 export type DiscountCodePrize = {
   discountCode: string;
@@ -26,19 +30,23 @@ export type CustomPrize = {
 export type EmailJobData =
   | {
       type: "discount_code";
-      context: ShopContext;
+      context: ShopContext & { name: string };
       orderID: number;
       prize: DiscountCodePrize;
+      sender: Sender;
     }
   | {
       type: "custom_prize";
-      context: ShopContext;
+      context: ShopContext & { name: string };
       orderID: number;
       prize: CustomPrize;
+      sender: Sender;
     }
   | {
       type: "gamification-link";
+      name: string;
       recipient: Recipient;
+      sender: Sender;
       link: string;
     }
   | {
@@ -49,13 +57,12 @@ export type EmailJobData =
       message: string;
     }
 
-export type NoteJobData = {
+export type JobData = {
   context: ShopContext;
   orderID: number;
-};
+}
 
-export type CartJobData = {
-  context: ShopContext;
-  orderID: number;
+export interface NoteJobData extends JobData {}
+export interface CartJobData extends JobData {
   products: number[];
-};
+}

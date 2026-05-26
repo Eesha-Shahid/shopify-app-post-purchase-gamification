@@ -189,19 +189,29 @@ export const GET_ORDER = (orderID: number) => `#graphql
       shippingAddress {
         name
       }
+      originalTotalPriceSet {
+        shopMoney {
+          amount
+        }
+      }
       totalPriceSet {
-        presentmentMoney {
+        shopMoney {
+          amount
+        }
+      }
+      subtotalPriceSet {
+        shopMoney {
           amount
         }
       }
       totalRefundedSet {
-        presentmentMoney {
+        shopMoney {
           amount
           currencyCode
         }
       }
       netPaymentSet {
-        presentmentMoney {
+        shopMoney {
           amount
           currencyCode
         }
@@ -282,6 +292,39 @@ export const GET_ORDERS_LIST = (
     }`;
 };
 
+export const GET_CUSTOMER_ORDERS_TOTALS = `#graphql
+  query CustomerOrdersTotals($customerID: ID!, $cursor: String) {
+    customer(id: $customerID) {
+      id
+      firstName
+      lastName
+      email
+      createdAt
+      updatedAt
+      note
+      lifetimeDuration
+      orders(first: 100, after: $cursor, sortKey: PROCESSED_AT) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        edges {
+          node {
+            id
+            number
+            createdAt
+            totalPriceSet {
+              shopMoney {
+                amount
+                currencyCode
+              }
+            }
+          }
+        }
+      }
+    }
+  }`
+
 export const GET_WEBHOOK_SUBSCRIPTIONS = `
   query {
     webhookSubscriptions(first: 10) {
@@ -302,41 +345,6 @@ export const GET_WEBHOOK_SUBSCRIPTIONS = `
           }
         }
       }
-    }
-  }
-`;
-
-export const GET_CUSTOMER_BY_ID = (customerID: number) => `
-  query {
-    customer(id: "gid://shopify/Customer/${customerID}") {
-      id
-      firstName
-      lastName
-      email
-      phone
-      numberOfOrders
-      amountSpent {
-        amount
-        currencyCode
-      }
-      createdAt
-      updatedAt
-      note
-      verifiedEmail
-      validEmailAddress
-      tags
-      lifetimeDuration
-      defaultAddress {
-        formattedArea
-        address1
-      }
-      addresses {
-        address1
-      }
-      image {
-        src
-      }
-      canDelete
     }
   }
 `;

@@ -47,7 +47,7 @@ const getProductsList = async (admin: AdminApiContext): Promise<Response> => {
         }) =>
           (product.variants?.nodes ?? []).map((variant: IProductVariant) => ({
             ...variant,
-            title: variant.displayName,
+            title: variant.displayName?.replace(/ - Default Title$/, "") ?? product.title,
             id: Number(String(variant.id).split("/").pop()),
             url:
               variant.media?.nodes?.[0]?.preview.image?.url ??

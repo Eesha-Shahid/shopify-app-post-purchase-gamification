@@ -43,11 +43,13 @@ const worker = new Worker<EmailJobData>(
         if (data.type === "discount_code") {
           await sendDiscountCode({
             recipient,
+            sender: { name: context.name },
             prize: prize as DiscountCodePrize,
           });
         } else {
           await sendCustomPrizeMessage({
             recipient,
+            sender: { name: context.name },
             prize: prize as CustomPrize,
           });
         }
@@ -55,9 +57,9 @@ const worker = new Worker<EmailJobData>(
       }
 
       case "gamification-link": {
-        const { recipient, link } = data;
+        const { recipient, sender, link } = data;
         email = recipient.email;
-        await sendGamificationCampaignLink({ recipient, link });
+        await sendGamificationCampaignLink({ recipient, sender, link });
         break;
       }
 

@@ -206,6 +206,18 @@ const ScratchGame: React.FC = () => {
           />
         )}
       </div>
+
+      {/* Footer */}
+      <footer className="absolute bottom-3 w-full py-4 flex justify-center">
+        <div className="flex items-center justify-center gap-1.5">
+          <span className="text-white text-sm font-normal">Powered by</span>
+          <img
+            src="/assets/logos/logo-white.png"
+            alt="ShopXR Logo"
+            className="h-[20px] object-contain"
+          />
+        </div>
+      </footer>
       {/* Prize Reveal Modal */}
       <ScratchPrizeReveal />
     </div>

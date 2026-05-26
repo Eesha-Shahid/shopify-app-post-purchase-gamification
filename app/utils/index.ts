@@ -239,3 +239,24 @@ export const unwrap = async <T>(response: Response): Promise<T> => {
   if (result.error) throw new HttpError(result.error, response.status);
   return result.data as T;
 };
+
+export function computeOrderGrossAndDiscount(order: IShopifyOrder) {
+  let grossProduct = 0; // gross before discounts (products only)
+  let discountsTotal = 0; // total discounts applied to this order
+
+  for (const li of order.lineItems.nodes) {
+    const unit = Number(li.originalUnitPriceSet.shopMoney.amount);
+    const qty = li.quantity;
+
+    // Gross = unit price before discounts * quantity
+    grossProduct += unit * qty;
+
+    // Sum all discount allocations on this line
+    for (const alloc of li.discountAllocations ?? []) {
+      const allocAmount = Number(alloc.allocatedAmountSet.shopMoney.amount);
+      discountsTotal += allocAmount;
+    }
+  }
+
+  return { grossProduct, discountsTotal };
+}

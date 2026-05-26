@@ -6,7 +6,7 @@ export const generateCustomPrizeEmail = (
   },
   name: string,
 ) => {
-  const defaultMessage = `Congratulations! You have won the Grand Prize: ${prize.name}.`;
+  const defaultMessage = `Congratulations! You have won the Special Prize: ${prize.name}.`;
 
   return `
     <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
@@ -41,7 +41,7 @@ export const generateCustomPrizeEmail = (
       }
 
       <p>
-        Stay tuned — something exciting is on the way 🎁
+        Stay tuned!
       </p>
 
       <hr style="margin: 30px 0;" />

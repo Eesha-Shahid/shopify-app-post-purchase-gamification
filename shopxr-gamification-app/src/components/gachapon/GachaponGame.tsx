@@ -200,7 +200,8 @@ const GachaponGame = () => {
           >
             {gameState === "idle" && (
               <div
-                className={`absolute bottom-full ${isExtraSmallScreen
+                onClick={spin}
+                className={`absolute bottom-full cursor-pointer ${isExtraSmallScreen
                   ? "left-14 -mb-6 w-32"
                   : isSmallScreen 
                     ? "left-13 -mb-1 w-36" 

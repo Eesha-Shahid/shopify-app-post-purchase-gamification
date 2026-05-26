@@ -20,6 +20,7 @@ import {
   PrizeSnapshot,
   IOrderAndPrize,
   IGamificationCampaign,
+  ShopContext,
 } from "app/definitions/types";
 import {
   getOrderByID,
@@ -32,6 +33,8 @@ import {
   checkGamificationCampaignExpiryStatus,
 } from "app/api";
 import { emailQueue, cartQueue, noteQueue } from "redis/queue";
+import { CartJobData, EmailJobData, NoteJobData } from "redis/types";
+import { SHOP_SHOW } from "./shopify/query";
 
 const getOrdersAndPrizes = async (
   shop: string,
@@ -280,7 +283,9 @@ const createOrderAndPrize = async (
         customerID: order.customerID,
         gameToken: order.gameToken,
         hmac: order.hmac,
+        originalCredit: credit,
         remainingCredit: credit,
+        creditUsage: 0,
         campaign: {
           connect: { id: (campaign.data as IGamificationCampaign).id },
         },
@@ -380,7 +385,9 @@ const measure = async <T>(label: string, fn: () => Promise<T>): Promise<T> => {
 
 const addPrizeToOrderAndPrize = async (
   admin: AdminApiContext,
-  context: { shop: string; accessToken: string | undefined },
+  context: Omit<ShopContext, "accessToken"> & {
+    accessToken: string | undefined;
+  },
   orderAndPrize: IOrderAndPrize & { campaignID: number },
   prizeID: number,
 ): Promise<Response> => {
@@ -506,7 +513,10 @@ const addPrizeToOrderAndPrize = async (
         db.orderAndPrize.update({
           where: { id: orderAndPrize.id, shop: context.shop },
           include: { campaign: { include: { prizes: true } } },
-          data: { remainingCredit: { decrement: 1 } },
+          data: {
+            remainingCredit: { decrement: 1 },
+            creditUsage: { increment: 1 },
+          },
         }),
       );
 
@@ -625,10 +635,7 @@ const addPrizeToOrderAndPrize = async (
 
 const handlePrizeFullfilment = async (
   ctx: string,
-  context: {
-    shop: string;
-    accessToken: string;
-  },
+  context: ShopContext,
   orderID: number,
   prize: Prize,
 ) => {
@@ -636,12 +643,31 @@ const handlePrizeFullfilment = async (
   try {
     if (!context.shop) throw new HttpError("Unauthorized Access", 401);
 
+    let name = null;
     let emailQueued = null;
     let noteQueued = null;
     let cartQueued = null;
     let prizeWinning = null;
 
     const { id, type, message, discountCode, products } = prize;
+
+    if (type === 1 || type === 3) {
+      const response = await fetch("shopify:admin/api/2026-04/graphql.json", {
+        method: "POST",
+        body: JSON.stringify({
+          query: SHOP_SHOW,
+        }),
+      });
+
+      const body = await response.json();
+      if (!response.ok || body.errors) {
+        console.error("GraphQL error:", body.errors ?? body);
+        throw new Error("Failed to fetch shop from Shopify");
+      }
+
+      const { shop } = body.data;
+      name = shop.name;
+    }
 
     switch (type) {
       case 1: {
@@ -651,12 +677,12 @@ const handlePrizeFullfilment = async (
             {
               type: "discount_code",
               orderID,
-              context,
+              context: { ...context, name },
               prize: {
                 discountCode: discountCode ?? "",
                 message: message ?? undefined,
               },
-            },
+            } as EmailJobData,
             {
               attempts: 3,
               backoff: { type: "exponential", delay: 2000 },
@@ -677,7 +703,7 @@ const handlePrizeFullfilment = async (
               products: (products ?? []).map((productID: bigint) =>
                 Number(productID),
               ),
-            },
+            } as CartJobData,
             {
               attempts: 3,
               backoff: { type: "exponential", delay: 2000 },
@@ -719,13 +745,13 @@ const handlePrizeFullfilment = async (
           {
             type: "custom_prize",
             orderID,
-            context,
+            context: { ...context, name },
             prize: {
               name: prize.name,
               message: prize.message ?? undefined,
               image: getFileUrl((prize as unknown as IPrize).imageFile),
             },
-          },
+          } as EmailJobData,
           {
             attempts: 3,
             backoff: { type: "exponential", delay: 2000 },
@@ -736,7 +762,7 @@ const handlePrizeFullfilment = async (
           {
             context,
             orderID,
-          },
+          } as NoteJobData,
           {
             attempts: 3,
             backoff: { type: "exponential", delay: 2000 },
@@ -782,7 +808,6 @@ const updateOrderStatus = async (
   shop: string,
   orderID: number,
   status: OrderStatus.Refunded | OrderStatus.Cancelled,
-  refundAmount?: number,
 ) => {
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
@@ -800,24 +825,24 @@ const updateOrderStatus = async (
 
     if (status === OrderStatus.Cancelled) {
       remainingCredit = 0;
-    } else if (status === OrderStatus.Refunded && refundAmount) {
+    } else if (status === OrderStatus.Refunded) {
       const [response] = await resolveAll([
         getOrderByID(admin, Number(result.id)),
       ]);
 
       if (response.error) throw new Error(response.error);
 
-      const {
-        refundAmount: totalRefund,
-        spentAmount,
-        netAmount,
-      } = response.data as IOrder;
+      const { refundAmount, spentAmount, netAmount } = response.data as IOrder;
 
-      if (result.campaign && totalRefund < spentAmount) {
+      if (result.campaign && refundAmount < spentAmount) {
+        // Update order status
         newStatus = OrderStatus.PartiallyRefunded;
 
-        const creditPerAmount = result.campaign.creditPerAmount;
-        remainingCredit = Math.max(Math.floor(netAmount / creditPerAmount), 0);
+        // Calculate new credits
+        const { campaign, creditUsage } = result;
+        const { creditPerAmount } = campaign;
+        const newCredit = Math.max(Math.floor(netAmount / creditPerAmount), 0);
+        remainingCredit = Math.max(newCredit - creditUsage, 0);        
       } else {
         remainingCredit = 0;
       }

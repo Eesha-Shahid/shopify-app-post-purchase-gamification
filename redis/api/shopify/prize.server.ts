@@ -1,4 +1,4 @@
-import { IPrize, PrizeSnapshot } from "app/definitions/types";
+import { IPrize, PrizeSnapshot, ShopContext } from "app/definitions/types";
 import {
   prepareFailedResponse,
   prepareSuccessResponse,
@@ -10,7 +10,7 @@ import { SET_ORDER_NOTE } from "app/api/shopify/mutation";
 import { getOrderByID } from "./order.server";
 
 const updateOrderNote = async (
-  context: { shop: string; accessToken: string },
+  context: ShopContext,
   orderID: number,
   note: string,
 ) => {
@@ -98,10 +98,7 @@ const getPrizesByOrderID = async (
 };
 
 const addPrizeNoteToOrder = async (
-  context: {
-    shop: string;
-    accessToken: string;
-  },
+  context: ShopContext,
   orderID: number,
 ): Promise<Response> => {
   try {
@@ -112,8 +109,8 @@ const addPrizeNoteToOrder = async (
     if (orderAndPrize.error) throw new Error(orderAndPrize.error);
     
     const prizes = orderAndPrize.data
-    .filter((item: PrizeSnapshot) => item?.type === 3)
-    .map((item: PrizeSnapshot) => item.name);
+      .filter((item: PrizeSnapshot) => item?.type === 3)
+      .map((item: PrizeSnapshot) => item.name);
 
     // 1) Aggregate counts by prize name
     const counts = new Map<string, number>();

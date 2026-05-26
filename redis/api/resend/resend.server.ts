@@ -15,15 +15,16 @@ import {
   Recipient,
   CustomPrize,
   DiscountCodePrize,
+  Sender,
 } from "redis/types";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-const sendEmail = async ({ to, subject, replyTo, html }: EmailData) => {
+const sendEmail = async ({ to, from, subject, replyTo, html }: EmailData) => {
   try {
     const msg = {
       to,
-      from: "ShopXR Team <noreply@shopxr.org>",
+      from: `${from ?? "ShopXR Team"} <noreply@shopxr.org>`,
       subject: subject,
       html: html,
       replyTo,
@@ -81,17 +82,20 @@ const sendSupportRequest = async ({
 
 const sendGamificationCampaignLink = async ({
   recipient,
+  sender,
   link,
 }: {
   recipient: Recipient;
+  sender: Sender
   link: string;
 }) => {
   try {
     const [response] = await resolveAll([
       sendEmail({
         to: recipient.email,
+        from: sender.name,
         subject: "You’ve Earned Game Credits – Play & Win Now!",
-        html: generateGamificationLinkEmail(link, recipient.name),
+        html: generateGamificationLinkEmail(link, recipient.name, sender.name),
       }),
     ]);
     if (response.error) throw new Error(response.error);
@@ -109,15 +113,18 @@ const sendGamificationCampaignLink = async ({
 
 const sendDiscountCode = async ({
   recipient,
+  sender,
   prize,
 }: {
   recipient: Recipient;
+  sender: Sender;
   prize: DiscountCodePrize;
 }) => {
   try {
     const [response] = await resolveAll([
       sendEmail({
         to: recipient.email,
+        from: sender.name,
         subject: "You’ve Unlocked a Special Discount!",
         html: generateDiscountCodeEmail(prize, recipient.name),
       }),
@@ -131,16 +138,19 @@ const sendDiscountCode = async ({
 
 const sendCustomPrizeMessage = async ({
   recipient,
+  sender,
   prize,
 }: {
   recipient: Recipient;
+  sender: Sender;
   prize: CustomPrize;
 }) => {
   try {
     const [response] = await resolveAll([
       sendEmail({
         to: recipient.email,
-        subject: "You’ve Unlocked a Grand Prize!",
+        from: sender.name,
+        subject: "You’ve Unlocked a Special Prize!",
         html: generateCustomPrizeEmail(prize, recipient.name),
       }),
     ]);

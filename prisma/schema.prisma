@@ -124,6 +124,8 @@ model OrderAndPrize {
   orderNumber     BigInt
   customerID      BigInt
   remainingCredit Int
+  originalCredit  Int
+  creditUsage     Int
   gameToken       String   @unique
   hmac            String   @unique
   createdAt       DateTime @default(now())

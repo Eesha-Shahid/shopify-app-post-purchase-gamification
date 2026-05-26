@@ -10,7 +10,7 @@ import {
 import { addVariantsToOrder } from "app/api/shopify/shopify.server";
 
 const getOrderByID = async (
-  context: { shop: string; accessToken: string },
+  context: ShopContext,
   orderID: number,
 ): Promise<(IOrder & { note: string }) | null> => {
   const response = await fetch(
@@ -44,6 +44,7 @@ const getOrderByID = async (
     customerName: order.customer.displayName,
     customerEmail: order.customer.defaultEmailAddress?.emailAddress,
     customerPhone: order.customer.defaultPhoneNumber?.phoneNumber,
+    note: order.note
   };
 
   return data as IOrder & { note: string };

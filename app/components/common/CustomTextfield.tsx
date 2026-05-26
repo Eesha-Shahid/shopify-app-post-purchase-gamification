@@ -20,6 +20,7 @@ const CustomTextfield: React.FC<CustomTextfieldProps> = ({
   icon,
   min,
   max,
+  maxLength,
   suffix,
   prefix,
   inputMode,
@@ -144,7 +145,7 @@ const CustomTextfield: React.FC<CustomTextfieldProps> = ({
           value={currentValue}
           placeholder={placeholder}
           rows={5}
-          maxLength={170}
+          maxLength={maxLength ?? 170}
           {...(onChange ? { onChange: handleEvent } : { onInput: handleEvent })}
         />
       );

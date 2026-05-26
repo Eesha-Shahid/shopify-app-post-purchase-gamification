@@ -170,6 +170,7 @@ const SupportForm = () => {
               <CustomTextfield
                 type="textarea"
                 label="Please share more details about how we can assist you:"
+                maxLength={1000}
                 currentValue={formState.message}
                 onChange={(value) => handleChange(value, "message")}
                 error={

@@ -20,7 +20,13 @@
   }
 </style>
 
-<div id="gamification-game-bar" style="display:none"></div>
+<a
+  id="gamification-game-bar"
+  class="gamification-game-bar"
+  style="display:none"
+  target="_blank"
+  rel="noopener noreferrer"
+></a>
 
 <script type="application/javascript">
   document.addEventListener("DOMContentLoaded", async () => {
@@ -39,10 +45,11 @@
         bar.className = "gamification-game-bar";
         document.body.style.paddingBottom = "50px";
         bar.innerHTML = `
-          You have <strong>${result.data.credits}</strong> credit${result.data.credits !== 1 ? "s" : ""} remaining. 
-          <a href="${result.data.link}" target="_blank" rel="noopener noreferrer" class="underline font-medium">Claim your rewards now</a>! 🎮 
+          You have <strong>${result.data.credits}</strong> game credit${result.data.credits !== 1 ? "s" : ""} remaining. 
+          Click to play and claim your prizes now! 🎮
         `;
       }
+      // You have 3 game credits remaining. Click to play and claim your prizes now! 🎮
     } catch (err) {
       console.error("Game bar fetch failed", err);
     }

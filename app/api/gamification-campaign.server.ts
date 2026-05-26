@@ -11,7 +11,7 @@ import {
   resolveAll,
   calculateCampaignStatus,
 } from "app/utils";
-import { areOverlappingDates, formatDBTime } from "app/utils/date";
+import { areOverlappingDates } from "app/utils/date";
 import {
   CustomFile,
   IGamificationCampaign,
@@ -30,6 +30,9 @@ const getGamificationCampaigns = async (
         ...(includeDeleted ? {} : { deletedAt: null }),
       },
       include: { prizes: { include: { imageFile: true } } },
+      orderBy: {
+        createdAt: "desc",
+      },
     });
 
     const data = campaigns.map((campaign) => ({
@@ -194,17 +197,14 @@ const createGamificationCampaign = async (
               conflictingCampaign.end as unknown as string,
             )
           ];
-        const conflictingStart = formatDBTime(conflictingCampaign.start);
-
-        // Only parse end if it exists
-        const conflictingEnd = conflictingCampaign.end
-          ? formatDBTime(conflictingCampaign.end)
-          : null;
-
+        
         throw new HttpError(
-          `The selected campaign period conflicts with another ${conflictingStatus} campaign (${conflictingStart}${
-            conflictingEnd ? ` - ${conflictingEnd}` : ""
-          }).`,
+            `The selected campaign period overlaps with another ${conflictingStatus} 
+            campaign (${(conflictingCampaign as IGamificationCampaign).name}). 
+            Only 1 campaign can be active during the same scheduled period.\n\n
+            To save this campaign, set the Status to “Draft” and save it first. 
+            Then update the schedule period of the other active campaign before 
+            returning to activate this campaign.`,
           400,
         );
       }
@@ -315,17 +315,14 @@ const updateGamificationCampaign = async (
               conflictingCampaign.end as unknown as string,
             )
           ];
-        const conflictingStart = formatDBTime(conflictingCampaign.start);
-
-        // Only parse end if it exists
-        const conflictingEnd = conflictingCampaign.end
-          ? formatDBTime(conflictingCampaign.end)
-          : null;
 
         throw new HttpError(
-          `The selected campaign period conflicts with another ${conflictingStatus} campaign (${conflictingStart}${
-            conflictingEnd ? ` - ${conflictingEnd}` : ""
-          }).`,
+            `The selected campaign period overlaps with another ${conflictingStatus} 
+            campaign (${(conflictingCampaign as IGamificationCampaign).name}). 
+            Only 1 campaign can be active during the same scheduled period.\n\n
+            To save this campaign, set the Status to “Draft” and save it first. 
+            Then update the schedule period of the other active campaign before 
+            returning to activate this campaign.`,
           400,
         );
       }
@@ -532,5 +529,5 @@ export {
   createGamificationCampaign,
   updateGamificationCampaign,
   deleteGamificationCampaign,
-  checkGamificationCampaignExpiryStatus
+  checkGamificationCampaignExpiryStatus,
 };

@@ -179,8 +179,6 @@ function ConnectedItems<T extends ItemProps>(props: ConnectedItemsProps<T>) {
         </s-stack>
       </s-stack>
 
-      {/* <CustomInlineError error={props.error} /> */}
-
       <s-modal
         id="connect-modal"
         heading={`Connect ${capitalize(props.resourceName.plural)}`}

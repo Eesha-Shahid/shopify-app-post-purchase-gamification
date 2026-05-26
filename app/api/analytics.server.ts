@@ -39,6 +39,7 @@ const getDashboardMetrics = async (
     const [avgOrderValue] = await resolveAll([
       getAverageOrderValue(ordersResponse.data),
     ]);
+
     if (avgOrderValue.error) throw new Error(`Active order: ${errors[0]}`);
 
     const [returningRate, LTV, revenueDistribution] = await resolveAll([
@@ -47,7 +48,7 @@ const getDashboardMetrics = async (
         dateRange.startDate,
         dateRange.endDate
       ),
-      getAverageCustomerLifetimeValue(ordersResponse.data, avgOrderValue.data, dateRange),
+      getAverageCustomerLifetimeValue(admin, ordersResponse.data),
       getRevenueDistribution(ordersResponse.data, orderAndPrizeResponse.data),
     ]);
 

@@ -60,33 +60,6 @@ export const getShopLocalDateTimeStrings = (timeZone: string, date = new Date())
   };
 }
 
-export const formatDBTime = (
-  dbDate: string | null | undefined
-): string => {
-  if (!dbDate) return "";
-
-  // Remove Z and milliseconds if present
-  const cleaned = dbDate.replace(/(\.000Z|Z)$/, "");
-
-  // Split into date and time
-  const [datePart, timePart] = cleaned.split(/[T ]/);
-  const [year, month, day] = datePart.split("-").map(Number);
-  const [hour, minute, second] = (timePart || "00:00:00").split(":").map(Number);
-
-  // Build a local Date — JS will treat this as wall-clock in local TZ
-  const localDate = new Date(year, month - 1, day, hour, minute, second);
-
-  // Format as Jan 20 2026 01:38:00 AM
-  return localDate.toLocaleString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).replace(",", "");
-};
-
 export const areOverlappingDates = (
   currentStart: string,
   currentEnd: string | undefined,

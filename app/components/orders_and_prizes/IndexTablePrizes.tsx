@@ -273,11 +273,11 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
               <strong>Customer:</strong> {selectedOrder.order.customerName}
             </s-text>
             <s-text>
-              <strong>Spent Amount: </strong>$ {selectedOrder.order.spentAmount}
+              <strong>Spent Amount: </strong>$ {selectedOrder.order.spentAmount.toFixed(2)}
             </s-text>
             <s-text>
               <strong>Refund Amount: </strong>${" "}
-              {selectedOrder.order.refundAmount}
+              {selectedOrder.order.refundAmount.toFixed(2)}
             </s-text>
             <s-stack direction="inline" gap="small" alignItems="center">
               <s-text>

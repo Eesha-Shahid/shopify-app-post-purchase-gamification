@@ -40,8 +40,8 @@ const OrderTableMarkup = ({ item, onClick }:  OrderTableMarkupProps) => {
           {capitalize(PAYMENT_STATUS_LABELS[item.status])}
         </s-badge>
       </s-table-cell>
-      <s-table-cell>$ {item.order.spentAmount}</s-table-cell>
-      <s-table-cell>$ {item.order.refundAmount}</s-table-cell>
+      <s-table-cell>$ {item.order.spentAmount.toFixed(2)}</s-table-cell>
+      <s-table-cell>$ {item.order.refundAmount.toFixed(2)}</s-table-cell>
       <s-table-cell>
         {Array.isArray(item.prizes) && item.prizes.length > 0
           ? (() => {
