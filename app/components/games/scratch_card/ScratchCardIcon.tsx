@@ -19,7 +19,7 @@ const ScratchCardIcon = ({
   iconColor,
   type = "vh"
 }: ScratchCardIconProps) => {
-  const calculatedTop = type == 'vh' ? `min(${top}%, calc(100% - 25px))` : `${top}%` ;
+  const calculatedTop = type == 'vh' ? `min(${top}%, calc(100% - 25px))` : `${top+6}%` ;
   return (
     <div
       onClick={onClick}

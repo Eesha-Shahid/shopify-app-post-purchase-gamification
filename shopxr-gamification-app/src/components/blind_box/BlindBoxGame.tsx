@@ -117,6 +117,7 @@ export default function BlindBoxGame(): JSX.Element {
 
   // Animation sequence for box selection and prize reveal
   const animateBoxSelection = (): void => {
+    const { height } = dimensions;
     const selectedBox = boxRefs.current[selectedBoxIndex];
     const otherBoxes = boxRefs.current.filter(
       (_, index) => index !== selectedBoxIndex,
@@ -161,7 +162,7 @@ export default function BlindBoxGame(): JSX.Element {
         ease: "power2.inOut",
         position: "absolute",
         left: "50%",
-        top: "45%",
+        top: height > 800 ? "45%" : height > 600 ? "35%" : "45%",
         xPercent: -50,
         yPercent: -50,
         delay: 1,
@@ -252,7 +253,7 @@ export default function BlindBoxGame(): JSX.Element {
 
   const InstructionModal = () => (
     <div className="absolute inset-0 bg-black/70 flex items-center justify-center p-4 z-100">
-      <div className="bg-white text-black p-10 rounded-4xl max-w-lg w-full flex flex-col gap-3 max-h-[80vh]">
+      <div className="bg-white text-black p-10 rounded-4xl max-w-lg w-full flex flex-col gap-3 max-h-[80vh] overflow-y-auto">
         {/* Header */}
         <div className="flex justify-between items-center">
           <p className="text-2xl font-bold">Prizes You Can Win</p>
@@ -263,7 +264,7 @@ export default function BlindBoxGame(): JSX.Element {
         </div>
 
         {/* Prize list */}
-        <div className="flex flex-col gap-4 overflow-y-auto pr-2">
+        <div className="flex flex-col gap-4 pr-2">
           {prizes.map((prize, index) => {
             if (prize.type === 4) return null;
 
@@ -307,7 +308,7 @@ export default function BlindBoxGame(): JSX.Element {
       <div
         className={`w-full z-50 absolute left-1/2 transform -translate-x-1/2 text-center space-y-6 px-4 lg:px-28 xl:px-65 
           ${descriptionLength > 50 
-            ? height > 1200 && width > 2500 ? "bottom-48" : height > 1000 ? "bottom-28" : height > 800 && width > 440 ? "bottom-24" : height > 700 ? "bottom-14" : height > 590 && width > 380 ? "bottom-10" : height > 570 && width > 380 ? "bottom-6" : "bottom-1"
+            ? height > 1200 && width > 2500 ? "bottom-48" : height > 1000 ? "bottom-28" : height > 800 && width > 440 ? "bottom-24" : height > 800 ? "bottom-14" : height > 650 ? "bottom-6" : height > 590 && width > 380 ? "bottom-10" : height > 570 && width > 380 ? "bottom-6" : "bottom-1"
             : height > 1200 ? "bottom-34" : height > 700 ? "bottom-20" : height > 590 ? "bottom-28" : "bottom-18"}`
           }
       >

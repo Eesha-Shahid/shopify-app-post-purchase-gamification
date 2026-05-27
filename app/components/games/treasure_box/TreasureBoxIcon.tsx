@@ -1,3 +1,5 @@
+/* eslint-disable jsx-a11y/no-static-element-interactions */
+/* eslint-disable jsx-a11y/click-events-have-key-events */
 interface TreasureBoxIconProps {
   top: number; // percentage
   side: "left" | "right";
@@ -17,7 +19,7 @@ const TreasureBoxIcon = ({
   iconColor,
   type = "vh"
 }: TreasureBoxIconProps) => {
-  const calculatedTop = type == 'vh' ? `min(${top}%, calc(100% - 25px))` : `${top}%` ;
+  const calculatedTop = type == 'vh' ? `min(${top}%, calc(100% - 25px))` : `${top-10}%` ;
   return (
     <div
       onClick={onClick}

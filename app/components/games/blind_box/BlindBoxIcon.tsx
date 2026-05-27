@@ -19,7 +19,7 @@ const BlindBoxIcon = ({
   iconColor,
   type = "vh",
 }: BlindBoxIconProps) => {
-  const calculatedTop = type == 'vh' ? `min(${top}%, calc(100% - 25px))` : `${top}%` ;
+  const calculatedTop = type == 'vh' ? `min(${top}%, calc(100% - 25px))` : `${top-10}%` ;
   return (
     <div
       onClick={onClick}

@@ -652,7 +652,11 @@ const handlePrizeFullfilment = async (
     const { id, type, message, discountCode, products } = prize;
 
     if (type === 1 || type === 3) {
-      const response = await fetch("shopify:admin/api/2026-04/graphql.json", {
+      const response = await fetch(`https://${context.shop}/admin/api/2026-04/graphql.json`, {
+        headers: {
+          "Content-Type": "application/json",
+          "X-Shopify-Access-Token": context.accessToken,
+        },
         method: "POST",
         body: JSON.stringify({
           query: SHOP_SHOW,

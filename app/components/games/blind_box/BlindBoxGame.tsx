@@ -221,7 +221,7 @@ export default function BlindBoxGame(): JSX.Element {
 
   const InstructionModal = () => (
     <div className="absolute inset-0 bg-black/70 flex items-center justify-center p-3 z-100">
-      <div className="bg-white text-black p-10 rounded-3xl max-w-sm w-full flex flex-col gap-3 overflow-hidden max-h-[85%]">
+      <div className="bg-white text-black p-10 rounded-3xl max-w-sm w-full flex flex-col gap-3 max-h-[85%] overflow-y-auto">
         {/* Header */}
         <div className="flex justify-between items-center">
           <p className="text-lg font-bold">Prizes You Can Win</p>
@@ -232,7 +232,7 @@ export default function BlindBoxGame(): JSX.Element {
         </div>
 
         {/* Prize list */}
-        <div className="flex flex-col gap-2 overflow-y-auto pr-2 flex-1 min-h-0">
+        <div className="flex flex-col gap-2 pr-2">
           {prizes.map((prize: IPrize, index: number) => {
             if (prize.type === 4) return null;
 

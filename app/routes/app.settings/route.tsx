@@ -159,12 +159,14 @@ export default function Settings() {
 
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      isDirty && currentLocation.pathname !== nextLocation.pathname
+      isDirty && currentLocation.pathname !== nextLocation.pathname,
   );
 
   useEffect(() => {
     if (blocker.state === "blocked") {
-      const openBtn = document.getElementById("open-unsaved-modal") as HTMLElement | null;
+      const openBtn = document.getElementById(
+        "open-unsaved-modal",
+      ) as HTMLElement | null;
       openBtn?.click();
     }
   }, [blocker.state]);
@@ -193,7 +195,7 @@ export default function Settings() {
 
   const handleHide = () => {
     if (blocker.state === "blocked") blocker.reset();
-  }
+  };
 
   // Use Effect to show the toast when actionData is present
   useEffect(() => {
@@ -215,7 +217,7 @@ export default function Settings() {
       accessibilityLabel: "Save action label",
       onClick: handleSave,
       loading: isSaving,
-      disabled: !isDirty
+      disabled: !isDirty,
     },
   };
 
@@ -241,7 +243,7 @@ export default function Settings() {
 
             <CustomColorPicker
               label="Background Color"
-              color={(currentSettings.iconBg).toUpperCase()}
+              color={currentSettings.iconBg.toUpperCase()}
               onChange={(value) => handleChange(value.toUpperCase(), "iconBg")}
             />
 
@@ -249,8 +251,10 @@ export default function Settings() {
 
             <CustomColorPicker
               label="Icon Color"
-              color={(currentSettings.iconColor).toUpperCase()}
-              onChange={(value) => handleChange(value.toUpperCase(), "iconColor")}
+              color={currentSettings.iconColor.toUpperCase()}
+              onChange={(value) =>
+                handleChange(value.toUpperCase(), "iconColor")
+              }
             />
 
             {/* GIFT ICON Position CONTROLS */}
@@ -325,9 +329,9 @@ export default function Settings() {
                   paddingInline: "24px",
                   paddingBlock: "10px",
                   minHeight: "400px",
+                  height: "400px", // fixed height so % positioning works
                 }}
               >
-                {/* GIFT ICON */}
                 {currentSettings.iconDisplay === "enabled" ? (
                   currentSettings.widgetType === 1 ? (
                     <TreasureBoxIcon
@@ -389,7 +393,11 @@ export default function Settings() {
           command="--show"
         />
       </div>
-      <s-modal id="unsaved-modal-settings" heading="Unsaved Changes" onHide={handleHide}>
+      <s-modal
+        id="unsaved-modal-settings"
+        heading="Unsaved Changes"
+        onHide={handleHide}
+      >
         <s-text>
           You have unsaved changes. If you leave now, your changes will be lost.
           Are you sure you want to continue without saving?

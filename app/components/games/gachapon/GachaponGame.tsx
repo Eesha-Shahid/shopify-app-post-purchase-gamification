@@ -131,14 +131,14 @@ const GachaponGame = () => {
       <div className="relative mt-8 z-10 w-[100%] max-w-[600px] min-h-[128px] pt-[25px] pb-[23px] flex items-center justify-center">
         <img
           src={imgPaths.bubble}
-          className="absolute inset-0 w-full h-full"
+          className="absolute inset-[-10px] w-full h-full"
           alt="UI"
         />
-        <div className="relative text-center mb-3 pl-6 md:pl-8 text-black leading-tight select-none">
+        <div className="relative text-center mb-8 pl-6 md:pl-4 text-black leading-tight select-none">
           <h1 className="text-2xl md:text-3xl font-bold tracking-wide">
             Spin & Win
           </h1>
-          <p className="text-[14px] mt-1 text-wrap pl-8 md:pl-6 pr-10 md:pr-10">
+          <p className="text-[14px] mt-1 text-wrap pl-8 md:pl-10 pr-10 md:pr-12">
             {getGameHeader(chances ?? 0)}
           </p>
         </div>
@@ -272,7 +272,7 @@ const GachaponGame = () => {
                     mr-5 sm:mr-8 md:mr-8 lg:mr-5 xl:mr-8
                     pt-12 lg:pt-8 lg-expanded:pt-8 xl:pt-12 
                     pb-14 lg:pb-10 lg-expanded:pb-10 xl:pb-14
-                    pl-16 sm:pl-22 md:pl-18 lg:pl-12 lg-expanded:pl-12 xl:pl-14 xl-mid:pl-16
+                    pl-16 sm:pl-22 md:pl-18 lg:pl-12 lg-expanded:pl-12 xl:pl-14 xl-mid:pl-18
                     pr-14 sm:pr-16 md:pr-16 lg:pr-10 lg-expanded:pr-10 xl:pr-12 xl-mid:pr-14
                     w-[300px]! sm:w-[500px]! md:w-[400px]! lg:w-[300px]! lg-expanded:w-[280px]! lg-max:w-[300px]! xl:w-[300px]! xl-mid:w-[440px]!"
                   >

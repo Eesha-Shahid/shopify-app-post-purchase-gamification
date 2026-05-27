@@ -55,7 +55,7 @@ const GachaponGame = () => {
 
   const InstructionModal = () => (
     <div className="absolute inset-0 bg-black/70 flex items-center justify-center p-4 z-100">
-      <div className="bg-white text-black p-10 rounded-4xl max-w-lg w-full flex flex-col gap-3 max-h-[80vh]">
+      <div className="bg-white text-black p-10 rounded-4xl max-w-lg w-full flex flex-col gap-3 max-h-[80vh] overflow-y-auto">
         {/* Header */}
         <div className="flex justify-between items-center">
           <p className="text-2xl font-bold">Prizes You Can Win</p>
@@ -66,7 +66,7 @@ const GachaponGame = () => {
         </div>
 
         {/* Prize list */}
-        <div className="flex flex-col gap-4 overflow-y-auto pr-2">
+        <div className="flex flex-col gap-4 pr-2">
           {prizes.map((prize, index) => {
             if (prize.type === 4) return null;
 
@@ -135,10 +135,10 @@ const GachaponGame = () => {
       <div className="relative mt-8 z-10 w-[100%] max-w-[600px] h-32 flex items-center justify-center">
         <img
           src={`${assetPath}bubble_top.webp`}
-          className="absolute inset-0 w-full h-full"
+          className="absolute inset-[-10px] w-full h-full"
           alt="UI"
         />
-        <div className="relative text-center mb-3 pl-10 text-black leading-tight select-none">
+        <div className="relative text-center mb-8 pl-4 text-black leading-tight select-none">
           <p className="text-2xl md:text-3xl font-bold tracking-wide">
             Spin & Win
           </p>
