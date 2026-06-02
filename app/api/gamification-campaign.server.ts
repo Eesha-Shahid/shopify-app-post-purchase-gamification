@@ -80,7 +80,7 @@ const getGamificationCampaignById = async (
       include: {
         prizes: {
           where: { deletedAt: null },
-          orderBy: { createdAt: "asc" },
+          orderBy: { id: "asc" },
           include: {
             imageFile: true,
           },
@@ -197,9 +197,9 @@ const createGamificationCampaign = async (
               conflictingCampaign.end as unknown as string,
             )
           ];
-        
+
         throw new HttpError(
-            `The selected campaign period overlaps with another ${conflictingStatus} 
+          `The selected campaign period overlaps with another ${conflictingStatus} 
             campaign (${(conflictingCampaign as IGamificationCampaign).name}). 
             Only 1 campaign can be active during the same scheduled period.\n\n
             To save this campaign, set the Status to “Draft” and save it first. 
@@ -317,7 +317,7 @@ const updateGamificationCampaign = async (
           ];
 
         throw new HttpError(
-            `The selected campaign period overlaps with another ${conflictingStatus} 
+          `The selected campaign period overlaps with another ${conflictingStatus} 
             campaign (${(conflictingCampaign as IGamificationCampaign).name}). 
             Only 1 campaign can be active during the same scheduled period.\n\n
             To save this campaign, set the Status to “Draft” and save it first. 
@@ -381,10 +381,38 @@ const updateGamificationCampaign = async (
         imageFile: imageFileID ? { connect: { id: imageFileID } } : undefined,
       }));
 
+    const existingPrizesMap = new Map<
+      number,
+      Omit<IPrize, "winningProbability"> & {
+        winningProbabilityMode: number;
+        winningProbabilityValue: number;
+      }
+    >(
+      (
+        existingCampaign.data.prizes as (Omit<IPrize, "winningProbability"> & {
+          winningProbabilityMode: number;
+          winningProbabilityValue: number;
+        })[]
+      ).map((p) => [p.id, p]),
+    );
+
+    // Array to track target prize IDs where mode is 2 and value changed
+    const probabilityChangedPrizeIds: number[] = [];
+
     const toUpdate = processedPrizes
       .filter((prize) => prize.id && previousIds.has(prize.id))
       .map((prize) => {
         const { id, imageFileID, ...rest } = prize;
+
+        const oldPrize = existingPrizesMap.get(id!);
+        if (
+          prize.winningProbabilityMode === 2 &&
+          oldPrize &&
+          oldPrize.winningProbabilityValue !== prize.winningProbabilityValue
+        ) {
+          probabilityChangedPrizeIds.push(id!);
+        }
+
         return {
           where: { id: id! },
           data: {
@@ -421,6 +449,16 @@ const updateGamificationCampaign = async (
         },
       },
     });
+
+    if (probabilityChangedPrizeIds.length > 0) {
+      await db.prizeReservation.deleteMany({
+        where: {
+          prizeID: {
+            in: probabilityChangedPrizeIds,
+          },
+        },
+      });
+    }
 
     const [deleteResponse] = await resolveAll([
       deleteFiles(admin, fileIdsToDelete, {

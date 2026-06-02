@@ -467,7 +467,7 @@ const BoxMainGame: React.FC = () => {
 
       {/* Footer */}
       <footer className="absolute bottom-2 left-1/2 transform -translate-x-1/2 z-10 w-full py-2 flex justify-center">
-        <div className="flex items-center justify-center gap-2">
+        <div className="flex items-center justify-center gap-1">
           <span className="text-white text-sm font-normal">Powered by</span>
           <img
             src="/assets/logos/logo-white.png"

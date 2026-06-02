@@ -100,7 +100,7 @@ export const useGameStore = create<GameState>((set) => ({
 
     if (game.error) {
       set({ gameSession: { status: "idle", error: game.error as string } });
-      return { success: false }
+      return { success: false };
     } else {
       const {
         remainingCredit,
@@ -120,30 +120,38 @@ export const useGameStore = create<GameState>((set) => ({
         currentPrize,
         gameSession: { status: "playing" },
       }));
-      return { success: !expired }
+      return { success: !expired };
     }
   },
 
   addPrizeWon: async (
     prizeID: number,
-  ): Promise<{ success: boolean; prize?: IPrize }> => {
+  ): Promise<{
+    success: boolean;
+    prize?: IPrize;
+    expired?: boolean;
+    campaign?: { gameType: number };
+  }> => {
     set({ gameSession: { status: "loading" } });
-    const prize = await addPrizeWon(prizeID);
-    if (prize.error) {
-      set({ gameSession: { error: prize.error } });
+    const response = await addPrizeWon(prizeID);
+    if (response.error) {
+      set({ gameSession: { error: response.error } });
       return { success: false };
-    } else if (prize.data) {
-      if (!prize.data.success) {
-        if (prize.data.expired) {
-          set({ expired: prize.data.expired });
+    } else if (response.data) {
+      const { success, expired, prize, campaign } = response.data;
+      if (!success) {
+        if (expired) {
+          set({ expired });
           return { success: false };
         }
       } else {
-        set({
+        set((state) => ({
           gameSession: { status: "playing" },
-          currentPrize: prize.data.prize,
-        });
-        return { success: true, prize: prize.data.prize };
+          currentPrize: prize,
+          selectedGame: campaign.gameType,
+          initialized: state.selectedGame === campaign.gameType ? true : false,
+        }));
+        return { success: true, prize };
       }
     }
     return { success: false };

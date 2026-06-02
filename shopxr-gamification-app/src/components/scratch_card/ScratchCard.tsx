@@ -19,7 +19,7 @@ const ScratchCard: React.FC = () => {
     >
       {/* Prize underneath */}
       <div className="absolute inset-0 rounded-xl flex flex-col items-center justify-center text-white shadow-lg">
-        {scratchPercentage > 70 ? (
+        {gameState === 'prizeWon' ? (
           currentPrize?.iconImage ? (
             <img
               src={currentPrize.iconImage}
@@ -38,7 +38,7 @@ const ScratchCard: React.FC = () => {
       <ScratchOverlay onScratchUpdate={handleScratchUpdate} />
 
       {/* Progress indicator */}
-      {gameState === "scratching" && scratchPercentage > 0 && (
+      {(gameState === "prizeWon" || gameState === 'scratching') && (
         <div className="absolute -bottom-9 left-0 right-0">
           <div className="bg-gray-200 rounded-full h-2 overflow-hidden">
             <div

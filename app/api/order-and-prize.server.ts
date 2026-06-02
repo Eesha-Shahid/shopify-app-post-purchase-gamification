@@ -428,6 +428,7 @@ const addPrizeToOrderAndPrize = async (
       const reservationResult = await unwrap<{
         success: boolean;
         prize?: "claimed" | "reserved";
+        error?: number;
         reservation: PrizeReservation;
       }>(
         await managePrizeReservationOnAdd(
@@ -440,7 +441,13 @@ const addPrizeToOrderAndPrize = async (
       );
 
       // Reservation was already claimed or held by another — generate new prize
-      if (reservationResult.prize) {
+      // Invalid prize ID — generate new prize
+      // Credit Count Mismatch — generate new prize
+      if (
+        reservationResult.prize ||
+        reservationResult.error === 404 ||
+        reservationResult.error === 400
+      ) {
         const prizes = await unwrap<IPrize[]>(
           await getPrizesByCampaignID(context.shop, campaign.id),
         );
@@ -545,6 +552,11 @@ const addPrizeToOrderAndPrize = async (
               ? updateResponse.remainingCredit
               : orderAndPrize.remainingCredit,
           },
+          campaign: {
+            gameType: prizeFullfilment.success
+              ? updateResponse.campaign?.gameType
+              : orderAndPrize.campaign.gameType,
+          },
         },
         "Prize Added to Order and Prize Successfully",
       );
@@ -605,6 +617,11 @@ const addPrizeToOrderAndPrize = async (
             ? txResult.update.remainingCredit
             : 0,
         },
+        campaign: {
+          gameType: txResult.update
+            ? txResult.update.campaign?.gameType
+            : orderAndPrize.campaign.gameType,
+        },
       },
       "Prize Added to Order and Prize Successfully",
     );
@@ -652,16 +669,19 @@ const handlePrizeFullfilment = async (
     const { id, type, message, discountCode, products } = prize;
 
     if (type === 1 || type === 3) {
-      const response = await fetch(`https://${context.shop}/admin/api/2026-04/graphql.json`, {
-        headers: {
-          "Content-Type": "application/json",
-          "X-Shopify-Access-Token": context.accessToken,
+      const response = await fetch(
+        `https://${context.shop}/admin/api/2026-04/graphql.json`,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            "X-Shopify-Access-Token": context.accessToken,
+          },
+          method: "POST",
+          body: JSON.stringify({
+            query: SHOP_SHOW,
+          }),
         },
-        method: "POST",
-        body: JSON.stringify({
-          query: SHOP_SHOW,
-        }),
-      });
+      );
 
       const body = await response.json();
       if (!response.ok || body.errors) {
@@ -846,7 +866,7 @@ const updateOrderStatus = async (
         const { campaign, creditUsage } = result;
         const { creditPerAmount } = campaign;
         const newCredit = Math.max(Math.floor(netAmount / creditPerAmount), 0);
-        remainingCredit = Math.max(newCredit - creditUsage, 0);        
+        remainingCredit = Math.max(newCredit - creditUsage, 0);
       } else {
         remainingCredit = 0;
       }

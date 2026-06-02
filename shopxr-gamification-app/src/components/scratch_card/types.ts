@@ -9,7 +9,7 @@ export interface Prize {
   color: string;
 }
 
-export type GameState = "ready" | "scratching" | "revealed" | "gameover";
+export type GameState = "ready" | "scratching" | "prizeWon" | "revealed" | "gameover";
 
 export interface ScratchGameContextType {
   currentPrize: PrizeDisplay | null;
@@ -19,6 +19,7 @@ export interface ScratchGameContextType {
   setScratchPercentage: (percentage: number) => void;
   startNewGame: () => void;
   finishScratch: () => void;
+  handleFirstScratch: () => void;
   prizes: IPrize[];
 }
 

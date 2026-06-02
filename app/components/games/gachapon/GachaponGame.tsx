@@ -72,10 +72,10 @@ const GachaponGame = () => {
   };
 
   const InstructionModal = () => (
-    <div className="absolute inset-0 bg-black/60 flex items-center justify-center p-3 z-100">
-      <div className="bg-white text-black p-10 rounded-3xl max-w-sm w-full flex flex-col gap-3 max-h-[90vh] overflow-y-auto">
+    <div className="absolute inset-0 bg-black/60 flex items-center justify-center px-3 z-100">
+      <div className="bg-white text-black pb-10 rounded-3xl max-w-sm w-full flex flex-col gap-3 max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="sticky top-0 z-10 px-10 pt-10 pb-4 flex justify-between items-center">
+        <div className="sticky top-0 z-10 pt-10 pl-10 pr-4 pb-4 bg-white flex justify-between items-center">
           <p className="text-lg font-bold">Prizes You Can Win</p>
           <XIcon
             className="text-sm cursor-pointer"
@@ -84,7 +84,7 @@ const GachaponGame = () => {
         </div>
 
         {/* Prize list */}
-        <div className="flex flex-col gap-2 pr-2">
+        <div className="flex flex-col gap-2 pr-2 px-10 ">
           {prizes.map((prize, index) => {
             if (prize.type === 4) return null;
 
@@ -102,7 +102,7 @@ const GachaponGame = () => {
         </div>
 
         {/* Bottom text */}
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 px-10">
           <span className="text-md font-bold">
             The more you shop, the more chances you get to win!
           </span>

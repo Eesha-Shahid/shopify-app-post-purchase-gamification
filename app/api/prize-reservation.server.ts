@@ -322,6 +322,34 @@ const managePrizeReservationOnAdd = async (
     if (!orderID) throw new HttpError("Missing Order ID", 400);
     if (!campaignID) throw new HttpError("Missing Campaign ID", 400);
 
+    const prize = await db.prize.findUnique({
+      where: { id: prizeID, deletedAt: null }
+    })
+
+    if (!prize) {
+      return prepareSuccessResponse(
+        {
+          success: false,
+          error: 404,
+        },
+        "Invalid Prize ID",
+      );
+    }
+
+    const campaign = await db.gamificationCampaign.findUnique({
+      where: { id: prize.campaignID }
+    })
+
+    if (campaign?.playCount && prize.winningProbabilityValue !== (campaign?.playCount+1)) {
+      return prepareSuccessResponse(
+        {
+          success: false,
+          error: 400,
+        },
+        "Credit Count Not Reached Yet",
+      );
+    }
+
     const existingReservation = await unwrap<PrizeReservation>(
       await getPrizeReservationByPrizeID(db, shop, prizeID),
     );

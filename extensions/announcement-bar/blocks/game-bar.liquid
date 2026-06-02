@@ -13,9 +13,9 @@
     left: 0;
     z-index: 998;
   }
-  .gamification-game-bar a {
+  .gamification-game-bar {
     color: #3E3E3E;
-    text-decoration: underline;
+    text-decoration: none;
     margin-left: 6px;
   }
 </style>
@@ -41,6 +41,8 @@
 
       if (result?.data && result.data.credits > 0 && result.data.enabled) {
         const bar = document.getElementById("gamification-game-bar");
+
+        bar.href = result.data.link;
         bar.style.display = "block";
         bar.className = "gamification-game-bar";
         document.body.style.paddingBottom = "50px";

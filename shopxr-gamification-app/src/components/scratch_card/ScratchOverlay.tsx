@@ -5,7 +5,7 @@ import type { AudioHook, ScratchOverlayProps } from "./types";
 const ScratchOverlay: React.FC<ScratchOverlayProps> = ({ onScratchUpdate }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawing = useRef<boolean>(false);
-  const { gameState, finishScratch } = useScratchGame();
+  const { gameState, finishScratch, handleFirstScratch } = useScratchGame();
 
   // Audio Hook for Scratch Sounds
   const useAudio = (): AudioHook => {
@@ -100,13 +100,7 @@ const ScratchOverlay: React.FC<ScratchOverlayProps> = ({ onScratchUpdate }) => {
     ctx.fillStyle = "#e6e3e3";
     ctx.font = "bold 24px Arial";
     ctx.textAlign = "center";
-    // ctx.fillText("Scratch Here", canvas.width / 2, canvas.height / 2);
     ctx.font = "16px Arial";
-    // ctx.fillText(
-    //   "Use mouse or finger",
-    //   canvas.width / 2,
-    //   canvas.height / 2 + 30,
-    // );
   }, [gameState]);
 
   const calculateScratchedArea = (): number => {
@@ -128,7 +122,9 @@ const ScratchOverlay: React.FC<ScratchOverlayProps> = ({ onScratchUpdate }) => {
   };
 
   const scratch = (e: MouseEvent | TouchEvent): void => {
-    if (gameState !== "scratching") return;
+    if (gameState !== "scratching" && gameState !== "prizeWon") return;
+
+    handleFirstScratch();
 
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -183,7 +179,7 @@ const ScratchOverlay: React.FC<ScratchOverlayProps> = ({ onScratchUpdate }) => {
     stopSound();
   };
 
-  if (gameState !== "scratching") return null;
+  if (gameState !== "prizeWon" && gameState !== 'scratching') return null;
 
   return (
     <canvas

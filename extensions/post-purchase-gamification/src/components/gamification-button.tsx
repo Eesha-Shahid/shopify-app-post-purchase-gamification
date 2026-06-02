@@ -81,9 +81,9 @@ const GamificationButton = () => {
           🎉 Congratulations!
         </Text>
         <Text>
-          You earned game{" "}
+          You earned {" "}
           <Text emphasis="bold">
-            {credits} {credits === 1 ? "credit" : "credits"}
+            {credits} game {credits === 1 ? "credit" : "credits"}
           </Text>{" "}
           with your order. Play now to claim a free reward!
         </Text>

@@ -104,7 +104,7 @@ export const PRIZE_VALUES: Record<
   [PrizeType.CustomPrize]: {
     value: 3,
     description: "*This is a custom prize that you can define, even if it is not currently listed in your store (e.g. a brand new iPhone 17). Simply enter the prize name accordingly.",
-    congratulatory_message: "Congratulations! You have won the Grand Prize: (special prize). We will contact you soon for the prize collection."
+    congratulatory_message: "Congratulations! You have won the Special Prize: (special prize). We will contact you soon for the prize collection."
   },
   [PrizeType.NoPrize]: {
     value: 4,

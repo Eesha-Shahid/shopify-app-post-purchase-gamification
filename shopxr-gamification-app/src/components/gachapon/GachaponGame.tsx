@@ -109,7 +109,7 @@ const GachaponGame = () => {
     <div
       className="relative w-screen h-[100dvh] overflow-hidden overscroll-none flex flex-col items-center font-pixel"
       style={{
-        backgroundImage: `url(${assetPath}${isSmallScreen ? "gachapon_mobile _bg.webp" : "gachapon_desktop_bg.webp"})`,
+        backgroundImage: isSmallScreen ? "url('/game_assets/gachapon/gachapon_mobile _bg.webp')" : "url('/game_assets/gachapon/gachapon_desktop_bg.webp')",
         backgroundSize: "cover",
         backgroundPosition: "center",
       }}
@@ -135,7 +135,7 @@ const GachaponGame = () => {
       <div className="relative mt-8 z-10 w-[100%] max-w-[600px] h-32 flex items-center justify-center">
         <img
           src={`${assetPath}bubble_top.webp`}
-          className="absolute inset-[-10px] w-full h-full"
+          className="absolute inset-[-15px] w-full h-full"
           alt="UI"
         />
         <div className="relative text-center mb-8 pl-4 text-black leading-tight select-none">
@@ -143,7 +143,7 @@ const GachaponGame = () => {
             Spin & Win
           </p>
           <p
-            className={`${isSmallScreen ? "text-[14px] mt-1 text-wrap pr-12 md:pr-4 pl-6" : "text-md mt-1 pr-14 pl-14"}`}
+            className={`${isSmallScreen ? "text-[14px] mt-1 text-wrap pr-20 sm:pr-12 md:pr-4 pl-14 sm:pl-6 md:pl-6" : "text-md mt-1 pr-14 pl-14"}`}
           >
             {getGameHeader(
               gameState === "reward"
