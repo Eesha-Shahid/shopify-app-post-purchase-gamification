@@ -33,7 +33,7 @@ interface GameState {
   ) => void;
 }
 
-export const useGameStore = create<GameState>((set) => ({
+export const useGameStore = create<GameState>((set, get) => ({
   gameData: {
     loading: true,
     error: null,
@@ -133,16 +133,27 @@ export const useGameStore = create<GameState>((set) => ({
     campaign?: { gameType: number };
   }> => {
     set({ gameSession: { status: "loading" } });
-    const response = await addPrizeWon(prizeID);
+
+    const state = get();
+    const gameType = state.selectedGame;
+    const response = await addPrizeWon(prizeID, gameType!);
     if (response.error) {
       set({ gameSession: { error: response.error } });
       return { success: false };
     } else if (response.data) {
-      const { success, expired, prize, campaign } = response.data;
+      const { success, expired, prize, campaign, invalid } = response.data;
       if (!success) {
         if (expired) {
           set({ expired });
           return { success: false };
+        }
+        else if (invalid) {
+          set({
+            gameSession: { status: "playing" },
+            selectedGame: campaign.gameType,
+            initialized: false
+          })
+          return { success: false }
         }
       } else {
         set((state) => ({

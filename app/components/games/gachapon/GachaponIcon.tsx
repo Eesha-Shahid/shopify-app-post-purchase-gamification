@@ -20,7 +20,7 @@ const GachaponIcon = ({
   type = "vh",
 }: GachaponIconProps) => {
   const calculatedTop =
-    type == "vh" ? `min(${top}%, calc(100% - 25px))` : `${top}%`;
+    type == "vh" ? `min(${top}%, calc(100% - 25px))` : `${top+6}%`;
   return (
     <div
       onClick={onClick}

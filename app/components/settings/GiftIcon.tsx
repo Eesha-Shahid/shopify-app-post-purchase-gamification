@@ -11,7 +11,7 @@ interface GiftIconProps {
 }
 
 const GiftIcon = ({ onClick, top, side, offset, bgColor, iconColor, type = "vh" }: GiftIconProps) => {
-  const calculatedTop = type == 'vh' ? `min(${top}%, calc(100% - 25px))` : `${top}%` ;
+  const calculatedTop = type == 'vh' ? `min(${top}%, calc(100% - 25px))` : `${top+6}%` ;
   return (
     <div
       onClick={onClick}

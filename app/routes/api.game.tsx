@@ -127,11 +127,13 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       // CASE 2 = PRIZE
     } else if (prize) {
       // Add prize to db and shopify
+      const gameType = url.searchParams.get("gameType");
       const addResponse = await addPrizeToOrderAndPrize(
         admin,
         { shop, accessToken },
         orderAndPrize,
         Number(prize),
+        Number(gameType)
       );
       const addResult = await addResponse.json();
       if (addResult.error)

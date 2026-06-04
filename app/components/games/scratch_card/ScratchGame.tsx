@@ -25,7 +25,7 @@ const ScratchGame: React.FC = () => {
     <div className="absolute inset-0 bg-black/40 flex items-center justify-center p-3 z-100">
       <div className="bg-[#232323] text-white p-10 rounded-3xl max-w-sm w-full flex flex-col gap-3 max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex justify-between items-center">
+        <div className="flex justify-between items-center sticky mb-3">
           <p className="text-lg font-bold">Prizes You Can Win</p>
           <XIcon
             className="text-sm cursor-pointer"
@@ -33,38 +33,48 @@ const ScratchGame: React.FC = () => {
           />
         </div>
 
-        {/* Prize list */}
-        <div className="flex flex-col gap-2 pr-2">
-          {prizes.map((prize: IPrize, index: number) => {
-            if (prize.type === 4) return null;
+        {/* Scrollable Content */}
+        <div className="overflow-y-auto py-4 flex-1 custom-scrollbar
+          [&::-webkit-scrollbar]:w-1.5
+          [&::-webkit-scrollbar-track]:bg-transparent
+          [&::-webkit-scrollbar-thumb]:bg-gray-500
+          [&::-webkit-scrollbar-thumb]:rounded-full"
+        >
 
-            return (
-              <div key={index} className="flex items-center gap-2">
-                <img
-                  src={
-                    getFileUrl(prize.imageFile) ??
-                    "/game_assets/scratch/gift_box3.png"
-                  }
-                  alt={prize.name}
-                  className="w-14 h-14 object-contain"
-                />
-                <p className="text-md">{prize.name}</p>
-              </div>
-            );
-          })}
-        </div>
+          {/* Prize list */}
+          <div className="flex flex-col gap-2 pr-2">
+            {prizes.map((prize: IPrize, index: number) => {
+              if (prize.type === 4) return null;
 
-        {/* Bottom text */}
-        <div className="flex flex-col gap-3 text-left">
-          <span className="text-md font-bold">
-            The more you shop, the more chances you get to win!
-          </span>
-          <span className="text-md">
-            For every <strong>${widgetSettings?.creditPerAmount} spent</strong>,
-            you’ll earn <strong>1 Game Credit</strong>. Use your Game Credits to
-            unlock exciting games and stand a chance to win exclusive prizes
-            with every play.
-          </span>
+              return (
+                <div key={index} className="flex items-center gap-2">
+                  <img
+                    src={
+                      getFileUrl(prize.imageFile) ??
+                      "/game_assets/scratch/gift_box3.png"
+                    }
+                    alt={prize.name}
+                    className="w-14 h-14 object-contain"
+                  />
+                  <p className="text-md">{prize.name}</p>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Bottom text */}
+          <div className="flex flex-col gap-3 pt-4 text-left">
+            <span className="text-md font-bold">
+              The more you shop, the more chances you get to win!
+            </span>
+            <span className="text-md">
+              For every <strong>${widgetSettings?.creditPerAmount} spent</strong>,
+              you’ll earn <strong>1 Game Credit</strong>. Use your Game Credits to
+              unlock exciting games and stand a chance to win exclusive prizes
+              with every play.
+            </span>
+          </div>
+
         </div>
       </div>
     </div>

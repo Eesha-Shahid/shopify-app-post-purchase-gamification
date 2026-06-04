@@ -27,6 +27,7 @@ import {
   useFetcher,
   useLoaderData,
 } from "react-router";
+import GachaponIcon from "app/components/games/gachapon/GachaponIcon";
 
 // Types
 export interface SettingsData {
@@ -146,6 +147,8 @@ export default function Settings() {
   const [currentSettings, setCurrentSettings] =
     useState<SettingsData>(settings);
   const [savedSettings, setSavedSettings] = useState<SettingsData>(settings);
+
+  console.log("Current Settings: ", currentSettings);
 
   const isSubmitting =
     ["submitting"].includes(fetcher.state) && fetcher.formMethod === "POST";
@@ -360,7 +363,7 @@ export default function Settings() {
                       iconColor={currentSettings.iconColor}
                       type="px"
                     />
-                  ) : (
+                  ) : currentSettings.widgetType === 4 ? (
                     <ScratchCardIcon
                       top={Number(currentSettings.verticalPosVal)}
                       side={currentSettings.position}
@@ -369,7 +372,16 @@ export default function Settings() {
                       iconColor={currentSettings.iconColor}
                       type="px"
                     />
-                  )
+                  ) : currentSettings.widgetType === 5 ? (
+                    <GachaponIcon
+                      top={Number(currentSettings.verticalPosVal)}
+                      side={currentSettings.position}
+                      offset={Number(currentSettings.horizontalPosVal)}
+                      bgColor={currentSettings.iconBg}
+                      iconColor={currentSettings.iconColor}
+                      type="px"
+                    />
+                  ) : null
                 ) : null}
               </div>
             </s-stack>

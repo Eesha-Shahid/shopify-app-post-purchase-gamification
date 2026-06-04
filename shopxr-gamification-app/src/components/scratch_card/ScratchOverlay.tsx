@@ -5,7 +5,7 @@ import type { AudioHook, ScratchOverlayProps } from "./types";
 const ScratchOverlay: React.FC<ScratchOverlayProps> = ({ onScratchUpdate }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawing = useRef<boolean>(false);
-  const { gameState, finishScratch, handleFirstScratch } = useScratchGame();
+  const { gameState, finishScratch } = useScratchGame();
 
   // Audio Hook for Scratch Sounds
   const useAudio = (): AudioHook => {
@@ -122,9 +122,7 @@ const ScratchOverlay: React.FC<ScratchOverlayProps> = ({ onScratchUpdate }) => {
   };
 
   const scratch = (e: MouseEvent | TouchEvent): void => {
-    if (gameState !== "scratching" && gameState !== "prizeWon") return;
-
-    handleFirstScratch();
+    if (gameState !== "scratching") return;
 
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -153,7 +151,7 @@ const ScratchOverlay: React.FC<ScratchOverlayProps> = ({ onScratchUpdate }) => {
     const percentage = calculateScratchedArea();
     onScratchUpdate(percentage);
 
-    if (percentage > 70) {
+    if (percentage > 60) {
       stopSound();
       finishScratch();
     }
@@ -179,7 +177,7 @@ const ScratchOverlay: React.FC<ScratchOverlayProps> = ({ onScratchUpdate }) => {
     stopSound();
   };
 
-  if (gameState !== "prizeWon" && gameState !== 'scratching') return null;
+  if (gameState !== 'scratching') return null;
 
   return (
     <canvas

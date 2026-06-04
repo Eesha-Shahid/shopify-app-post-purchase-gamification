@@ -36,6 +36,8 @@ const getWidgetSettings = async (shop: string) => {
       scheduledCampaign?.gameType ??
       1;
 
+    console.log({ widgetType })
+
     const widgetSettings = data
       ? { ...data, widgetType }
       : { ...defaultSettings, widgetType };

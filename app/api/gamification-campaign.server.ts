@@ -536,6 +536,7 @@ const checkGamificationCampaignExpiryStatus = async (
         deletedAt: true,
         prizes: true,
         playCount: true,
+        gameType: true,
       },
     });
     if (!campaign) throw new HttpError("Invalid Campaign ID", 404);
@@ -546,7 +547,7 @@ const checkGamificationCampaignExpiryStatus = async (
     );
     const expired = campaignStatus === 2 || campaign?.deletedAt != null;
     return prepareSuccessResponse(
-      { id: campaign.id, expired, playCount: campaign.playCount },
+      { id: campaign.id, expired, playCount: campaign.playCount, gameType: campaign.gameType },
       "Expiry Status of Gamification Campaign Checked Successfully",
     );
   } catch (error: unknown) {

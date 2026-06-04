@@ -390,6 +390,7 @@ const addPrizeToOrderAndPrize = async (
   },
   orderAndPrize: IOrderAndPrize & { campaignID: number },
   prizeID: number,
+  gameType: number
 ): Promise<Response> => {
   const ctx = "api/order-and-prize.server.ts";
   try {
@@ -402,6 +403,7 @@ const addPrizeToOrderAndPrize = async (
       id: number;
       expired: boolean;
       playCount: number;
+      gameType: number;
     }>(
       await checkGamificationCampaignExpiryStatus(
         context.shop,
@@ -413,6 +415,12 @@ const addPrizeToOrderAndPrize = async (
       return prepareSuccessResponse(
         { success: false, expired: campaign.expired },
         "Gamification Campaign has expired!",
+      );
+    }
+    else if (gameType && gameType !== campaign.gameType) {
+      return prepareSuccessResponse(
+        { success: false, invalid: true, campaign: { gameType: campaign.gameType } },
+        "Invalid Game Type",
       );
     }
 

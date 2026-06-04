@@ -42,6 +42,6 @@ async function fetchGameAPI(params: Record<string, string | number>) {
 
 const getGameData = () => fetchGameAPI({ mode: "start" });
 const startGameSession = () => fetchGameAPI({ mode: "play" });
-const addPrizeWon = (prizeID: number) => fetchGameAPI({ prize: prizeID });
+const addPrizeWon = (prizeID: number, gameType: number) => fetchGameAPI({ prize: prizeID, gameType });
 
 export { getGameData, startGameSession, addPrizeWon };

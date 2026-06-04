@@ -72,46 +72,35 @@ const GachaponGame = () => {
   };
 
   const InstructionModal = () => (
-    <div className="absolute inset-0 bg-black/60 flex items-center justify-center px-3 z-100">
-      <div className="bg-white text-black pb-10 rounded-3xl max-w-sm w-full flex flex-col gap-3 max-h-[90vh] overflow-y-auto">
+    <div className="absolute inset-0 bg-black/60 flex items-center justify-center p-3 z-100">
+      <div className="bg-white text-black py-10 rounded-3xl max-w-sm w-full flex flex-col gap-3 max-h-[90vh]">
         {/* Header */}
-        <div className="sticky top-0 z-10 pt-10 pl-10 pr-4 pb-4 bg-white flex justify-between items-center">
+        <div className="flex justify-between items-center pl-10 pr-4">
           <p className="text-lg font-bold">Prizes You Can Win</p>
-          <XIcon
-            className="text-sm cursor-pointer"
-            onClick={() => setShowInstructions(false)}
-          />
+          <XIcon className="text-sm cursor-pointer" onClick={() => setShowInstructions(false)} />
         </div>
 
-        {/* Prize list */}
-        <div className="flex flex-col gap-2 pr-2 px-10 ">
-          {prizes.map((prize, index) => {
-            if (prize.type === 4) return null;
-
-            return (
-              <div key={index} className="flex items-center gap-2">
-                <img
-                  src={getFileUrl(prize.imageFile) ?? imgPaths.ball.purple}
-                  alt={prize.name}
-                  className="w-18 h-18 object-contain"
-                />
-                <p className="text-md">{prize.name}</p>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Bottom text */}
-        <div className="flex flex-col gap-3 px-10">
-          <span className="text-md font-bold">
-            The more you shop, the more chances you get to win!
-          </span>
-          <span className="text-md">
-            For every <strong>${widgetSettings?.creditPerAmount} spent</strong>,
-            you’ll earn <strong>1 Game Credit</strong>. Use your Game Credits to
-            unlock exciting games and stand a chance to win exclusive prizes
-            with every play.
-          </span>
+        {/* Scrollable inner */}
+        <div className="overflow-y-auto px-2 mx-2 
+          [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent 
+        [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:rounded-full">
+          <div className="flex flex-col gap-2 pl-8 pr-2">
+            {prizes.map((prize, index) => {
+              if (prize.type === 4) return null;
+              return (
+                <div key={index} className="flex items-center gap-2">
+                  <img src={getFileUrl(prize.imageFile) ?? imgPaths.ball.purple} alt={prize.name} className="w-18 h-18 object-contain" />
+                  <p className="text-md">{prize.name}</p>
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex flex-col gap-3 px-8 pt-3">
+            <span className="text-md font-bold">The more you shop, the more chances you get to win!</span>
+            <span className="text-md">
+              For every <strong>${widgetSettings?.creditPerAmount} spent</strong>, you'll earn <strong>1 Game Credit</strong>. Use your Game Credits to unlock exciting games and stand a chance to win exclusive prizes with every play.
+            </span>
+          </div>
         </div>
       </div>
     </div>

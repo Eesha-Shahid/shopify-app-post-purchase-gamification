@@ -35,7 +35,7 @@ const ScratchGame: React.FC = () => {
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-[300]">
       <div className="bg-[#232323] text-white p-10 rounded-2xl md:rounded-4xl max-w-lg w-full flex flex-col gap-3 max-h-[80vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex justify-between items-center">
+        <div className="flex justify-between items-center sticky mb-3">
           <p className="text-2xl font-bold">Prizes You Can Win</p>
           <XIcon
             className="text-lg md:text-xl cursor-pointer"
@@ -43,38 +43,48 @@ const ScratchGame: React.FC = () => {
           />
         </div>
 
-        {/* Prize list */}
-        <div className="flex flex-col gap-4 pr-2">
-          {prizes.map((prize, index) => {
-            if (prize.type === 4) return null;
+        {/* Scrollable Content */}
+        <div className="overflow-y-auto py-4 flex-1 custom-scrollbar
+          [&::-webkit-scrollbar]:w-1.5
+          [&::-webkit-scrollbar-track]:bg-transparent
+          [&::-webkit-scrollbar-thumb]:bg-gray-500
+          [&::-webkit-scrollbar-thumb]:rounded-full"
+        >
 
-            return (
-              <div key={index} className="flex items-center gap-3">
-                <img
-                  src={
-                    (prize.imageFile?.url as string) ??
-                    "/game_assets/scratch/gift_box3.png"
-                  }
-                  alt={prize.name}
-                  className="w-15 h-15 md:w-16 md:h-16 object-contain"
-                />
-                <p className="text-xl">{prize.name}</p>
-              </div>
-            );
-          })}
-        </div>
+          {/* Prize list */}
+          <div className="flex flex-col gap-4 pr-2">
+            {prizes.map((prize, index) => {
+              if (prize.type === 4) return null;
 
-        {/* Bottom text */}
-        <div className="flex flex-col gap-3 text-left">
-          <span className="text-lg font-bold">
-            The more you shop, the more chances you get to win!
-          </span>
-          <span className="text-lg">
-            For every <strong>${widgetSettings?.creditPerAmount} spent</strong>,
-            you’ll earn <strong>1 Game Credit</strong>. Use your Game Credits to
-            unlock exciting games and stand a chance to win exclusive prizes
-            with every play.
-          </span>
+              return (
+                <div key={index} className="flex items-center gap-3">
+                  <img
+                    src={
+                      (prize.imageFile?.url as string) ??
+                      "/game_assets/scratch/gift_box3.png"
+                    }
+                    alt={prize.name}
+                    className="w-15 h-15 md:w-16 md:h-16 object-contain"
+                  />
+                  <p className="text-xl">{prize.name}</p>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Bottom text */}
+          <div className="flex flex-col gap-3 text-left">
+            <span className="text-lg font-bold">
+              The more you shop, the more chances you get to win!
+            </span>
+            <span className="text-lg">
+              For every <strong>${widgetSettings?.creditPerAmount} spent</strong>,
+              you’ll earn <strong>1 Game Credit</strong>. Use your Game Credits to
+              unlock exciting games and stand a chance to win exclusive prizes
+              with every play.
+            </span>
+          </div>
+
         </div>
       </div>
     </div>
@@ -135,8 +145,7 @@ const ScratchGame: React.FC = () => {
         <div
           className={`max-w-2xl mx-auto px-4 md:px-0 h-full ${gameState === "revealed" ? "z-[200]" : ""}`}
         >
-          {(gameState === "prizeWon" || gameState === "scratching") &&
-          gameSession.status !== "loading" ? (
+          {gameState === "scratching" && gameSession.status !== "loading" ? (
             <div className="flex justify-center h-full items-center">
               <div
                 className="

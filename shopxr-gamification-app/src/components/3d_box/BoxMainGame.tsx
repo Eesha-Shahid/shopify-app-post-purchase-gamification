@@ -437,13 +437,21 @@ const BoxMainGame: React.FC = () => {
     <div className="absolute inset-0 bg-black/60 flex items-center justify-center p-4 z-100">
       <div className="bg-white text-black p-10 rounded-4xl max-w-lg w-full flex flex-col gap-3 max-h-[80vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex justify-between items-center">
+        <div className="flex justify-between items-center sticky mb-3">
           <p className="text-2xl font-bold">Prizes You Can Win</p>
           <XIcon
             className="cursor-pointer"
             onClick={() => setShowInstructions(false)}
           />
         </div>
+
+        {/* Scrollable Content */}
+        <div className="overflow-y-auto py-4 flex-1 custom-scrollbar
+          [&::-webkit-scrollbar]:w-1.5
+          [&::-webkit-scrollbar-track]:bg-transparent
+          [&::-webkit-scrollbar-thumb]:bg-gray-500
+          [&::-webkit-scrollbar-thumb]:rounded-full"
+        >
 
         {/* Prize list */}
         <div className="flex flex-col gap-4 pr-2">
@@ -467,7 +475,7 @@ const BoxMainGame: React.FC = () => {
         </div>
 
         {/* Bottom text */}
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 mt-3">
           <span className="text-lg font-bold">
             The more you shop, the more chances you get to win!
           </span>
@@ -477,6 +485,8 @@ const BoxMainGame: React.FC = () => {
             unlock exciting games and stand a chance to win exclusive prizes
             with every play.
           </span>
+        </div>
+
         </div>
       </div>
     </div>

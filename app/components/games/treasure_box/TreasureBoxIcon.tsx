@@ -19,7 +19,7 @@ const TreasureBoxIcon = ({
   iconColor,
   type = "vh"
 }: TreasureBoxIconProps) => {
-  const calculatedTop = type == 'vh' ? `min(${top}%, calc(100% - 25px))` : `${top-10}%` ;
+  const calculatedTop = type == 'vh' ? `min(${top}%, calc(100% - 25px))` : `${top+6}%` ;
   return (
     <div
       onClick={onClick}
