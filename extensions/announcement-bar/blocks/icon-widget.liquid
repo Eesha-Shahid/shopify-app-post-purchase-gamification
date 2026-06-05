@@ -76,29 +76,25 @@
         // The percentage represents where the CENTER of the widget should be positioned
         let topPosition;
         if (settings.verticalPosVal === 0) {
-          console.log('Positioning at top');
           // 0% = right at the top of available space (header bottom)
           topPosition = headerHeight;
         } else if (settings.verticalPosVal === 100) {
-          console.log('Positioning at bottom');
           // 100% = bottom of viewport with small buffer
           topPosition = viewportHeight - widgetHeight;
         } else {
-          console.log('Positioning at', settings.verticalPosVal + '%');
           // For values in between, position the widget's center at the percentage point
           const targetCenterPoint =
             headerHeight + (settings.verticalPosVal / 100) * availableHeight;
 
           topPosition = targetCenterPoint - widgetHeight / 2;
 
-          if (topPosition < targetCenterPoint) {
+          if (settings.verticalPosVal < 50) {
             topPosition += 15;
           } else {
             topPosition -= 15;
           }
         }
 
-        console.log('Calculated top position:', topPosition);
         widget.style.top = `${topPosition}px`;
       };
 
