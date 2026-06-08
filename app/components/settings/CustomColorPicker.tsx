@@ -62,50 +62,56 @@ export default function ColorPicker({
   const [hue, setHue]             = useState<number>(initialHsv[0]);
   const [saturation, setSaturation] = useState<number>(initialHsv[1]);
   const [brightness, setBrightness] = useState<number>(initialHsv[2]);
-
+  // Track whether the last change came from the prop (parent) or the picker (us)
+  const internalChangeRef = useRef(false);
+  
   // Controlled hex input (may be an in-progress partial string)
   const hexColor = hsvToHex(hue, saturation, brightness);
-  const [inputValue, setInputValue] = useState<string>(hexColor);
+  const hueColor = `hsl(${hue}, 100%, 50%)`;
+  const [inputValue, setInputValue] = useState<string>(color.toUpperCase());
 
-  // Sync prop → internal HSV
-  const prevColorRef = useRef(color);
+  // Sync prop → internal state (only when parent drives the change)
   useEffect(() => {
-    if (color !== prevColorRef.current && isValidHex(color)) {
-      const [h,s,v] = hexToHsv(color);
+    if (internalChangeRef.current) {
+      internalChangeRef.current = false;
+      return;
+    }
+    if (isValidHex(color)) {
+      const [h, s, v] = hexToHsv(color);
       setHue(h); setSaturation(s); setBrightness(v);
-      setInputValue(color);
-      prevColorRef.current = color;
+      setInputValue(color.toUpperCase());
     }
   }, [color]);
 
-  // Sync HSV → input field (only when picker drives change)
-  const prevHexRef = useRef(hexColor);
-  useEffect(() => {
-    if (hexColor !== prevHexRef.current) {
-      prevHexRef.current = hexColor;
-      setInputValue(hexColor);
-      onChange?.(hexColor);
-    }
-  }, [hexColor, onChange]);
+  // ✅ Call onChange directly — no useEffect needed
+  const commitHsv = useCallback((h: number, s: number, v: number) => {
+    const hex = hsvToHex(h, s, v).toUpperCase();
+    setInputValue(hex);
+    internalChangeRef.current = true;
+    onChange?.(hex);
+  }, [onChange]);
 
   const sbRef       = useRef<HTMLDivElement|null>(null);
   const hueRef      = useRef<HTMLDivElement|null>(null);
   const sbDragging  = useRef<boolean>(false);
   const hueDragging = useRef<boolean>(false);
 
-  const hueColor = `hsl(${hue}, 100%, 50%)`;
-
   const getSBPosition = useCallback((e: any, rect: DOMRect) => {
     const clientX = e.touches ? e.touches[0].clientX : e.clientX;
     const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    setSaturation(Math.max(0, Math.min(1,(clientX-rect.left)/rect.width)));
-    setBrightness(1 - Math.max(0, Math.min(1,(clientY-rect.top)/rect.height)));
-  }, []);
+    const s = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const v = 1 - Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+    setSaturation(s);
+    setBrightness(v);
+    commitHsv(hue, s, v);           
+  }, [hue, commitHsv]);
 
   const getHuePosition = useCallback((e: any, rect: DOMRect) => {
     const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    setHue(Math.round(Math.max(0,Math.min(1,(clientY-rect.top)/rect.height))*360));
-  }, []);
+    const h = Math.round(Math.max(0, Math.min(1, (clientY - rect.top) / rect.height)) * 360);
+    setHue(h);
+    commitHsv(h, saturation, brightness);
+  }, [saturation, brightness, commitHsv]);
 
   const handleSBMouseDown = useCallback((e: any) => {
     const rect = sbRef.current?.getBoundingClientRect();
@@ -144,11 +150,12 @@ export default function ColorPicker({
   // Hex input handlers
   const handleInputChange = (event: CallbackEvent<"s-text-field">) => {
     const value = (event.target as HTMLInputElement)?.value;
-    const hexValue = `#${value}`
+    const hexValue = `#${value}`.toUpperCase();
     setInputValue(hexValue);
     if (isValidHex(hexValue)) {
-      const [h,s,v] = hexToHsv(hexValue);
+      const [h, s, v] = hexToHsv(hexValue);
       setHue(h); setSaturation(s); setBrightness(v);
+      internalChangeRef.current = true;
       onChange?.(hexValue);
     }
   };
@@ -232,7 +239,7 @@ export default function ColorPicker({
           <s-text-field
             autocomplete="off"
             required={true}
-            value={color?.startsWith("#") ? color.slice(1) : color}
+            value={inputValue?.startsWith("#") ? inputValue.slice(1) : inputValue}
             onChange={handleInputChange}
             onBlur={handleInputBlur}
             prefix={"#"}

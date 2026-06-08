@@ -148,8 +148,6 @@ export default function Settings() {
     useState<SettingsData>(settings);
   const [savedSettings, setSavedSettings] = useState<SettingsData>(settings);
 
-  console.log("Current Settings: ", currentSettings);
-
   const isSubmitting =
     ["submitting"].includes(fetcher.state) && fetcher.formMethod === "POST";
   const isSaving =
