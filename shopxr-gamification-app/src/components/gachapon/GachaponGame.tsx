@@ -145,7 +145,7 @@ const GachaponGame = () => {
           alt="UI"
         />
         <div className="relative text-center mb-8 pl-4 text-black leading-tight select-none">
-          <p className="text-2xl md:text-3xl font-bold tracking-wide">
+          <p className={`text-2xl md:text-3xl font-bold tracking-wide ${isSmallScreen ? "pr-4" : "" }`}>
             Spin & Win
           </p>
           <p
@@ -184,7 +184,8 @@ const GachaponGame = () => {
         <div className="relative z-20">
           <img
             src={`${assetPath}gachapon_machine.webp`}
-            className={`drop-shadow-2xl rounded-t-full ${isExtraSmallScreen
+            onClick={spin}
+            className={`drop-shadow-2xl rounded-t-full cursor-pointer ${isExtraSmallScreen
               ? "w-[240px] scale-90" 
               : isSmallScreen 
                 ? "w-[280px] scale-100" 

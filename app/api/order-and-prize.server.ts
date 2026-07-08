@@ -390,7 +390,7 @@ const addPrizeToOrderAndPrize = async (
   },
   orderAndPrize: IOrderAndPrize & { campaignID: number },
   prizeID: number,
-  gameType: number
+  gameType: number,
 ): Promise<Response> => {
   const ctx = "api/order-and-prize.server.ts";
   try {
@@ -416,13 +416,18 @@ const addPrizeToOrderAndPrize = async (
         { success: false, expired: campaign.expired },
         "Gamification Campaign has expired!",
       );
-    }
-    else if (gameType && gameType !== campaign.gameType) {
+    } else if (gameType && gameType !== campaign.gameType) {
       return prepareSuccessResponse(
-        { success: false, invalid: true, campaign: { gameType: campaign.gameType } },
+        {
+          success: false,
+          invalid: true,
+          campaign: { gameType: campaign.gameType },
+        },
         "Invalid Game Type",
       );
     }
+
+    console.log({ remainingCredit: orderAndPrize.remainingCredit });
 
     if (orderAndPrize.remainingCredit <= 0)
       throw new HttpError("Credit Not Sufficient Enough To Deduct", 422);
@@ -478,7 +483,13 @@ const addPrizeToOrderAndPrize = async (
         } as unknown as Prize;
 
         // Recurse with the new prize
-        return addPrizeToOrderAndPrize(admin, context, orderAndPrize, prize.id);
+        return addPrizeToOrderAndPrize(
+          admin,
+          context,
+          orderAndPrize,
+          prize.id,
+          campaign.gameType,
+        );
       }
     }
 
@@ -524,16 +535,36 @@ const addPrizeToOrderAndPrize = async (
         }),
       );
 
-      const update = await measure("Decrement Remaining Credit", () =>
-        db.orderAndPrize.update({
-          where: { id: orderAndPrize.id, shop: context.shop },
-          include: { campaign: { include: { prizes: true } } },
+      // Atomic guarded decrement — replaces the old blind decrement
+      const decremented = await measure("Decrement Remaining Credit", () =>
+        db.orderAndPrize.updateMany({
+          where: {
+            id: orderAndPrize.id,
+            shop: context.shop,
+            remainingCredit: { gt: 0 },
+          },
           data: {
             remainingCredit: { decrement: 1 },
             creditUsage: { increment: 1 },
           },
         }),
       );
+
+      if (decremented.count === 0) {
+        // Lost the race — someone else spent the last credit first
+        return prepareSuccessResponse(
+          {
+            success: false,
+            order: { remainingCredit: 0 },
+          },
+          "Credit already exhausted — prize not fulfilled",
+        );
+      }
+
+      const update = await db.orderAndPrize.findUniqueOrThrow({
+        where: { id: orderAndPrize.id },
+        include: { campaign: { include: { prizes: true } } },
+      });
 
       const updateResponse = {
         ...update,
@@ -572,16 +603,28 @@ const addPrizeToOrderAndPrize = async (
 
     // Step 5: Credit based prize — atomic DB writes
     const txResult = await db.$transaction(
-      async () => {
-        await db.gamificationCampaign.update({
+      async (tx) => {
+        const decremented = await tx.orderAndPrize.updateMany({
+          where: {
+            id: orderAndPrize.id,
+            shop: context.shop,
+            remainingCredit: { gt: 0 },
+          },
+          data: { remainingCredit: { decrement: 1 } },
+        });
+
+        if (decremented.count === 0) {
+          throw new HttpError("Credit Not Sufficient Enough To Deduct", 422);
+        }
+
+        await tx.gamificationCampaign.update({
           where: { id: campaign.id },
           data: { playCount: { increment: 1 } },
         });
 
-        const update = await db.orderAndPrize.update({
-          where: { id: orderAndPrize.id, shop: context.shop },
+        const update = await tx.orderAndPrize.findUniqueOrThrow({
+          where: { id: orderAndPrize.id },
           include: { campaign: { include: { prizes: true } } },
-          data: { remainingCredit: { decrement: 1 } },
         });
 
         const updateResponse = {

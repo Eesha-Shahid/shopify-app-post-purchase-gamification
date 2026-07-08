@@ -9,6 +9,8 @@ import {
   Image,
   InlineStack,
   View,
+  SkeletonText,
+  SkeletonImage,
 } from "@shopify/ui-extensions-react/checkout";
 import type { IOrder } from "@src/types";
 import { useEffect, useState } from "react";
@@ -56,8 +58,22 @@ const GamificationButton = () => {
     return () => clearTimeout(timer);
   }, [orderID, api.sessionToken]);
 
+  if (loading) {
+    return (
+      <View padding="base" border="base" cornerRadius="base" background="base">
+        <BlockStack spacing="base">
+          <SkeletonText size="medium" />
+          <SkeletonText />
+          <SkeletonText />
+          <InlineStack inlineAlignment="center" blockAlignment="center" spacing="base">
+            <SkeletonImage aspectRatio={1} />
+          </InlineStack>
+        </BlockStack>
+      </View>
+    );
+  }
+
   if (
-    loading ||
     (credits !== null && credits < 1) ||
     expired ||
     credits === null

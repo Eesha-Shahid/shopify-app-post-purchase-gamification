@@ -73,7 +73,7 @@ const ScratchGame: React.FC = () => {
           </div>
 
           {/* Bottom text */}
-          <div className="flex flex-col gap-3 text-left">
+          <div className="flex flex-col gap-3 text-left mt-10">
             <span className="text-lg font-bold">
               The more you shop, the more chances you get to win!
             </span>

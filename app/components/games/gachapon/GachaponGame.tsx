@@ -155,7 +155,8 @@ const GachaponGame = () => {
         <div className="relative z-20">
           <img
             src={imgPaths.machine}
-            className="drop-shadow-2xl rounded-t-full
+            onClick={spin}
+            className="drop-shadow-2xl rounded-t-full cursor-pointer
             w-[180px] md:w-[280px] lg:w-[180px] 2xl:w-[280px]
             scale-100 md:scale-110 lg:scale-100 2xl:scale-110"
             alt="Machine"

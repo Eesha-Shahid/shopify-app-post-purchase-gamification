@@ -141,7 +141,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       set({ gameSession: { error: response.error } });
       return { success: false };
     } else if (response.data) {
-      const { success, expired, prize, campaign, invalid } = response.data;
+      const { success, expired, prize, campaign, invalid, order } = response.data;
       if (!success) {
         if (expired) {
           set({ expired });
@@ -155,12 +155,19 @@ export const useGameStore = create<GameState>((set, get) => ({
           })
           return { success: false }
         }
+        else if (order.remainingCredit === 0) {
+          set(({
+            remainingCredit: order.remainingCredit,
+            initialized: false
+          }))
+        }
       } else {
         set((state) => ({
           gameSession: { status: "playing" },
           currentPrize: prize,
           selectedGame: campaign.gameType,
           initialized: state.selectedGame === campaign.gameType ? true : false,
+          remainingCredit: order.remainingCredit,
         }));
         return { success: true, prize };
       }
