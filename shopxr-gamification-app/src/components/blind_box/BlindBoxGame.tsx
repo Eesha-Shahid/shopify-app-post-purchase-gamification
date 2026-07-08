@@ -336,7 +336,7 @@ export default function BlindBoxGame(): JSX.Element {
         </h2>
 
         {/* Action Button */}
-        {(remainingCredit ? remainingCredit - 1 : 0) >= 1 && (
+        {(remainingCredit ? remainingCredit : 0) >= 1 && (
           <div className={`flex flex-col md:flex-row items-center justify-center gap-4 z-50
             ${width > 2500 || height > 1000 ? "mt-16" : width > 1400 ? "mt-12" : height > 570 && width > 330 ? "mt-6" : "-mt-2"}
           `}>

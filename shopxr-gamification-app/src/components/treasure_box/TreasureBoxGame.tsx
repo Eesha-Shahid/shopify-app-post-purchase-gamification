@@ -320,7 +320,7 @@ const TreasureBoxGame = () => {
           )}
         </div>
 
-        {(remainingCredit ? remainingCredit - 1 : 0) >= 1 && (
+        {(remainingCredit ? remainingCredit : 0) >= 1 && (
           <div
             ref={buttonsRef}
             className="flex flex-col md:flex-row items-center justify-center gap-4"

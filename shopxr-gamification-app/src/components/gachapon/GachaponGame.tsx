@@ -378,7 +378,7 @@ const GachaponGame = () => {
                   </div>
                 </div>
 
-                {(remainingCredit ? remainingCredit - 1 : 0) >= 1 && (
+                {(remainingCredit ? remainingCredit : 0) >= 1 && (
                   <button
                     disabled={
                       remainingCredit === 0 || gameSession.status === "loading"

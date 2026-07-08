@@ -355,7 +355,7 @@ const PrizeDisplay: React.FC = () => {
       </h2>
 
       {/* Action Button */}
-      {(remainingCredit ? remainingCredit - 1 : 0) >= 1 && (
+      {(remainingCredit ? remainingCredit : 0) >= 1 && (
         <button
           onClick={startGame}
           disabled={
