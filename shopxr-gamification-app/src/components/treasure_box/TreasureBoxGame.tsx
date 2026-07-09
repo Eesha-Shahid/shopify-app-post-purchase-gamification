@@ -382,7 +382,7 @@ const TreasureBoxGame = () => {
           {getGameHeader(
             state.gamePhase === "boxSelected"
               ? remainingCredit
-                ? remainingCredit - 1
+                ? remainingCredit
                 : 0
               : remainingCredit
                 ? remainingCredit

@@ -400,7 +400,7 @@ const ChanceDisplay = ({ prizeReveal }: { prizeReveal: boolean }) => {
         {getGameHeader(
           prizeReveal
             ? remainingCredit
-              ? remainingCredit - 1
+              ? remainingCredit
               : 0
             : remainingCredit
               ? remainingCredit

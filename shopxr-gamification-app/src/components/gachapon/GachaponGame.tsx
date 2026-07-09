@@ -154,7 +154,7 @@ const GachaponGame = () => {
             {getGameHeader(
               gameState === "reward"
                 ? remainingCredit
-                  ? remainingCredit - 1
+                  ? remainingCredit
                   : 0
                 : remainingCredit
                   ? remainingCredit

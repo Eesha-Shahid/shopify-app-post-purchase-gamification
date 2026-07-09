@@ -122,7 +122,7 @@ const ScratchGame: React.FC = () => {
           {getGameHeader(
             gameState === "revealed"
               ? remainingCredit
-                ? remainingCredit - 1
+                ? remainingCredit
                 : 0
               : remainingCredit
                 ? remainingCredit

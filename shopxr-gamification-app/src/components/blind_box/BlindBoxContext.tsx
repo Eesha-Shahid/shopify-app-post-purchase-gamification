@@ -107,7 +107,7 @@ export function BlindBoxProvider({
       // Reveal prize after a delay to sync with animation
       setTimeout(async () => {
         dispatch({ type: "REVEAL_PRIZE", payload: result.prize! });
-      }, 2000); // 2 second delay for box animation
+      }, 1000); // 1 second delay for box animation
     }
   };
 

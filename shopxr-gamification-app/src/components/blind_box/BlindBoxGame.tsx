@@ -411,7 +411,7 @@ export default function BlindBoxGame(): JSX.Element {
                 {getGameHeader(
                   gamePhase === "boxSelected" || gamePhase === "prizeRevealed"
                     ? remainingCredit
-                      ? remainingCredit - 1
+                      ? remainingCredit
                       : 0
                     : remainingCredit
                       ? remainingCredit
