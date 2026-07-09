@@ -12,6 +12,10 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     throw redirect(`/app/dashboard?${url.searchParams.toString()}`);
   }
 
+  if (Boolean(login)) {
+    throw redirect(`/auth/login`);
+  }
+
   return { showForm: Boolean(login) };
 };
 
