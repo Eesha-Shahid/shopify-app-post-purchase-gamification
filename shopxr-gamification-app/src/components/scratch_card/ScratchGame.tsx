@@ -33,7 +33,7 @@ const ScratchGame: React.FC = () => {
 
   const InstructionModal = () => (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-[300]">
-      <div className="bg-[#232323] text-white p-10 rounded-2xl md:rounded-4xl max-w-lg w-full flex flex-col gap-3 max-h-[80vh] overflow-y-auto">
+      <div className="bg-[#232323] text-white p-10 rounded-2xl md:rounded-4xl max-w-lg w-full flex flex-col gap-3 max-h-[70vh] overflow-y-auto">
         {/* Header */}
         <div className="flex justify-between items-center sticky mb-3">
           <p className="text-2xl font-bold">Prizes You Can Win</p>

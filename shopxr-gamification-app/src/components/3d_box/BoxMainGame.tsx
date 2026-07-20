@@ -435,7 +435,7 @@ const BoxMainGame: React.FC = () => {
 
   const InstructionModal = () => (
     <div className="absolute inset-0 bg-black/60 flex items-center justify-center p-4 z-100">
-      <div className="bg-white text-black p-10 rounded-4xl max-w-lg w-full flex flex-col gap-3 max-h-[80vh] overflow-y-auto">
+      <div className="bg-white text-black p-10 rounded-4xl max-w-lg w-full flex flex-col gap-3 max-h-[70vh] overflow-y-auto">
         {/* Header */}
         <div className="flex justify-between items-center sticky mb-3">
           <p className="text-2xl font-bold">Prizes You Can Win</p>

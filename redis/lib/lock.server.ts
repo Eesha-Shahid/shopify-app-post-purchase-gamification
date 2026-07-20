@@ -12,10 +12,7 @@ export const withCampaignLock = async <T>(
   const acquired = await redis.set(lockKey, lockToken, "EX", 5, "NX");
 
   if (!acquired) {
-    // Another player is generating a prize for this campaign
-    // Wait 100ms and retry once before giving up
-    await new Promise((r) => setTimeout(r, 100));
-    return withCampaignLock(campaignID, fn);
+    throw new Error("Campaign is already being processed.");
   }
 
   try {
