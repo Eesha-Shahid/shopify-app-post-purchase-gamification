@@ -29,9 +29,31 @@ function TreasureBox({
       <img
         src="/game_assets/blind_box/blind_box2.webp"
         alt={`Treasure Box ${index + 1}`}
-        className={`object-contain drop-shadow-lg ${isSelected 
-          ? width >= 2500 ? "h-84 w-84" : width >= 1440 && height > 900 ? "h-64 w-64" : width >= 1280 ? "h-44 w-44" : width >= 1000 && height > 770 ? "h-64 w-64" : width >= 800 && height >= 1200 ? "w-64 h-64" : width >= 800 && height >= 570 ? "w-38 h-38" : width >= 768 ? "w-42 h-42" : width >= 640 ? "w-48 h-48" : width >= 400 ? "w-40 h-40" : width >= 300 && height > 580 ? "w-32 h-32" : "w-28 h-28" 
-          : "w-32 h-32 sm:w-48 sm:h-48 md:w-52 md:h-52  xl:h-56 xl:w-56"}`}
+        className={`object-contain drop-shadow-lg ${
+          isSelected
+            ? width >= 2500
+              ? "h-84 w-84"
+              : width >= 1440 && height > 900
+                ? "h-64 w-64"
+                : width >= 1280
+                  ? "h-44 w-44"
+                  : width >= 1000 && height > 770
+                    ? "h-64 w-64"
+                    : width >= 800 && height >= 1200
+                      ? "w-64 h-64"
+                      : width >= 800 && height >= 570
+                        ? "w-38 h-38"
+                        : width >= 768
+                          ? "w-42 h-42"
+                          : width >= 640
+                            ? "w-48 h-48"
+                            : width >= 400
+                              ? "w-40 h-40"
+                              : width >= 300 && height > 580
+                                ? "w-32 h-32"
+                                : "w-28 h-28"
+            : "w-32 h-32 sm:w-48 sm:h-48 md:w-52 md:h-52  xl:h-56 xl:w-56"
+        }`}
         draggable={false}
       />
     </div>
@@ -45,18 +67,18 @@ export default function BlindBoxGame(): JSX.Element {
     gamePhase,
     gameStart,
     selectedBoxIndex,
-    currentPrize,
     isAnimating,
     selectBox,
     handleStartGame,
     setAnimating,
-    PRIZE_DETAILS,
+    getPrizeInfo,
     dimensions,
   } = useBlindBox();
 
   const gameSession = useGameStore((s) => s.gameSession);
   const widgetSettings = useGameStore((s) => s.widgetSettings);
   const remainingCredit = useGameStore((s) => s.remainingCredit);
+  const currentPrize = useGameStore((s) => s.currentPrize);
 
   //* State for instruction modal
   const [showInstructions, setShowInstructions] = useState<boolean>(false);
@@ -66,6 +88,10 @@ export default function BlindBoxGame(): JSX.Element {
   const prizeRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const boxContainerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    console.log({ currentPrize })
+  }, [currentPrize])
 
   // Handle animations when box is selected
   useEffect(() => {
@@ -264,13 +290,13 @@ export default function BlindBoxGame(): JSX.Element {
         </div>
 
         {/* Scrollable Content */}
-        <div className="overflow-y-auto py-4 flex-1 custom-scrollbar
+        <div
+          className="overflow-y-auto py-4 flex-1 custom-scrollbar
           [&::-webkit-scrollbar]:w-1.5
           [&::-webkit-scrollbar-track]:bg-transparent
           [&::-webkit-scrollbar-thumb]:bg-gray-500
           [&::-webkit-scrollbar-thumb]:rounded-full"
         >
-
           {/* Prize list */}
           <div className="flex flex-col gap-4 pr-2">
             {prizes.map((prize, index) => {
@@ -298,48 +324,93 @@ export default function BlindBoxGame(): JSX.Element {
               The more you shop, the more chances you get to win!
             </span>
             <span className="text-lg">
-              For every <strong>${widgetSettings?.creditPerAmount} spent</strong>,
-              you’ll earn <strong>1 Game Credit</strong>. Use your Game Credits to
+              For every{" "}
+              <strong>${widgetSettings?.creditPerAmount} spent</strong>, you’ll
+              earn <strong>1 Game Credit</strong>. Use your Game Credits to
               unlock exciting games and stand a chance to win exclusive prizes
               with every play.
             </span>
           </div>
-
         </div>
       </div>
     </div>
   );
 
-  const PrizeDisplay = ({ prize }: { prize: IPrize }) => {
-    const description = PRIZE_DETAILS[prize.id]?.description;
-    const descriptionLength = description ? description.length : 0;
-    const { height, width} = dimensions;
+  const PrizeDisplay = ({ prize }: { prize: IPrize | null }) => {
+    if (!prize) return null;
+
+    const { text } = getPrizeInfo(prize);
+
+    // const description = PRIZE_DETAILS[prize.id]?.description;
+    const descriptionLength = text ? text.length : 0;
+    const { height, width } = dimensions;
     return (
       <div
         className={`w-full z-50 absolute left-1/2 transform -translate-x-1/2 text-center space-y-6 px-4 lg:px-28 xl:px-65 
-          ${descriptionLength > 50 
-            ? height > 1200 && width > 2500 ? "bottom-48" : height > 1000 ? "bottom-28" : height > 800 && width > 440 ? "bottom-24" : height > 800 ? "bottom-14" : height > 650 ? "bottom-6" : height > 590 && width > 380 ? "bottom-10" : height > 570 && width > 380 ? "bottom-6" : "bottom-1"
-            : height > 1200 ? "bottom-34" : height > 700 ? "bottom-20" : height > 590 ? "bottom-28" : "bottom-18"}`
-          }
+          ${
+            descriptionLength > 50
+              ? height > 1200 && width > 2500
+                ? "bottom-48"
+                : height > 1000
+                  ? "bottom-28"
+                  : height > 800 && width > 440
+                    ? "bottom-24"
+                    : height > 800
+                      ? "bottom-14"
+                      : height > 650
+                        ? "bottom-6"
+                        : height > 590 && width > 380
+                          ? "bottom-10"
+                          : height > 570 && width > 380
+                            ? "bottom-6"
+                            : "bottom-1"
+              : height > 1200
+                ? "bottom-34"
+                : height > 700
+                  ? "bottom-20"
+                  : height > 590
+                    ? "bottom-28"
+                    : "bottom-18"
+          }`}
       >
         {/* Prize Title */}
         <h2
           className={`font-black! drop-shadow-2xl! animate-pulse 
-            ${descriptionLength > 50 
-              ? height > 1200 && width > 1400 ? "text-5xl!" : height > 1000 && width > 800 ? "text-4xl!" : height > 800 && width > 440 ? "text-3xl!" : height > 590 ? "text-2xl!" : height > 550 && width > 300 ? "text-lg" : "text-2xl"
-              : height > 1000 && width >= 800 ? "text-5xl" : width > 760 ? "text-3xl" : height > 590 ? "text-2xl" : "text-xl"} 
+            ${
+              descriptionLength > 50
+                ? height > 1200 && width > 1400
+                  ? "text-5xl!"
+                  : height > 1000 && width > 800
+                    ? "text-4xl!"
+                    : height > 800 && width > 440
+                      ? "text-3xl!"
+                      : height > 590
+                        ? "text-2xl!"
+                        : height > 550 && width > 300
+                          ? "text-lg"
+                          : "text-2xl"
+                : height > 1000 && width >= 800
+                  ? "text-5xl"
+                  : width > 760
+                    ? "text-3xl"
+                    : height > 590
+                      ? "text-2xl"
+                      : "text-xl"
+            } 
             `}
         >
           <span className="bg-gradient-to-r from-yellow-700 via-yellow-600 to-yellow-500 bg-clip-text text-transparent">
-            {description}
+            {text}
           </span>
         </h2>
 
         {/* Action Button */}
         {(remainingCredit ? remainingCredit : 0) >= 1 && (
-          <div className={`flex flex-col md:flex-row items-center justify-center gap-4 z-50
+          <div
+            className={`flex flex-col md:flex-row items-center justify-center gap-4 z-50
             ${width > 2500 || height > 1000 ? "mt-16" : width > 1400 ? "mt-12" : height > 570 && width > 330 ? "mt-6" : "-mt-2"}
-          `}>
+          `}
+          >
             <button
               onClick={handleStartGame}
               disabled={
@@ -437,31 +508,6 @@ export default function BlindBoxGame(): JSX.Element {
 
           {/* Main Game Area */}
           <div className="w-full flex-1 flex items-center justify-center px-4 relative">
-            {/* Prize Display - Positioned behind the boxes, shown during animation */}
-            {currentPrize &&
-              (gamePhase === "boxSelected" ||
-                gamePhase === "prizeRevealed") && (
-                <div
-                  ref={prizeRef}
-                  className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 
-                          opacity-0 scale-75 z-5 p-4 rounded-lg border-2 shadow-lg pointer-events-none"
-                  style={{
-                    marginTop: "80px", // Position it below where the box will lift
-                  }}
-                >
-                  {currentPrize && (
-                    <div className="text-center">
-                      <div className="text-xl font-bold">
-                        {PRIZE_DETAILS[currentPrize.id]?.name}
-                      </div>
-                      <div className="text-sm text-gray-600">
-                        {PRIZE_DETAILS[currentPrize.id]?.description}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
             {/* Treasure Boxes Container */}
             <div
               ref={boxContainerRef}
@@ -484,7 +530,7 @@ export default function BlindBoxGame(): JSX.Element {
             </div>
 
             {/* Prize Results - Shown after animation completes */}
-            {gamePhase === "prizeRevealed" && currentPrize && (
+            {gamePhase === "prizeRevealed" && (
               <PrizeDisplay prize={currentPrize} />
             )}
           </div>
@@ -504,7 +550,8 @@ export default function BlindBoxGame(): JSX.Element {
         </div>
         {/* Loading indicator during animations */}
         {(gameSession.status === "loading" || isAnimating) &&
-          gamePhase !== "prizeRevealed" && gameStart && (
+          gamePhase !== "prizeRevealed" &&
+          gameStart && (
             <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-30 z-60">
               <Loader />
             </div>

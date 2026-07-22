@@ -6,7 +6,6 @@ import { useGameStore } from "@src/stores/useGameStore";
 import { GameCheckpoint, TreasureBoxIcon, Loader } from "@src/components";
 import { XIcon } from "lucide-react";
 import { getGameHeader } from "@src/utils";
-import type { IPrize } from "@src/types";
 
 //* Handle mouse enter for button animations
 const handleButtonMouseEnter = (
@@ -56,7 +55,7 @@ const TreasureBoxGame = () => {
   const currentPrize = useGameStore((s) => s.currentPrize);
 
   const startGameSession = useGameStore((s) => s.startGameSession);
-  const addPrizeWon = useGameStore((s) => s.addPrizeWon);
+  const claimGamePrize = useGameStore((s) => s.claimGamePrize);
   const widgetSettings = useGameStore((s) => s.widgetSettings);
 
   const { state, dispatch, dimensions } = useGameContext();
@@ -170,7 +169,7 @@ const TreasureBoxGame = () => {
         );
       }
     }
-  }, [state.gamePhase, state.selectedBox]);
+  }, [state.gamePhase, currentPrize]);
 
   useEffect(() => {
     const setVH = () => {
@@ -188,7 +187,7 @@ const TreasureBoxGame = () => {
   const handleBoxClick = async (boxIndex: number): Promise<void> => {
     if (state.gamePhase !== "initial") return;
 
-    const prize = currentPrize as IPrize;
+    // const prize = currentPrize as IPrize;
 
     // Add click animation before state change
     const clickedBox = boxesContainerRef.current?.children[
@@ -203,21 +202,21 @@ const TreasureBoxGame = () => {
         repeat: 1,
         ease: "power2.inOut",
         onComplete: () => {
-          addPrizeWon(prize.id).then((result) => {
+          claimGamePrize().then((result) => {
             if (!result.success) {
               dispatch({ type: "RESET_GAME" });
             } else {
-              dispatch({ type: "SELECT_BOX", boxIndex, result: result.prize! });
+              dispatch({ type: "SELECT_BOX" });
             }
           });
         },
       });
     } else {
-      addPrizeWon(prize.id).then((result) => {
+      claimGamePrize().then((result) => {
         if (!result.success) {
           dispatch({ type: "RESET_GAME" });
         } else {
-          dispatch({ type: "SELECT_BOX", boxIndex, result: result.prize! });
+          dispatch({ type: "SELECT_BOX" });
         }
       });
     }
@@ -242,13 +241,13 @@ const TreasureBoxGame = () => {
         </div>
 
         {/* Scrollable Content */}
-        <div className="overflow-y-auto py-4 flex-1 custom-scrollbar
+        <div
+          className="overflow-y-auto py-4 flex-1 custom-scrollbar
           [&::-webkit-scrollbar]:w-1.5
           [&::-webkit-scrollbar-track]:bg-transparent
           [&::-webkit-scrollbar-thumb]:bg-gray-500
           [&::-webkit-scrollbar-thumb]:rounded-full"
         >
-
           {/* Prize list */}
           <div className="flex flex-col gap-4 pr-2">
             {prizes.map((prize, index) => {
@@ -274,50 +273,59 @@ const TreasureBoxGame = () => {
               The more you shop, the more chances you get to win!
             </span>
             <span className="text-lg">
-              For every <strong>${widgetSettings?.creditPerAmount} spent</strong>,
-              you’ll earn <strong>1 Game Credit</strong>. Use your Game Credits to
+              For every{" "}
+              <strong>${widgetSettings?.creditPerAmount} spent</strong>, you’ll
+              earn <strong>1 Game Credit</strong>. Use your Game Credits to
               unlock exciting games and stand a chance to win exclusive prizes
               with every play.
             </span>
           </div>
-
         </div>
       </div>
     </div>
   );
 
   const PrizeDisplay = () => {
+    if (!currentPrize) return null;
+
     const { width, height } = dimensions;
+    const prizeText = getPrizeInfo(currentPrize).text;
 
     return (
       <div className="flex flex-col items-center justify-center px-4">
         <div ref={selectedBoxRef} className="mb-2">
-          {state.selectedBox !== null && state.boxResults[state.selectedBox] && (
-            <img
-              src="/game_assets/treasure_box/box_prize1.webp"
-              alt={getPrizeInfo(state.boxResults[state.selectedBox]!).text}
-              className={`object-contain drop-shadow-2xl
-                ${width < 768 || height < 600 ? 'w-40 h-40' : 'w-64 h-64'} 
-              `}
-            />
-          )}
+          <img
+            src="/game_assets/treasure_box/box_prize1.webp"
+            alt={prizeText}
+            className={`object-contain drop-shadow-2xl
+              ${width < 768 || height < 600 
+                ? "w-40 h-40" 
+                : "w-64 h-64"} 
+            `}
+          />
         </div>
 
         {/* Prize Result Display */}
         <div ref={prizeResultRef} className="text-center mt-8 mb-4 space-y-6">
-          {state.selectedBox !== null && state.boxResults[state.selectedBox] && (
-            <div className="flex flex-col gap-6">
-              <div className="relative">
-                <h2 className={`font-black mb-3 drop-shadow-2xl animate-pulse
-                    ${width < 550 || height < 600 ? "text-xl" : width < 768 ? 'text-2xl' : width < 850 ? "text-3xl" : 'text-4xl'} 
-                  `}>
-                  <span className="bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent">
-                    {getPrizeInfo(state.boxResults[state.selectedBox]!).text}
-                  </span>
-                </h2>
-              </div>
+          <div className="flex flex-col gap-6">
+            <div className="relative">
+              <h2
+                className={`font-black mb-3 drop-shadow-2xl animate-pulse
+                    ${width < 550 || height < 600 
+                      ? "text-xl" 
+                      : width < 768 
+                        ? "text-2xl" 
+                        : width < 850 
+                          ? "text-3xl" 
+                          : "text-4xl"} 
+                  `}
+              >
+                <span className="bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent">
+                  {prizeText}
+                </span>
+              </h2>
             </div>
-          )}
+          </div>
         </div>
 
         {(remainingCredit ? remainingCredit : 0) >= 1 && (
@@ -328,17 +336,21 @@ const TreasureBoxGame = () => {
             {/* Action Button */}
             <button
               onClick={handleStartGame}
-              disabled={remainingCredit == 0 || gameSession.status === "loading"}
+              disabled={
+                remainingCredit == 0 || gameSession.status === "loading"
+              }
               onMouseEnter={handleButtonMouseEnter}
               onMouseLeave={handleButtonMouseLeave}
               className={`flex items-center justify-center bg-yellow-600! hover:bg-yellow-500!
               text-white font-bold text-center rounded-xl border border-yellow-300
               shadow-lg transition-all duration-200 cursor-pointer
-              ${width < 640 
-                ? `h-12 px-6 text-base min-w-[180px]` 
-                : width < 768 
-                  ? 'h-12 px-8 text-lg min-w-[200px]' 
-                  : 'h-12 px-10 text-xl min-w-[230px]'}
+              ${
+                width < 640
+                  ? `h-12 px-6 text-base min-w-[180px]`
+                  : width < 768
+                    ? "h-12 px-8 text-lg min-w-[200px]"
+                    : "h-12 px-10 text-xl min-w-[230px]"
+              }
             `}
             >
               {gameSession.status === "loading" ? (
@@ -353,7 +365,7 @@ const TreasureBoxGame = () => {
           </div>
         )}
       </div>
-    )
+    );
   };
 
   return (
@@ -394,11 +406,12 @@ const TreasureBoxGame = () => {
       {/* Game Prize Info Modal */}
       {showInstructions && <InstructionModal />}
 
-      {gameSession.status === "loading" && state.gamePhase !== "boxSelected" && (
-        <div className="fixed inset-0 flex items-center justify-center">
-          <Loader />
-        </div>
-      )}
+      {gameSession.status === "loading" &&
+        state.gamePhase !== "boxSelected" && (
+          <div className="fixed inset-0 flex items-center justify-center">
+            <Loader />
+          </div>
+        )}
 
       <div className="relative flex-1 min-h-0 flex flex-col w-full items-center justify-center">
         {/* Game Prize Instructions */}
@@ -439,8 +452,9 @@ const TreasureBoxGame = () => {
                   </div>
                 ))}
               </div>
-            ) : state.gamePhase === "boxSelected" && <PrizeDisplay />
-            }
+            ) : (
+              state.gamePhase === "boxSelected" && <PrizeDisplay />
+            )}
           </div>
         }
 

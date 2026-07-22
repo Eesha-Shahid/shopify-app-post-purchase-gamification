@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { getGameData, startGameSession } from "@src/api";
-import { addPrizeWon } from "@src/api/game";
+import { claimGamePrize } from "@src/api/game";
 import type { IPrize, IWidgetSettings } from "@src/types";
 import { ScreenPosition } from "@src/constants/enums";
 
@@ -24,10 +24,8 @@ interface GameState {
 
   fetchGameData: () => Promise<void>;
   startGameSession: () => Promise<{ success: boolean }>;
-  addPrizeWon: (
-    prizeID: number,
+  claimGamePrize: (
   ) => Promise<{ success: boolean; prize?: IPrize }>;
-  endGameSession: () => Promise<void>;
   setState: (
     partial: Partial<GameState> | ((state: GameState) => Partial<GameState>),
   ) => void;
@@ -69,8 +67,6 @@ export const useGameStore = create<GameState>((set, get) => ({
       set({
         selectedGame: gameDetails.selectedGame,
         remainingCredit: gameDetails.remainingCredit,
-        prizes: gameDetails.prizes,
-        playCount: gameDetails.playCount,
         expired: gameDetails.expired,
         gameData: {
           loading: false,
@@ -104,28 +100,24 @@ export const useGameStore = create<GameState>((set, get) => ({
     } else {
       const {
         remainingCredit,
-        playCount,
         expired,
-        prizes,
         selectedGame,
-        currentPrize,
+        prizes
       } = game.data;
       set((state) => ({
         initialized: state.selectedGame === selectedGame ? true : false,
+        gameSession: { status: "playing" },
         remainingCredit,
-        selectedGame: selectedGame,
-        playCount,
+        selectedGame,
         expired,
         prizes,
-        currentPrize,
-        gameSession: { status: "playing" },
+        currentPrize: null
       }));
       return { success: !expired };
     }
   },
 
-  addPrizeWon: async (
-    prizeID: number,
+  claimGamePrize: async (
   ): Promise<{
     success: boolean;
     prize?: IPrize;
@@ -136,46 +128,40 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     const state = get();
     const gameType = state.selectedGame;
-    const response = await addPrizeWon(prizeID, gameType!);
+    const response = await claimGamePrize(gameType!);
     if (response.error) {
       set({ gameSession: { error: response.error } });
       return { success: false };
     } else if (response.data) {
-      const { success, expired, prize, campaign, invalid, order } = response.data;
+      const { success, expired, prize, selectedGame, invalid, remainingCredit } = response.data;
       if (!success) {
-        if (expired) {
-          set({ expired });
-          return { success: false };
-        }
-        else if (invalid) {
+        if (invalid) {
           set({
             gameSession: { status: "playing" },
-            selectedGame: campaign.gameType,
+            selectedGame,
             initialized: false
           })
           return { success: false }
         }
-        else if (order.remainingCredit === 0) {
+        else if (expired) {
+          set({ expired });
+          return { success: false };
+        }
+        else if (remainingCredit === 0) {
           set(({
-            remainingCredit: order.remainingCredit,
+            remainingCredit,
             initialized: false
           }))
         }
       } else {
-        set((state) => ({
+        set(({
           gameSession: { status: "playing" },
           currentPrize: prize,
-          selectedGame: campaign.gameType,
-          initialized: state.selectedGame === campaign.gameType ? true : false,
-          remainingCredit: order.remainingCredit,
+          remainingCredit,
         }));
         return { success: true, prize };
       }
     }
     return { success: false };
-  },
-
-  endGameSession: async () => {
-    await set({ initialized: false });
   },
 }));

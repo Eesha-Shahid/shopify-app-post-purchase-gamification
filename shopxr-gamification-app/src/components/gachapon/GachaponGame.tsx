@@ -9,12 +9,12 @@ import GachaponIcon from "./GachaponIcon";
 const GachaponGame = () => {
   const {
     currentPrize,
-    PRIZE_DETAILS,
     gameState,
     isMobile,
     currentHeight,
     spin,
     startGame,
+    getPrizeInfo
   } = useGacha();
 
   const prizes = useGameStore((s) => s.prizes);
@@ -331,8 +331,12 @@ const GachaponGame = () => {
             </div>
           )} */}
 
-          {gameState === "reward" && currentPrize && (
-            <div className="relative w-[90%] max-w-[300px] flex flex-col items-center">
+          {gameState === "reward" && currentPrize &&
+            (() => {
+              const { text } = getPrizeInfo(currentPrize);
+
+              return (
+                <div className="relative w-[90%] max-w-[300px] flex flex-col items-center">
               <div className="relative z-10 flex flex-col items-center text-center gap-2 sm:gap-8 md:gap-10 lg:gap-12">
                 <div className="relative flex flex-col items-center">
                   {/* Prize Text Bubble */}
@@ -350,7 +354,7 @@ const GachaponGame = () => {
 
                     <div className="relative text-black">
                       <h2 className="text-lg font-bold">
-                        {PRIZE_DETAILS[currentPrize.id].description}
+                        {text}
                       </h2>
                     </div>
                   </div>
@@ -400,7 +404,8 @@ const GachaponGame = () => {
                 )}
               </div>
             </div>
-          )}
+              );
+            })()}
         </div>
       )}
 

@@ -1,25 +1,21 @@
-import { createContext, useContext, useReducer, useMemo, useState, useEffect } from "react";
-import type { IPrize } from "@src/types";
+import { createContext, useContext, useReducer, useState, useEffect } from "react";
 import type {
   BlindBoxContextType,
   BlindBoxProviderProps,
   GameAction,
   GameState,
-  PrizeDetail,
+  PrizeInfo,
 } from "./types";
 import { useGameStore } from "@src/stores/useGameStore";
-import { getPrizeMessage } from "@src/utils";
+import { getFileUrl, getPrizeMessage } from "@src/utils";
+import type { IPrize } from "@src/types";
 
 // Initial game state
 const initialState: GameState = {
-  totalChances: 3,
   gameStart: false,
-  remainingChances: 3,
-  currentPrize: null,
   gamePhase: "initial",
   selectedBoxIndex: -1,
   isAnimating: false,
-  prizesWon: [],
 };
 
 // Reducer function to manage state changes
@@ -36,8 +32,6 @@ function gameReducer(state: GameState, action: GameAction): GameState {
     case "REVEAL_PRIZE":
       return {
         ...state,
-        prizesWon: [...state.prizesWon, action.payload.id],
-        currentPrize: action.payload,
         gamePhase: "prizeRevealed",
         isAnimating: false,
       };
@@ -68,10 +62,9 @@ export function BlindBoxProvider({
   children,
 }: BlindBoxProviderProps): JSX.Element {
   const prizes = useGameStore((s) => s.prizes);
-  const currentPrize = useGameStore((s) => s.currentPrize);
 
   const startGameSession = useGameStore((s) => s.startGameSession);
-  const addPrizeWon = useGameStore((s) => s.addPrizeWon);
+  const claimGamePrize = useGameStore((s) => s.claimGamePrize);
 
   const [state, dispatch] = useReducer(gameReducer, initialState);
 
@@ -96,8 +89,7 @@ export function BlindBoxProvider({
   const selectBox = async(boxIndex: number): Promise<void> => {
     if (state.isAnimating || state.gamePhase !== "initial") return;
 
-    const prize = currentPrize as IPrize;
-    const result = await addPrizeWon(prize.id);
+    const result = await claimGamePrize();
     if (!result.success) {
       dispatch({ type: "RESET_GAME" })    
     }
@@ -120,29 +112,30 @@ export function BlindBoxProvider({
     dispatch({ type: "SET_ANIMATING", payload: isAnimating });
   };
 
-  // Build prize details once per prizes array
-  const PRIZE_DETAILS = useMemo(
-    () =>
-      prizes.reduce<Record<number, PrizeDetail>>((acc, prize) => {
-        const description = getPrizeMessage(prize);
-        acc[prize.id] = {
-          name: prize.name,
-          description,
-        };
-        return acc;
-      }, {}),
-    [prizes],
-  );
+  //* Get prize display information
+  const getPrizeInfo = (prize: IPrize): PrizeInfo => {
+    const imageUrl =
+      getFileUrl(prize.imageFile) ??
+      "/game_assets/blind_box/mystery_box.png"
+
+    const text = getPrizeMessage(prize);
+
+    return {
+      prize,
+      text,
+      imageUrl,
+    };
+  };
 
   // Context value object
   const contextValue: BlindBoxContextType = {
     ...state,
-    PRIZE_DETAILS,
     prizes,
     selectBox,
     handleStartGame,
     dimensions,
     setAnimating,
+    getPrizeInfo
   };
 
   return (

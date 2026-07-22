@@ -3,7 +3,7 @@ import { HttpError } from "app/utils/error";
 import { getFileUrl } from "app/utils/file";
 import { error, log } from "app/utils/logger";
 import { OrderStatus } from "app/constants/enums";
-import { OrderAndPrize, Prize, PrizeReservation } from "@prisma/client";
+import { OrderAndPrize, Prize } from "@prisma/client";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import {
   unwrap,
@@ -24,11 +24,7 @@ import {
 } from "app/definitions/types";
 import {
   getOrderByID,
-  getPrizeByID,
-  generatePrize,
   addPrizeToOrder,
-  getPrizesByCampaignID,
-  managePrizeReservationOnAdd,
   getActiveGamificationCampaign,
   checkGamificationCampaignExpiryStatus,
 } from "app/api";
@@ -308,7 +304,7 @@ const createOrderAndPrize = async (
 
 const startGameSession = async (
   shop: string,
-  orderAndPrize: Omit<OrderAndPrize, "id"> & { id: number },
+  orderAndPrize: Pick<OrderAndPrize, "campaignID" | "remainingCredit">,
 ): Promise<Response> => {
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
@@ -324,42 +320,19 @@ const startGameSession = async (
     );
     const expired = campaignStatus === 2 || campaign?.deletedAt != null;
 
-    const mappedPrizes: IPrize[] = (campaign?.prizes ?? [])
+    const mappedPrizes: Partial<IPrize>[] = (campaign?.prizes ?? [])
       .filter((prize) => prize.deletedAt === null)
       .map((prize) => ({
-        ...prize,
-        products: (prize.products ?? []).map((productID) => Number(productID)),
-        message: prize.message ?? undefined,
-        winningProbability: {
-          mode: prize.winningProbabilityMode,
-          value: prize.winningProbabilityValue,
-        },
+        name: prize.name,
+        type: prize.type,
       }));
-
-    let currentPrize = null;
-    if (!expired) {
-      const [currentPrizeResponse] = await resolveAll([
-        generatePrize(
-          shop,
-          orderAndPrize.id,
-          orderAndPrize.campaignID,
-          mappedPrizes as IPrize[],
-          campaign?.playCount ?? 0,
-        ),
-      ]);
-      if (currentPrizeResponse.error)
-        throw new Error(currentPrizeResponse.error);
-      currentPrize = currentPrizeResponse.data;
-    }
 
     return prepareSuccessResponse(
       {
-        playCount: campaign?.playCount,
+        remainingCredit: orderAndPrize.remainingCredit,
         selectedGame: campaign?.gameType,
         expired,
         prizes: mappedPrizes,
-        remainingCredit: orderAndPrize.remainingCredit,
-        currentPrize: currentPrize,
       },
       "Game Session Started Successfully",
     );
@@ -383,13 +356,11 @@ const measure = async <T>(label: string, fn: () => Promise<T>): Promise<T> => {
   }
 };
 
-const addPrizeToOrderAndPrize = async (
-  admin: AdminApiContext,
+const claimGamePrize = async (
   context: Omit<ShopContext, "accessToken"> & {
     accessToken: string | undefined;
   },
   orderAndPrize: IOrderAndPrize & { campaignID: number },
-  prizeID: number,
   gameType: number,
 ): Promise<Response> => {
   const ctx = "api/order-and-prize.server.ts";
@@ -421,123 +392,24 @@ const addPrizeToOrderAndPrize = async (
         {
           success: false,
           invalid: true,
-          campaign: { gameType: campaign.gameType },
+          selectedGame: campaign.gameType,
         },
         "Invalid Game Type",
       );
+    } else if (orderAndPrize.remainingCredit <= 0) {
+      return prepareSuccessResponse(
+        {
+          success: false,
+          remainingCredit: 0,
+        },
+        "Credit Not Sufficient Enough To Deduct",
+      );
     }
 
-    console.log({ remainingCredit: orderAndPrize.remainingCredit });
-
-    if (orderAndPrize.remainingCredit <= 0)
-      throw new HttpError("Credit Not Sufficient Enough To Deduct", 422);
-
-    // Step 2: Fetch prize details
-    if (!prizeID) throw new HttpError("Missing Prize ID", 400);
-    let prize = await unwrap<Prize>(await getPrizeByID(prizeID));
-
-    // Step 3: If credit-based, validate/claim reservation first
-    if (prize.winningProbabilityMode === 2) {
-      const reservationResult = await unwrap<{
-        success: boolean;
-        prize?: "claimed" | "reserved";
-        error?: number;
-        reservation: PrizeReservation;
-      }>(
-        await managePrizeReservationOnAdd(
-          ctx,
-          context.shop,
-          prizeID,
-          orderID,
-          campaign.id,
-        ),
-      );
-
-      // Reservation was already claimed or held by another — generate new prize
-      // Invalid prize ID — generate new prize
-      // Credit Count Mismatch — generate new prize
-      if (
-        reservationResult.prize ||
-        reservationResult.error === 404 ||
-        reservationResult.error === 400
-      ) {
-        const prizes = await unwrap<IPrize[]>(
-          await getPrizesByCampaignID(context.shop, campaign.id),
-        );
-
-        // generatePrize has its own Redis lock — safe to call outside tx
-        const result = await unwrap<IPrize>(
-          await generatePrize(
-            context.shop,
-            orderID,
-            campaign.id,
-            prizes,
-            campaign.playCount,
-          ),
-        );
-
-        prize = {
-          ...result,
-          winningProbabilityMode: result.winningProbability.mode,
-          winningProbabilityValue: result.winningProbability.value,
-        } as unknown as Prize;
-
-        // Recurse with the new prize
-        return addPrizeToOrderAndPrize(
-          admin,
-          context,
-          orderAndPrize,
-          prize.id,
-          campaign.gameType,
-        );
-      }
-    }
-
-    // Step 4: Probability based prize — just increment playcount and decrement credit
-    if (prize.winningProbabilityMode === 1) {
-      const prizeFullfilment = await measure("Prize Fulfilment", async () =>
-        unwrap<{ success: boolean }>(
-          await handlePrizeFullfilment(
-            ctx,
-            { shop: context.shop!, accessToken: context.accessToken! },
-            orderID,
-            prize,
-          ),
-        ),
-      );
-
-      if (!prizeFullfilment.success) {
-        return prepareSuccessResponse(
-          {
-            success: false,
-            prize: {
-              id: prize.id,
-              type: prize.type,
-              name: prize.name,
-              discountCode: prize.discountCode,
-              message: prize.message,
-              products: (prize.products ?? []).map((productID: bigint) =>
-                Number(productID),
-              ),
-            },
-            order: {
-              remainingCredit: orderAndPrize.remainingCredit,
-            },
-          },
-          "Prize fulfilment failed — credit not deducted",
-        );
-      }
-
-      await measure("Increment Playcount", () =>
-        db.gamificationCampaign.update({
-          where: { id: campaign.id },
-          data: { playCount: { increment: 1 } },
-        }),
-      );
-
-      // Atomic guarded decrement — replaces the old blind decrement
-      const decremented = await measure("Decrement Remaining Credit", () =>
-        db.orderAndPrize.updateMany({
+    // Step 5: Credit based prize — atomic DB writes
+    const txResult = await db.$transaction(
+      async (tx) => {
+        const updatedOrder = await tx.orderAndPrize.update({
           where: {
             id: orderAndPrize.id,
             shop: context.shop,
@@ -547,132 +419,99 @@ const addPrizeToOrderAndPrize = async (
             remainingCredit: { decrement: 1 },
             creditUsage: { increment: 1 },
           },
-        }),
-      );
-
-      if (decremented.count === 0) {
-        // Lost the race — someone else spent the last credit first
-        return prepareSuccessResponse(
-          {
-            success: false,
-            order: { remainingCredit: 0 },
+          select: {
+            remainingCredit: true,
+            campaign: {
+              select: {
+                gameType: true,
+                prizes: true,
+              },
+            },
           },
-          "Credit already exhausted — prize not fulfilled",
-        );
-      }
-
-      const update = await db.orderAndPrize.findUniqueOrThrow({
-        where: { id: orderAndPrize.id },
-        include: { campaign: { include: { prizes: true } } },
-      });
-
-      const updateResponse = {
-        ...update,
-        id: Number(update.id),
-        orderNumber: Number(update.orderNumber),
-        customerID: Number(update.customerID),
-      };
-
-      return prepareSuccessResponse(
-        {
-          success: prizeFullfilment.success,
-          prize: {
-            id: prize.id,
-            type: prize.type,
-            name: prize.name,
-            discountCode: prize.discountCode,
-            message: prize.message,
-            products: (prize.products ?? []).map((productID: bigint) =>
-              Number(productID),
-            ),
-          },
-          order: {
-            remainingCredit: prizeFullfilment.success
-              ? updateResponse.remainingCredit
-              : orderAndPrize.remainingCredit,
-          },
-          campaign: {
-            gameType: prizeFullfilment.success
-              ? updateResponse.campaign?.gameType
-              : orderAndPrize.campaign.gameType,
-          },
-        },
-        "Prize Added to Order and Prize Successfully",
-      );
-    }
-
-    // Step 5: Credit based prize — atomic DB writes
-    const txResult = await db.$transaction(
-      async (tx) => {
-        const decremented = await tx.orderAndPrize.updateMany({
-          where: {
-            id: orderAndPrize.id,
-            shop: context.shop,
-            remainingCredit: { gt: 0 },
-          },
-          data: { remainingCredit: { decrement: 1 } },
         });
 
-        if (decremented.count === 0) {
-          throw new HttpError("Credit Not Sufficient Enough To Deduct", 422);
-        }
-
-        await tx.gamificationCampaign.update({
+        const updatedCampaign = await tx.gamificationCampaign.update({
           where: { id: campaign.id },
-          data: { playCount: { increment: 1 } },
+          data: {
+            playCount: {
+              increment: 1,
+            },
+          },
+          select: {
+            playCount: true,
+          },
         });
 
-        const update = await tx.orderAndPrize.findUniqueOrThrow({
-          where: { id: orderAndPrize.id },
-          include: { campaign: { include: { prizes: true } } },
+        let wonPrize = null;
+        const creditPrize = await tx.prize.findFirst({
+          where: {
+            campaignID: campaign.id,
+            winningProbabilityMode: 2,
+            winningProbabilityValue: updatedCampaign.playCount,
+            deletedAt: null,
+          },
         });
+        wonPrize = creditPrize ?? null;
 
-        const updateResponse = {
-          ...update,
-          id: Number(update.id),
-          orderNumber: Number(update.orderNumber),
-          customerID: Number(update.customerID),
-        };
+        if (!wonPrize) {
+          const weightedPrizes = await tx.prize.findMany({
+            where: {
+              campaignID: campaign.id,
+              winningProbabilityMode: 1,
+              deletedAt: null,
+            },
+          });
+
+          const totalWeight = weightedPrizes.reduce(
+            (sum, p) => sum + (p.winningProbabilityValue || 0),
+            0,
+          );
+
+          let random = Math.random() * totalWeight;
+          for (const prize of weightedPrizes) {
+            console.log({ prize, random });
+            random -= prize.winningProbabilityValue || 0;
+            if (random <= 0) {
+              wonPrize = prize;
+              break;
+            }
+          }
+        }
 
         const prizeFullfilment = await unwrap<{ success: boolean }>(
           await handlePrizeFullfilment(
             ctx,
             { shop: context.shop!, accessToken: context.accessToken! },
             orderID,
-            prize,
+            wonPrize!,
           ),
         );
 
-        return { success: prizeFullfilment.success, update: updateResponse };
+        return {
+          success: prizeFullfilment.success,
+          data: {
+            remainingCredit: updatedOrder.remainingCredit,
+            prize: prizeFullfilment.success
+              ? {
+                  name: wonPrize?.name,
+                  message: wonPrize?.message,
+                  type: wonPrize?.type,
+                  discountCode: wonPrize?.discountCode,
+                }
+              : null,
+          },
+        };
       },
       { timeout: 120000 },
     );
 
+    const resultData = txResult.data;
+
     return prepareSuccessResponse(
       {
         success: txResult.success,
-        prize: txResult.success
-          ? {
-              id: prize.id,
-              type: prize.type,
-              name: prize.name,
-              discountCode: prize.discountCode,
-              message: prize.message,
-              products: (prize.products ?? []).map((productID: bigint) =>
-                Number(productID),
-              ),
-            }
-          : null,
-        order: {
-          remainingCredit: txResult.update
-            ? txResult.update.remainingCredit
-            : 0,
-        },
-        campaign: {
-          gameType: txResult.update
-            ? txResult.update.campaign?.gameType
-            : orderAndPrize.campaign.gameType,
-        },
+        prize: resultData.prize,
+        remainingCredit: resultData.remainingCredit,
       },
       "Prize Added to Order and Prize Successfully",
     );
@@ -988,7 +827,8 @@ export {
   getOrderAndPrizeByToken,
   startGameSession,
   createOrderAndPrize,
-  addPrizeToOrderAndPrize,
+  // addPrizeToOrderAndPrize,
+  claimGamePrize,
   handlePrizeFullfilment,
   updateOrderStatus,
 };

@@ -9,9 +9,6 @@ import db from "app/db.server";
 import { IPrize } from "app/definitions/types";
 import {
   createPrizeReservation,
-  extendPrizeReservation,
-  getUnclaimedPrizeReservation,
-  replacePrizeReservation,
 } from "app/api";
 import { error, log } from "app/utils/logger";
 import { PrizeReservation } from "@prisma/client";
@@ -136,51 +133,6 @@ const generatePrize = async (
     if (!shop) throw new HttpError("Unauthorized Access", 401);
 
     return await withCampaignLock(campaignID, async () => {
-      // Step 1: Check if there is any unclaimed reservation
-      const unclaimedReservation = await unwrap<PrizeReservation | null>(
-        await getUnclaimedPrizeReservation(shop, campaignID),
-      );
-
-      const now = new Date();
-
-      let found = false;
-      if (unclaimedReservation) {
-        const { id, prizeID, expiresAt, orderAndPrizeID } =
-          unclaimedReservation;
-
-        // If prize is reserved by same order ID
-        if (Number(orderAndPrizeID) === orderID) {
-          const reservation = await unwrap<PrizeReservation>(
-            await extendPrizeReservation(shop, id),
-          );
-          log(ctx, `Extending Prize Reservation`, { reservation });
-          found = true;
-        }
-
-        // If the reservation has expired
-        else if (new Date(expiresAt) < now) {
-          const reservation = await unwrap<PrizeReservation>(
-            await replacePrizeReservation(shop, id, orderID),
-          );
-          log(ctx, `Prize Reservation Replaced`, { reservation });
-          found = true;
-        }
-
-        if (found) {
-          const prize = prizes.find((prize) => prize.id === prizeID);
-          return prepareSuccessResponse(prize, "Prize Generated Successfully");
-        }
-
-        // Active reservation held by another order — fall through to probability
-        if (new Date(expiresAt) > now) {
-          log(ctx, "Credit prize reserved by another order, falling through", {
-            prizeID,
-            reservedBy: orderAndPrizeID,
-            orderID,
-          });
-        }
-      }
-
       // Step 2: Find any credit based prize
       const prize = prizes.find(
         (p) =>

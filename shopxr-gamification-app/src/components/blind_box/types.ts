@@ -7,21 +7,12 @@ export type GamePhase =
   | "boxSelected"
   | "prizeRevealed"
   | "gameOver";
-  
-export interface PrizeDetail {
-  name: string;
-  description: string;
-}
 
 export interface GameState {
-  totalChances: number;
   gameStart: boolean;
-  remainingChances: number;
-  currentPrize: IPrize | null;
   gamePhase: GamePhase;
   selectedBoxIndex: number;
   isAnimating: boolean;
-  prizesWon: number[],
 }
 
 export type GameAction =
@@ -32,12 +23,18 @@ export type GameAction =
   | { type: "SET_ANIMATING"; payload: boolean };
 
 export interface BlindBoxContextType extends GameState {
-  PRIZE_DETAILS: Record<number, PrizeDetail>;
   prizes: IPrize[];
   selectBox: (boxIndex: number) => void;
   handleStartGame: () => void;
   setAnimating: (isAnimating: boolean) => void;
+  getPrizeInfo: (prize: IPrize) => PrizeInfo;
   dimensions: { width: number; height: number };
+}
+
+export interface PrizeInfo {
+  prize: IPrize;
+  text: string;
+  imageUrl: string;
 }
 
 /* ---------- Props ---------- */

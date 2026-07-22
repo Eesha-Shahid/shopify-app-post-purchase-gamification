@@ -32,13 +32,19 @@ type Pages = {
   "/api/cron/sync-analytics": {
     params: {};
   };
+  "/api/game/claim": {
+    params: {};
+  };
+  "/api/game/start": {
+    params: {};
+  };
+  "/api/game/play": {
+    params: {};
+  };
   "/api/checkout": {
     params: {};
   };
   "/auth/login": {
-    params: {};
-  };
-  "/api/game": {
     params: {};
   };
   "/auth/*": {
@@ -80,7 +86,7 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/webhooks/app/orders/cancelled" | "/webhooks/app/refunds/create" | "/webhooks/app/orders/create" | "/webhooks/app/scopes_update" | "/webhooks/app/uninstalled" | "/api/cron/sync-analytics" | "/api/checkout" | "/auth/login" | "/api/game" | "/auth/*" | "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy";
+    page: "/" | "/webhooks/app/orders/cancelled" | "/webhooks/app/refunds/create" | "/webhooks/app/orders/create" | "/webhooks/app/scopes_update" | "/webhooks/app/uninstalled" | "/api/cron/sync-analytics" | "/api/game/claim" | "/api/game/start" | "/api/game/play" | "/api/checkout" | "/auth/login" | "/auth/*" | "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy";
   };
   "routes/webhooks.app.orders.cancelled.tsx": {
     id: "routes/webhooks.app.orders.cancelled";
@@ -106,6 +112,18 @@ type RouteFiles = {
     id: "routes/api.cron.sync-analytics";
     page: "/api/cron/sync-analytics";
   };
+  "routes/api.game.claim.tsx": {
+    id: "routes/api.game.claim";
+    page: "/api/game/claim";
+  };
+  "routes/api.game.start.tsx": {
+    id: "routes/api.game.start";
+    page: "/api/game/start";
+  };
+  "routes/api.game.play.tsx": {
+    id: "routes/api.game.play";
+    page: "/api/game/play";
+  };
   "routes/api.checkout.tsx": {
     id: "routes/api.checkout";
     page: "/api/checkout";
@@ -113,10 +131,6 @@ type RouteFiles = {
   "routes/auth.login/route.tsx": {
     id: "routes/auth.login";
     page: "/auth/login";
-  };
-  "routes/api.game.tsx": {
-    id: "routes/api.game";
-    page: "/api/game";
   };
   "routes/auth.$/route.tsx": {
     id: "routes/auth.$";
@@ -176,9 +190,11 @@ type RouteModules = {
   "routes/webhooks.app.scopes_update": typeof import("./app/routes/webhooks.app.scopes_update.tsx");
   "routes/webhooks.app.uninstalled": typeof import("./app/routes/webhooks.app.uninstalled.tsx");
   "routes/api.cron.sync-analytics": typeof import("./app/routes/api.cron.sync-analytics.tsx");
+  "routes/api.game.claim": typeof import("./app/routes/api.game.claim.tsx");
+  "routes/api.game.start": typeof import("./app/routes/api.game.start.tsx");
+  "routes/api.game.play": typeof import("./app/routes/api.game.play.tsx");
   "routes/api.checkout": typeof import("./app/routes/api.checkout.tsx");
   "routes/auth.login": typeof import("./app/routes/auth.login/route.tsx");
-  "routes/api.game": typeof import("./app/routes/api.game.tsx");
   "routes/auth.$": typeof import("./app/routes/auth.$/route.tsx");
   "routes/_index": typeof import("./app/routes/_index/route.tsx");
   "routes/app": typeof import("./app/routes/app.tsx");

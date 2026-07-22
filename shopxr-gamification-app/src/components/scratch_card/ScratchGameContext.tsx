@@ -11,6 +11,7 @@ import { getPrizeMessage } from "@src/utils";
 
 //* Prize Logic
 const mapPrizeToDisplay = (prize: IPrize): PrizeDisplay => {
+  console.log(prize);
   let icon = "";
   let defaultName = prize?.name;
   let iconImage: string | null = null;
@@ -56,7 +57,7 @@ export const ScratchGameProvider: React.FC<ScratchGameProviderProps> = ({
   const prizes = useGameStore((s) => s.prizes);
 
   const startGameSession = useGameStore((s) => s.startGameSession);
-  const addPrizeWon = useGameStore((s) => s.addPrizeWon);
+  const claimGamePrize = useGameStore((s) => s.claimGamePrize);
 
   // Initial Game States
   const [currentGamePrize, setCurrentGamePrize] = useState<PrizeDisplay | null>(null);
@@ -67,22 +68,19 @@ export const ScratchGameProvider: React.FC<ScratchGameProviderProps> = ({
   useEffect(() => {
     const handleScratchComplete = async () => {
       if (isScratchedEnough) {
-        const currentPrize = useGameStore.getState().currentPrize;
-        if (currentPrize) {
-          const result = await addPrizeWon(currentPrize.id);
-          if (result.success) {
-            const prize = mapPrizeToDisplay(result.prize as IPrize);
-            setCurrentGamePrize(prize);
-            setGameState("revealed");
-          }
-          else {
-            setGameState("ready")
-          }
+        const result = await claimGamePrize();
+        if (result.success) {
+          const prize = mapPrizeToDisplay(result.prize as IPrize);
+          setCurrentGamePrize(prize);
+          setGameState("revealed");
+        }
+        else {
+          setGameState("ready")
         }
       }
     };
     handleScratchComplete();
-  }, [isScratchedEnough, addPrizeWon]);
+  }, [isScratchedEnough, claimGamePrize]);
 
   const startNewGame = async () => {
     const result = await startGameSession();
@@ -90,9 +88,7 @@ export const ScratchGameProvider: React.FC<ScratchGameProviderProps> = ({
       setGameState("gameover")
     }
     else {
-      const freshPrize = useGameStore.getState().currentPrize;
-      const prize = mapPrizeToDisplay(freshPrize as IPrize);
-      setCurrentGamePrize(prize);
+      setCurrentGamePrize(null);
       setIsScratchedEnough(false);
       setGameState("scratching");
       setScratchPercentage(0);

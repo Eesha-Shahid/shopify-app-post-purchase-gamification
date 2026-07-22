@@ -1,18 +1,16 @@
-import { createContext, useContext, useState, useEffect, type ReactNode, useMemo } from "react";
-import type { GameContextType, GameState, PrizeDetail } from "./types";
+import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
+import type { GameContextType, GameState, PrizeInfo } from "./types";
 import { useGameStore } from "@src/stores/useGameStore";
 import type { IPrize } from "@src/types";
-import { getPrizeMessage } from "@src/utils";
+import { getFileUrl, getPrizeMessage } from "@src/utils";
 
 const GachaponContext = createContext<GameContextType | undefined>(undefined);
 
 export const GachaponProvider = ({ children }: { children: ReactNode }) => {
-  const prizes = useGameStore((s) => s.prizes);
-  const currentPrize = useGameStore((s) => s.currentPrize);
   const remainingCredit = useGameStore((s) => s.remainingCredit);
 
   const startGameSession = useGameStore((s) => s.startGameSession);
-  const addPrizeWon = useGameStore((s) => s.addPrizeWon);
+  const claimGamePrize = useGameStore((s) => s.claimGamePrize);
 
   // const [chances, setChances] = useState(3);
   const [prize, setPrize] = useState<IPrize | null>(null);
@@ -30,25 +28,26 @@ export const GachaponProvider = ({ children }: { children: ReactNode }) => {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Build prize details once per prizes array
-  const PRIZE_DETAILS = useMemo(
-    () =>
-      prizes.reduce<Record<number, PrizeDetail>>((acc, prize) => {
-        const description = getPrizeMessage(prize);
-        acc[prize.id] = {
-          name: prize.name,
-          description,
-        };
-        return acc;
-      }, {}),
-    [prizes],
-  );
+  //* Get prize display information
+  const getPrizeInfo = (prize: IPrize): PrizeInfo => {
+    const imageUrl =
+      getFileUrl(prize.imageFile) ??
+      "/game_assets/blind_box/mystery_box.png"
+
+    const text = getPrizeMessage(prize);
+
+    return {
+      prize,
+      text,
+      imageUrl,
+    };
+  };
+
 
   const spin = async() => {
     if (remainingCredit && remainingCredit > 0 && gameState === "idle") {
       setGameState('validating')
-      const prize = currentPrize as IPrize;
-      const result = await addPrizeWon(prize.id);
+      const result = await claimGamePrize();
       if (!result.success) {
         resetGame()
       }
@@ -73,7 +72,7 @@ export const GachaponProvider = ({ children }: { children: ReactNode }) => {
     <GachaponContext.Provider
       value={{
         currentPrize: prize,
-        PRIZE_DETAILS,
+        getPrizeInfo,
         gameState,
         setGameState,
         isMobile,

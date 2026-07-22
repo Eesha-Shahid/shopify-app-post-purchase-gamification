@@ -4,15 +4,8 @@ import { useBlindBox } from "./BlindBoxContext";
 
 // This component handles all the game animations and logic
 export default function BlindBoxLogic(): JSX.Element {
-  const {
-    gamePhase,
-    selectedBoxIndex,
-    currentPrize,
-    // remainingChances,
-    // isAnimating,
-    setAnimating,
-    PRIZE_DETAILS,
-  } = useBlindBox();
+  const { gamePhase, selectedBoxIndex, setAnimating } =
+    useBlindBox();
 
   // Refs for animation targets
   const boxRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -129,36 +122,13 @@ export default function BlindBoxLogic(): JSX.Element {
 
   return (
     <div ref={containerRef} className="relative w-full h-full">
-      {/* Prize Display - Initially hidden, shown during animation */}
-      {currentPrize && (
-        <div
-          ref={prizeRef}
-          className={`absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 
-                     opacity-0 scale-75 z-10 p-6 rounded-lg border-2 shadow-lg`}
-          style={{
-            marginTop: selectedBoxIndex >= 0 ? "50px" : "0px", // Offset below the lifted box
-          }}
-        >
-          <div className="text-center">
-            <div
-              className={`text-2xl font-bold mb-2`}
-            >
-              {PRIZE_DETAILS[currentPrize.id]?.name}
-            </div>
-            <div className="text-sm text-gray-600">
-              {PRIZE_DETAILS[currentPrize.id]?.description}
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Box refs assignment - invisible elements to track box positions */}
       <div className="absolute inset-0 pointer-events-none">
         {[0, 1, 2].map((index) => (
           <div
             key={index}
             ref={(el) => {
-              (boxRefs.current[index] = el)
+              boxRefs.current[index] = el;
             }}
             className="absolute"
             style={{

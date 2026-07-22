@@ -8,9 +8,8 @@ const Box3DContext = createContext<Box3DContextType | undefined>(undefined);
 
 export const Box3DProvider: FC<Box3DProviderProps> = ({ children }) => {
   const prizes = useGameStore((s) => s.prizes);
-  const currentPrize = useGameStore((s) => s.currentPrize);
   const startGameSession = useGameStore((s) => s.startGameSession);
-  const addPrizeWon = useGameStore((s) => s.addPrizeWon);
+  const claimGamePrize = useGameStore((s) => s.claimGamePrize);
 
   //* Game's initial states
   const [gameStarted, setGameStarted] = useState<boolean>(false);
@@ -37,9 +36,9 @@ export const Box3DProvider: FC<Box3DProviderProps> = ({ children }) => {
     if (
       gameStarted &&
       !boxAnimationActive &&
-      !isShaking && currentPrize
+      !isShaking
     ) {
-      const result = await addPrizeWon(currentPrize?.id);
+      const result = await claimGamePrize();
       if (!result.success) {
         setGameStarted(false);
       }

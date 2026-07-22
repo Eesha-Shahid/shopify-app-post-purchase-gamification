@@ -5,10 +5,15 @@ const hmac = extractHmac() ?? "";
 const shop = extractShop() ?? "";
 const appURL = import.meta.env.VITE_SHOPIFY_APP_URL ?? "";
 
-async function fetchGameAPI(params: Record<string, string | number>) {
-  if (!appURL)  {
+async function fetchGameAPI(
+  path: "start" | "play" | "claim",
+  params: Record<string, string | number> = {},
+  body?: unknown,
+) {
+  if (!appURL) {
     return {
-      error: "The game service is currently unavailable. Please try again later.",
+      error:
+        "The game service is currently unavailable. Please try again later.",
       message: "Network error",
       status: 503,
     };
@@ -21,14 +26,23 @@ async function fetchGameAPI(params: Record<string, string | number>) {
       status: 401,
     };
   }
-  
-  const query = new URLSearchParams({ ...params, shop, token }).toString();
+
+  const query = new URLSearchParams({
+    shop,
+    token,
+    ...params,
+  }).toString();
+
   try {
-    const res = await fetch(`${appURL}/api/game?${query}`, {
+    const res = await fetch(`${appURL}/api/game/${path}?${query}`, {
+      method: path === "start" ? "GET" : "POST",
       headers: {
         "X-Game-Hmac": hmac,
+        "Content-Type": "application/json",
       },
+      body: body ? JSON.stringify(body) : undefined,
     });
+
     const data = await res.json();
     return { ...data, status: res.status };
   } catch (error) {
@@ -40,8 +54,9 @@ async function fetchGameAPI(params: Record<string, string | number>) {
   }
 }
 
-const getGameData = () => fetchGameAPI({ mode: "start" });
-const startGameSession = () => fetchGameAPI({ mode: "play" });
-const addPrizeWon = (prizeID: number, gameType: number) => fetchGameAPI({ prize: prizeID, gameType });
+const getGameData = () => fetchGameAPI("start");
+const startGameSession = () => fetchGameAPI("play");
+const claimGamePrize = (gameType: number) =>
+  fetchGameAPI("claim", {}, { gameType });
 
-export { getGameData, startGameSession, addPrizeWon };
+export { getGameData, startGameSession, claimGamePrize };

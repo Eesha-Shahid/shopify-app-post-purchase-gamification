@@ -7,12 +7,10 @@ export type GamePhase = "initial" | "boxSelected" | "gameOver";
 export interface GameState {
   gameStart: boolean;
   gamePhase: GamePhase;
-  selectedBox: number | null;
-  boxResults: (IPrize | null)[];
 }
 
 export type GameAction =
-  | { type: "SELECT_BOX"; boxIndex: number; result: IPrize }
+  | { type: "SELECT_BOX" }
   | {type: "RESET_GAME"  }
   | { type: "START_GAME" };
 

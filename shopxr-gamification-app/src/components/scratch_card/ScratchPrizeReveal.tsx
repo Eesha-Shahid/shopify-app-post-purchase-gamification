@@ -30,7 +30,7 @@ const ScratchPrizeReveal: React.FC = () => {
   const { currentPrize, isScratchedEnough, gameState, startNewGame } =
     useScratchGame();
 
-  if (!isScratchedEnough || gameState !== "revealed") return null;
+  if (!isScratchedEnough || gameState !== "revealed" || gameSession.status === "loading") return null;
 
   return (
     <div

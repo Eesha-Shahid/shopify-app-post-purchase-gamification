@@ -2,9 +2,10 @@ import type { IPrize } from "@src/types";
 
 export type GameState = 'idle' | 'validating' | 'spinning' | 'opening' | "reward";
 
-export interface PrizeDetail {
-  name: string;
-  description: string;
+export interface PrizeInfo {
+  prize: IPrize;
+  text: string;
+  imageUrl: string;
 }
 
 export interface GameContextType {
@@ -15,10 +16,10 @@ export interface GameContextType {
   currentHeight: number;
 
   // Prize states
-  PRIZE_DETAILS: Record<number, PrizeDetail>;
   currentPrize: IPrize | null;
 
   // Game Functions
   spin: () => void;
   startGame: () => void;
+  getPrizeInfo: (prize: IPrize) => PrizeInfo;
 }

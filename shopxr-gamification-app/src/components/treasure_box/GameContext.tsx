@@ -8,8 +8,6 @@ export const GameContext = createContext<GameContextType | undefined>(
 const initialState: GameState = {
   gameStart: false,
   gamePhase: "initial",
-  selectedBox: null,
-  boxResults: [null, null, null],
 };
 
 //* Game state reducer - handles all state changes
@@ -19,10 +17,6 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
       return {
         ...state,
         gamePhase: "boxSelected",
-        selectedBox: action.boxIndex,
-        boxResults: state.boxResults.map((result, index) =>
-          index === action.boxIndex ? action.result : result,
-        ),
       };
     case "START_GAME":
       return {
