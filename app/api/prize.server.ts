@@ -1,18 +1,10 @@
 import {
   prepareSuccessResponse,
   prepareFailedResponse,
-  getStatusText,
-  unwrap,
 } from "app/utils";
 import { HttpError } from "app/utils/error";
 import db from "app/db.server";
 import { IPrize } from "app/definitions/types";
-import {
-  createPrizeReservation,
-} from "app/api";
-import { error, log } from "app/utils/logger";
-import { PrizeReservation } from "@prisma/client";
-import { withCampaignLock } from "redis/lib/lock.server";
 
 const getPrizesByCampaignID = async (
   shop: string,
@@ -49,52 +41,6 @@ const getPrizesByCampaignID = async (
   }
 };
 
-const addPrizeToOrder = async (orderID: number, prizeID: number) => {
-  try {
-    if (!orderID) throw new HttpError("Missing Order ID", 400);
-    if (!prizeID) throw new HttpError("Missing Prize ID", 400);
-
-    const prize = await db.prize.findUnique({
-      where: { id: prizeID },
-      select: {
-        id: true,
-        name: true,
-        message: true,
-        type: true,
-        imageFileID: true,
-      },
-    });
-
-    if (!prize) throw new HttpError("Prize not found", 404);
-
-    const data = await db.prizeWinning.create({
-      data: {
-        orderAndPrizeID: orderID,
-        prizeID: prizeID,
-        prizeSnapshot: {
-          name: prize.name,
-          message: prize.message,
-          type: prize.type,
-          imageFileID: prize.imageFileID,
-        },
-      },
-    });
-
-    return prepareSuccessResponse(
-      {
-        ...data,
-        orderAndPrizeID: Number(data.orderAndPrizeID),
-      },
-      "Prize Added Successfully",
-    );
-  } catch (error) {
-    if (error instanceof HttpError) {
-      return prepareFailedResponse(error.message, null, error.status);
-    }
-    return prepareFailedResponse(error, "Failed to Add Prize");
-  }
-};
-
 const getPrizeByID = async (prizeID: number): Promise<Response> => {
   try {
     if (!prizeID) throw new HttpError("Missing Prize ID", 400);
@@ -121,79 +67,7 @@ const getPrizeByID = async (prizeID: number): Promise<Response> => {
   }
 };
 
-const generatePrize = async (
-  shop: string,
-  orderID: number,
-  campaignID: number,
-  prizes: IPrize[],
-  playCount: number,
-) => {
-  const ctx = "api/prize.server.ts";
-  try {
-    if (!shop) throw new HttpError("Unauthorized Access", 401);
-
-    return await withCampaignLock(campaignID, async () => {
-      // Step 2: Find any credit based prize
-      const prize = prizes.find(
-        (p) =>
-          p.winningProbability.mode === 2 &&
-          p.winningProbability.value === playCount + 1,
-      );
-      if (prize) {
-        try {
-          const reservation = await unwrap<PrizeReservation>(
-            await createPrizeReservation(shop, campaignID, orderID, prize.id),
-          );
-          log(ctx, `Creating new prize reservation`, { reservation });
-          return prepareSuccessResponse(prize, "Prize Generated Successfully");
-        } catch (err) {
-          // Unique constraint violated — another concurrent request beat us
-          // Fall through to probability selection
-          log(ctx, "Reservation race lost, falling through to probability", {
-            prizeID: prize.id,
-            orderID,
-          });
-        }
-      }
-
-      // Step 3: Find any probability based prize
-      const weightedPrizes = prizes.filter(
-        (p) =>
-          p.winningProbability.mode === 1 &&
-          p.winningProbability.value 
-      );
-
-      const totalWeight = weightedPrizes.reduce(
-        (sum, p) => sum + (p.winningProbability.value || 0),
-        0,
-      );
-
-      let random = Math.random() * totalWeight;
-      for (const prize of weightedPrizes) {
-        random -= prize.winningProbability.value || 0;
-        if (random <= 0) {
-          return prepareSuccessResponse(prize, "Prize Generated Successfully");
-        }
-      }
-
-      return prepareSuccessResponse(
-        prizes.find((p) => p.type === 4) || prizes[0],
-        "Prize Generated Successfully",
-      );
-    });
-  } catch (err) {
-    const errMsg = "Failed to Generate Prize";
-    if (err instanceof HttpError) {
-      error(ctx, errMsg, `${err.message} ${err.status} ${getStatusText(err.status)}`);
-    }
-    error(ctx, errMsg, `${err} ${500} ${getStatusText(500)}`);
-    return prepareFailedResponse(err, errMsg);
-  }
-};
-
 export {
   getPrizeByID,
   getPrizesByCampaignID,
-  addPrizeToOrder,
-  generatePrize,
 };

@@ -52,51 +52,35 @@ model Prize {
   campaignID Int
   campaign   GamificationCampaign? @relation(fields: [campaignID], references: [id], onDelete: Cascade)
 
-  winnings          PrizeWinning[]
-  prizeReservations PrizeReservation[]
+  sessions GameSession[]
 
   @@index([imageFileID])
   @@index([campaignID])
 }
 
-model PrizeWinning {
-  id Int @id @default(autoincrement())
-
-  prizeID       Int
-  prize         Prize @relation(fields: [prizeID], references: [id], onDelete: Cascade)
-  prizeSnapshot Json
-
-  orderAndPrizeID BigInt
-  orderAndPrize   OrderAndPrize @relation(fields: [orderAndPrizeID], references: [id], onDelete: Cascade)
-
-  createAt               DateTime              @default(now())
-  gamificationCampaign   GamificationCampaign? @relation(fields: [gamificationCampaignId], references: [id])
-  gamificationCampaignId Int?
-
-  @@index([orderAndPrizeID])
-  @@index([prizeID])
+enum GamePlayStatus {
+  PENDING
+  COMPLETED
 }
 
-model PrizeReservation {
-  id   Int    @id @default(autoincrement())
-  shop String
+model GameSession {
+  id          Int            @id @default(autoincrement())
+  sessionID   String         @unique
+  status      GamePlayStatus @default(PENDING)
+  playNumber  Int?
+  createdAt   DateTime       @default(now())
+  completedAt DateTime?
 
-  prizeID Int
-  prize   Prize @relation(fields: [prizeID], references: [id], onDelete: Cascade)
+  prizeID       Int?
+  prize         Prize? @relation(fields: [prizeID], references: [id], onDelete: Cascade)
+  prizeSnapshot Json?
 
   orderAndPrizeID BigInt
   orderAndPrize   OrderAndPrize @relation(fields: [orderAndPrizeID], references: [id], onDelete: Cascade)
 
-  campaignID Int
-  campaign   GamificationCampaign? @relation(fields: [campaignID], references: [id], onDelete: Cascade)
-
-  expiresAt DateTime
-  claimed   Boolean  @default(false)
-  createAt  DateTime @default(now())
-
-  @@index([orderAndPrizeID])
   @@index([prizeID])
-  @@index([campaignID])
+  @@index([orderAndPrizeID])
+  @@index([sessionID])
 }
 
 model GamificationCampaign {
@@ -112,10 +96,8 @@ model GamificationCampaign {
   createdAt       DateTime  @default(now())
   deletedAt       DateTime?
 
-  prizes            Prize[]
-  ordersAndPrizes   OrderAndPrize[]
-  prizeWinnings     PrizeWinning[]
-  prizeReservations PrizeReservation[]
+  prizes          Prize[]
+  ordersAndPrizes OrderAndPrize[]
 }
 
 model OrderAndPrize {
@@ -131,11 +113,10 @@ model OrderAndPrize {
   createdAt       DateTime @default(now())
   status          Int      @default(0) // 0 = active, 1 = cancelled, 2 = refunded, 3 = partially refunded
 
-  prizes PrizeWinning[]
+  sessions GameSession[]
 
-  campaignID        Int
-  campaign          GamificationCampaign? @relation(fields: [campaignID], references: [id], onDelete: Cascade)
-  prizeReservations PrizeReservation[]
+  campaignID Int
+  campaign   GamificationCampaign? @relation(fields: [campaignID], references: [id], onDelete: Cascade)
 
   @@index([campaignID])
 }

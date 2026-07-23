@@ -250,7 +250,7 @@ export default function OrdersAndPrizesWon() {
               orders as unknown as (IOrderAndPrize &
                 Pick<
                   IOrder,
-                  "orderNumber" | "gameToken" | "hmac" | "gameLink"
+                  "orderNumber" | "gameLink"
                 >)[]
             }
           />

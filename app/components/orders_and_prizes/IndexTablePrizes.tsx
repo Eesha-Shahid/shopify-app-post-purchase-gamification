@@ -18,7 +18,7 @@ import {
 
 interface IndexTablePrizesProps {
   orders: (IOrderAndPrize &
-    Pick<IOrder, "orderNumber" | "gameToken" | "hmac" | "gameLink">)[];
+    Pick<IOrder, "orderNumber" | "gameLink">)[];
   isLoading: boolean;
 }
 
@@ -27,7 +27,7 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<
     | (IOrderAndPrize &
-        Pick<IOrder, "orderNumber" | "gameToken" | "hmac" | "gameLink">)
+        Pick<IOrder, "orderNumber" | "gameLink">)
     | null
   >(null);
 

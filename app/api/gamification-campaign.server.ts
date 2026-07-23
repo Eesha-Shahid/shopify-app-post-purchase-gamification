@@ -396,23 +396,10 @@ const updateGamificationCampaign = async (
       ).map((p) => [p.id, p]),
     );
 
-    // Array to track target prize IDs where mode is 2 and value changed
-    const probabilityChangedPrizeIds: number[] = [];
-
     const toUpdate = processedPrizes
       .filter((prize) => prize.id && previousIds.has(prize.id))
       .map((prize) => {
         const { id, imageFileID, ...rest } = prize;
-
-        const oldPrize = existingPrizesMap.get(id!);
-        if (
-          prize.winningProbabilityMode === 2 &&
-          oldPrize &&
-          oldPrize.winningProbabilityValue !== prize.winningProbabilityValue
-        ) {
-          probabilityChangedPrizeIds.push(id!);
-        }
-
         return {
           where: { id: id! },
           data: {
@@ -449,16 +436,6 @@ const updateGamificationCampaign = async (
         },
       },
     });
-
-    if (probabilityChangedPrizeIds.length > 0) {
-      await db.prizeReservation.deleteMany({
-        where: {
-          prizeID: {
-            in: probabilityChangedPrizeIds,
-          },
-        },
-      });
-    }
 
     const [deleteResponse] = await resolveAll([
       deleteFiles(admin, fileIdsToDelete, {

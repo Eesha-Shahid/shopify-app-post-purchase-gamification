@@ -1,7 +1,7 @@
 import {
   getOrderAndPrizeByToken,
-  getActiveGamificationCampaign,
   getWidgetSettings,
+  getGameSession,
 } from "app/api";
 import {
   authenticateExternal,
@@ -36,6 +36,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     allowedOrigin: process.env.VITE_APP_URL,
     origin: request.headers.get("origin"),
   });
+
   if (request.method === "OPTIONS") {
     return new Response(null, {
       status: 200,
@@ -58,7 +59,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { shop, token } = authenticate.data;
 
   try {
-    // Fetch Details Using Token
+    // Fetch Order Details
     const orderAndPrizeResponse = await getOrderAndPrizeByToken(shop, token);
     const orderAndPrizeResult = await orderAndPrizeResponse.json();
     if (!orderAndPrizeResponse.ok) {
@@ -72,12 +73,19 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     }
     const orderAndPrize = orderAndPrizeResult.data;
 
-    const [campaign, widgetResponse] = await resolveAll([
-      getActiveGamificationCampaign(shop),
-      getWidgetSettings(shop),
-    ]);
-    if (campaign.error) throw new Error(campaign.error);
+    // Fetch Widget Details
+    const [widgetResponse] = await resolveAll([getWidgetSettings(shop)]);
     if (widgetResponse.error) throw new Error(widgetResponse.error);
+
+    // Fetch Session Details
+    const url = new URL(request.url);
+    const sessionId = url.searchParams.get("sessionId");
+    const sessionResponse = await getGameSession(sessionId === "null" ? null : sessionId);
+    const sessionResult = await sessionResponse.json();
+    if (!sessionResponse.ok && sessionResponse.status !== 400 && sessionResponse.status !== 404) {
+      throw new HttpError(sessionResult.error);
+    }
+
     return await withCors(
       request,
       prepareSuccessResponse(
@@ -86,7 +94,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
             selectedGame: orderAndPrize.selectedGame,
             prizes: orderAndPrize.prizes.map((prize: IPrize) => ({
               name: prize.name,
-              imageFile: prize.imageFile
+              imageFile: prize.imageFile,
             })),
             remainingCredit: orderAndPrize.remainingCredit,
             expired: orderAndPrize.expired,
@@ -98,6 +106,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
               !orderAndPrize.expired &&
               widgetResponse.data.iconDisplay === "enabled",
           },
+          session: sessionResult.data,
         },
         "Game Details Fetched Successfully.",
       ),

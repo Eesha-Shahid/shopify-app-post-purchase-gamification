@@ -195,6 +195,7 @@ export interface PrizeSnapshot {
   message?: string;
   type: number;
   imageFileID?: string;
+  discountCode?: string;
 }
 
 export interface IUsageRecord {

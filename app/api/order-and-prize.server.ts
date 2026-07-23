@@ -3,7 +3,7 @@ import { HttpError } from "app/utils/error";
 import { getFileUrl } from "app/utils/file";
 import { error, log } from "app/utils/logger";
 import { OrderStatus } from "app/constants/enums";
-import { OrderAndPrize, Prize } from "@prisma/client";
+import { GamePlayStatus, OrderAndPrize, Prize } from "@prisma/client";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import {
   unwrap,
@@ -24,13 +24,15 @@ import {
 } from "app/definitions/types";
 import {
   getOrderByID,
-  addPrizeToOrder,
+  getGameSession,
+  createGameSession,
   getActiveGamificationCampaign,
   checkGamificationCampaignExpiryStatus,
 } from "app/api";
 import { emailQueue, cartQueue, noteQueue } from "redis/queue";
 import { CartJobData, EmailJobData, NoteJobData } from "redis/types";
 import { SHOP_SHOW } from "./shopify/query";
+import NoWorkResult_ from "postcss/lib/no-work-result";
 
 const getOrdersAndPrizes = async (
   shop: string,
@@ -90,7 +92,7 @@ const getOrdersAndPrizesByCampaignID = async (
     if (!campaignID) throw new HttpError("Missing Campaign ID", 400);
     const ordersAndPrizes = await db.orderAndPrize.findMany({
       where: { campaignID: campaignID, shop: shop },
-      include: { prizes: { include: { prize: true } } },
+      include: { sessions: { include: { prize: { select: { name: true } } } } },
     });
 
     const data = await Promise.all(
@@ -101,25 +103,35 @@ const getOrdersAndPrizesByCampaignID = async (
         if (response.error) throw new Error(response.error);
         const order = response.data as IOrder;
         return {
-          ...orderAndPrize,
           id: Number(orderAndPrize.id),
           orderNumber: Number(orderAndPrize.orderNumber),
           customerID: Number(orderAndPrize.customerID),
+          status: orderAndPrize.status,
           order: {
             spentAmount: order.spentAmount,
             refundAmount: order.refundAmount,
             customerName: order.customerName,
           },
+          remainingCredit: orderAndPrize.remainingCredit,
           gameLink:
             orderAndPrize.gameToken && orderAndPrize.hmac
               ? buildGameLink(shop, orderAndPrize.gameToken, orderAndPrize.hmac)
               : null,
-          prizes: orderAndPrize.prizes.map((item) => {
-            const snapshot = item.prizeSnapshot as unknown as
-              | PrizeSnapshot
-              | undefined;
-            return snapshot ? snapshot.name : item.prize.name;
-          }),
+          prizes: orderAndPrize.sessions
+            .filter((item) => {
+              if (!item.prizeID || item.status === "PENDING") return false;
+
+              const snapshot = item.prizeSnapshot as unknown as
+                | PrizeSnapshot
+                | undefined;
+              return snapshot?.type !== 4;
+            })
+            .map((item) => {
+              const snapshot = item.prizeSnapshot as unknown as
+                | PrizeSnapshot
+                | undefined;
+              return snapshot ? snapshot.name : item.prize?.name;
+            }),
         } as unknown as Omit<IOrderAndPrize, "campaign">;
       }),
     );
@@ -144,7 +156,7 @@ const getOrderAndPrizeByID = async (
     if (!orderID) throw new HttpError("Missing Order ID", 400);
     const data = await db.orderAndPrize.findUnique({
       where: { id: orderID, shop: shop },
-      include: { campaign: true, prizes: { include: { prize: true } } },
+      include: { campaign: true, sessions: { include: { prize: true } } },
     });
     if (!data) throw new HttpError("Order And Prize Not Found", 404);
 
@@ -154,7 +166,7 @@ const getOrderAndPrizeByID = async (
       orderNumber: Number(data.orderNumber),
       customerID: Number(data.customerID),
       gameType: data.campaign?.gameType,
-      prizes: data.prizes.map(
+      prizes: data.sessions.map(
         (prize: Partial<IPrize> & { orderAndPrizeID: bigint }) => ({
           ...prize,
           orderAndPrizeID: Number(prize.orderAndPrizeID),
@@ -304,7 +316,9 @@ const createOrderAndPrize = async (
 
 const startGameSession = async (
   shop: string,
-  orderAndPrize: Pick<OrderAndPrize, "campaignID" | "remainingCredit">,
+  orderAndPrize: Pick<OrderAndPrize, "campaignID" | "remainingCredit"> & {
+    id: number;
+  },
 ): Promise<Response> => {
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
@@ -327,12 +341,24 @@ const startGameSession = async (
         type: prize.type,
       }));
 
+    let session = null;
+    if (!expired) {
+      const [gameSession] = await resolveAll([
+        createGameSession(orderAndPrize.id),
+      ]);
+      if (gameSession.error) throw new Error(gameSession.error);
+      session = gameSession.data;
+    }
+
     return prepareSuccessResponse(
       {
-        remainingCredit: orderAndPrize.remainingCredit,
-        selectedGame: campaign?.gameType,
-        expired,
-        prizes: mappedPrizes,
+        gameDetails: {
+          remainingCredit: orderAndPrize.remainingCredit,
+          selectedGame: campaign?.gameType,
+          expired,
+          prizes: mappedPrizes,
+        },
+        session,
       },
       "Game Session Started Successfully",
     );
@@ -362,6 +388,7 @@ const claimGamePrize = async (
   },
   orderAndPrize: IOrderAndPrize & { campaignID: number },
   gameType: number,
+  sessionID: string,
 ): Promise<Response> => {
   const ctx = "api/order-and-prize.server.ts";
   try {
@@ -387,6 +414,24 @@ const claimGamePrize = async (
         { success: false, expired: campaign.expired },
         "Gamification Campaign has expired!",
       );
+    }
+
+    // Step 2: Check  Session Status
+    const sessionResponse = await getGameSession(sessionID);
+    const sessionResult = await sessionResponse.json();
+    if (
+      !sessionResponse.ok &&
+      sessionResponse.status !== 400 &&
+      sessionResponse.status !== 404
+    ) {
+      throw new HttpError(sessionResult.error);
+    }
+
+    if (sessionResult.data.status === GamePlayStatus.COMPLETED) {
+      return prepareSuccessResponse({
+        success: false,
+        code: "SESSION_PROCESSED",
+      });
     } else if (gameType && gameType !== campaign.gameType) {
       return prepareSuccessResponse(
         {
@@ -442,6 +487,17 @@ const claimGamePrize = async (
           },
         });
 
+        await tx.gameSession.update({
+          where: {
+            sessionID: sessionResult.data.sessionID,
+          },
+          data: {
+            playNumber: updatedCampaign.playCount,
+            status: GamePlayStatus.COMPLETED,
+            completedAt: new Date(),
+          },
+        });
+
         let wonPrize = null;
         const creditPrize = await tx.prize.findFirst({
           where: {
@@ -469,7 +525,6 @@ const claimGamePrize = async (
 
           let random = Math.random() * totalWeight;
           for (const prize of weightedPrizes) {
-            console.log({ prize, random });
             random -= prize.winningProbabilityValue || 0;
             if (random <= 0) {
               wonPrize = prize;
@@ -478,40 +533,53 @@ const claimGamePrize = async (
           }
         }
 
-        const prizeFullfilment = await unwrap<{ success: boolean }>(
-          await handlePrizeFullfilment(
-            ctx,
-            { shop: context.shop!, accessToken: context.accessToken! },
-            orderID,
-            wonPrize!,
-          ),
+        const updatedGameSession = await tx.gameSession.update({
+          where: {
+            sessionID: sessionResult.data.sessionID,
+          },
+          data: {
+            prizeID: wonPrize?.id,
+            prizeSnapshot: {
+              name: wonPrize?.name,
+              message: wonPrize?.message,
+              type: wonPrize?.type,
+              discountCode: wonPrize?.discountCode,
+              imageFileID: wonPrize?.imageFileID,
+            },
+          },
+        });
+
+        await handlePrizeFullfilment(
+          ctx,
+          { shop: context.shop!, accessToken: context.accessToken! },
+          orderID,
+          wonPrize!,
         );
 
         return {
-          success: prizeFullfilment.success,
-          data: {
+          gameDetails: {
+            prize: {
+              name: wonPrize?.name,
+              message: wonPrize?.message,
+              type: wonPrize?.type,
+              discountCode: wonPrize?.discountCode,
+            },
             remainingCredit: updatedOrder.remainingCredit,
-            prize: prizeFullfilment.success
-              ? {
-                  name: wonPrize?.name,
-                  message: wonPrize?.message,
-                  type: wonPrize?.type,
-                  discountCode: wonPrize?.discountCode,
-                }
-              : null,
+          },
+          session: {
+            sessionID: updatedGameSession.sessionID,
+            status: updatedGameSession.status,
           },
         };
       },
       { timeout: 120000 },
     );
 
-    const resultData = txResult.data;
-
     return prepareSuccessResponse(
       {
-        success: txResult.success,
-        prize: resultData.prize,
-        remainingCredit: resultData.remainingCredit,
+        success: true,
+        gameDetails: txResult.gameDetails,
+        session: txResult.session
       },
       "Prize Added to Order and Prize Successfully",
     );
@@ -554,9 +622,8 @@ const handlePrizeFullfilment = async (
     let emailQueued = null;
     let noteQueued = null;
     let cartQueued = null;
-    let prizeWinning = null;
 
-    const { id, type, message, discountCode, products } = prize;
+    const { type, message, discountCode, products } = prize;
 
     if (type === 1 || type === 3) {
       const response = await fetch(
@@ -639,19 +706,6 @@ const handlePrizeFullfilment = async (
       }
     }
 
-    // Adding the prize in db
-    await measure("Add Prize To DB", async () => {
-      const [addResponse] = await resolveAll([addPrizeToOrder(orderID, id)]);
-      if (addResponse.error) {
-        prizeWinning = {
-          success,
-          error: addResponse.error,
-        };
-      } else {
-        prizeWinning = addResponse.data.prizeSnapshot;
-      }
-    });
-
     if (prize.type === 3) {
       await measure("Custom Prize", async () => {
         emailQueue.add(
@@ -695,7 +749,6 @@ const handlePrizeFullfilment = async (
           emailQueued,
           noteQueued,
           cartQueued,
-          prizeWinning,
         }).filter(([, value]) => value !== null),
       ),
     );

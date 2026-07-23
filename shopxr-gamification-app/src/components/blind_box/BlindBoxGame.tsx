@@ -89,10 +89,6 @@ export default function BlindBoxGame(): JSX.Element {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const boxContainerRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    console.log({ currentPrize })
-  }, [currentPrize])
-
   // Handle animations when box is selected
   useEffect(() => {
     if (gamePhase === "boxSelected" && selectedBoxIndex >= 0) {

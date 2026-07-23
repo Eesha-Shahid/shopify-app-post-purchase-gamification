@@ -11,7 +11,6 @@ import { getPrizeMessage } from "@src/utils";
 
 //* Prize Logic
 const mapPrizeToDisplay = (prize: IPrize): PrizeDisplay => {
-  console.log(prize);
   let icon = "";
   let defaultName = prize?.name;
   let iconImage: string | null = null;

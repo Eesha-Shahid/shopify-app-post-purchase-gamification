@@ -65,6 +65,7 @@ export const action = async ({ request }: LoaderFunctionArgs) => {
     const orderAndPrize = orderAndPrizeResult.data;
 
     const playResponse = await startGameSession(shop, {
+      id: orderAndPrize.id,
       campaignID: orderAndPrize.campaignID,
       remainingCredit: orderAndPrize.remainingCredit,
     });

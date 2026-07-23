@@ -54,9 +54,9 @@ async function fetchGameAPI(
   }
 }
 
-const getGameData = () => fetchGameAPI("start");
+const getGameData = (sessionId: string | null) => fetchGameAPI("start", { sessionId: sessionId ?? "null" });
 const startGameSession = () => fetchGameAPI("play");
-const claimGamePrize = (gameType: number) =>
-  fetchGameAPI("claim", {}, { gameType });
+const claimGamePrize = (sessionId: string, gameType: number) =>
+  fetchGameAPI("claim", {}, { sessionId, gameType });
 
 export { getGameData, startGameSession, claimGamePrize };

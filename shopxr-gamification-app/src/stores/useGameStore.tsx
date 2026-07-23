@@ -3,6 +3,7 @@ import { getGameData, startGameSession } from "@src/api";
 import { claimGamePrize } from "@src/api/game";
 import type { IPrize, IWidgetSettings } from "@src/types";
 import { ScreenPosition } from "@src/constants/enums";
+import { persist } from "zustand/middleware";
 
 interface GameState {
   gameData: {
@@ -21,147 +22,175 @@ interface GameState {
   playCount: number | null;
   selectedGame: number | null;
   expired: boolean;
+  session: {
+    sessionID?: string;
+    status: "PENDING" | "COMPLETED";
+  };
 
   fetchGameData: () => Promise<void>;
   startGameSession: () => Promise<{ success: boolean }>;
-  claimGamePrize: (
-  ) => Promise<{ success: boolean; prize?: IPrize }>;
+  claimGamePrize: () => Promise<{ success: boolean; prize?: IPrize }>;
   setState: (
     partial: Partial<GameState> | ((state: GameState) => Partial<GameState>),
   ) => void;
 }
 
-export const useGameStore = create<GameState>((set, get) => ({
-  gameData: {
-    loading: true,
-    error: null,
-  },
-  gameSession: {
-    status: "idle",
-    error: null,
-  },
-  initialized: false,
-  remainingCredit: null,
-  prizes: [],
-  currentPrize: null,
-  widgetSettings: null,
-  playCount: null,
-  selectedGame: null,
-  expired: false,
+export const useGameStore = create<GameState>()(
+  persist(
+    (set, get) => ({
+      gameData: {
+        loading: true,
+        error: null,
+      },
+      gameSession: {
+        status: "idle",
+        error: null,
+      },
+      initialized: false,
+      remainingCredit: null,
+      prizes: [],
+      currentPrize: null,
+      widgetSettings: null,
+      playCount: null,
+      selectedGame: null,
+      expired: false,
+      session: {
+        status: "PENDING",
+      },
 
-  setState: (partial) =>
-    set((state) =>
-      typeof partial === "function"
-        ? { ...state, ...partial(state) }
-        : { ...state, ...partial },
-    ),
+      setState: (partial) =>
+        set((state) =>
+          typeof partial === "function"
+            ? { ...state, ...partial(state) }
+            : { ...state, ...partial },
+        ),
 
-  fetchGameData: async () => {
-    set({ gameData: { loading: true, error: null } });
-    const game = await getGameData();
+      fetchGameData: async () => {
+        set({ gameData: { loading: true, error: null } });
+        const state = get();
+        const game = await getGameData(state.session.sessionID!);
 
-    if (game.error) {
-      set({ gameData: { loading: false, error: game.error as string } });
-    } else {
-      const { gameDetails, widgetSettings } = game.data;
-      set({
-        selectedGame: gameDetails.selectedGame,
-        remainingCredit: gameDetails.remainingCredit,
-        expired: gameDetails.expired,
-        gameData: {
-          loading: false,
-        },
-        widgetSettings: {
-          creditPerAmount: widgetSettings.creditPerAmount,
-          iconDisplay: widgetSettings ? widgetSettings.iconDisplay : "enabled",
-          iconBg: widgetSettings ? widgetSettings.iconBg : "#000000",
-          iconColor: widgetSettings ? widgetSettings.iconColor : "#ffffff",
-          position: widgetSettings
-            ? widgetSettings.position
-            : ScreenPosition.Right,
-          verticalPosVal: widgetSettings
-            ? Number(widgetSettings.verticalPosVal)
-            : 25,
-          horizontalPosVal: widgetSettings
-            ? Number(widgetSettings.horizontalPosVal)
-            : 25,
-        },
-      });
-    }
-  },
+        if (game.error) {
+          set({ gameData: { loading: false, error: game.error as string } });
+        } else {
+          const { gameDetails, widgetSettings, session } = game.data;
 
-  startGameSession: async () => {
-    set({ gameSession: { status: "loading" } });
-    const game = await startGameSession();
-
-    if (game.error) {
-      set({ gameSession: { status: "idle", error: game.error as string } });
-      return { success: false };
-    } else {
-      const {
-        remainingCredit,
-        expired,
-        selectedGame,
-        prizes
-      } = game.data;
-      set((state) => ({
-        initialized: state.selectedGame === selectedGame ? true : false,
-        gameSession: { status: "playing" },
-        remainingCredit,
-        selectedGame,
-        expired,
-        prizes,
-        currentPrize: null
-      }));
-      return { success: !expired };
-    }
-  },
-
-  claimGamePrize: async (
-  ): Promise<{
-    success: boolean;
-    prize?: IPrize;
-    expired?: boolean;
-    campaign?: { gameType: number };
-  }> => {
-    set({ gameSession: { status: "loading" } });
-
-    const state = get();
-    const gameType = state.selectedGame;
-    const response = await claimGamePrize(gameType!);
-    if (response.error) {
-      set({ gameSession: { error: response.error } });
-      return { success: false };
-    } else if (response.data) {
-      const { success, expired, prize, selectedGame, invalid, remainingCredit } = response.data;
-      if (!success) {
-        if (invalid) {
           set({
-            gameSession: { status: "playing" },
-            selectedGame,
-            initialized: false
-          })
-          return { success: false }
+            selectedGame: gameDetails.selectedGame,
+            remainingCredit: gameDetails.remainingCredit,
+            expired: gameDetails.expired,
+            session,
+            initialized: session && session.status === "PENDING",
+            gameData: {
+              loading: false,
+            },
+            widgetSettings: {
+              creditPerAmount: widgetSettings.creditPerAmount,
+              iconDisplay: widgetSettings
+                ? widgetSettings.iconDisplay
+                : "enabled",
+              iconBg: widgetSettings ? widgetSettings.iconBg : "#000000",
+              iconColor: widgetSettings ? widgetSettings.iconColor : "#ffffff",
+              position: widgetSettings
+                ? widgetSettings.position
+                : ScreenPosition.Right,
+              verticalPosVal: widgetSettings
+                ? Number(widgetSettings.verticalPosVal)
+                : 25,
+              horizontalPosVal: widgetSettings
+                ? Number(widgetSettings.horizontalPosVal)
+                : 25,
+            },
+          });
         }
-        else if (expired) {
-          set({ expired });
+      },
+
+      startGameSession: async () => {
+        set({ gameSession: { status: "loading" } });
+        const game = await startGameSession();
+
+        if (game.error) {
+          set({ gameSession: { status: "idle", error: game.error as string } });
           return { success: false };
-        }
-        else if (remainingCredit === 0) {
-          set(({
+        } else {
+          const { gameDetails, session } = game.data;
+          const { remainingCredit, expired, selectedGame, prizes } = gameDetails;
+          set((state) => ({
+            initialized: state.selectedGame === selectedGame ? true : false,
+            gameSession: { status: "playing" },
             remainingCredit,
-            initialized: false
-          }))
+            selectedGame,
+            expired,
+            prizes,
+            currentPrize: null,
+            session,
+          }));
+          return { success: !expired };
         }
-      } else {
-        set(({
-          gameSession: { status: "playing" },
-          currentPrize: prize,
-          remainingCredit,
-        }));
-        return { success: true, prize };
-      }
-    }
-    return { success: false };
-  },
-}));
+      },
+
+      claimGamePrize: async (): Promise<{
+        success: boolean;
+        prize?: IPrize;
+        expired?: boolean;
+        campaign?: { gameType: number };
+      }> => {
+        set({ gameSession: { status: "loading" } });
+        const state = get();
+        const response = await claimGamePrize(
+          state.session.sessionID!,
+          state.selectedGame!,
+        );
+        if (response.error) {
+          set({ gameSession: { error: response.error } });
+          return { success: false };
+        } else if (response.data) {
+          if (!response.data.success) {
+            const { expired, code, selectedGame, invalid, remainingCredit } =
+              response.data;
+            if (invalid) {
+              set({
+                gameSession: { status: "playing" },
+                selectedGame,
+                initialized: false,
+              });
+              return { success: false };
+            } else if (expired) {
+              set({ expired });
+              return { success: false };
+            } else if (remainingCredit === 0) {
+              set({
+                remainingCredit,
+                initialized: false,
+              });
+            } else if (code === "SESSION_PROCESSED") {
+              set({
+                gameSession: { status: "playing" },
+                session: {
+                  sessionID: undefined,
+                  status: "COMPLETED",
+                },
+                initialized: false,
+              });
+            }
+          } else {
+            const { gameDetails } = response.data;
+            set({
+              gameSession: { status: "playing" },
+              currentPrize: gameDetails.prize,
+              remainingCredit: gameDetails.remainingCredit,
+            });
+            return { success: true, prize: gameDetails.prize };
+          }
+        }
+        return { success: false };
+      },
+    }),
+    {
+      name: "game-session",
+      partialize: (state) => ({
+        session: state.session,
+      }),
+    },
+  )
+)

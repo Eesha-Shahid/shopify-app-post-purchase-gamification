@@ -5,7 +5,7 @@ import { capitalize } from "app/utils";
 
 interface OrderTableMarkupProps {
   item: (IOrderAndPrize &
-      Pick<IOrder, "orderNumber" | "gameToken" | "hmac" | "gameLink">);
+      Pick<IOrder, "orderNumber" | "gameLink">);
   onClick: () => void;
 }
 
@@ -88,7 +88,7 @@ const OrderTableMarkup = ({ item, onClick }:  OrderTableMarkupProps) => {
         {item.remainingCredit} Credit
         {item.remainingCredit !== 1 ? "s" : ""}
       </s-table-cell>
-      {item.gameToken && item.hmac && (
+      {item.gameLink && (
         <s-table-cell>
           <s-button
             disabled={item.remainingCredit === 0}

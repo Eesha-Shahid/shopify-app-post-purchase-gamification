@@ -71,11 +71,12 @@ export const action = async ({ request }: LoaderFunctionArgs) => {
     const orderAndPrize = orderAndPrizeResult.data;
 
     // Add prize to db and shopify
-    const { gameType } = await request.json();
+    const { gameType, sessionId } = await request.json();
     const addResponse = await claimGamePrize(
       { shop, accessToken },
       orderAndPrize,
-      Number(gameType)
+      Number(gameType),
+      sessionId
     );
     const addResult = await addResponse.json();
     if (addResult.error)

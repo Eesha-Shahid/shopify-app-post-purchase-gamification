@@ -51,24 +51,24 @@ import { getCustomerGameData } from "./proxy.server";
 import { getDashboardMetrics } from "./analytics.server";
 import { deleteFiles, uploadFile } from "./file.server";
 import {
-  addPrizeToOrder,
-  generatePrize,
   getPrizeByID,
   getPrizesByCampaignID,
 } from "./prize.server";
 import { initializeWebhooks } from "./webhooks.server";
-import {
-  createPrizeReservation,
-  deletePrizeReservation,
-  extendPrizeReservation,
-  getPrizeReservationsByCampaignID,
-  getPrizeReservationByPrizeID,
-  getPrizeReservations,
-  replacePrizeReservation,
-  getUnclaimedPrizeReservation,
-  claimPrizeReservation,
-  managePrizeReservationOnAdd,
-} from "./prize-reservation.server";
+import { getGameSession, createGameSession } from "./game-session.server";
+
+// import {
+//   createPrizeReservation,
+//   deletePrizeReservation,
+//   extendPrizeReservation,
+//   getPrizeReservationsByCampaignID,
+//   getPrizeReservationByPrizeID,
+//   getPrizeReservations,
+//   replacePrizeReservation,
+//   getUnclaimedPrizeReservation,
+//   claimPrizeReservation,
+//   managePrizeReservationOnAdd,
+// } from "./prize-reservation.server";
 
 export {
   // Product
@@ -97,20 +97,22 @@ export {
   // Prize
   getPrizeByID,
   getPrizesByCampaignID,
-  addPrizeToOrder,
-  generatePrize,
 
   // Prize Reservation
-  getPrizeReservations,
-  getPrizeReservationByPrizeID,
-  getPrizeReservationsByCampaignID,
-  createPrizeReservation,
-  deletePrizeReservation,
-  extendPrizeReservation,
-  replacePrizeReservation,
-  getUnclaimedPrizeReservation,
-  claimPrizeReservation,
-  managePrizeReservationOnAdd,
+  // getPrizeReservations,
+  // getPrizeReservationByPrizeID,
+  // getPrizeReservationsByCampaignID,
+  // createPrizeReservation,
+  // deletePrizeReservation,
+  // extendPrizeReservation,
+  // replacePrizeReservation,
+  // getUnclaimedPrizeReservation,
+  // claimPrizeReservation,
+  // managePrizeReservationOnAdd,
+
+  // Game Session
+  getGameSession,
+  createGameSession,
 
   // File
   uploadFile,
