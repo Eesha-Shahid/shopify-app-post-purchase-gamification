@@ -297,7 +297,6 @@ const createOrderAndPrize = async (
         campaign: {
           connect: { id: (campaign.data as IGamificationCampaign).id },
         },
-        prizes: { connect: [] },
       },
     });
     return prepareSuccessResponse(
