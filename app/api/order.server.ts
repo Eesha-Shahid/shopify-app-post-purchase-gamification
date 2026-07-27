@@ -29,7 +29,7 @@ const getOrderByID = async (
     const order = body.order as IShopifyOrder;
 
     const data = {
-      id: Number(order.id),
+      id: order.id,
       orderNumber: Number(order.name.replace(/^#/, "")),
       spentAmount: Number(order.totalPriceSet.shopMoney.amount),
       refundAmount: Number(order.totalRefundedSet.shopMoney.amount),
@@ -37,14 +37,14 @@ const getOrderByID = async (
       customerName: order.customer.displayName,
       customerEmail: order.customer.defaultEmailAddress?.emailAddress,
       customerPhone: order.customer.defaultPhoneNumber?.phoneNumber,
-    } as Partial<IOrder>;
+    } as Partial<IOrder> & { id: string; };
 
     return prepareSuccessResponse(data, "Fetched Order Successfully");
   } catch (error: unknown) {
     if (error instanceof HttpError) {
       return prepareFailedResponse(error.message, null, error.status);
     }
-    return prepareFailedResponse(error, "Failed to Fetch Order");
+    return prepareFailedResponse(error, `Failed to Fetch Order ${orderID}`);
   }
 };
 

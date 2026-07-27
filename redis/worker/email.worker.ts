@@ -3,7 +3,7 @@ import { Worker, type Job } from "bullmq";
 import { Redis } from "ioredis";
 import { CustomPrize, DiscountCodePrize, EmailJobData } from "../types";
 import {
-  getOrderByIDCached,
+  getOrderByID,
   sendCustomPrizeMessage,
   sendDiscountCode,
 } from "../api";
@@ -26,7 +26,7 @@ const worker = new Worker<EmailJobData>(
       case "discount_code":
       case "custom_prize": {
         const { context, orderID, prize } = data;
-        const orderResponse = await getOrderByIDCached(context, orderID);
+        const orderResponse = await getOrderByID(context, orderID);
         if (!orderResponse) {
           return { skipped: true, reason: "Invalid Order ID" };
         }

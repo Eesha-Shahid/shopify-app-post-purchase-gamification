@@ -32,7 +32,6 @@ import {
 import { emailQueue, cartQueue, noteQueue } from "redis/queue";
 import { CartJobData, EmailJobData, NoteJobData } from "redis/types";
 import { SHOP_SHOW } from "./shopify/query";
-import NoWorkResult_ from "postcss/lib/no-work-result";
 
 const getOrdersAndPrizes = async (
   shop: string,

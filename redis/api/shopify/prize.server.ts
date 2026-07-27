@@ -69,11 +69,11 @@ const getPrizesByOrderID = async (
     if (!orderID) throw new HttpError("Missing Order ID", 400);
     const data = await db.orderAndPrize.findUnique({
       where: { id: orderID, shop: shop },
-      include: { prizes: true },
+      include: { sessions: true },
     });
     if (!data) throw new HttpError("Order And Prize Not Found", 404);
 
-    const prizes = data.prizes.map((winning) => {
+    const prizes = data.sessions.map((winning) => {
       const snapshot = winning.prizeSnapshot as Partial<IPrize> & {
         products?: bigint[];
       };
@@ -148,13 +148,14 @@ const addPrizeNoteToOrder = async (
 
     const headerIndex = newNote.indexOf(header);
     if (headerIndex !== -1) {
-      const beforeHeader = newNote.substring(0, headerIndex);
-      newNote = beforeHeader.trim() + "\n\n" + prizeBlock;
+      const beforeHeader = newNote.substring(0, headerIndex).trim();
+      newNote = beforeHeader ? beforeHeader + "\n\n" + prizeBlock : prizeBlock;
     } else {
       newNote = newNote.trim()
         ? newNote.trim() + "\n\n" + prizeBlock
         : prizeBlock;
     }
+    console.log({ newNote })
 
     const [updateNoteResponse] = await resolveAll([
       updateOrderNote(context, orderID, newNote),
