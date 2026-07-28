@@ -81,6 +81,7 @@ export const useGameStore = create<GameState>()(
             expired: gameDetails.expired,
             session,
             initialized: session && session.status === "PENDING",
+            prizes: gameDetails.prizes,
             gameData: {
               loading: false,
             },

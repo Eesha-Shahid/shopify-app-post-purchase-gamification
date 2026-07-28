@@ -52,6 +52,13 @@ const getGamificationCampaigns = async (
       })),
     }));
 
+    const sessions = await db.orderAndPrize.findMany({
+      where: { campaignID: 5 },
+      include: { sessions: true }
+    })
+
+    console.log({ sessions })
+
     return prepareSuccessResponse(
       data,
       "Gamification Campaigns Fetched Successfully",

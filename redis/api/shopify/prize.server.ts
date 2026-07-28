@@ -1,4 +1,4 @@
-import { IPrize, PrizeSnapshot, ShopContext } from "app/definitions/types";
+import { PrizeSnapshot, ShopContext } from "app/definitions/types";
 import {
   prepareFailedResponse,
   prepareSuccessResponse,
@@ -73,17 +73,7 @@ const getPrizesByOrderID = async (
     });
     if (!data) throw new HttpError("Order And Prize Not Found", 404);
 
-    const prizes = data.sessions.map((winning) => {
-      const snapshot = winning.prizeSnapshot as Partial<IPrize> & {
-        products?: bigint[];
-      };
-
-      return {
-        ...snapshot,
-        orderAndPrizeID: Number(winning.orderAndPrizeID),
-        products: (snapshot.products ?? []).map((id) => Number(id)),
-      };
-    });
+    const prizes = data.sessions.map((winning) => winning.prizeSnapshot);
 
     return prepareSuccessResponse(
       prizes,
