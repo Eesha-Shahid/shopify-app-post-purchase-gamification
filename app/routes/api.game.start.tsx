@@ -14,7 +14,7 @@ import { HttpError } from "app/utils/error";
 import type { LoaderFunctionArgs } from "react-router";
 import { error, log } from "app/utils/logger";
 import { cors } from "remix-utils/cors";
-import { IPrize } from "app/definitions/types";
+import { ICouponPrize, IPrize } from "app/definitions/types";
 
 export function withCors(request: Request, response: Response) {
   return cors(request, response, {
@@ -94,6 +94,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
             selectedGame: orderAndPrize.selectedGame,
             prizes: orderAndPrize.prizes.map((prize: IPrize) => ({
               name: prize.name,
+              message: prize.message,
+              discountCode: (prize as ICouponPrize).discountCode,
+              type: prize.type,
               imageFile: prize.imageFile,
             })),
             remainingCredit: orderAndPrize.remainingCredit,

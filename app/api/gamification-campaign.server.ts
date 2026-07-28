@@ -52,12 +52,20 @@ const getGamificationCampaigns = async (
       })),
     }));
 
-    const sessions = await db.orderAndPrize.findMany({
-      where: { campaignID: 5 },
-      include: { sessions: true }
+    const campaign = await db.gamificationCampaign.findFirst({
+      where: { id: 5 },
+      select: { playCount: true }
     })
+    console.log({ playCount: campaign?.playCount })
 
-    console.log({ sessions })
+    const orderAndPrizes = await db.orderAndPrize.findMany({
+      where: { orderNumber: { in: [1598, 1599] } },
+      include: { sessions: true },
+    });
+
+    if (orderAndPrizes.length > 0) {
+      console.log({ sessions: orderAndPrizes.map((item) => item.sessions) });
+    }
 
     return prepareSuccessResponse(
       data,
