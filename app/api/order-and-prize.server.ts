@@ -218,7 +218,7 @@ const getOrderAndPrizeByToken = async (shop: string, token: string) => {
       {
         id: Number(data?.id),
         order: {
-          orderNumber: data.orderNumber
+          orderNumber: Number(data.orderNumber)
         },
         campaignID: data.campaignID,
         creditPerAmount: data.campaign?.creditPerAmount,
