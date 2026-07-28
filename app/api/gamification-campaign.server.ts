@@ -63,8 +63,11 @@ const getGamificationCampaigns = async (
       include: { sessions: true },
     });
 
+    const sessions = orderAndPrizes.map((item) => item.sessions);
+
     if (orderAndPrizes.length > 0) {
-      console.log({ sessions: orderAndPrizes.map((item) => item.sessions) });
+      console.log(`game plays: [1598]: `, sessions[0] );
+      console.log(`game plays: [1599]: `, sessions[1] );
     }
 
     return prepareSuccessResponse(
