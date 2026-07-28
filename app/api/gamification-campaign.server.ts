@@ -52,24 +52,6 @@ const getGamificationCampaigns = async (
       })),
     }));
 
-    const campaign = await db.gamificationCampaign.findFirst({
-      where: { id: 5 },
-      select: { playCount: true }
-    })
-    console.log({ playCount: campaign?.playCount })
-
-    const orderAndPrizes = await db.orderAndPrize.findMany({
-      where: { orderNumber: { in: [1598, 1599] } },
-      include: { sessions: true },
-    });
-
-    const sessions = orderAndPrizes.map((item) => item.sessions);
-
-    if (orderAndPrizes.length > 0) {
-      console.log(`game plays: [1598]: `, sessions[0] );
-      console.log(`game plays: [1599]: `, sessions[1] );
-    }
-
     return prepareSuccessResponse(
       data,
       "Gamification Campaigns Fetched Successfully",

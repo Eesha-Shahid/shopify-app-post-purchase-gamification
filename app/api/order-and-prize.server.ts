@@ -217,6 +217,9 @@ const getOrderAndPrizeByToken = async (shop: string, token: string) => {
     return prepareSuccessResponse(
       {
         id: Number(data?.id),
+        order: {
+          orderNumber: data.orderNumber
+        },
         campaignID: data.campaignID,
         creditPerAmount: data.campaign?.creditPerAmount,
         selectedGame: data.campaign?.gameType,
@@ -408,6 +411,7 @@ const claimGamePrize = async (
     );
 
     if (campaign.expired) {
+      error(ctx, `Order [${orderAndPrize.order.orderNumber}] Gamification Campaign has expired!`)
       return prepareSuccessResponse(
         { success: false, expired: campaign.expired },
         "Gamification Campaign has expired!",
@@ -426,11 +430,13 @@ const claimGamePrize = async (
     }
 
     if (sessionResult.data.status === GamePlayStatus.COMPLETED) {
+      error(ctx, `Order [${orderAndPrize.order.orderNumber}] Session Processed `)
       return prepareSuccessResponse({
         success: false,
         code: "SESSION_PROCESSED",
       });
     } else if (gameType && gameType !== campaign.gameType) {
+      error(ctx, `Order [${orderAndPrize.order.orderNumber}] Invalid Game Type `)
       return prepareSuccessResponse(
         {
           success: false,
@@ -440,6 +446,7 @@ const claimGamePrize = async (
         "Invalid Game Type",
       );
     } else if (orderAndPrize.remainingCredit <= 0) {
+      error(ctx, `Order [${orderAndPrize.order.orderNumber}] Credit Not Sufficient Enough To Deduct`)
       return prepareSuccessResponse(
         {
           success: false,
@@ -452,6 +459,7 @@ const claimGamePrize = async (
     // Step 5: Credit based prize — atomic DB writes
     const txResult = await db.$transaction(
       async (tx) => {
+        log(ctx, `Order [${orderAndPrize.order.orderNumber}] Attempting to update order...`)
         const updatedOrder = await tx.orderAndPrize.update({
           where: {
             id: orderAndPrize.id,
@@ -472,7 +480,9 @@ const claimGamePrize = async (
             },
           },
         });
+        log(ctx, `Order [${orderAndPrize.order.orderNumber}] Updated order`, updatedOrder)
 
+        log(ctx, `Order [${orderAndPrize.order.orderNumber}] Attempting to update campaign...`)
         const updatedCampaign = await tx.gamificationCampaign.update({
           where: { id: campaign.id },
           data: {
@@ -484,8 +494,10 @@ const claimGamePrize = async (
             playCount: true,
           },
         });
+        log(ctx, `Order [${orderAndPrize.order.orderNumber}] Updated campaign`, updatedCampaign)
 
-        await tx.gameSession.update({
+        log(ctx, `Order [${orderAndPrize.order.orderNumber}] Attempting to update session [1]...`)
+        const updatedSession = await tx.gameSession.update({
           where: {
             sessionID: sessionResult.data.sessionID,
           },
@@ -495,6 +507,7 @@ const claimGamePrize = async (
             completedAt: new Date(),
           },
         });
+        log(ctx, `Order [${orderAndPrize.order.orderNumber}] Updated session [1]`, updatedSession)
 
         let wonPrize = null;
         const creditPrize = await tx.prize.findFirst({
@@ -531,6 +544,7 @@ const claimGamePrize = async (
           }
         }
 
+        log(ctx, `Order [${orderAndPrize.order.orderNumber}] Attempting to update session [2]...`)
         const updatedGameSession = await tx.gameSession.update({
           where: {
             sessionID: sessionResult.data.sessionID,
@@ -546,13 +560,16 @@ const claimGamePrize = async (
             },
           },
         });
+        log(ctx, `Order [${orderAndPrize.order.orderNumber}] Updated session [2]`, updatedGameSession)
 
+        log(ctx, `Order [${orderAndPrize.order.orderNumber}] Handling prize fulfillment...`)
         await handlePrizeFullfilment(
           ctx,
           { shop: context.shop!, accessToken: context.accessToken! },
           orderID,
           wonPrize!,
         );
+        log(ctx, `Order [${orderAndPrize.order.orderNumber}] Prize fulfillment successful [2]`, updatedGameSession)
 
         return {
           gameDetails: {
@@ -693,52 +710,46 @@ const handlePrizeFullfilment = async (
         });
         break;
       }
-      case 4: {
-        return prepareSuccessResponse(
-          { success: true },
-          "Empty Prize Not Added",
-        );
+      case 3: {
+        await measure("Custom Prize", async () => {
+          emailQueue.add(
+            "custom-prize",
+            {
+              type: "custom_prize",
+              orderID,
+              context: { ...context, name },
+              prize: {
+                name: prize.name,
+                message: prize.message ?? undefined,
+                image: getFileUrl((prize as unknown as IPrize).imageFile),
+              },
+            } as EmailJobData,
+            {
+              attempts: 3,
+              backoff: { type: "exponential", delay: 2000 },
+            },
+          );
+          noteQueue.add(
+            "add-prize-note",
+            {
+              context,
+              orderID,
+            } as NoteJobData,
+            {
+              attempts: 3,
+              backoff: { type: "exponential", delay: 2000 },
+            },
+          );
+          emailQueued = true;
+          noteQueued = true;
+          success = true;
+        });
       }
       default: {
         break;
       }
     }
 
-    if (prize.type === 3) {
-      await measure("Custom Prize", async () => {
-        emailQueue.add(
-          "custom-prize",
-          {
-            type: "custom_prize",
-            orderID,
-            context: { ...context, name },
-            prize: {
-              name: prize.name,
-              message: prize.message ?? undefined,
-              image: getFileUrl((prize as unknown as IPrize).imageFile),
-            },
-          } as EmailJobData,
-          {
-            attempts: 3,
-            backoff: { type: "exponential", delay: 2000 },
-          },
-        );
-        noteQueue.add(
-          "add-prize-note",
-          {
-            context,
-            orderID,
-          } as NoteJobData,
-          {
-            attempts: 3,
-            backoff: { type: "exponential", delay: 2000 },
-          },
-        );
-        emailQueued = true;
-        noteQueued = true;
-        success = true;
-      });
-    }
     log(
       ctx,
       "Prize Fulfillment Successful",
