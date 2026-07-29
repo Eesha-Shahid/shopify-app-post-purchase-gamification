@@ -744,6 +744,7 @@ const handlePrizeFullfilment = async (
           noteQueued = true;
           success = true;
         });
+        break;
       }
       default: {
         break;
