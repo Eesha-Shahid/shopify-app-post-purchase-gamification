@@ -544,6 +544,20 @@ const claimGamePrize = async (
           }
         }
 
+        // Fallback: campaign only has credit-based (mode 2) prizes and both have
+        // already been claimed at earlier playCounts — no credit prize matches this
+        // playCount, and there's nothing weighted to fall back to. Treat as "no prize".
+        if (!wonPrize) {
+          log(ctx, `Order [${orderAndPrize.order.orderNumber}] No prize matched — defaulting to No Prize (type 4)`)
+          wonPrize = {
+            name: "No Prize",
+            message: "Better luck next time!",
+            type: 4,
+            discountCode: null,
+            products: []
+          };
+        }
+
         log(ctx, `Order [${orderAndPrize.order.orderNumber}] Attempting to update session [2]...`)
         const updatedGameSession = await tx.gameSession.update({
           where: {
@@ -627,7 +641,7 @@ const handlePrizeFullfilment = async (
   ctx: string,
   context: ShopContext,
   orderID: number,
-  prize: Prize,
+  prize: Pick<Prize, 'type' | 'name' | 'message' | 'discountCode' | 'products'> ,
 ) => {
   let success = false;
   try {
