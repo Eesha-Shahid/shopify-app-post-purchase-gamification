@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useMemo } from "react";
 import { GachaponProviderProps, GameContextType, GameState, PrizeDetail } from "./types";
 import { INoPrize, IPrize } from "app/definitions/types";
 import { getPrizeMessage } from "app/utils/game";
+import { PRIZE_LABELS, PRIZE_VALUES } from "app/constants";
 
 const GachaponContext = createContext<GameContextType | undefined>(undefined);
 
@@ -48,7 +49,6 @@ export const GachaponProvider : React.FC<GachaponProviderProps> = ({
       id: -1,
       name: "No Prize",
       type: 4,
-      message: "Better luck next time!",
       winningProbability: { mode: 1, value: 0 },
       imageFile: null,
     } as INoPrize;
@@ -58,7 +58,9 @@ export const GachaponProvider : React.FC<GachaponProviderProps> = ({
   const PRIZE_DETAILS = useMemo(
     () =>
       prizes.reduce<Record<number, PrizeDetail>>((acc, prize) => {
-        const description = getPrizeMessage(prize);
+        const description = prize.id === -1
+          ? PRIZE_VALUES[PRIZE_LABELS[4]].congratulatory_message
+          : getPrizeMessage(prize);
         acc[prize.id] = {
           name: prize.name,
           description,

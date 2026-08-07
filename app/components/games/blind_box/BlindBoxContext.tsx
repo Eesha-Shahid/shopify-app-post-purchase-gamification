@@ -8,6 +8,7 @@ import {
   PrizeDetail,
 } from "./types";
 import { getPrizeMessage } from "app/utils/game";
+import { PRIZE_LABELS, PRIZE_VALUES } from "app/constants";
 
 // Initial game state
 const initialState: GameState = {
@@ -162,7 +163,9 @@ export function BlindBoxProvider({
   const PRIZE_DETAILS = useMemo(
     () =>
       prizes.reduce<Record<number, PrizeDetail>>((acc, prize) => {
-        const description = getPrizeMessage(prize);
+        const description = prize.id === -1
+          ? PRIZE_VALUES[PRIZE_LABELS[4]].congratulatory_message
+          : getPrizeMessage(prize);
         acc[prize.id] = {
           name: prize.name,
           description,
