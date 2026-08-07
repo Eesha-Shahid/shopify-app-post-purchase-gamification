@@ -28,7 +28,7 @@ function gameReducer(state: GameState, action: GameAction): GameState {
       return {
         ...state,
         initialized: true,
-      }
+      };
     case "SELECT_BOX":
       return {
         ...state,
@@ -148,8 +148,8 @@ export function BlindBoxProvider({
   };
 
   const startGame = (): void => {
-    dispatch({ type: "INITIALIZE" })
-  }
+    dispatch({ type: "INITIALIZE" });
+  };
 
   const resetGame = (): void => {
     dispatch({ type: "RESET_GAME" });
@@ -160,20 +160,22 @@ export function BlindBoxProvider({
   };
 
   // Build prize details once per prizes array
-  const PRIZE_DETAILS = useMemo(
-    () =>
-      prizes.reduce<Record<number, PrizeDetail>>((acc, prize) => {
-        const description = prize.id === -1
-          ? PRIZE_VALUES[PRIZE_LABELS[4]].congratulatory_message
-          : getPrizeMessage(prize);
-        acc[prize.id] = {
-          name: prize.name,
-          description,
-        };
-        return acc;
-      }, {}),
-    [prizes],
-  );
+  const PRIZE_DETAILS = useMemo(() => {
+    const details = prizes.reduce<Record<number, PrizeDetail>>((acc, prize) => {
+      acc[prize.id] = {
+        name: prize.name,
+        description: getPrizeMessage(prize),
+      };
+      return acc;
+    }, {});
+
+    details[-1] = {
+      name: "No Prize",
+      description: PRIZE_VALUES[PRIZE_LABELS[4]].congratulatory_message,
+    };
+
+    return details;
+  }, [prizes]);
 
   // Context value object
   const contextValue: BlindBoxContextType = {

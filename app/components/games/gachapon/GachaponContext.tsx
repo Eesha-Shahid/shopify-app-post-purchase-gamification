@@ -1,12 +1,17 @@
 import { createContext, useContext, useState, useMemo } from "react";
-import { GachaponProviderProps, GameContextType, GameState, PrizeDetail } from "./types";
+import {
+  GachaponProviderProps,
+  GameContextType,
+  GameState,
+  PrizeDetail,
+} from "./types";
 import { INoPrize, IPrize } from "app/definitions/types";
 import { getPrizeMessage } from "app/utils/game";
 import { PRIZE_LABELS, PRIZE_VALUES } from "app/constants";
 
 const GachaponContext = createContext<GameContextType | undefined>(undefined);
 
-export const GachaponProvider : React.FC<GachaponProviderProps> = ({
+export const GachaponProvider: React.FC<GachaponProviderProps> = ({
   children,
   prizes,
   playCount,
@@ -55,20 +60,22 @@ export const GachaponProvider : React.FC<GachaponProviderProps> = ({
   };
 
   // Build prize details once per prizes array
-  const PRIZE_DETAILS = useMemo(
-    () =>
-      prizes.reduce<Record<number, PrizeDetail>>((acc, prize) => {
-        const description = prize.id === -1
-          ? PRIZE_VALUES[PRIZE_LABELS[4]].congratulatory_message
-          : getPrizeMessage(prize);
-        acc[prize.id] = {
-          name: prize.name,
-          description,
-        };
-        return acc;
-      }, {}),
-    [prizes],
-  );
+  const PRIZE_DETAILS = useMemo(() => {
+    const details = prizes.reduce<Record<number, PrizeDetail>>((acc, prize) => {
+      acc[prize.id] = {
+        name: prize.name,
+        description: getPrizeMessage(prize),
+      };
+      return acc;
+    }, {});
+
+    details[-1] = {
+      name: "No Prize",
+      description: PRIZE_VALUES[PRIZE_LABELS[4]].congratulatory_message,
+    };
+
+    return details;
+  }, [prizes]);
 
   const spin = () => {
     if (chances > 0 && gameState === "idle") {
@@ -81,7 +88,7 @@ export const GachaponProvider : React.FC<GachaponProviderProps> = ({
 
   const startGame = () => {
     setInitialized(true);
-  }
+  };
 
   const resetGame = () => {
     setChances(3);
@@ -102,7 +109,7 @@ export const GachaponProvider : React.FC<GachaponProviderProps> = ({
         spin,
         startGame,
         resetGame,
-        PRIZE_DETAILS
+        PRIZE_DETAILS,
       }}
     >
       {children}
