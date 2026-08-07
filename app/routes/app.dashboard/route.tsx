@@ -276,15 +276,21 @@ export default function Dashboard() {
 
   if (isNewUser) {
     return (
-      <s-box paddingBlock="large" paddingInline="large">
-        <WelcomeMessage
-          title="Welcome!"
-          subtitle="New to Gamification Post Purchase?"
-          message="By gamifying post purchase, it encourages customers to spend more on your store to win prizes. This increases revenue, average order value and lifetime customer value."
-          btnText="Create New Gamification Campaign"
-          onBtnClick={() => navigate("/app/create-gamification-campaign")}
-        />
-      </s-box>
+      <>
+        {!hasUsageSubscription ? (
+          <AccessRestricted />
+        ) : (
+          <s-box paddingBlock="large" paddingInline="large">
+            <WelcomeMessage
+              title="Welcome!"
+              subtitle="New to Gamification Post Purchase?"
+              message="By gamifying post purchase, it encourages customers to spend more on your store to win prizes. This increases revenue, average order value and lifetime customer value."
+              btnText="Create New Gamification Campaign"
+              onBtnClick={() => navigate("/app/create-gamification-campaign")}
+            />
+          </s-box>
+        )}
+      </>
     );
   }
 

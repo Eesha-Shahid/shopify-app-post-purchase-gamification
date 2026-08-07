@@ -5,7 +5,7 @@ import {
   GameState,
   PrizeDetail,
 } from "./types";
-import { INoPrize, IPrize } from "app/definitions/types";
+import { IPrize } from "app/definitions/types";
 import { getPrizeMessage } from "app/utils/game";
 import { PRIZE_LABELS, PRIZE_VALUES } from "app/constants";
 
@@ -50,13 +50,7 @@ export const GachaponProvider: React.FC<GachaponProviderProps> = ({
     }
 
     // Fallback: no prize
-    return {
-      id: -1,
-      name: "No Prize",
-      type: 4,
-      winningProbability: { mode: 1, value: 0 },
-      imageFile: null,
-    } as INoPrize;
+    return prizes.find((p) => p.type === 4) || prizes[0];
   };
 
   // Build prize details once per prizes array

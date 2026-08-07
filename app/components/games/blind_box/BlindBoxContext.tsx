@@ -1,5 +1,5 @@
 import { createContext, useContext, useReducer, useMemo } from "react";
-import { INoPrize, IPrize } from "app/definitions/types";
+import { IPrize } from "app/definitions/types";
 import {
   BlindBoxContextType,
   BlindBoxProviderProps,
@@ -116,14 +116,7 @@ export function BlindBoxProvider({
     }
 
     // Fallback: no prize
-    return {
-      id: -1,
-      name: "No Prize",
-      type: 4,
-      message: "Better luck next time!",
-      winningProbability: { mode: 1, value: 0 },
-      imageFile: null,
-    } as INoPrize;
+    return prizes.find((p) => p.type === 4) || prizes[0];
   };
 
   // Game action functions
