@@ -340,6 +340,7 @@ const startGameSession = async (
       .map((prize) => ({
         name: prize.name,
         type: prize.type,
+        imageFile: prize.imageFile,
       }));
 
     let session = null;
