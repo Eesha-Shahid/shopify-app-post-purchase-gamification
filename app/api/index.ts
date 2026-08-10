@@ -55,7 +55,7 @@ import {
   getPrizesByCampaignID,
 } from "./prize.server";
 import { initializeWebhooks } from "./webhooks.server";
-import { getGameSession, createGameSession } from "./game-session.server";
+import { getGameSession, createGameSession, getTotalGamePlays } from "./game-session.server";
 
 // import {
 //   createPrizeReservation,
@@ -113,6 +113,7 @@ export {
   // Game Session
   getGameSession,
   createGameSession,
+  getTotalGamePlays,
 
   // File
   uploadFile,

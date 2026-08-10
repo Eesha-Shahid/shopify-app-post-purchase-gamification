@@ -14,7 +14,8 @@ import {
   getAverageOrderValue,
   getOrdersAndPrizes,
   getOrdersList,
-  getReturningCustomerRate,
+  // getReturningCustomerRate,
+  getTotalGamePlays
 } from "app/api";
 
 const getDashboardMetrics = async (
@@ -25,12 +26,13 @@ const getDashboardMetrics = async (
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
     // 1. Fetch orders & prizes
-    const [ordersResponse, orderAndPrizeResponse] = await resolveAll([
+    const [ordersResponse, orderAndPrizeResponse, totalGamePlays] = await resolveAll([
       getOrdersList(admin, dateRange.startDate, dateRange.endDate),
       getOrdersAndPrizes(shop, dateRange.startDate, dateRange.endDate),
+      getTotalGamePlays(shop, dateRange.startDate, dateRange.endDate),
     ]);
 
-    let errors = [ordersResponse.error, orderAndPrizeResponse.error].filter(
+    let errors = [ordersResponse.error, orderAndPrizeResponse.error, totalGamePlays.error].filter(
       Boolean,
     );
     if (errors.length > 0) throw new Error(errors[0]);
@@ -42,17 +44,23 @@ const getDashboardMetrics = async (
 
     if (avgOrderValue.error) throw new Error(`Active order: ${errors[0]}`);
 
-    const [returningRate, LTV, revenueDistribution] = await resolveAll([
-      getReturningCustomerRate(
-        admin,
-        dateRange.startDate,
-        dateRange.endDate
-      ),
+    const [
+      // returningRate, 
+      LTV, revenueDistribution
+    ] = await resolveAll([
+      // getReturningCustomerRate(
+      //   admin,
+      //   dateRange.startDate,
+      //   dateRange.endDate
+      // ),
       getAverageCustomerLifetimeValue(admin, ordersResponse.data),
       getRevenueDistribution(ordersResponse.data, orderAndPrizeResponse.data),
     ]);
 
-    errors = [returningRate.error, LTV.error, revenueDistribution.error].filter(
+    errors = [
+      // returningRate.error, 
+      LTV.error, revenueDistribution.error
+    ].filter(
       Boolean,
     );
     if (errors.length > 0) throw new Error(errors[0]);
@@ -62,7 +70,8 @@ const getDashboardMetrics = async (
       {
         additionalRevenue: revenueDistribution.data.gamificationRevenue,
         averageOrderValue: avgOrderValue.data,
-        returningCustomerRate: returningRate.data,
+        // returningCustomerRate: returningRate.data,
+        totalGamePlays: totalGamePlays.data,
         averageCustomerLifetimeValue: LTV.data,
       },
       "Dashboard Metrics Fetched Successfully",

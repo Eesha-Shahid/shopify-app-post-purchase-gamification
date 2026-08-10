@@ -182,15 +182,20 @@ export const METRIC_CONFIG = [
     title: "Additional Revenue Generated From Gamification Post Purchase",
     format: (v: number) => `SGD $${round(v)}`,
   },
+  // {
+  //   key: "returningCustomerRate",
+  //   title: "Returning Customer Rate",
+  //   format: (v: number) => `${v}%`,
+  // },
+  {
+    key: "totalGamePlays",
+    title: "Total Game Plays",
+    format: (v: number) => `${v}`,
+  },
   {
     key: "averageOrderValue",
     title: "Average Order Value",
     format: (v: number) => `SGD $${round(v)}`,
-  },
-  {
-    key: "returningCustomerRate",
-    title: "Returning Customer Rate",
-    format: (v: number) => `${v}%`,
   },
   {
     key: "averageCustomerLifetimeValue",

@@ -96,7 +96,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
     const {
       averageOrderValue,
-      returningCustomerRate,
+      // returningCustomerRate,
+      totalGamePlays,
       additionalRevenue,
       averageCustomerLifetimeValue,
     } = response.data;
@@ -105,7 +106,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       metrics: {
         additionalRevenue,
         averageOrderValue,
-        returningCustomerRate,
+        // returningCustomerRate,
+        totalGamePlays,
         averageCustomerLifetimeValue,
       },
       isNewUser: false,
