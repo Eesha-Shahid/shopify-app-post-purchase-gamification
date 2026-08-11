@@ -40,6 +40,7 @@ import type {
   FileUploadType,
 } from "app/constants/enums";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
+import { convertCurrency } from "app/utils/currency";
 
 const stagedUploadsCreate = async (
   admin: AdminApiContext,
@@ -994,6 +995,7 @@ const resolveUsageLineItem = async (admin: AdminApiContext) => {
   }
 };
 
+// TODO: revisit after App Pricing migration
 const appUsageRecordCreate = async (
   admin: AdminApiContext,
   usageLineItem: { id: string; currencyCode: string },
@@ -1008,15 +1010,22 @@ const appUsageRecordCreate = async (
     const subscriptionCurrency = usageLineItem.currencyCode;
 
     let baseAmount: number;
+    let conversionNote = "";
+
     if (order.shopMoney.currencyCode === subscriptionCurrency) {
       baseAmount = Number(order.shopMoney.amount);
     } else if (order.presentmentMoney.currencyCode === subscriptionCurrency) {
       baseAmount = Number(order.presentmentMoney.amount);
     } else {
-      throw new Error(
-        `Currency mismatch: subscription billed in ${subscriptionCurrency}, ` +
-        `order has shop=${order.shopMoney.currencyCode} presentment=${order.presentmentMoney.currencyCode}`,
+      // Neither order currency matches the subscription's billing currency.
+      // Convert the shop's native amount to the subscription currency.
+      const rawAmount = Number(order.shopMoney.amount);
+      baseAmount = await convertCurrency(
+        rawAmount,
+        order.shopMoney.currencyCode,
+        subscriptionCurrency,
       );
+      conversionNote = ` (converted from ${rawAmount} ${order.shopMoney.currencyCode})`;
     }
 
     const amount = baseAmount * 0.019;
@@ -1024,7 +1033,7 @@ const appUsageRecordCreate = async (
       admin.graphql(APP_USAGE_RECORD_CREATE, {
         variables: {
           subscriptionLineItemId,
-          description,
+          description: description + conversionNote,
           price: { amount: amount.toFixed(2), currencyCode: subscriptionCurrency },
         },
       }),
