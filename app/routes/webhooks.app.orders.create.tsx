@@ -170,6 +170,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
           lineItemId: usageLineItem.id,
           currencyCode: usageLineItem.plan.pricingDetails.cappedAmount.currencyCode,
         });
+        log(ctx, "total_price_set raw", { total_price_set: payload.total_price_set });
         const [recordCreateResponse] = await resolveAll([
           appUsageRecordCreate(
             admin!,
@@ -179,8 +180,14 @@ export const action = async ({ request }: ActionFunctionArgs) => {
                 usageLineItem.plan.pricingDetails.cappedAmount.currencyCode,
             },
             {
-              shopMoney: payload.total_price_set.shop_money,
-              presentmentMoney: payload.total_price_set.presentment_money,
+              shopMoney: {
+                amount: payload.total_price_set.shop_money.amount,
+                currencyCode: payload.total_price_set.shop_money.currency,
+              },
+              presentmentMoney: {
+                amount: payload.total_price_set.presentment_money.amount,
+                currencyCode: payload.total_price_set.presentment_money.currency,
+              },
             },
             `[Order #${payload.order_number}] Credit order fee - 1.9% of ${payload.total_price_set.shop_money.amount} ${payload.total_price_set.shop_money.currency_code}`,
           ),
