@@ -24,6 +24,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/orders.create.tsx";
   try {
     const { payload, shop, admin } = await authenticate.webhook(request);
+    log(ctx, "Authenticated webhook", { shop, hasAdmin: !!admin });
+
     const orderID = payload.admin_graphql_api_id.split("/").pop();
     const customerID = payload.customer?.admin_graphql_api_id?.split("/").pop();
 
@@ -58,19 +60,27 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     // work happens at all if there's no active usage line item.
     let usageLineItem = null;
     if (admin) {
+      log(ctx, "Resolving usage line item...");
       const [resolveResponse] = await resolveAll([resolveUsageLineItem(admin)]);
+      log(ctx, "resolveUsageLineItem result", {
+        error: resolveResponse.error,
+        errorType: typeof resolveResponse.error,
+        hasData: !!resolveResponse.data,
+      });
       if (resolveResponse.error) throw new Error(resolveResponse.error);
       usageLineItem = resolveResponse.data;
+    } else {
+      log(ctx, "No admin context — skipping usage line item resolution");
     }
 
     if (!usageLineItem) {
-      log(ctx, "Skipped: shop has no active usage-based subscription", {
-        shop,
-      });
+      log(ctx, "Skipped: shop has no active usage-based subscription", { shop });
       return prepareSuccessResponse(
         null,
         "Skipped: no active usage-based subscription",
       );
+    } else {
+      log(ctx, "Usage subscription exists", { usageLineItem: JSON.stringify(usageLineItem) });
     }
 
     const gameToken = payload.checkout_token;
@@ -79,6 +89,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     let emailQueued = false;
     let usageRecord = null;
 
+    log(ctx, "Calling createOrderAndPrize...", { orderID, customerID });
     const createResponse = await createOrderAndPrize(shop, {
       id: orderID,
       orderNumber: payload.order_number,
@@ -87,36 +98,50 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       gameToken: payload.checkout_token,
       hmac: hmac,
     });
-    const createResult = await createResponse.json();
+    log(ctx, "createOrderAndPrize responded", { status: createResponse.status });
 
-    if (createResult.error && createResponse.status !== 422)
+    const createResult = await createResponse.json();
+    log(ctx, "createOrderAndPrize parsed result", {
+      error: createResult.error,
+      errorType: typeof createResult.error,
+      hasData: !!createResult.data,
+      status: createResponse.status,
+      data: createResult.data,
+    });
+
+    if (createResult.error && createResponse.status !== 422) {
+      error(ctx, "createOrderAndPrize hard error", createResult.error);
       throw new Error(createResult.error);
+    }
 
     if (createResult.error && createResponse.status === 422) {
-      log(ctx, createResult.error);
+      log(ctx, "createOrderAndPrize 422 (insufficient credit)", createResult.error);
       return prepareSuccessResponse(null, createResult.error);
-    } 
+    }
 
     if (!createResult.data) {
-      log(ctx, createResult.message ?? "No active campaign", { shop });
+      log(ctx, "No active campaign", { shop, message: createResult.message });
       return prepareSuccessResponse(null, createResult.message ?? "No active campaign");
     }
-    
+
     const { alreadyExisted, usageChargeId: existingChargeId, remainingCredit } = createResult.data;
+    log(ctx, "Destructured createResult.data", { alreadyExisted, existingChargeId, remainingCredit });
 
     // Order was already created on a prior delivery, AND the charge already went through
     if (alreadyExisted && existingChargeId) {
       log(ctx, "Skipped: order and usage charge already processed", { shop, orderId: payload.admin_graphql_api_id });
       return prepareSuccessResponse(createResult.data, "Already Fully Processed");
     }
-    
+
     if (remainingCredit >= 1) {
       const errors: string[] = [];
 
       // Only send the email on first creation — don't re-send on a retry
       if (!alreadyExisted && payload.contact_email) {
+        log(ctx, "Sending gamification email...", { to: payload.contact_email });
         try {
           const [shopResponse] = await resolveAll([getShopDetails(admin!)]);
+          log(ctx, "getShopDetails result", { error: shopResponse.error, hasData: !!shopResponse.data });
           if (shopResponse.error) throw new Error(shopResponse.error);
 
           await emailQueue.add("gamification-link", {
@@ -129,14 +154,22 @@ export const action = async ({ request }: ActionFunctionArgs) => {
             link: buildGameLink(shop, gameToken, hmac),
           } as EmailJobData);
           emailQueued = true;
+          log(ctx, "Email queued successfully");
         } catch (err: any) {
+          log(ctx, "Email queueing threw", { err: String(err), errType: typeof err });
           errors.push(
             `Sending Email to ${payload.contact_email} failed: ${err.message}`,
           );
         }
+      } else {
+        log(ctx, "Skipping email", { alreadyExisted, hasContactEmail: !!payload.contact_email });
       }
 
       try {
+        log(ctx, "Calling appUsageRecordCreate...", {
+          lineItemId: usageLineItem.id,
+          currencyCode: usageLineItem.plan.pricingDetails.cappedAmount.currencyCode,
+        });
         const [recordCreateResponse] = await resolveAll([
           appUsageRecordCreate(
             admin!,
@@ -152,6 +185,12 @@ export const action = async ({ request }: ActionFunctionArgs) => {
             `[Order #${payload.order_number}] Credit order fee - 1.9% of ${payload.total_price_set.shop_money.amount} ${payload.total_price_set.shop_money.currency_code}`,
           ),
         ]);
+        log(ctx, "appUsageRecordCreate result", {
+          error: recordCreateResponse.error,
+          errorType: typeof recordCreateResponse.error,
+          hasData: !!recordCreateResponse.data,
+          data: recordCreateResponse.data,
+        });
 
         if (recordCreateResponse.error) {
           errors.push(
@@ -159,27 +198,29 @@ export const action = async ({ request }: ActionFunctionArgs) => {
           );
         } else {
           usageRecord = { id: recordCreateResponse.data };
+          log(ctx, "Persisting usageChargeId...", { orderID, usageChargeId: recordCreateResponse.data });
           try {
             await db.orderAndPrize.update({
               where: { id: BigInt(orderID) },
               data: { usageChargeId: recordCreateResponse.data },
             });
+            log(ctx, "usageChargeId persisted successfully");
           } catch (persistErr: any) {
-            // Charge succeeded on Shopify's side but we failed to record it.
-            // Do NOT push this into `errors` as a charge failure — it isn't one,
-            // and doing so risks a retry re-charging this order. Alert separately.
             error(
               ctx,
               `CRITICAL: usage charge ${recordCreateResponse.data} succeeded for Order #${payload.order_number} but failed to persist — retry may double-charge`,
-              persistErr,
+              { persistErr: String(persistErr), persistErrType: typeof persistErr },
             );
           }
         }
       } catch (err: any) {
+        log(ctx, "appUsageRecordCreate threw", { err: String(err), errString: String(err), errType: typeof err, message: err?.message });
         errors.push(
-          `App Usage Charge for Order #${payload.order_number} failed: ${err.message}`,
+          `App Usage Charge for Order #${payload.order_number} failed: ${err?.message}`,
         );
       }
+
+      log(ctx, "Errors collected before final check", { errors, count: errors.length });
 
       if (errors.length > 0) {
         throw new Error(errors.join(" | "));
@@ -195,16 +236,22 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         "Order And Prize Created Successfully",
       );
     }
+
+    log(ctx, "remainingCredit < 1, no work to do", { remainingCredit });
     return prepareSuccessResponse(
       null,
       "Order Creationg Webhook Processed Successfully",
     );
   } catch (err) {
-    error(
-      ctx,
-      "Failed To Process Order Creation Webhook",
-      `${err} ${500} ${getStatusText(500)}`,
-    );
+    console.error("RAW ERR:", err, typeof err, err instanceof Error ? err.stack : "not an Error instance");
+    error(ctx, "Failed To Process Order Creation Webhook", {
+      err: String(err),
+      errType: typeof err,
+      isErrorInstance: err instanceof Error,
+      message: err instanceof Error ? err.message : undefined,
+      stack: err instanceof Error ? err.stack : undefined,
+      statusFallback: `${err} ${500} ${getStatusText(500)}`,
+    });
     return prepareFailedResponse(err, "Failed to Create Order And Prize");
   }
 };
