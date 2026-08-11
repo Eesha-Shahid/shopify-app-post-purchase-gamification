@@ -280,8 +280,16 @@ const createOrderAndPrize = async (
         (campaign.data as IGamificationCampaign).creditPerAmount!,
     );
 
-    if (orderAndPrizeResult.data)
-      throw new HttpError("Order And Prize Already Exists", 409);
+    if (orderAndPrizeResult.data) {
+      return prepareSuccessResponse(
+        {
+          alreadyExisted: true,
+          remainingCredit: orderAndPrizeResult.data.remainingCredit,
+          usageChargeId: orderAndPrizeResult.data.usageChargeId ?? null,
+        },
+        "Order And Prize Already Exists",
+      );
+    }      
     else if (credit <= 0)
       throw new HttpError("Credit Not Sufficient Enough To Store", 422);
 

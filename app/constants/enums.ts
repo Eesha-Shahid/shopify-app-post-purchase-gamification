@@ -288,7 +288,6 @@ export enum WebhookSubscriptionTopic {
 }
 
 export enum PlanType {
-  MonthlyPlan = 'Monthly Plan',
   UsagePlan = 'Usage Plan'
 }
 

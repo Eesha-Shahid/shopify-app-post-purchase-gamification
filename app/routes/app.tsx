@@ -38,8 +38,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     ? appSubscriptions?.some((sub) =>
         sub.lineItems?.some(
           (line) =>
-            (line.plan.pricingDetails as { terms?: string })?.terms !==
-            undefined,
+            (line.plan.pricingDetails as { __typename?: string })
+              ?.__typename === "AppUsagePricing",
         ),
       )
     : false;

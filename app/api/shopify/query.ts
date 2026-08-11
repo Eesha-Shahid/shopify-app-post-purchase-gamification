@@ -5,6 +5,14 @@ export const GET_CURRENT_APP = `
       activeSubscriptions {
         lineItems {
           id
+          plan {
+            pricingDetails {
+              __typename
+              ... on AppUsagePricing {
+                cappedAmount { amount currencyCode }
+              }
+            }
+          }
           usageRecords (first:20) {
             nodes {
               id

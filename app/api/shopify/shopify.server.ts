@@ -970,31 +970,69 @@ const getAppUsageRecords = async (
   }
 };
 
-const appUsageRecordCreate = async (
-  admin: AdminApiContext,
-  amount: number,
-  description: string,
-) => {
+const findUsageLineItem = (activeSubscriptions: any[]) => {
+  for (const sub of activeSubscriptions) {
+    const lineItem = sub.lineItems?.find(
+      (li: any) => li.plan?.pricingDetails?.__typename === "AppUsagePricing",
+    );
+    if (lineItem) return lineItem;
+  }
+  return null;
+};
+
+const resolveUsageLineItem = async (admin: AdminApiContext) => {
   try {
     const [appResponse] = await resolveAll([admin.graphql(GET_CURRENT_APP)]);
     if (appResponse.error) throw new Error(appResponse.error);
 
-    const subscriptionLineItemId =
-      appResponse.data.currentAppInstallation.activeSubscriptions[0]
-        .lineItems[0].id;
+    const usageLineItem = findUsageLineItem(
+      appResponse.data.currentAppInstallation.activeSubscriptions,
+    );
+    return prepareSuccessResponse(usageLineItem, usageLineItem ? "Found" : "Not found");
+  } catch (error) {
+    return prepareFailedResponse(error, "Failed to Resolve Usage Line Item");
+  }
+};
 
+const appUsageRecordCreate = async (
+  admin: AdminApiContext,
+  usageLineItem: { id: string; currencyCode: string },
+  order: {
+    shopMoney: { amount: string; currencyCode: string };
+    presentmentMoney: { amount: string; currencyCode: string };
+  },
+  description: string,
+) => {
+  try {
+    const subscriptionLineItemId = usageLineItem.id;
+    const subscriptionCurrency = usageLineItem.currencyCode;
+
+    let baseAmount: number;
+    if (order.shopMoney.currencyCode === subscriptionCurrency) {
+      baseAmount = Number(order.shopMoney.amount);
+    } else if (order.presentmentMoney.currencyCode === subscriptionCurrency) {
+      baseAmount = Number(order.presentmentMoney.amount);
+    } else {
+      throw new Error(
+        `Currency mismatch: subscription billed in ${subscriptionCurrency}, ` +
+        `order has shop=${order.shopMoney.currencyCode} presentment=${order.presentmentMoney.currencyCode}`,
+      );
+    }
+
+    const amount = baseAmount * 0.019;
     const [createResponse] = await resolveAll([
       admin.graphql(APP_USAGE_RECORD_CREATE, {
         variables: {
           subscriptionLineItemId,
-          description: description,
-          price: { amount: amount.toFixed(2), currencyCode: "USD" },
+          description,
+          price: { amount: amount.toFixed(2), currencyCode: subscriptionCurrency },
         },
       }),
     ]);
     if (createResponse.error) {
       throw new Error(createResponse.error);
     }
+
     const { appUsageRecord, userErrors } =
       createResponse.data.appUsageRecordCreate;
 
@@ -1036,4 +1074,5 @@ export {
   getAppUsageRecords,
   appUsageRecordCreate,
   getShopDetails,
+  resolveUsageLineItem
 };

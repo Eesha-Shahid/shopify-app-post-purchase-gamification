@@ -33,6 +33,7 @@ import {
   appUsageRecordCreate,
   createWebhookSubscription,
   deleteWebhookSubscription,
+  resolveUsageLineItem,
 } from "./shopify/shopify.server";
 
 import {
@@ -143,6 +144,7 @@ export {
 
   // Billing
   appUsageRecordCreate,
+  resolveUsageLineItem,
 
   // Shop
   getShopDetails,

@@ -19,23 +19,19 @@ const shopify = shopifyApp({
   sessionStorage: new PrismaSessionStorage(prisma),
   distribution: AppDistribution.AppStore,
   billing: {
-    [PlanType.MonthlyPlan] : {
+    [PlanType.UsagePlan]: {
       lineItems: [
         {
-          amount: 5,
+          amount: 1,
           currencyCode: 'USD',
           interval: BillingInterval.Every30Days,
-        }
-      ],
-    },
-    [PlanType.UsagePlan] : {
-      lineItems: [
+        },
         {
-          amount: 5000,
+          amount: 100000,
           currencyCode: 'USD',
           interval: BillingInterval.Usage,
-          terms: '1.9% of the total amount'
-        }
+          terms: '1.9% of the total amount',
+        },
       ],
     },
   },
