@@ -25,7 +25,6 @@ export type IRootData = {
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, billing } = await authenticate.admin(request);
   const { appSubscriptions } = await billing.check();
-  console.log(JSON.stringify(appSubscriptions, null, 2));
 
   // const subscription = appSubscriptions[0];
   // await billing.cancel({
@@ -35,7 +34,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   // });
   // console.log("Subscription cancelled for testing purposes:", subscription);
 
-  const originalHasUsageSubscription = appSubscriptions
+  const hasUsageSubscription = appSubscriptions
   ? appSubscriptions?.some((sub) =>
       sub.lineItems?.some(
         (line) =>
@@ -43,18 +42,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       ),
     )
   : false;
-
-  const hasUsageSubscription = appSubscriptions
-    ? appSubscriptions?.some((sub) =>
-        sub.lineItems?.some(
-          (line) =>
-            (line.plan.pricingDetails as { __typename?: string })
-              ?.__typename === "AppUsagePricing",
-        ),
-      )
-    : false;
-
-  console.log({ originalHasUsageSubscription, hasUsageSubscription })
 
   const [shop] = await resolveAll([getShopDetails(admin)]);
   if (shop.error) throw new Error(shop.error);
