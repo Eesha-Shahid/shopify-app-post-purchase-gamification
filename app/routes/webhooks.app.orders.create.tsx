@@ -182,11 +182,11 @@ export const action = async ({ request }: ActionFunctionArgs) => {
             {
               shopMoney: {
                 amount: payload.total_price_set.shop_money.amount,
-                currencyCode: payload.total_price_set.shop_money.currency,
+                currencyCode: payload.total_price_set.shop_money.currency_code,
               },
               presentmentMoney: {
                 amount: payload.total_price_set.presentment_money.amount,
-                currencyCode: payload.total_price_set.presentment_money.currency,
+                currencyCode: payload.total_price_set.presentment_money.currency_code,
               },
             },
             `[Order #${payload.order_number}] Credit order fee - 1.9% of ${payload.total_price_set.shop_money.amount} ${payload.total_price_set.shop_money.currency_code}`,
