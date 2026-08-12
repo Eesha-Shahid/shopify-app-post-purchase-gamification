@@ -8,7 +8,7 @@ import { orderQueue } from "redis/queue";
 export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/orders.create.tsx";
   try {
-    const { payload, shop } = await authenticate.webhook(request);
+    const { payload, shop, session } = await authenticate.webhook(request);
 
     const orderID = payload.admin_graphql_api_id?.split("/").pop();
     const customerID = payload.customer?.admin_graphql_api_id?.split("/").pop();
@@ -25,7 +25,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     await orderQueue.add(
       "process-order",
       {
-        shop,
+        context: { shop, accessToken: session?.accessToken },
         orderID,
         orderNumber: payload.order_number,
         customerID,
