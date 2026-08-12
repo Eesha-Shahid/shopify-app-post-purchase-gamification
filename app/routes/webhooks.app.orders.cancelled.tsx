@@ -1,64 +1,37 @@
+// app/routes/webhooks.app.orders.cancelled.tsx
 import type { ActionFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
-import {
-  getStatusText,
-  prepareFailedResponse,
-  prepareSuccessResponse,
-  resolveAll,
-} from "app/utils";
+import { prepareFailedResponse } from "app/utils";
 import { error, log } from "app/utils/logger";
-import { updateOrderStatus } from "app/api";
+import { orderStatusQueue } from "redis/queue";
 import { OrderStatus } from "app/constants/enums";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/orders.cancelled.tsx";
   try {
-    const { admin, payload, shop } = await authenticate.webhook(request);
-    if (!admin) {
-      return prepareFailedResponse(
-        "Unauthorized Access",
-        "Failed to Process Refund Creation Webhook",
-        401,
-      );
+    const { payload, shop } = await authenticate.webhook(request);
+
+    const orderID = payload.admin_graphql_api_id?.split("/").pop();
+    if (!orderID) {
+      log(ctx, "Skipped: no order id on cancel payload", { shop });
+      return new Response(null, { status: 200 });
     }
 
-    const order = {
-      id: payload.admin_graphql_api_id.split("/").pop(),
-      orderNumber: payload.order_number,
-    };
-    log(ctx, "Received Order Cancelled Webhook", {
-      shop,
-      order,
-    });
-    const [cancelResponse] = await resolveAll([
-      updateOrderStatus(admin, shop, order.id, OrderStatus.Cancelled),
-    ]);
-    if (cancelResponse.error) {
-      throw new Error(cancelResponse.error);
-    }
-    log(ctx, "Successfully Cancelled Order and Reset Credits", {
-      shop,
-      order: {
-        ...order,
-        remainingCredit: cancelResponse.data.remainingCredit,
-      },
-    });
-    return prepareSuccessResponse(
+    await orderStatusQueue.add(
+      "update-status",
+      { shop, orderID, status: OrderStatus.Cancelled, orderNumber: payload.order_number },
       {
-        order: order.orderNumber,
-        remainingCredit: cancelResponse.data.remainingCredit,
+        jobId: `order-status-${shop}-${orderID}-cancel`,
+        attempts: 5,
+        backoff: { type: "exponential", delay: 5000 },
+        removeOnFail: false,
       },
-      "Successfully Processed Order Cancelled Webhook",
     );
+
+    log(ctx, "Cancellation queued for processing", { shop, orderID });
+    return new Response(null, { status: 200 });
   } catch (err) {
-    error(
-      ctx,
-      "Failed To Process Order Cancelled Webhook",
-      `${err} ${500} ${getStatusText(500)}`,
-    );
-    return prepareFailedResponse(
-      err,
-      "Failed to Process Order Cancelled Webhook",
-    );
+    error(ctx, "Failed to enqueue order cancellation", { err: String(err) });
+    return prepareFailedResponse(err, "Failed to Queue Order Cancellation");
   }
 };

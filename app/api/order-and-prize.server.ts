@@ -818,7 +818,15 @@ const updateOrderStatus = async (
       include: { campaign: true },
     });
 
-    if (!result) throw new HttpError("Invalid Order ID", 404);
+    if (!result) {
+      // Not every order gets a row here — only ones that earned credit.
+      // A cancel/refund on an order that never qualified is expected,
+      // not an error.
+      return prepareSuccessResponse(
+        { skipped: true },
+        "No credit-bearing order found for this ID — nothing to update",
+      );
+    }
 
     let remainingCredit = result.remainingCredit ?? 0;
     let newStatus: OrderStatus = status;

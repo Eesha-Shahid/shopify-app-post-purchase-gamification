@@ -1,67 +1,45 @@
-import { updateOrderStatus } from "app/api";
-import { OrderStatus } from "app/constants/enums";
-import { authenticate } from "app/shopify.server";
-import {
-  getStatusText,
-  prepareFailedResponse,
-  prepareSuccessResponse,
-  resolveAll,
-} from "app/utils";
+// app/routes/webhooks.app.refunds.create.tsx
+import type { ActionFunctionArgs } from "react-router";
+import { authenticate } from "../shopify.server";
+import { prepareFailedResponse } from "app/utils";
 import { error, log } from "app/utils/logger";
-import { ActionFunctionArgs } from "react-router";
+import { orderStatusQueue } from "redis/queue";
+import { OrderStatus } from "app/constants/enums";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/refunds.create.tsx";
   try {
-    const { admin, payload, shop } = await authenticate.webhook(request);
-    if (!admin) {
-      return prepareFailedResponse(
-        "Unauthorized Access",
-        "Failed to Process Refund Creation Webhook",
-        401,
-      );
-    }
-    const order = {
-      id: payload.transactions[0].order_id,
-      refund: payload.refund_line_items,
-    };
-    log(ctx, "Received Refund Creation Webhook", {
-      shop,
-      order,
-    });
+    const { payload, shop } = await authenticate.webhook(request);
 
-    const [refundResponse] = await resolveAll([
-      updateOrderStatus(
-        admin,
-        shop,
-        order.id,
-        OrderStatus.Refunded,
-      ),
-    ]);
-    if (refundResponse.error) {
-      throw new Error(refundResponse.error);
+    const orderID = payload.transactions?.[0]?.order_id;
+    if (!orderID) {
+      log(ctx, "Skipped: no order id on refund payload (empty transactions)", { shop });
+      return new Response(null, { status: 200 });
     }
-    log(ctx, "Successfully Refunded Order and Reset Credits", {
-      shop,
-      order: { ...order, remainingCredit: refundResponse.data.remainingCredit },
-    });
-    return prepareSuccessResponse(
+
+    await orderStatusQueue.add(
+      "update-status",
       {
-        order: order.id,
-        refund: order.refund,
-        remainingCredit: refundResponse.data.remainingCredit,
+        shop,
+        orderID: String(orderID),
+        status: OrderStatus.Refunded,
+        refundLineItems: payload.refund_line_items,
       },
-      "Successfully Processed Order Cancelled Webhook",
+      {
+        // NOTE: not deduped by refund ID — a shop can issue multiple partial
+        // refunds against the same order, each needing its own recalculation.
+        // jobId intentionally includes a per-webhook-delivery marker instead.
+        jobId: `order-status-${shop}-${orderID}-refund-${payload.id ?? Date.now()}`,
+        attempts: 5,
+        backoff: { type: "exponential", delay: 5000 },
+        removeOnFail: false,
+      },
     );
+
+    log(ctx, "Refund queued for processing", { shop, orderID });
+    return new Response(null, { status: 200 });
   } catch (err) {
-    error(
-      ctx,
-      "Failed To Process Refund Creation Webhook",
-      `${err} ${500} ${getStatusText(500)}`,
-    );
-    return prepareFailedResponse(
-      err,
-      "Failed to Process Refund Creation Webhook",
-    );
+    error(ctx, "Failed to enqueue refund", { err: String(err) });
+    return prepareFailedResponse(err, "Failed to Queue Refund");
   }
 };
