@@ -14,10 +14,16 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
     return new Response(null, { status: 200 });
   } catch (err) {
+    // If Shopify’s auth util already produced a Response (e.g. 401),
+    // return it directly instead of turning it into 500.
+    if (err instanceof Response) {
+      return err;
+    }
+
     const message =
       err instanceof Error ? err.message : typeof err === "string" ? err : "";
 
-    // 🔐 If this is an HMAC/signature error, respond 401 (Unauthorized)
+    // If this is an HMAC/signature error, respond 401 (Unauthorized)
     if (message.toLowerCase().includes("hmac") ||
         message.toLowerCase().includes("signature")) {
       log(ctx, "Rejected webhook due to invalid HMAC", { message });
