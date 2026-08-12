@@ -1,4 +1,5 @@
 import { ShopContext } from "app/definitions/types";
+import { OrderStatus } from "redis/constants/enum";
 
 export type EmailData = {
   to: string;
@@ -66,3 +67,26 @@ export interface NoteJobData extends JobData {}
 export interface CartJobData extends JobData {
   products: number[];
 }
+
+export type OrderStatusJobData = {
+  context: ShopContext;
+  orderID: string;
+  orderNumber?: number;
+  status: OrderStatus.Cancelled | OrderStatus.Refunded;
+  refundLineItems?: unknown;
+};
+
+export type OrderJobData = {
+  context: ShopContext;
+  orderID: string;
+  orderNumber: number;
+  customerID: string;
+  spentAmount: string;
+  gameToken: string;
+  contactEmail?: string;
+  billingName?: string;
+  totalPriceSet: {
+    shop_money: { amount: string; currency_code: string };
+    presentment_money: { amount: string; currency_code: string };
+  };
+};

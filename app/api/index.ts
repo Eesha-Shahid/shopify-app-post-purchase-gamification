@@ -30,10 +30,8 @@ import {
 
 import {
   getShopDetails,
-  appUsageRecordCreate,
   createWebhookSubscription,
   deleteWebhookSubscription,
-  resolveUsageLineItem,
 } from "./shopify/shopify.server";
 
 import {
@@ -141,10 +139,6 @@ export {
   createWebhookSubscription,
   deleteWebhookSubscription,
   initializeWebhooks,
-
-  // Billing
-  appUsageRecordCreate,
-  resolveUsageLineItem,
 
   // Shop
   getShopDetails,

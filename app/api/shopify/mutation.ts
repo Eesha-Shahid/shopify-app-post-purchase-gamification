@@ -232,20 +232,6 @@ export const WEBHOOK_SUBSCRIPTION_UPDATE = `
   }
 `
 
-export const APP_USAGE_RECORD_CREATE = `
-  mutation appUsageRecordCreate($description: String!, $price: MoneyInput!, $subscriptionLineItemId: ID!) {
-    appUsageRecordCreate(description: $description, price: $price, subscriptionLineItemId: $subscriptionLineItemId) {
-      userErrors {
-        field
-        message
-      }
-      appUsageRecord {
-        id
-      }
-    }
-  }
-`
-
 export const APP_SUBSCRIPTION_CREATE =  `
   mutation AppSubscriptionCreate($name: String!, $lineItems: [AppSubscriptionLineItemInput!]!, $returnUrl: URL!) {
     appSubscriptionCreate(name: $name, returnUrl: $returnUrl, lineItems: $lineItems) {

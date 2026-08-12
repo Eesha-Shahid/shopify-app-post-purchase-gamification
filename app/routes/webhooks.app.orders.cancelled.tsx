@@ -9,7 +9,7 @@ import { OrderStatus } from "app/constants/enums";
 export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/orders.cancelled.tsx";
   try {
-    const { payload, shop } = await authenticate.webhook(request);
+    const { payload, shop, session } = await authenticate.webhook(request);
 
     const orderID = payload.admin_graphql_api_id?.split("/").pop();
     if (!orderID) {
@@ -19,7 +19,12 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
     await orderStatusQueue.add(
       "update-status",
-      { shop, orderID, status: OrderStatus.Cancelled, orderNumber: payload.order_number },
+      {
+        context: { shop, accessToken: session?.accessToken },
+        orderID,
+        status: OrderStatus.Cancelled,
+        orderNumber: payload.order_number,
+      },
       {
         jobId: `order-status-${shop}-${orderID}-cancel`,
         attempts: 5,

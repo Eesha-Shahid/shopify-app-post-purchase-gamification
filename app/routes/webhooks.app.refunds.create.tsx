@@ -9,18 +9,18 @@ import { OrderStatus } from "app/constants/enums";
 export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/refunds.create.tsx";
   try {
-    const { payload, shop } = await authenticate.webhook(request);
+    const { payload, shop, session } = await authenticate.webhook(request);
 
     const orderID = payload.transactions?.[0]?.order_id;
     if (!orderID) {
       log(ctx, "Skipped: no order id on refund payload (empty transactions)", { shop });
       return new Response(null, { status: 200 });
     }
-
+    
     await orderStatusQueue.add(
       "update-status",
       {
-        shop,
+        context: { shop, accessToken: session?.accessToken },
         orderID: String(orderID),
         status: OrderStatus.Refunded,
         refundLineItems: payload.refund_line_items,

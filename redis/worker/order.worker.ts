@@ -1,41 +1,23 @@
-// redis/worker/order.worker.ts
 import "dotenv/config";
 import { Worker, type Job } from "bullmq";
 import { redis } from "../client";
-import { unauthenticated } from "app/shopify.server";
 import {
-  getShopDetails,
   createOrderAndPrize,
-  appUsageRecordCreate,
-  resolveUsageLineItem,
 } from "app/api";
 import { resolveAll, signGameToken, buildGameLink } from "app/utils";
 import { emailQueue } from "../queue";
 import { log, error } from "app/utils/logger";
 import db from "app/db.server";
-import { EmailJobData } from "../types";
-
-type OrderJobData = {
-  shop: string;
-  orderID: string;
-  orderNumber: number;
-  customerID: string;
-  spentAmount: string;
-  gameToken: string;
-  contactEmail?: string;
-  billingName?: string;
-  totalPriceSet: {
-    shop_money: { amount: string; currency_code: string };
-    presentment_money: { amount: string; currency_code: string };
-  };
-};
+import { EmailJobData, OrderJobData } from "../types";
+import { getShopDetails } from "redis/api/shopify/shop.server";
+import { appUsageRecordCreate, resolveUsageLineItem } from "redis/api/shopify/billing.server";
 
 const worker = new Worker<OrderJobData>(
   "orders",
   async (job: Job<OrderJobData>) => {
     const ctx = "worker/order.worker.ts";
     const {
-      shop,
+      context,
       orderID,
       orderNumber,
       customerID,
@@ -47,29 +29,25 @@ const worker = new Worker<OrderJobData>(
     } = job.data;
 
     log(ctx, "Processing order job", {
-      shop,
+      shop: context.shop,
       orderID,
       attempt: job.attemptsMade + 1,
     });
 
-    // No request-scoped `admin` client here — this is a background job, so
-    // we need an offline-session admin client for the shop instead.
-    const { admin } = await unauthenticated.admin(shop);
-
-    const [resolveResponse] = await resolveAll([resolveUsageLineItem(admin)]);
+    const [resolveResponse] = await resolveAll([resolveUsageLineItem(context)]);
     if (resolveResponse.error) throw new Error(resolveResponse.error); // → BullMQ retry
     const usageLineItem = resolveResponse.data;
 
     if (!usageLineItem) {
       log(ctx, "Skipped: shop has no active usage-based subscription", {
-        shop,
+        shop: context.shop,
       });
       return { skipped: true, reason: "no active usage subscription" };
     }
 
     const hmac = signGameToken(gameToken);
 
-    const createResponse = await createOrderAndPrize(shop, {
+    const createResponse = await createOrderAndPrize(context.shop, {
       id: Number(orderID),
       orderNumber,
       customerID: Number(customerID),
@@ -87,7 +65,7 @@ const worker = new Worker<OrderJobData>(
       return { skipped: true, reason: createResult.error };
     }
     if (!createResult.data) {
-      log(ctx, "No active campaign", { shop, message: createResult.message });
+      log(ctx, "No active campaign", { shop: context.shop, message: createResult.message });
       return {
         skipped: true,
         reason: createResult.message ?? "No active campaign",
@@ -101,7 +79,7 @@ const worker = new Worker<OrderJobData>(
     } = createResult.data;
 
     if (alreadyExisted && existingChargeId) {
-      log(ctx, "Already fully processed", { shop, orderID });
+      log(ctx, "Already fully processed", { shop: context.shop, orderID });
       return { skipped: true, reason: "already fully processed" };
     }
 
@@ -111,13 +89,13 @@ const worker = new Worker<OrderJobData>(
 
     let emailQueued = false;
     if (!alreadyExisted && contactEmail) {
-      const [shopResponse] = await resolveAll([getShopDetails(admin)]);
+      const [shopResponse] = await resolveAll([getShopDetails(context)]);
       if (!shopResponse.error) {
         await emailQueue.add("gamification-link", {
           type: "gamification-link",
           recipient: { name: billingName ?? "there", email: contactEmail },
           sender: { name: shopResponse.data.name },
-          link: buildGameLink(shop, gameToken, hmac),
+          link: buildGameLink(context.shop, gameToken, hmac),
         } as EmailJobData);
         emailQueued = true;
       } else {
@@ -127,7 +105,7 @@ const worker = new Worker<OrderJobData>(
 
     const [recordCreateResponse] = await resolveAll([
       appUsageRecordCreate(
-        admin,
+        context,
         {
           id: usageLineItem.id,
           currencyCode:
@@ -183,7 +161,7 @@ worker.on("completed", (job) => {
 worker.on("failed", (job, err) => {
   error("ORDER", "failed", {
     jobId: job?.id,
-    shop: job?.data?.shop,
+    shop: job?.data?.context.shop,
     orderID: job?.data?.orderID,
     attemptsMade: job?.attemptsMade,
     error: err.message,

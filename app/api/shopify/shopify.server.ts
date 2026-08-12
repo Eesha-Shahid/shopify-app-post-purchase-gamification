@@ -1,14 +1,12 @@
 import { FILE_TYPE_MAP } from "app/constants";
 import {
   GET_APP_USAGE_RECORDS,
-  GET_CURRENT_APP,
   GET_FILE,
   GET_WEBHOOK_SUBSCRIPTIONS,
   SHOP_SHOW,
 } from "./query";
 import { HttpError } from "app/utils/error";
 import {
-  APP_USAGE_RECORD_CREATE,
   FILE_CREATE,
   FILE_DELETE,
   ORDER_EDIT_ADD_LINE_ITEM_DISCOUNT,
@@ -34,13 +32,16 @@ import {
 } from "app/utils";
 
 // Types
-import type { ILineItem, ShopifyMutationError, ShopContext } from "app/definitions/types";
+import type {
+  ILineItem,
+  ShopifyMutationError,
+  ShopContext,
+} from "app/definitions/types";
 import type {
   WebhookSubscriptionTopic,
   FileUploadType,
 } from "app/constants/enums";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
-import { convertCurrency } from "app/utils/currency";
 
 const stagedUploadsCreate = async (
   admin: AdminApiContext,
@@ -563,7 +564,9 @@ const incrementVariantQuantity = async (
     const body = await response.json();
     if (!response.ok || body.errors) {
       console.error("GraphQL error:", body.errors ?? body);
-      throw new Error("Failed to increment variant quantity in order from Shopify");
+      throw new Error(
+        "Failed to increment variant quantity in order from Shopify",
+      );
     }
 
     const { orderEditSetQuantity } = body.data;
@@ -649,14 +652,22 @@ const addVariantsToOrder = async (
 ) => {
   try {
     // Stage 1 - Begin Order Edit
-    const [beginResponse] = await resolveAll([beginOrderEdit(context, orderID)]);
+    const [beginResponse] = await resolveAll([
+      beginOrderEdit(context, orderID),
+    ]);
     if (beginResponse.error) throw new Error(beginResponse.error);
     const { id, lineItems } = beginResponse.data;
 
     // Stage 2 - Stage Order Edit
     for (const variantID of productVariants) {
       const [stageResponse] = await resolveAll([
-        stageOrderEdit(context, id, variantID, lineItems.nodes, allowDuplicates),
+        stageOrderEdit(
+          context,
+          id,
+          variantID,
+          lineItems.nodes,
+          allowDuplicates,
+        ),
       ]);
       if (stageResponse.error) throw new Error(stageResponse.error);
     }
@@ -758,7 +769,9 @@ const updateWebhookSubscription = async (
       response.data.webhookSubscriptionUpdate;
     if (userErrors.length > 0) {
       throw new HttpError(
-        userErrors.map((e: ShopifyMutationError) => `${e.field}: ${e.message}`).join(", "),
+        userErrors
+          .map((e: ShopifyMutationError) => `${e.field}: ${e.message}`)
+          .join(", "),
       );
     }
     return prepareSuccessResponse(
@@ -806,7 +819,9 @@ const deleteWebhookSubscription = async (
       response.data.webhookSubscriptionDelete;
     if (userErrors.length > 0) {
       throw new HttpError(
-        userErrors.map((e: ShopifyMutationError) => `${e.field}: ${e.message}`).join(", "),
+        userErrors
+          .map((e: ShopifyMutationError) => `${e.field}: ${e.message}`)
+          .join(", "),
       );
     }
 
@@ -881,7 +896,9 @@ const createWebhookSubscription = async (
 
     if (userErrors.length > 0) {
       throw new HttpError(
-        userErrors.map((e: ShopifyMutationError) => `${e.field}: ${e.message}`).join(", "),
+        userErrors
+          .map((e: ShopifyMutationError) => `${e.field}: ${e.message}`)
+          .join(", "),
       );
     }
     return prepareSuccessResponse(
@@ -971,94 +988,6 @@ const getAppUsageRecords = async (
   }
 };
 
-const findUsageLineItem = (activeSubscriptions: any[]) => {
-  for (const sub of activeSubscriptions) {
-    const lineItem = sub.lineItems?.find(
-      (li: any) => li.plan?.pricingDetails?.__typename === "AppUsagePricing",
-    );
-    if (lineItem) return lineItem;
-  }
-  return null;
-};
-
-const resolveUsageLineItem = async (admin: AdminApiContext) => {
-  try {
-    const [appResponse] = await resolveAll([admin.graphql(GET_CURRENT_APP)]);
-    if (appResponse.error) throw new Error(appResponse.error);
-
-    const usageLineItem = findUsageLineItem(
-      appResponse.data.currentAppInstallation.activeSubscriptions,
-    );
-    return prepareSuccessResponse(usageLineItem, usageLineItem ? "Found" : "Not found");
-  } catch (error) {
-    return prepareFailedResponse(error, "Failed to Resolve Usage Line Item");
-  }
-};
-
-// TODO: revisit after App Pricing migration
-const appUsageRecordCreate = async (
-  admin: AdminApiContext,
-  usageLineItem: { id: string; currencyCode: string },
-  order: {
-    shopMoney: { amount: string; currencyCode: string };
-    presentmentMoney: { amount: string; currencyCode: string };
-  },
-  description: string,
-) => {
-  try {
-    const subscriptionLineItemId = usageLineItem.id;
-    const subscriptionCurrency = usageLineItem.currencyCode;
-
-    let baseAmount: number;
-    let conversionNote = "";
-
-    if (order.shopMoney.currencyCode === subscriptionCurrency) {
-      baseAmount = Number(order.shopMoney.amount);
-    } else if (order.presentmentMoney.currencyCode === subscriptionCurrency) {
-      baseAmount = Number(order.presentmentMoney.amount);
-    } else {
-      // Neither order currency matches the subscription's billing currency.
-      // Convert the shop's native amount to the subscription currency.
-      const rawAmount = Number(order.shopMoney.amount);
-      baseAmount = await convertCurrency(
-        rawAmount,
-        order.shopMoney.currencyCode,
-        subscriptionCurrency,
-      );
-      conversionNote = ` (converted from ${rawAmount} ${order.shopMoney.currencyCode})`;
-    }
-
-    const amount = baseAmount * 0.019;
-    const [createResponse] = await resolveAll([
-      admin.graphql(APP_USAGE_RECORD_CREATE, {
-        variables: {
-          subscriptionLineItemId,
-          description: description + conversionNote,
-          price: { amount: amount.toFixed(2), currencyCode: subscriptionCurrency },
-        },
-      }),
-    ]);
-    if (createResponse.error) {
-      throw new Error(createResponse.error);
-    }
-
-    const { appUsageRecord, userErrors } =
-      createResponse.data.appUsageRecordCreate;
-
-    if (userErrors.length > 0) {
-      throw new HttpError(
-        userErrors.map((e: ShopifyMutationError) => `${e.field}: ${e.message}`).join(", "),
-      );
-    }
-    return prepareSuccessResponse(
-      appUsageRecord.id,
-      "App Usage Record Created Successfully",
-    );
-  } catch (error) {
-    return prepareFailedResponse(error, "Failed to Create App Usage Record");
-  }
-};
-
 const getShopDetails = async (admin: AdminApiContext) => {
   try {
     const [response] = await resolveAll([admin.graphql(SHOP_SHOW)]);
@@ -1081,7 +1010,5 @@ export {
   createWebhookSubscription,
   deleteWebhookSubscription,
   getAppUsageRecords,
-  appUsageRecordCreate,
   getShopDetails,
-  resolveUsageLineItem
 };
