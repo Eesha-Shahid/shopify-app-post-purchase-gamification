@@ -1,16 +1,18 @@
 import "dotenv/config";
 import { Worker, type Job } from "bullmq";
 import { redis } from "../client";
-import {
-  createOrderAndPrize,
-} from "app/api";
-import { resolveAll, signGameToken, buildGameLink } from "app/utils";
+import { resolveAll, signGameToken, buildGameLink } from "redis/utils";
 import { emailQueue } from "../queue";
-import { log, error } from "app/utils/logger";
-import db from "app/db.server";
 import { EmailJobData, OrderJobData } from "../types";
 import { getShopDetails } from "redis/api/shopify/shop.server";
-import { appUsageRecordCreate, resolveUsageLineItem } from "redis/api/shopify/billing.server";
+import {
+  createOrderAndPrize,
+  appUsageRecordCreate,
+  resolveUsageLineItem,
+} from "redis/api";
+
+import { log, error } from "app/utils/logger";
+import db from "app/db.server";
 
 const worker = new Worker<OrderJobData>(
   "orders",
@@ -65,7 +67,10 @@ const worker = new Worker<OrderJobData>(
       return { skipped: true, reason: createResult.error };
     }
     if (!createResult.data) {
-      log(ctx, "No active campaign", { shop: context.shop, message: createResult.message });
+      log(ctx, "No active campaign", {
+        shop: context.shop,
+        message: createResult.message,
+      });
       return {
         skipped: true,
         reason: createResult.message ?? "No active campaign",
