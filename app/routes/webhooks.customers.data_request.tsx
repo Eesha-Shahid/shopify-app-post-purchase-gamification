@@ -1,6 +1,6 @@
 import type { ActionFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
-import { log, error } from "app/utils/logger";
+import { log, error as logError } from "app/utils/logger";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/customers.data_request";
@@ -18,10 +18,20 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
     return new Response(null, { status: 200 });
   } catch (err) {
-    error(ctx, "Failed to handle customers/data_request webhook", {
-      err: String(err),
+    const message =
+      err instanceof Error ? err.message : typeof err === "string" ? err : "";
+
+    // 🔐 If this is an HMAC/signature error, respond 401 (Unauthorized)
+    if (message.toLowerCase().includes("hmac") ||
+        message.toLowerCase().includes("signature")) {
+      log(ctx, "Rejected webhook due to invalid HMAC", { message });
+      return new Response("Invalid HMAC", { status: 401 });
+    }
+
+    // Other errors are real server errors → 500
+    logError(ctx, "Failed to handle customers/data_request webhook", {
+      error: message,
     });
-    // Non-2xx tells Shopify to retry; keep failures rare.
     return new Response("Failed to handle webhook", { status: 500 });
   }
 };
