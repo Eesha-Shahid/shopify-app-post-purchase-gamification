@@ -13,6 +13,7 @@ import {
 } from "app/api";
 import {
   DateRangePicker,
+  ExtensionNotice,
   PageLayout,
   Typography,
   WelcomeMessage,
@@ -69,6 +70,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
     const shopSubdomain = session.shop.replace(".myshopify.com", "");
     const themeEditorUrl = `https://admin.shopify.com/store/${shopSubdomain}/themes/current/editor`;
+    // NOTE: verify this is the exact current path for the checkout editor
+    // in your Shopify admin before relying on it — see caveat below.
+    const checkoutEditorUrl = `https://admin.shopify.com/store/${shopSubdomain}/settings/checkout/editor`;
 
     const [shop] = await resolveAll([getShopDetails(admin)]);
     if (shop.error) throw new Error(shop.error);
@@ -82,6 +86,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         metrics: null,
         isNewUser: true,
         themeEditorUrl,
+        checkoutEditorUrl,
       };
     }
 
@@ -94,6 +99,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         metrics: null,
         success: false,
         themeEditorUrl,
+        checkoutEditorUrl,
       };
     }
 
@@ -121,6 +127,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       },
       isNewUser: false,
       themeEditorUrl,
+      checkoutEditorUrl,
     };
   } catch (error) {
     return { error, success: false };
@@ -139,11 +146,13 @@ export default function Dashboard() {
   const isLoading = fetcher.state !== "idle";
   const confirmationUrl = fetcher.data?.confirmationUrl;
 
-  const { metrics, isNewUser, themeEditorUrl } = useLoaderData<{
-    metrics: Record<string, any> | null;
-    isNewUser: boolean;
-    themeEditorUrl: string;
-  }>();
+  const { metrics, isNewUser, themeEditorUrl, checkoutEditorUrl } =
+    useLoaderData<{
+      metrics: Record<string, any> | null;
+      isNewUser: boolean;
+      themeEditorUrl: string;
+      checkoutEditorUrl: string;
+    }>();
 
   const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
   const [activeDateRange, setActiveDateRange] = useState<DateRange>({
@@ -170,7 +179,6 @@ export default function Dashboard() {
     const currentStart = params.get("startDate");
     const currentEnd = params.get("endDate");
 
-    // Only navigate if params are missing or differ from active range
     if (
       currentStart !== activeDateRange.since ||
       currentEnd !== activeDateRange.until
@@ -192,7 +200,6 @@ export default function Dashboard() {
 
   const renderMetrics = () => {
     return (
-      // <div key={metric.key} className="metric-card">
       <s-grid gridTemplateColumns="repeat(4, 1fr)" gap="base">
         {METRIC_CONFIG.map((metric) => {
           const data = metrics?.[metric.key];
@@ -219,7 +226,6 @@ export default function Dashboard() {
           );
         })}
       </s-grid>
-      // </div>
     );
   };
 
@@ -294,6 +300,11 @@ export default function Dashboard() {
           <AccessRestricted />
         ) : (
           <s-box paddingBlock="large" paddingInline="large">
+            <ExtensionNotice
+              themeEditorUrl={themeEditorUrl}
+              checkoutEditorUrl={checkoutEditorUrl}
+            />
+
             <WelcomeMessage
               title="Welcome!"
               subtitle="New to Gamification Post Purchase?"
@@ -313,6 +324,11 @@ export default function Dashboard() {
         <AccessRestricted />
       ) : (
         <PageLayout title="Dashboard">
+          <ExtensionNotice
+            themeEditorUrl={themeEditorUrl}
+            checkoutEditorUrl={checkoutEditorUrl}
+          />
+
           <s-stack direction="inline" gap="small" alignItems="center">
             <DateRangePicker
               since={activeDateRange.since}

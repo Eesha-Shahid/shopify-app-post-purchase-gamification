@@ -15,6 +15,7 @@ import DateRangePicker from "./DateRangePicker";
 import InlineBanner from "./InlineBanner";
 import SegmentedControl from "./SegmentedControl";
 import Typography from "./Typography";
+import { ExtensionNotice } from "./ExtensionNotice";
 
 export {
   Accordion,
@@ -33,5 +34,6 @@ export {
   PageLayout,
   PopoverDateField,
   SectionLayout,
-  Typography
+  Typography,
+  ExtensionNotice
 }
