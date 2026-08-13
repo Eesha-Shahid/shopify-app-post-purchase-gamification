@@ -39,7 +39,6 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         jobId: `order-${shop}-${orderID}`, // dedupes while a job with this id is waiting/active
         attempts: 5,
         backoff: { type: "exponential", delay: 5000 },
-        removeOnFail: false, // keep failed jobs visible for alerting/inspection
       },
     );
 

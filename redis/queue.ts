@@ -1,8 +1,22 @@
-import { Queue } from "bullmq";
+import { JobsOptions, Queue } from "bullmq";
 import { redis } from "./client";
 
-export const emailQueue = new Queue("emails", { connection: redis });
-export const noteQueue = new Queue("notes", { connection: redis });
-export const cartQueue = new Queue("cart", { connection: redis });
-export const orderQueue = new Queue("orders", { connection: redis });
-export const orderStatusQueue = new Queue("order-status", { connection: redis });
+const DEFAULT_JOB_OPTIONS = {
+  removeOnComplete: {
+    age: 60 * 60 * 24 * 7, // 7 days
+    count: 1000,
+  },
+  removeOnFail: false,
+} as JobsOptions;
+
+export const emailQueue = new Queue("emails", {
+  connection: redis,
+  defaultJobOptions: DEFAULT_JOB_OPTIONS,
+});
+export const noteQueue = new Queue("notes", { connection: redis, defaultJobOptions: DEFAULT_JOB_OPTIONS });
+export const cartQueue = new Queue("cart", { connection: redis, defaultJobOptions: DEFAULT_JOB_OPTIONS });
+export const orderQueue = new Queue("orders", { connection: redis, defaultJobOptions: DEFAULT_JOB_OPTIONS });
+export const orderStatusQueue = new Queue("order-status", {
+  connection: redis,
+  defaultJobOptions: DEFAULT_JOB_OPTIONS,
+});

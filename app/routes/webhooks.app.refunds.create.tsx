@@ -16,7 +16,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       log(ctx, "Skipped: no order id on refund payload (empty transactions)", { shop });
       return new Response(null, { status: 200 });
     }
-    
+
     await orderStatusQueue.add(
       "update-status",
       {
@@ -32,7 +32,6 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         jobId: `order-status-${shop}-${orderID}-refund-${payload.id ?? Date.now()}`,
         attempts: 5,
         backoff: { type: "exponential", delay: 5000 },
-        removeOnFail: false,
       },
     );
 
