@@ -2,8 +2,6 @@ import { FILE_TYPE_MAP } from "app/constants";
 import {
   GET_APP_USAGE_RECORDS,
   GET_FILE,
-  GET_THEME_FILE,
-  GET_THEMES,
   GET_WEBHOOK_SUBSCRIPTIONS,
   SHOP_SHOW,
 } from "./query";
@@ -1005,131 +1003,6 @@ const getShopDetails = async (admin: AdminApiContext) => {
   }
 };
 
-async function getMainThemeId(
-  admin: AdminApiContext,
-): Promise<string | undefined> {
-  try {
-    const response = await admin.graphql(GET_THEMES);
-    const responseJson = await response.json();
-
-    const themes = responseJson?.data?.themes?.edges ?? [];
-    const mainTheme = themes.find(
-      (t: { node: { role: string } }) => t.node.role === "MAIN",
-    );
-
-    return mainTheme ? mainTheme.node.id : undefined;
-  } catch (error) {
-    console.error("Failed to fetch main theme ID", error);
-    return undefined;
-  }
-}
-
-async function getSettingsData(
-  admin: AdminApiContext,
-  themeId: string,
-): Promise<Record<string, unknown> | undefined> {
-  try {
-    const response = await admin.graphql(GET_THEME_FILE, {
-      variables: { id: themeId },
-    });
-
-    const result = await response.json();
-
-    const files =
-      result?.data?.theme?.files?.nodes ??
-      ([] as Array<{
-        filename?: string;
-        body?: { __typename?: string; content?: string | null } | null;
-      }>);
-
-    const settingsFile = files.find(
-      (f: { filename: string }) => f.filename === "config/settings_data.json",
-    );
-
-    if (!settingsFile) {
-      console.warn(
-        `config/settings_data.json not found for theme ${themeId}. Files returned:`,
-        files.map((f: { filename: string }) => f.filename),
-      );
-      return undefined;
-    }
-
-    const body = settingsFile.body;
-    if (!body || body.__typename !== "OnlineStoreThemeFileBodyText") {
-      console.warn(
-        `Unexpected body type for settings_data.json: ${body?.__typename}`,
-      );
-      return undefined;
-    }
-
-    const rawContent = body.content ?? "";
-
-    // Remove a single multi-line comment block if present
-    const cleaned = rawContent.replace(/\/\*[\s\S]*?\*\//g, "");
-
-    return JSON.parse(cleaned);
-  } catch (error) {
-    console.error("Failed to fetch or parse theme settings_data.json", error);
-    return undefined;
-  }
-}
-
-function getThemeAppEmbedStatuses(parsedData: { current?: { blocks: Record<string, unknown> } } | undefined) {
-  const APP_KEY = "post-purchase-gamification";
-  const GAME_BAR_KEY = "/blocks/game-bar/";
-  const ICON_WIDGET_KEY = "/blocks/icon-widget/";
-
-  let gameBarEnabled: boolean | undefined;
-  let iconWidgetEnabled: boolean | undefined;
-
-  try {
-    const blocks = parsedData?.current?.blocks;
-    if (!blocks) {
-      // No blocks at all => both effectively disabled
-      return {
-        gameBarEnabled: false,
-        iconWidgetEnabled: false,
-        anyMissingOrDisabled: true,
-      };
-    }
-
-    for (const blockId of Object.keys(blocks)) {
-      const block = blocks[blockId];
-      const type = block?.type as string | undefined;
-      if (!type || !type.includes(APP_KEY)) continue;
-
-      const isEnabled = block.disabled !== true;
-
-      if (type.includes(GAME_BAR_KEY)) {
-        gameBarEnabled = isEnabled;
-      }
-
-      if (type.includes(ICON_WIDGET_KEY)) {
-        iconWidgetEnabled = isEnabled;
-      }
-    }
-
-    // If a specific block was never found, treat it as disabled
-    const gb = gameBarEnabled === true;
-    const iw = iconWidgetEnabled === true;
-
-    const anyMissingOrDisabled = !gb || !iw;
-
-    return {
-      gameBarEnabled: gb,
-      iconWidgetEnabled: iw,
-      anyMissingOrDisabled,
-    };
-  } catch (error) {
-    console.error("Failed to evaluate app embed statuses", error);
-    return {
-      gameBarEnabled: false,
-      iconWidgetEnabled: false,
-      anyMissingOrDisabled: true,
-    };
-  }
-}
-
 export {
   uploadToStorage,
   deleteFromStorage,
@@ -1138,7 +1011,4 @@ export {
   deleteWebhookSubscription,
   getAppUsageRecords,
   getShopDetails,
-  getMainThemeId,
-  getSettingsData,
-  getThemeAppEmbedStatuses
 };

@@ -32,9 +32,6 @@ import {
   getShopDetails,
   createWebhookSubscription,
   deleteWebhookSubscription,
-  getMainThemeId,
-  getSettingsData,
-  getThemeAppEmbedStatuses
 } from "./shopify/shopify.server";
 
 import {
@@ -127,9 +124,4 @@ export {
   getWidgetSettings,
   createWidgetSettings,
   updateWidgetSettings,
-
-  // Theme App Extension
-  getMainThemeId,
-  getSettingsData,
-  getThemeAppEmbedStatuses
 };

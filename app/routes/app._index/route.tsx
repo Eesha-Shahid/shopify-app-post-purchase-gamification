@@ -1,7 +1,12 @@
-import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
+import type {
+  ActionFunctionArgs,
+  HeadersFunction,
+  LoaderFunctionArgs,
+} from "react-router";
 import {
   useFetcher,
   useRouteLoaderData,
+  redirect as rrRedirect,
 } from "react-router";
 import { ButtonVariant, PageSize, PlanType } from "app/constants/enums";
 import { boundary } from "@shopify/shopify-app-react-router/server";
@@ -10,8 +15,13 @@ import { IRootData } from "../app";
 import { Typography } from "app/components";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { redirect } =  await authenticate.admin(request);
-  return redirect('/app/dashboard')
+  const { session, redirect } = await authenticate.admin(request);
+
+  // If the auth helper wants to redirect (for OAuth/reauth), just return that:
+  if (redirect) return redirect;
+
+  // Once authenticated, send them where you want:
+  return rrRedirect("/app/dashboard");
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
@@ -43,7 +53,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
 export default function Index() {
   const fetcher = useFetcher<{ confirmationUrl?: string }>();
-  const { hasUsageSubscription } = useRouteLoaderData("routes/app") as IRootData;
+  const { hasUsageSubscription } = useRouteLoaderData(
+    "routes/app",
+  ) as IRootData;
 
   const isLoading = fetcher.state !== "idle";
   const confirmationUrl = fetcher.data?.confirmationUrl;
@@ -74,7 +86,7 @@ export default function Index() {
                   inlineSize="fill"
                 ></s-image>
               </s-box>
-              <Typography type="heading" text='Access Restricted' size='base' />
+              <Typography type="heading" text="Access Restricted" size="base" />
 
               <s-stack direction="block" alignItems="center" rowGap="small">
                 <s-text>
@@ -112,7 +124,10 @@ export default function Index() {
   };
 
   return (
-    <s-page heading="Shopify Post Purchase Gamification" inlineSize={PageSize.Large}>
+    <s-page
+      heading="Shopify Post Purchase Gamification"
+      inlineSize={PageSize.Large}
+    >
       {hasUsageSubscription ? null : <AccessRestricted />}
     </s-page>
   );
@@ -121,4 +136,3 @@ export default function Index() {
 export const headers: HeadersFunction = (headersArgs) => {
   return boundary.headers(headersArgs);
 };
-
