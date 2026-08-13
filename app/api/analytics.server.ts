@@ -15,7 +15,8 @@ import {
   getOrdersAndPrizes,
   getOrdersList,
   // getReturningCustomerRate,
-  getTotalGamePlays
+  getTotalGamePlays,
+  getReturningCustomerRate,
 } from "app/api";
 
 const getDashboardMetrics = async (
@@ -26,51 +27,36 @@ const getDashboardMetrics = async (
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
     // 1. Fetch orders & prizes
-    const [ordersResponse, orderAndPrizeResponse, totalGamePlays] = await resolveAll([
-      getOrdersList(admin, dateRange.startDate, dateRange.endDate),
-      getOrdersAndPrizes(shop, dateRange.startDate, dateRange.endDate),
-      getTotalGamePlays(shop, dateRange.startDate, dateRange.endDate),
-    ]);
+    const [ordersResponse, orderAndPrizeResponse, totalGamePlays] =
+      await resolveAll([
+        getOrdersList(admin, dateRange.startDate, dateRange.endDate),
+        getOrdersAndPrizes(shop, dateRange.startDate, dateRange.endDate),
+        getTotalGamePlays(shop, dateRange.startDate, dateRange.endDate),
+      ]);
 
-    let errors = [ordersResponse.error, orderAndPrizeResponse.error, totalGamePlays.error].filter(
-      Boolean,
-    );
+    let errors = [
+      ordersResponse.error,
+      orderAndPrizeResponse.error,
+      totalGamePlays.error,
+    ].filter(Boolean);
     if (errors.length > 0) throw new Error(errors[0]);
 
     // 2. Metrics
-    const [avgOrderValue] = await resolveAll([
+    const [avgOrderValue, LTV, revenueDistribution] = await resolveAll([
       getAverageOrderValue(ordersResponse.data),
-    ]);
-
-    if (avgOrderValue.error) throw new Error(`Active order: ${errors[0]}`);
-
-    const [
-      // returningRate, 
-      LTV, revenueDistribution
-    ] = await resolveAll([
-      // getReturningCustomerRate(
-      //   admin,
-      //   dateRange.startDate,
-      //   dateRange.endDate
-      // ),
       getAverageCustomerLifetimeValue(admin, ordersResponse.data),
       getRevenueDistribution(ordersResponse.data, orderAndPrizeResponse.data),
     ]);
 
-    errors = [
-      // returningRate.error, 
-      LTV.error, revenueDistribution.error
-    ].filter(
-      Boolean,
-    );
+    errors = [avgOrderValue.error, LTV.error, revenueDistribution.error].filter(Boolean);
     if (errors.length > 0) throw new Error(errors[0]);
 
     // 5. Final response
     return prepareSuccessResponse(
       {
         additionalRevenue: revenueDistribution.data.gamificationRevenue,
+        monthlyRevenue: revenueDistribution.data.normalRevenue,
         averageOrderValue: avgOrderValue.data,
-        // returningCustomerRate: returningRate.data,
         totalGamePlays: totalGamePlays.data,
         averageCustomerLifetimeValue: LTV.data,
       },
@@ -92,17 +78,19 @@ const insertShopAnalytics = async (
 
     const dateRange = getMonthDateRange(year, month);
 
-    const [metrics, records] = await resolveAll([
+    const [metrics, returningRate, records] = await resolveAll([
       getDashboardMetrics(admin, shop, dateRange),
+      getReturningCustomerRate(admin, dateRange.startDate, dateRange.endDate),
       getAppUsageRecords(admin, dateRange),
     ]);
-    if (metrics.error) throw new Error(metrics.error);
-    if (records.error) throw new Error(records.error);
+    const errors = [metrics.error, returningRate.error, records.error].filter(
+      Boolean,
+    );
+    if (errors.length > 0) throw new Error(errors[0]);
 
     const {
       additionalRevenue,
       averageOrderValue,
-      returningCustomerRate,
       averageCustomerLifetimeValue,
       monthlyRevenue,
     } = metrics.data;
@@ -113,7 +101,7 @@ const insertShopAnalytics = async (
     );
 
     const aov = averageOrderValue ?? 0;
-    const rcr = returningCustomerRate ?? 0;
+    const rcr = returningRate ?? 0;
     const averageClv = averageCustomerLifetimeValue ?? 0;
     const additionalRev = additionalRevenue ?? 0;
     const monthlyRev = monthlyRevenue ?? 0;
