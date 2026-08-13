@@ -16,6 +16,7 @@ import {
   SectionLayout,
   SegmentedControl,
   Typography,
+  ExtensionNotice,
 } from "./common";
 import { WelcomeMessage } from "./dashboard";
 
@@ -68,6 +69,7 @@ export {
   PopoverDateField,
   SectionLayout,
   Typography,
+  ExtensionNotice,
 
   // Dashboard
   WelcomeMessage,
