@@ -32,6 +32,9 @@ import {
   getShopDetails,
   createWebhookSubscription,
   deleteWebhookSubscription,
+  getMainThemeId,
+  getSettingsData,
+  getThemeAppEmbedStatuses
 } from "./shopify/shopify.server";
 
 import {
@@ -39,6 +42,12 @@ import {
   createWidgetSettings,
   updateWidgetSettings,
 } from "./widget.server";
+
+import {
+  getGameSession,
+  createGameSession,
+  getTotalGamePlays,
+} from "./game-session.server";
 
 import {
   getReturningCustomerRate,
@@ -49,25 +58,8 @@ import { getProductsList } from "./product.server";
 import { getCustomerGameData } from "./proxy.server";
 import { getDashboardMetrics } from "./analytics.server";
 import { deleteFiles, uploadFile } from "./file.server";
-import {
-  getPrizeByID,
-  getPrizesByCampaignID,
-} from "./prize.server";
+import { getPrizeByID, getPrizesByCampaignID } from "./prize.server";
 import { initializeWebhooks } from "./webhooks.server";
-import { getGameSession, createGameSession, getTotalGamePlays } from "./game-session.server";
-
-// import {
-//   createPrizeReservation,
-//   deletePrizeReservation,
-//   extendPrizeReservation,
-//   getPrizeReservationsByCampaignID,
-//   getPrizeReservationByPrizeID,
-//   getPrizeReservations,
-//   replacePrizeReservation,
-//   getUnclaimedPrizeReservation,
-//   claimPrizeReservation,
-//   managePrizeReservationOnAdd,
-// } from "./prize-reservation.server";
 
 export {
   // Product
@@ -96,18 +88,6 @@ export {
   // Prize
   getPrizeByID,
   getPrizesByCampaignID,
-
-  // Prize Reservation
-  // getPrizeReservations,
-  // getPrizeReservationByPrizeID,
-  // getPrizeReservationsByCampaignID,
-  // createPrizeReservation,
-  // deletePrizeReservation,
-  // extendPrizeReservation,
-  // replacePrizeReservation,
-  // getUnclaimedPrizeReservation,
-  // claimPrizeReservation,
-  // managePrizeReservationOnAdd,
 
   // Game Session
   getGameSession,
@@ -147,4 +127,9 @@ export {
   getWidgetSettings,
   createWidgetSettings,
   updateWidgetSettings,
+
+  // Theme App Extension
+  getMainThemeId,
+  getSettingsData,
+  getThemeAppEmbedStatuses
 };

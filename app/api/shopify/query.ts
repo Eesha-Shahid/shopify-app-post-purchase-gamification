@@ -399,3 +399,34 @@ export const GET_APP_USAGE_RECORDS = `
     }
   }
 `;
+
+export const GET_THEMES = `
+  query {
+    themes(first: 20) {
+      edges {
+        node {
+          id
+          role
+          name
+        }
+      }
+    }
+  }
+`;
+
+export const GET_THEME_FILE = `
+  query getThemeFile($id: ID!) {
+    theme(id: $id) {
+      files(filenames: ["config/settings_data.json"], first: 1) {
+        nodes {
+          filename
+          body {
+            ... on OnlineStoreThemeFileBodyText {
+              content
+            }
+          }
+        }
+      }
+    }
+  }
+`;

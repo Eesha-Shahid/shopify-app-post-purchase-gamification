@@ -9,7 +9,10 @@ import { getShopLocalDateTimeStrings } from "app/utils/date";
 import {
   getDashboardMetrics,
   getGamificationCampaigns,
+  getMainThemeId,
+  getSettingsData,
   getShopDetails,
+  getThemeAppEmbedStatuses,
 } from "app/api";
 import {
   DateRangePicker,
@@ -67,6 +70,22 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const authenticated = await authenticate.admin(request);
     const { admin, session } = authenticated;
 
+    const shopSubdomain = session.shop.replace(".myshopify.com", "");
+    const themeEditorUrl = `https://admin.shopify.com/store/${shopSubdomain}/themes/current/editor`;
+
+    const themeId = await getMainThemeId(admin);
+
+    let anyMissingOrDisabled = true;
+    let gameBarEnabled = false;
+    let iconWidgetEnabled = false;
+    if (themeId) {
+      const settingsData = await getSettingsData(admin, themeId);
+      const status = getThemeAppEmbedStatuses(settingsData);
+      anyMissingOrDisabled = status.anyMissingOrDisabled;
+      gameBarEnabled = status.gameBarEnabled;
+      iconWidgetEnabled = status.iconWidgetEnabled;
+    }
+
     const [shop] = await resolveAll([getShopDetails(admin)]);
     if (shop.error) throw new Error(shop.error);
 
@@ -75,7 +94,16 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     ]);
     if (campaigns.error) throw new Error(campaigns.error);
     else if (campaigns.data.length === 0) {
-      return { metrics: null, isNewUser: true };
+      return {
+        metrics: null,
+        isNewUser: true,
+        themeAppEmbeds: {
+          anyMissingOrDisabled,
+          gameBarEnabled,
+          iconWidgetEnabled,
+        },
+        themeEditorUrl,
+      };
     }
 
     const url = new URL(request.url);
@@ -83,20 +111,28 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const endDate = url.searchParams.get("endDate");
 
     if (!startDate || !endDate) {
-      return { metrics: null, success: false };
+      return {
+        metrics: null,
+        success: false,
+        themeAppEmbeds: {
+          anyMissingOrDisabled,
+          gameBarEnabled,
+          iconWidgetEnabled,
+        },
+        themeEditorUrl,
+      };
     }
 
     const [response] = await resolveAll([
       getDashboardMetrics(admin, session.shop, {
-        startDate: startDate!,
-        endDate: endDate!,
+        startDate,
+        endDate,
       }),
     ]);
     if (response.error) throw new Error(response.error);
 
     const {
       averageOrderValue,
-      // returningCustomerRate,
       totalGamePlays,
       additionalRevenue,
       averageCustomerLifetimeValue,
@@ -106,11 +142,16 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       metrics: {
         additionalRevenue,
         averageOrderValue,
-        // returningCustomerRate,
         totalGamePlays,
         averageCustomerLifetimeValue,
       },
       isNewUser: false,
+      themeAppEmbeds: {
+        anyMissingOrDisabled,
+        gameBarEnabled,
+        iconWidgetEnabled,
+      },
+      themeEditorUrl,
     };
   } catch (error) {
     return { error, success: false };
@@ -129,9 +170,15 @@ export default function Dashboard() {
   const isLoading = fetcher.state !== "idle";
   const confirmationUrl = fetcher.data?.confirmationUrl;
 
-  const { metrics, isNewUser } = useLoaderData<{
-    metrics: Record<string, any>;
+  const { metrics, isNewUser, themeAppEmbeds, themeEditorUrl } = useLoaderData<{
+    metrics: Record<string, any> | null;
     isNewUser: boolean;
+    themeAppEmbeds: {
+      anyMissingOrDisabled: boolean;
+      gameBarEnabled: boolean;
+      iconWidgetEnabled: boolean;
+    };
+    themeEditorUrl: string;
   }>();
 
   const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
@@ -178,6 +225,47 @@ export default function Dashboard() {
       until: now.dateStr,
     });
   }, [location.pathname]);
+
+  const ThemeEmbedNotice = () => {
+    if (!themeAppEmbeds?.anyMissingOrDisabled) return null;
+
+    return (
+      <s-section padding="base">
+        <s-banner tone="info" heading="Finish theme setup">
+          <s-paragraph tone="neutral" color="subdued">
+            Your theme app embeds are not fully enabled. To start showing the
+            Game Bar and Icon Widget on your storefront, enable both blocks in
+            the theme editor.
+          </s-paragraph>
+
+          <s-unordered-list>
+            {!themeAppEmbeds.gameBarEnabled && (
+              <s-list-item>
+                Enable the <s-text type="strong">Game Bar</s-text> app embed.
+              </s-list-item>
+            )}
+            {!themeAppEmbeds.iconWidgetEnabled && (
+              <s-list-item>
+                Enable the <s-text type="strong">Icon Widget</s-text> app embed.
+              </s-list-item>
+            )}
+          </s-unordered-list>
+
+          <s-stack direction="inline" gap="base" alignItems="center">
+            <s-button
+              variant={ButtonVariant.Primary}
+              onClick={() => window.open(themeEditorUrl, "_blank")}
+            >
+              Open in theme editor
+            </s-button>
+            <s-text tone="neutral" color="subdued">
+              This message will disappear once both embeds are enabled.
+            </s-text>
+          </s-stack>
+        </s-banner>
+      </s-section>
+    );
+  };
 
   const renderMetrics = () => {
     return (
@@ -283,6 +371,9 @@ export default function Dashboard() {
           <AccessRestricted />
         ) : (
           <s-box paddingBlock="large" paddingInline="large">
+            {/* Show theme embed disclaimer for new users too */}
+            <ThemeEmbedNotice />
+
             <WelcomeMessage
               title="Welcome!"
               subtitle="New to Gamification Post Purchase?"
@@ -302,6 +393,8 @@ export default function Dashboard() {
         <AccessRestricted />
       ) : (
         <PageLayout title="Dashboard">
+          <ThemeEmbedNotice />
+
           <s-stack direction="inline" gap="small" alignItems="center">
             <DateRangePicker
               since={activeDateRange.since}
@@ -309,7 +402,9 @@ export default function Dashboard() {
               onChange={handleDateRangeChange}
             />
           </s-stack>
+
           {renderMetrics()}
+
           <WelcomeMessage
             title="Welcome Back!"
             subtitle="Keep the momentum going."
