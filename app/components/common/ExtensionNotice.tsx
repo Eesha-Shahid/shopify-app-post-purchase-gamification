@@ -98,6 +98,14 @@ export function ExtensionNotice({
     [extensions],
   );
 
+  useEffect(() => {
+    if (!loading) {
+      console.log('raw extensions', extensions);
+      console.log('themeActivations', themeActivations);
+      console.log('checkoutExtensions', checkoutExtensions);
+    }
+  }, [loading, extensions, themeActivations, checkoutExtensions]);
+
   const inactiveTheme = useMemo(
     () => themeActivations.filter((a) => a.status !== "active"),
     [themeActivations],
