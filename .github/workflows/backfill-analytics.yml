@@ -1,0 +1,78 @@
+name: Backfill Analytics (one-time)
+
+# Manual trigger only - not scheduled.
+# Run once from the Actions tab to backfill historical ShopAnalytics rows
+on:
+  workflow_dispatch:
+    inputs:
+      start_year:
+        description: "Start year, e.g. 2025"
+        required: true
+      start_month:
+        description: "Start month (1-12)"
+        required: true
+      end_year:
+        description: "End year, e.g. 2026"
+        required: true
+      end_month:
+        description: "End month (1-12)"
+        required: true
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Backfill each month in range
+        run: |
+          START_YEAR=${{ inputs.start_year }}
+          START_MONTH=${{ inputs.start_month }}
+          END_YEAR=${{ inputs.end_year }}
+          END_MONTH=${{ inputs.end_month }}
+
+          START_INDEX=$((START_YEAR * 12 + START_MONTH))
+          END_INDEX=$((END_YEAR * 12 + END_MONTH))
+
+          if [ "$END_INDEX" -lt "$START_INDEX" ]; then
+            echo "end must not be before start"
+            exit 1
+          fi
+
+          RANGE=$((END_INDEX - START_INDEX))
+          if [ "$RANGE" -gt 120 ]; then
+            echo "Range too large (max 120 months) - aborting as a safety check"
+            exit 1
+          fi
+
+          INDEX=$START_INDEX
+          while [ "$INDEX" -le "$END_INDEX" ]; do
+            YEAR=$((INDEX / 12))
+            MONTH=$((INDEX % 12))
+            if [ "$MONTH" -eq 0 ]; then
+              MONTH=12
+              YEAR=$((YEAR - 1))
+            fi
+
+            echo "Backfilling $YEAR-$MONTH ..."
+            HTTP_STATUS=$(curl -s -o response.json -w "%{http_code}" -X POST \
+              "${{ secrets.SHOPIFY_APP_URL }}/api/cron/sync-analytics" \
+              -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
+              -H "Content-Type: application/json" \
+              -d "{\"year\": $YEAR, \"month\": $MONTH}")
+
+            echo "HTTP $HTTP_STATUS for $YEAR-$MONTH"
+            cat response.json
+            echo ""
+
+            if [ "$HTTP_STATUS" -ge 300 ]; then
+              echo "Request failed for $YEAR-$MONTH - stopping so you can investigate before continuing"
+              exit 1
+            fi
+
+            # Small pause between months so we don't hammer the Shopify Admin
+            # API across every shop back-to-back.
+            sleep 5
+
+            INDEX=$((INDEX + 1))
+          done
+
+          echo "Backfill complete."
