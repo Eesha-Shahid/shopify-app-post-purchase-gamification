@@ -233,7 +233,7 @@ export const GET_ORDERS_LIST = (
   startDate?: string,
   endDate?: string,
 ) => {
-  const after = endCursor ? `, after: ${endCursor}` : "";
+  const after = endCursor ? `, after: "${endCursor}"` : "";
   let query = "";
   if (startDate && endDate) {
     query = `, query: "created_at:>=${startDate}T00:00:00Z AND created_at:<=${endDate}T23:59:59Z"`;

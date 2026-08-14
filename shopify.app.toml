@@ -34,7 +34,7 @@ api_version = "2025-07"
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "read_product_listings, read_products, write_products, read_files, write_files, write_app_proxy, read_themes, write_themes, read_orders, write_orders, read_customers, write_customers, write_order_edits"
+scopes = "read_product_listings, read_products, write_products, read_files, write_files, write_app_proxy, read_themes, write_themes, read_orders, read_all_orders, write_orders, read_customers, write_customers, write_order_edits"
 
 [app_proxy]
 url = "https://post-purchase-gamification.shopxr.org/app/proxy"
