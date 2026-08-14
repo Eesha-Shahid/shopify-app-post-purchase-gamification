@@ -14,7 +14,6 @@ import {
   getAverageOrderValue,
   getOrdersAndPrizes,
   getOrdersList,
-  // getReturningCustomerRate,
   getTotalGamePlays,
   getReturningCustomerRate,
 } from "app/api";
@@ -101,7 +100,7 @@ const insertShopAnalytics = async (
     );
 
     const aov = averageOrderValue ?? 0;
-    const rcr = returningRate ?? 0;
+    const rcr = returningRate.data ?? 0;
     const averageClv = averageCustomerLifetimeValue ?? 0;
     const additionalRev = additionalRevenue ?? 0;
     const monthlyRev = monthlyRevenue ?? 0;
