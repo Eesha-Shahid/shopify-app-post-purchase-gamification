@@ -28,7 +28,7 @@ const GachaponGame = () => {
   const assetPath = "/game_assets/gachapon/";
 
   const imgPaths = {
-    logo: "/assets/logos/logo-white.png",
+    logo: "/assets/logos/shopxr white logo - ecommerce post checkout purchase gamification software solution for shopify wordpress woocommerce.png",
     bubble: `${assetPath}bubble_top.webp`,
     machine: `${assetPath}gachapon_machine.webp`,
     messageLever: `${assetPath}bubble_message_lever.webp`,

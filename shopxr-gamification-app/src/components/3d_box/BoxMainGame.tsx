@@ -548,7 +548,7 @@ const BoxMainGame: React.FC = () => {
             Powered by
           </span>
           <img
-            src="/logos/logo-white.png"
+            src="/logos/shopxr white logo - ecommerce post checkout purchase gamification software solution for shopify wordpress woocommerce.png"
             alt="ShopXR Logo"
             className="h-4 md:h-6 object-contain"
           />

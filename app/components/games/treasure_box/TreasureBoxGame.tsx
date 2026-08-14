@@ -420,7 +420,7 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
           <div className="flex items-center justify-center gap-1.5">
             <span className="text-white text-sm font-normal">Powered by</span>
             <img
-              src="/assets/logos/logo-white.png"
+              src="/assets/logos/shopxr white logo - ecommerce post checkout purchase gamification software solution for shopify wordpress woocommerce.png"
               alt="ShopXR Logo"
               className="h-[20px] object-contain"
             />
