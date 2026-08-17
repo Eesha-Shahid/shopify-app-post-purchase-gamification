@@ -1,9 +1,9 @@
-name: Monthly Analytics Sync
+name: Daily Analytics Sync
 
 on:
-  # Automatically runs at 23:59 UTC on 28-31 of every month
+  # Runs every day at 23:59 UTC
   schedule:
-    - cron: "59 23 28-31 * *"
+    - cron: "59 23 * * *"
 
   # Allows manual trigger from GitHub UI
   workflow_dispatch:
@@ -13,26 +13,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Determine last day of month
-        id: date
-        run: |
-          # Get last day of the current month
-          LAST_DAY=$(date -u -d "$(date -u +%Y-%m-1) +1 month -1 day" +%d)
-          TODAY=$(date -u +%d)
-
-          if [ "$TODAY" -eq "$LAST_DAY" ]; then
-            echo "run=true" >> $GITHUB_OUTPUT
-            echo "year=$(date -u +%Y)" >> $GITHUB_OUTPUT
-            echo "month=$(date -u +%m | sed 's/^0//')" >> $GITHUB_OUTPUT
-          else
-            echo "run=false" >> $GITHUB_OUTPUT
-          fi
-
       - name: Call analytics cron endpoint
-        if: steps.date.outputs.run == 'true'
         run: |
-          YEAR=${{ steps.date.outputs.year }}
-          MONTH=${{ steps.date.outputs.month }}
+          YEAR=$(date -u +%Y)
+          MONTH=$(date -u +%m | sed 's/^0//')
           echo "Triggering analytics sync for $YEAR-$MONTH"
 
           curl -X POST "${{ secrets.SHOPIFY_APP_URL }}/api/cron/sync-analytics" \

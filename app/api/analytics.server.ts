@@ -75,7 +75,14 @@ const insertShopAnalytics = async (
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
 
-    const dateRange = getMonthDateRange(year, month);
+    const { startDate, endDate: monthEndDate } = getMonthDateRange(year, month);
+
+    // Cap the end date at "today" so mid-month runs compute
+    // month-to-date figures instead of querying past today.
+    const today = new Date().toISOString().slice(0, 10);
+    const endDate = today < monthEndDate ? today : monthEndDate;
+
+    const dateRange = { startDate, endDate };
 
     const [metrics, returningRate, records] = await resolveAll([
       getDashboardMetrics(admin, shop, dateRange),
