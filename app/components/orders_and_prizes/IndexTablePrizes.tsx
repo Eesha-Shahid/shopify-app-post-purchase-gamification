@@ -11,17 +11,53 @@ import { useAppBridge } from "@shopify/app-bridge-react";
 import { PAYMENT_STATUS_LABELS, SORT_MAP } from "app/constants";
 import { capitalize } from "app/utils";
 import { ButtonVariant, OrderSortValue, SortType } from "app/constants/enums";
+import { IRootData } from "app/routes/app";
+import { useRouteLoaderData } from "react-router";
 
+const formatDate = (date: string | Date) => {
+  const d = new Date(date);
+  const months = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ];
+
+  const day = d.getDate().toString().padStart(2, "0");
+  const month = months[d.getMonth()];
+  const year = d.getFullYear();
+
+  let hours = d.getHours();
+  const minutes = d.getMinutes().toString().padStart(2, "0");
+  const ampm = hours >= 12 ? "pm" : "am";
+  hours = hours % 12 || 12;
+  const hoursStr = hours.toString().padStart(2, "0");
+
+  return `${day} ${month}, ${year} ${hoursStr}:${minutes} ${ampm}`;
+};
 interface IndexTablePrizesProps {
-  orders: (IOrderAndPrize & Pick<IOrder, "orderNumber" | "gameLink" | "customerID">)[];
+  orders: (IOrderAndPrize &
+    Pick<IOrder, "orderNumber" | "gameLink" | "customerID">)[];
   isLoading: boolean;
 }
 
 const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
+  const { shop } = useRouteLoaderData("routes/app") as IRootData;
+
   const shopify = useAppBridge();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<
-    (IOrderAndPrize & Pick<IOrder, "orderNumber" | "gameLink" | "customerID">) | null
+    | (IOrderAndPrize &
+        Pick<IOrder, "id" | "orderNumber" | "gameLink" | "customerID">)
+    | null
   >(null);
 
   const [sortValue, setSortValue] = useState<OrderSortValue>(
@@ -54,9 +90,7 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
             Pick<IOrder, "orderNumber">,
         ) => {
           const query = searchQuery.trim().toLowerCase();
-          const createdAtText = new Date(o.createdAt)
-            .toLocaleDateString()
-            .toLowerCase();
+          const createdAtText = formatDate(o.createdAt).toLowerCase();
           const prizeText =
             Array.isArray(o.prizes) && o.prizes.length > 0
               ? o.prizes.join(", ").toLowerCase()
@@ -276,7 +310,7 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
             <s-text>
               <strong>Customer:</strong>{" "}
               <a
-                href={`/customers/${selectedOrder.customerID}`}
+                href={`https://admin.shopify.com/store/${shop}/customers/${selectedOrder.customerID}`}
                 target="_blank"
                 rel="noreferrer"
               >
@@ -307,8 +341,7 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
               )}
             </s-stack>
             <s-text>
-              <strong>Created:</strong>{" "}
-              {new Date(selectedOrder.createdAt).toLocaleDateString()}
+              <strong>Created:</strong> {formatDate(selectedOrder.createdAt)}
             </s-text>
             <s-divider />
             <s-stack
@@ -323,7 +356,7 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
                   variant={ButtonVariant.Secondary}
                   onClick={() =>
                     window.open(
-                      `/orders/${selectedOrder.orderNumber}`,
+                      `https://admin.shopify.com/store/${shop}/orders/${selectedOrder.id}`,
                       "_blank",
                     )
                   }

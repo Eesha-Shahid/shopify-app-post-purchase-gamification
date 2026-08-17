@@ -20,6 +20,7 @@ import { Route } from "./+types/route";
 export type IRootData = {
   hasUsageSubscription: boolean;
   ianaTimezone: string;
+  shop: string;
 };
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -52,6 +53,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   return {
     apiKey: process.env.SHOPIFY_API_KEY || "",
     hasUsageSubscription,
+    shop: shop.data.name,
     ianaTimezone: shop.data.ianaTimezone,
   };
 };
