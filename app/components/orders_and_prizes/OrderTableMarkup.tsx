@@ -88,6 +88,9 @@ const OrderTableMarkup = ({ item, onClick }:  OrderTableMarkupProps) => {
         {item.remainingCredit} Credit
         {item.remainingCredit !== 1 ? "s" : ""}
       </s-table-cell>
+      <s-table-cell>
+        {new Date(item.createdAt).toLocaleDateString()}
+      </s-table-cell>
       {item.gameLink && (
         <s-table-cell>
           <s-button

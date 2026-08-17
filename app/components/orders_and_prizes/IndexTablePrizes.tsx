@@ -10,15 +10,10 @@ import {
 import { useAppBridge } from "@shopify/app-bridge-react";
 import { PAYMENT_STATUS_LABELS, SORT_MAP } from "app/constants";
 import { capitalize } from "app/utils";
-import {
-  ButtonVariant,
-  OrderSortValue,
-  SortType,
-} from "app/constants/enums";
+import { ButtonVariant, OrderSortValue, SortType } from "app/constants/enums";
 
 interface IndexTablePrizesProps {
-  orders: (IOrderAndPrize &
-    Pick<IOrder, "orderNumber" | "gameLink">)[];
+  orders: (IOrderAndPrize & Pick<IOrder, "orderNumber" | "gameLink" | "customerID">)[];
   isLoading: boolean;
 }
 
@@ -26,9 +21,7 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
   const shopify = useAppBridge();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<
-    | (IOrderAndPrize &
-        Pick<IOrder, "orderNumber" | "gameLink">)
-    | null
+    (IOrderAndPrize & Pick<IOrder, "orderNumber" | "gameLink" | "customerID">) | null
   >(null);
 
   const [sortValue, setSortValue] = useState<OrderSortValue>(
@@ -45,6 +38,7 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
     [OrderSortValue.SpentAmount]: "numeric",
     [OrderSortValue.RefundAmount]: "numeric",
     [OrderSortValue.Credit]: "numeric",
+    [OrderSortValue.CreatedAt]: "date",
     [OrderSortValue.OrderStatus]: "string",
   };
   const sortOptions = SORT_MAP[SORT_TYPE_MAP[sortValue] ?? "default"];
@@ -55,11 +49,14 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
         (
           o: Pick<
             IOrderAndPrize,
-            "remainingCredit" | "order" | "prizes" | "status"
+            "remainingCredit" | "order" | "prizes" | "status" | "createdAt"
           > &
             Pick<IOrder, "orderNumber">,
         ) => {
           const query = searchQuery.trim().toLowerCase();
+          const createdAtText = new Date(o.createdAt)
+            .toLocaleDateString()
+            .toLowerCase();
           const prizeText =
             Array.isArray(o.prizes) && o.prizes.length > 0
               ? o.prizes.join(", ").toLowerCase()
@@ -72,6 +69,7 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
             o.order.refundAmount.toString().includes(query) ||
             prizeText.includes(query) ||
             o.remainingCredit.toString().includes(query) ||
+            createdAtText.includes(query) ||
             PAYMENT_STATUS_LABELS[o.status]?.includes(query)
           );
         },
@@ -80,7 +78,10 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
         if (!sortValue) return 0;
 
         const getField = (
-          o: Pick<IOrderAndPrize, "remainingCredit" | "order" | "status"> &
+          o: Pick<
+            IOrderAndPrize,
+            "remainingCredit" | "order" | "status" | "createdAt"
+          > &
             Pick<IOrder, "orderNumber">,
         ) => {
           switch (sortValue) {
@@ -94,6 +95,8 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
               return o.order.refundAmount;
             case OrderSortValue.Credit:
               return o.remainingCredit;
+            case OrderSortValue.CreatedAt:
+              return new Date(o.createdAt).getTime();
             case OrderSortValue.OrderStatus:
               return o.status;
             default:
@@ -223,7 +226,7 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
 
         {/* Table headers */}
         <s-table-header-row>
-          <s-divider/>
+          <s-divider />
           <s-table-header>Order</s-table-header>
           <s-table-header>Customer Name</s-table-header>
           <s-table-header>Order Status</s-table-header>
@@ -231,6 +234,7 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
           <s-table-header format="numeric">Refund Amount</s-table-header>
           <s-table-header>Prizes Won</s-table-header>
           <s-table-header format="numeric">Remaining Credit</s-table-header>
+          <s-table-header>Created At</s-table-header>
           <s-table-header /> {/* Empty header for Action */}
         </s-table-header-row>
 
@@ -270,10 +274,18 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
         {selectedOrder ? (
           <s-stack direction="block" gap="small">
             <s-text>
-              <strong>Customer:</strong> {selectedOrder.order.customerName}
+              <strong>Customer:</strong>{" "}
+              <a
+                href={`/customers/${selectedOrder.customerID}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {selectedOrder.order.customerName}
+              </a>
             </s-text>
             <s-text>
-              <strong>Spent Amount: </strong>$ {selectedOrder.order.spentAmount.toFixed(2)}
+              <strong>Spent Amount: </strong>${" "}
+              {selectedOrder.order.spentAmount.toFixed(2)}
             </s-text>
             <s-text>
               <strong>Refund Amount: </strong>${" "}
@@ -294,6 +306,10 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
                 <s-text>None</s-text>
               )}
             </s-stack>
+            <s-text>
+              <strong>Created:</strong>{" "}
+              {new Date(selectedOrder.createdAt).toLocaleDateString()}
+            </s-text>
             <s-divider />
             <s-stack
               direction="inline"
@@ -301,18 +317,33 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
               alignItems="center"
             >
               <s-text>Remaining Credit: {selectedOrder.remainingCredit}</s-text>
-              {selectedOrder.gameLink && (
+
+              <s-stack direction="inline" gap="small">
                 <s-button
-                  disabled={selectedOrder.remainingCredit === 0}
-                  variant={ButtonVariant.Primary}
-                  onClick={() => {
-                    navigator.clipboard.writeText(selectedOrder.gameLink);
-                    shopify.toast.show("Game link copied!");
-                  }}
+                  variant={ButtonVariant.Secondary}
+                  onClick={() =>
+                    window.open(
+                      `/orders/${selectedOrder.orderNumber}`,
+                      "_blank",
+                    )
+                  }
                 >
-                  Copy Game Link
+                  View Order
                 </s-button>
-              )}
+
+                {selectedOrder.gameLink && (
+                  <s-button
+                    disabled={selectedOrder.remainingCredit === 0}
+                    variant={ButtonVariant.Primary}
+                    onClick={() => {
+                      navigator.clipboard.writeText(selectedOrder.gameLink);
+                      shopify.toast.show("Game link copied!");
+                    }}
+                  >
+                    Copy Game Link
+                  </s-button>
+                )}
+              </s-stack>
             </s-stack>
           </s-stack>
         ) : (

@@ -346,6 +346,7 @@ export enum OrderSortValue {
   SpentAmount = "spent amount",
   RefundAmount = "refund amount",
   Credit = "credit",
+  CreatedAt = "created at"
 }
 
 export enum FilterType {

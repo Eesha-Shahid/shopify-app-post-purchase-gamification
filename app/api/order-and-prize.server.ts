@@ -106,6 +106,7 @@ const getOrdersAndPrizesByCampaignID = async (
           orderNumber: Number(orderAndPrize.orderNumber),
           customerID: Number(orderAndPrize.customerID),
           status: orderAndPrize.status,
+          createdAt: orderAndPrize.createdAt,
           order: {
             spentAmount: order.spentAmount,
             refundAmount: order.refundAmount,

@@ -129,6 +129,7 @@ export interface IOrderAndPrize {
   prizes: string[];
   campaign: IGamificationCampaign;
   status: number;
+  createdAt: Date | string;
 }
 
 export interface IShopifyPriceSet {
