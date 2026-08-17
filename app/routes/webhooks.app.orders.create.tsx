@@ -33,7 +33,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         gameToken: payload.checkout_token,
         contactEmail: payload.contact_email,
         billingName: payload.billing_address?.name,
-        totalPriceSet: payload.total_price_set,
+        subtotalPriceSet: payload.subtotal_price_set,
       },
       {
         jobId: `order-${shop}-${orderID}`, // dedupes while a job with this id is waiting/active

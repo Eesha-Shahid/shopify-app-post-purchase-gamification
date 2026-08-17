@@ -27,7 +27,7 @@ const worker = new Worker<OrderJobData>(
       gameToken,
       contactEmail,
       billingName,
-      totalPriceSet,
+      subtotalPriceSet,
     } = job.data;
 
     log(ctx, "Processing order job", {
@@ -118,15 +118,15 @@ const worker = new Worker<OrderJobData>(
         },
         {
           shopMoney: {
-            amount: totalPriceSet.shop_money.amount,
-            currencyCode: totalPriceSet.shop_money.currency_code,
+            amount: subtotalPriceSet.shop_money.amount,
+            currencyCode: subtotalPriceSet.shop_money.currency_code,
           },
           presentmentMoney: {
-            amount: totalPriceSet.presentment_money.amount,
-            currencyCode: totalPriceSet.presentment_money.currency_code,
+            amount: subtotalPriceSet.presentment_money.amount,
+            currencyCode: subtotalPriceSet.presentment_money.currency_code,
           },
         },
-        `[Order #${orderNumber}] Credit order fee - 1.9% of ${totalPriceSet.shop_money.amount} ${totalPriceSet.shop_money.currency_code}`,
+        `[Order #${orderNumber}] Credit order fee - 1.9% of ${subtotalPriceSet.shop_money.amount} ${subtotalPriceSet.shop_money.currency_code}`,
       ),
     ]);
 
