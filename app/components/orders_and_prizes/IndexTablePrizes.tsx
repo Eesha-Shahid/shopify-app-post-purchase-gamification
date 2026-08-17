@@ -14,7 +14,7 @@ import { ButtonVariant, OrderSortValue, SortType } from "app/constants/enums";
 import { IRootData } from "app/routes/app";
 import { useRouteLoaderData } from "react-router";
 
-const formatDate = (date: string | Date) => {
+export const formatDate = (date: string | Date) => {
   const d = new Date(date);
   const months = [
     "Jan",

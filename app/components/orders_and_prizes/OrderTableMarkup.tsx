@@ -2,6 +2,7 @@ import { PAYMENT_STATUS_LABELS } from "app/constants";
 import { ButtonVariant, OrderStatus } from "app/constants/enums";
 import { IOrder, IOrderAndPrize } from "app/definitions/types";
 import { capitalize } from "app/utils";
+import { formatDate } from "./IndexTablePrizes";
 
 interface OrderTableMarkupProps {
   item: (IOrderAndPrize &
@@ -89,7 +90,7 @@ const OrderTableMarkup = ({ item, onClick }:  OrderTableMarkupProps) => {
         {item.remainingCredit !== 1 ? "s" : ""}
       </s-table-cell>
       <s-table-cell>
-        {new Date(item.createdAt).toLocaleDateString()}
+        {formatDate(item.createdAt)}
       </s-table-cell>
       {item.gameLink && (
         <s-table-cell>

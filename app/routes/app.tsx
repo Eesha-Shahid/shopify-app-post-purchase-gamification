@@ -53,7 +53,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   return {
     apiKey: process.env.SHOPIFY_API_KEY || "",
     hasUsageSubscription,
-    shop: shop.data.name,
+    shop: shop.data.myshopifyDomain.replace(".myshopify.com", ""),
     ianaTimezone: shop.data.ianaTimezone,
   };
 };
