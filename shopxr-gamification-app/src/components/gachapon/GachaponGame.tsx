@@ -410,7 +410,7 @@ const GachaponGame = () => {
       )}
 
       <div className="absolute inset-x-0 bottom-0 z-20 flex justify-center pb-3 md:pb-4 pointer-events-none">
-        <p className="flex justify-center items-center gap-2 text-sm font-medium">
+        <p className="flex justify-center items-center text-sm font-medium">
           Powered by{" "}
           <img className="w-20" src="/logos/shopxr white logo - ecommerce post checkout purchase gamification software solution for shopify wordpress woocommerce.png" alt="ShopXR Logo" />
         </p>

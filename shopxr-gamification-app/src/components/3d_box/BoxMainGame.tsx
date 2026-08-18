@@ -543,7 +543,7 @@ const BoxMainGame: React.FC = () => {
 
       {/* Footer */}
       <footer className="absolute bottom-2 left-1/2 transform -translate-x-1/2 z-10 w-full py-4 flex justify-center">
-        <div className="flex items-center justify-center gap-1.5">
+        <div className="flex items-center justify-center">
           <span className="text-white text-xs md:text-base font-normal">
             Powered by
           </span>

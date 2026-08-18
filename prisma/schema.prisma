@@ -198,12 +198,14 @@ model ShopAnalytics {
 
   shop String
 
-  aov               Float?
-  rcr               Float?
-  averageClv        Float?
-  additionalRevenue Float?
-  shopxrRevenue     Float?
-  monthlyRevenue    Float
+  aov                    Float?
+  rcr                    Float?
+  averageClv             Float?
+  additionalRevenue      Float?
+  shopxrRevenue          Float?
+  monthlyRevenue         Float
+  totalGamePlayed        Int?   @default(0)
+  totalGameCreditsIssued Float? @default(0)
 
   year  Int
   month Int

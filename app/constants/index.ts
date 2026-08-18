@@ -179,14 +179,9 @@ const round = (v: number) => v ? Number(v.toFixed(2)) : '0';
 export const METRIC_CONFIG = [
   {
     key: "additionalRevenue",
-    title: "Additional Revenue Generated From Gamification Post Purchase",
+    title: "Revenue Generated From Gamification Post Purchase",
     format: (v: number) => `SGD $${round(v)}`,
   },
-  // {
-  //   key: "returningCustomerRate",
-  //   title: "Returning Customer Rate",
-  //   format: (v: number) => `${v}%`,
-  // },
   {
     key: "totalGamePlays",
     title: "Total Game Plays",

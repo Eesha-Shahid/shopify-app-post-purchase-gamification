@@ -326,7 +326,7 @@ const GachaponGame = () => {
       )}
 
       <div className="absolute inset-x-0 bottom-0 z-20 flex justify-center pb-3 md:pb-4 pointer-events-none">
-        <p className="flex justify-center items-center gap-2 text-sm font-medium text-white">
+        <p className="flex justify-center items-center text-sm font-medium text-white">
           Powered by{" "}
           <img className="w-18" src={imgPaths.logo} alt="ShopXR Logo" />
         </p>

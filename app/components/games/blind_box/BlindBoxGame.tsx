@@ -436,7 +436,7 @@ export default function BlindBoxGame(): JSX.Element {
 
           {/* Footer */}
           <footer className="w-full py-4 flex justify-center">
-            <div className="flex items-center justify-center gap-2">
+            <div className="flex items-center justify-center">
               <span className="text-white text-sm font-normal">Powered by</span>
               <img
                 src="/assets/logos/shopxr white logo - ecommerce post checkout purchase gamification software solution for shopify wordpress woocommerce.png"

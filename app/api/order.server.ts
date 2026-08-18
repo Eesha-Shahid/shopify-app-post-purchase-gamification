@@ -134,10 +134,10 @@ const getRevenueDistribution = async (
         gamificationRevenue: gamificationRevenue.data,
         normalRevenue: normalRevenue.data,
       },
-      "Additional Revenue Fetched Successfully",
+      "Revenue Distribution Fetched Successfully",
     );
   } catch (error) {
-    return prepareFailedResponse(error, "Failed to Fetch Additional Revenue");
+    return prepareFailedResponse(error, "Failed to Fetch Revenue Distribution");
   }
 };
 

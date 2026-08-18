@@ -40,6 +40,10 @@ const getDashboardMetrics = async (
     ].filter(Boolean);
     if (errors.length > 0) throw new Error(errors[0]);
 
+    const totalGameCreditsIssued = (
+      orderAndPrizeResponse.data as { originalCredit: number }[]
+    ).reduce((sum, o) => sum + (o.originalCredit ?? 0), 0);
+
     // 2. Metrics
     const [avgOrderValue, LTV, revenueDistribution] = await resolveAll([
       getAverageOrderValue(ordersResponse.data),
@@ -58,6 +62,7 @@ const getDashboardMetrics = async (
         averageOrderValue: avgOrderValue.data,
         totalGamePlays: totalGamePlays.data,
         averageCustomerLifetimeValue: LTV.data,
+        totalGameCreditsIssued
       },
       "Dashboard Metrics Fetched Successfully",
     );
@@ -99,6 +104,8 @@ const insertShopAnalytics = async (
       averageOrderValue,
       averageCustomerLifetimeValue,
       monthlyRevenue,
+      totalGamePlays,          
+      totalGameCreditsIssued,
     } = metrics.data;
 
     const shopxrRevenue = records.data.reduce(
@@ -111,6 +118,8 @@ const insertShopAnalytics = async (
     const averageClv = averageCustomerLifetimeValue ?? 0;
     const additionalRev = additionalRevenue ?? 0;
     const monthlyRev = monthlyRevenue ?? 0;
+    const gamePlayed = totalGamePlays ?? 0;
+    const gameCreditsIssued = totalGameCreditsIssued ?? 0;
 
     const shopAnalytics = await prisma.shopAnalytics.upsert({
       where: {
@@ -127,6 +136,8 @@ const insertShopAnalytics = async (
         additionalRevenue: additionalRev,
         shopxrRevenue,
         monthlyRevenue: monthlyRev,
+        totalGamePlayed: gamePlayed,
+        totalGameCreditsIssued: gameCreditsIssued,
       },
       create: {
         shop,
@@ -138,6 +149,8 @@ const insertShopAnalytics = async (
         additionalRevenue: additionalRev,
         shopxrRevenue,
         monthlyRevenue: monthlyRev,
+        totalGamePlayed: gamePlayed,
+        totalGameCreditsIssued: gameCreditsIssued,
       },
     });
 

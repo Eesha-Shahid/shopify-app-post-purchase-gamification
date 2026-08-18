@@ -477,7 +477,7 @@ const BoxMainGame: React.FC = () => {
 
       {/* Footer */}
       <footer className="absolute bottom-2 left-1/2 transform -translate-x-1/2 z-10 w-full py-2 flex justify-center">
-        <div className="flex items-center justify-center gap-1">
+        <div className="flex items-center justify-center">
           <span className="text-white text-sm font-normal">Powered by</span>
           <img
             src="/assets/logos/shopxr white logo - ecommerce post checkout purchase gamification software solution for shopify wordpress woocommerce.png"
