@@ -8,7 +8,7 @@ import {
   resolveAll,
 } from "app/utils";
 import { failedCronLog, startCronLog, successCronLog } from "app/utils/cron";
-import { error } from "app/utils/logger";
+import { error, log } from "app/utils/logger";
 
 export const action = async ({ request }: LoaderFunctionArgs) => {
   const [authenticate] = await resolveAll([authenticateCron(request)]);
@@ -44,6 +44,7 @@ export const action = async ({ request }: LoaderFunctionArgs) => {
         continue;
       }
       await successCronLog(cronLog.id, "Shop analytics synced successfully");
+      log(ctx, "Shop analytics synced successfully", { shop: shop.shop, success: true, data: metrics.data })
       results.push({ shop: shop.shop, success: true, data: metrics.data });
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : String(err);
