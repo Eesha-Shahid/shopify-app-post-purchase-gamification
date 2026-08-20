@@ -50,6 +50,7 @@ const GamePreview = ({
   playCount,
   settings,
   creditPerAmount = 100,
+  gameVisuals
 }: GamePreviewProps) => {
   const [error, setError] = useState<string | null>(null);
 
@@ -57,6 +58,11 @@ const GamePreview = ({
     ...settings,
     creditPerAmount,
   } as IWidgetSettings & { creditPerAmount: number };
+
+  const activeVisuals =
+    gameVisuals?.gameVisualsEnabled && (selectedGame === 1 || selectedGame === 2)
+      ? gameVisuals
+      : undefined;
 
   useEffect(() => {
     setError(null);
@@ -90,6 +96,7 @@ const GamePreview = ({
               prizes={validPrizes}
               playCount={playCount}
               widgetSettings={widgetSettings}
+              gameVisuals={activeVisuals}
             />
           </GameProvider>
         );
@@ -102,7 +109,7 @@ const GamePreview = ({
           >
             <div className="">
               {/* Main Game Interface */}
-              <BlindBoxGame />
+              <BlindBoxGame gameVisuals={activeVisuals} />
             </div>
           </BlindBoxProvider>
         );

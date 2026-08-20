@@ -32,6 +32,7 @@ import {
   getShopDetails,
   createWebhookSubscription,
   deleteWebhookSubscription,
+  getShopFonts,
 } from "./shopify/shopify.server";
 
 import {
@@ -119,6 +120,7 @@ export {
 
   // Shop
   getShopDetails,
+  getShopFonts,
 
   // Widget
   getWidgetSettings,

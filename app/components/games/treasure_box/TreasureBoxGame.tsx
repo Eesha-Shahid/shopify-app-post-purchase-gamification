@@ -56,6 +56,7 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
   prizes,
   playCount,
   widgetSettings,
+  gameVisuals
 }: TreasureBoxGameProps) => {
   const { state, dispatch } = useGameContext();
   const { generatePrize, getPrizeInfo } = useTreasureLogic(prizes, playCount);
@@ -68,6 +69,46 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
 
   //* State for instruction modal
   const [showInstructions, setShowInstructions] = useState<boolean>(false);
+
+  const desktopBg = gameVisuals?.backgroundImage
+    ? getFileUrl(gameVisuals.backgroundImage)
+    : "/game_assets/treasure_box/box_bg.webp";
+  const mobileBg = gameVisuals?.backgroundImageMobile
+    ? getFileUrl(gameVisuals.backgroundImageMobile)
+    : null;
+  const hasResponsiveBg = Boolean(desktopBg && mobileBg);
+
+  const closedBoxImg = gameVisuals?.giftBoxClosedImage
+    ? getFileUrl(gameVisuals.giftBoxClosedImage)
+    : "/game_assets/treasure_box/box_closed.webp";
+  const openBoxImg = gameVisuals?.giftBoxOpenImage
+    ? getFileUrl(gameVisuals.giftBoxOpenImage)
+    : "/game_assets/treasure_box/box_prize1.webp";
+
+  const textFontStyle =
+    gameVisuals?.textFont && gameVisuals.textFont !== "Default"
+      ? { fontFamily: gameVisuals.textFont }
+      : undefined;
+  const buttonFontStyle =
+    gameVisuals?.buttonTextFont && gameVisuals.buttonTextFont !== "Default"
+      ? { fontFamily: gameVisuals.buttonTextFont }
+      : undefined;
+  const congratsColorStyle =
+    gameVisuals?.congratsMessageColorEnabled && gameVisuals.congratsMessageColor
+      ? { color: gameVisuals.congratsMessageColor, WebkitTextFillColor: gameVisuals.congratsMessageColor }
+      : undefined;
+  const playAgainTextColorStyle =
+    gameVisuals?.playAgainTextColorEnabled && gameVisuals.playAgainTextColor
+      ? { color: gameVisuals.playAgainTextColor }
+      : undefined;
+  const playAgainButtonColorStyle =
+    gameVisuals?.playAgainButtonColorEnabled && gameVisuals.playAgainButtonColor
+      ? { backgroundColor: gameVisuals.playAgainButtonColor }
+      : undefined;
+  const playAgainBorderColorStyle =
+    gameVisuals?.playAgainButtonBorderColorEnabled && gameVisuals.playAgainButtonBorderColor
+      ? { borderColor: gameVisuals.playAgainButtonBorderColor }
+      : undefined;
 
   //* GSAP Animation Effects
   useEffect(() => {
@@ -297,20 +338,25 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
       <div ref={selectedBoxRef} className="mb-0 md:mb-8">
         {state.selectedBox !== null && state.boxResults[state.selectedBox] && (
           <img
-            src="/game_assets/treasure_box/box_prize1.webp"
+            src={openBoxImg}
             alt={getPrizeInfo(state.boxResults[state.selectedBox]!).text}
             className="w-40 h-40 md:w-52 md:h-52 lg:w-56 lg:h-56 object-contain drop-shadow-2xl"
           />
         )}
       </div>
 
-      {/* Prize Result Display */}
       <div ref={prizeResultRef} className="text-center my-8 space-y-6 px-4">
         {state.selectedBox !== null && state.boxResults[state.selectedBox] && (
           <div className="flex flex-col gap-6">
             <div className="relative">
-              <h2 className="text-xl !font-black !mb-3 !drop-shadow-2xl animate-pulse">
-                <span className="bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent">
+              <h2
+                className="text-xl !font-black !mb-3 !drop-shadow-2xl animate-pulse"
+                style={textFontStyle}
+              >
+                <span
+                  className={congratsColorStyle ? undefined : "bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent"}
+                  style={congratsColorStyle}
+                >
                   {getPrizeInfo(state.boxResults[state.selectedBox]!).text}
                 </span>
               </h2>
@@ -319,7 +365,6 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
         )}
       </div>
 
-      {/* Action Buttons */}
       {state.chances >= 1 && (
         <div
           ref={buttonsRef}
@@ -329,19 +374,8 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
           onMouseLeave={handleButtonMouseLeave}
         >
           <button
-            className="
-              flex items-center justify-center
-              px-8 py-3
-              bg-yellow-600! hover:bg-yellow-500!
-              text-white
-              font-bold
-              rounded-lg
-              border border-yellow-300
-              shadow-lg
-              cursor-pointer
-              transition-all duration-200
-              text-center
-            "
+            className="flex items-center justify-center px-8 py-3 bg-yellow-600! hover:bg-yellow-500! text-white font-bold rounded-lg border border-yellow-300 shadow-lg cursor-pointer transition-all duration-200 text-center"
+            style={{ ...buttonFontStyle, ...playAgainTextColorStyle, ...playAgainButtonColorStyle, ...playAgainBorderColorStyle }}
           >
             Play Again
           </button>
@@ -353,28 +387,36 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
   return (
     <div
       className="relative w-full flex flex-col items-center justify-center bg-cover bg-center bg-no-repeat"
-      style={{
-        backgroundImage: "url(/game_assets/treasure_box/box_bg.webp)",
-      }}
+      style={hasResponsiveBg ? undefined : { backgroundImage: `url(${desktopBg})` }}
+      id="treasure-box-game-root"
     >
-      {/* Game Instructions */}
+      {hasResponsiveBg && (
+        <style>
+          {`
+            #treasure-box-game-root { background-image: url(${desktopBg}); }
+            @media (max-width: 767px) {
+              #treasure-box-game-root { background-image: url(${mobileBg}); }
+            }
+          `}
+        </style>
+      )}
+
       <div className="text-center mb-8 px-5 mt-6 rounded-lg">
-        <h1 className="sm:text-xl! md:text-2xl! lg:text-3xl! font-bold! text-white mb-4! drop-shadow-lg!">
+        <h1
+          className="sm:text-xl! md:text-2xl! lg:text-3xl! font-bold! text-white mb-4! drop-shadow-lg!"
+          style={textFontStyle}
+        >
           Treasure Box Game
         </h1>
-        <p className="sm:text-lg! md:text-xl! text-white drop-shadow-md!">
+        <p className="sm:text-lg! md:text-xl! text-white drop-shadow-md!" style={textFontStyle}>
           {getGameHeader(state.chances ?? 0)}
         </p>
       </div>
 
-      {/* Start Game Modal */}
       {!state.initialized && <StartGameModal />}
-
-      {/* Game Prize Info Modal */}
       {showInstructions && <InstructionModal />}
 
       <div className="relative flex-1 min-h-0 flex flex-col w-full items-center justify-center">
-        {/* Game Prize Instructions */}
         {widgetSettings && widgetSettings.iconDisplay === "enabled" && (
           <TreasureBoxIcon
             top={widgetSettings?.verticalPosVal}
@@ -386,14 +428,9 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
           />
         )}
 
-        {/* Game Area */}
         <div className="flex-1 flex items-center justify-center w-full max-w-4xl">
           {state.gamePhase === "initial" ? (
-            // Initial state: Show 3 boxes
-            <div
-              ref={boxesContainerRef}
-              className="flex flex-col gap-8 md:gap-16 items-center justify-center"
-            >
+            <div ref={boxesContainerRef} className="flex flex-col gap-8 md:gap-16 items-center justify-center">
               {[0, 1, 2].map((boxIndex) => (
                 <div
                   key={boxIndex}
@@ -403,7 +440,7 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
                   onMouseLeave={handleBoxMouseLeave}
                 >
                   <img
-                    src="/game_assets/treasure_box/box_closed.webp"
+                    src={closedBoxImg}
                     alt={`Treasure Box ${boxIndex + 1}`}
                     className="sm:w-20 sm:h-20 md:w-28 md:h-28 w-32 h-32 object-contain drop-shadow-2xl"
                   />
@@ -415,9 +452,8 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
           )}
         </div>
 
-        {/* Footer */}
         <footer className="w-full py-4 flex justify-center">
-          <div className="flex items-center justify-center">
+          <div className="flex items-center justify-center gap-1.5">
             <span className="text-white text-sm font-normal">Powered by</span>
             <img
               src="/assets/logos/shopxr white logo - ecommerce post checkout purchase gamification software solution for shopify wordpress woocommerce.png"

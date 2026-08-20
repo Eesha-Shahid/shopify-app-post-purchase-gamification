@@ -4,6 +4,8 @@ import { HttpError, parseError } from "app/utils/error";
 import { authenticate } from "app/shopify.server";
 import { ButtonVariant, ToneValue } from "app/constants/enums";
 import { GamificationCampaignForm, PageLayout } from "app/components";
+import { getShopFonts } from "app/api";
+import { STANDARD_FONTS } from "app/constants/fonts";
 
 import {
   getShopDetails,
@@ -51,8 +53,30 @@ import {
   IPrize,
   CustomFile,
   ICouponPrize,
+  IGameVisuals,
   IGamificationCampaign,
 } from "app/definitions/types";
+
+// Shared default shape for Game Visuals Advanced Customisation.
+// Consider moving this to a shared constants file if the create route
+// also needs it, to avoid drift between the two.
+const DEFAULT_GAME_VISUALS: IGameVisuals = {
+  gameVisualsEnabled: false,
+  backgroundImage: null,
+  backgroundImageMobile: null,
+  giftBoxClosedImage: null,
+  giftBoxOpenImage: null,
+  textFont: null,
+  buttonTextFont: null,
+  congratsMessageColorEnabled: false,
+  congratsMessageColor: null,
+  playAgainTextColorEnabled: false,
+  playAgainTextColor: null,
+  playAgainButtonColorEnabled: false,
+  playAgainButtonColor: null,
+  playAgainButtonBorderColorEnabled: false,
+  playAgainButtonBorderColor: null,
+};
 
 export const loader: LoaderFunction = async ({
   params,
@@ -73,10 +97,11 @@ export const loader: LoaderFunction = async ({
 
     const ianaTimezone = shop.data.ianaTimezone;
 
-    const [products, widgetSettings, campaign] = await resolveAll([
+    const [products, widgetSettings, campaign, shopFonts] = await resolveAll([
       getProductsList(admin),
       getWidgetSettings(session.shop),
       getGamificationCampaignById(session.shop, numericId),
+      getShopFonts(admin),
     ]);
 
     if (products.error) throw new Error(products.error);
@@ -85,6 +110,10 @@ export const loader: LoaderFunction = async ({
 
     const startZoned = fromUTCToZoned(campaign.data.start as unknown as string, ianaTimezone);
     const endZoned = fromUTCToZoned(campaign.data.end as unknown as string, ianaTimezone);
+
+    const availableFonts = Array.from(
+      new Set([...STANDARD_FONTS, ...(shopFonts.data ?? [])]),
+    );
 
     return {
       products: products.data,
@@ -96,6 +125,7 @@ export const loader: LoaderFunction = async ({
         endTime: endZoned ? endZoned.time : null
       },
       settings: widgetSettings.data,
+      availableFonts,
     };
   } catch (error) {
     return prepareFailedResponse(
@@ -117,7 +147,7 @@ export const action: ActionFunction = async ({
   const formData = await request.formData();
   const campaign: Record<string, unknown> = {};
   for (const [key, value] of formData.entries()) {
-    if (key === "prizes") {
+    if (key === "prizes" || key === "gameVisuals") {
       campaign[key] = JSON.parse(value as string);
     } else if (["id", "status", "gameType", "creditPerAmount"].includes(key)) {
       campaign[key] = Number(value);
@@ -132,9 +162,35 @@ export const action: ActionFunction = async ({
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { startDate, endDate, startTime, endTime, setEndDate, createdAt, formAction,
-    ianaTimezone,
+    ianaTimezone, gameVisuals,
     ...rest
-  } = campaign;
+  } = campaign as typeof campaign & {
+    gameVisuals: Omit<
+      IGameVisuals,
+      "backgroundImage" | "backgroundImageMobile" | "giftBoxClosedImage" | "giftBoxOpenImage"
+    >;
+  };
+
+  // Reconstruct each image field from its Id/Url pair. Absence of the Url
+  // field means the image was removed (or never set) — resolves to null,
+  // which downstream (updateGamificationCampaign) is treated as "disconnect".
+  const getVisualImage = (fieldKey: string): CustomFile | null => {
+    const url = formData.get(`gameVisuals${fieldKey}Url`);
+    if (!url) return null;
+    const idVal = formData.get(`gameVisuals${fieldKey}Id`);
+    return {
+      id: !idVal || idVal === "null" ? null : (idVal as string),
+      url: url as unknown as File | string,
+    } as CustomFile;
+  };
+
+  const resolvedGameVisuals: IGameVisuals = {
+    ...gameVisuals,
+    backgroundImage: getVisualImage("BackgroundImage"),
+    backgroundImageMobile: getVisualImage("BackgroundImageMobile"),
+    giftBoxClosedImage: getVisualImage("GiftBoxClosedImage"),
+    giftBoxOpenImage: getVisualImage("GiftBoxOpenImage"),
+  } as IGameVisuals;
 
   try {
     switch (formData.get("formAction")) {
@@ -164,6 +220,7 @@ export const action: ActionFunction = async ({
         const [updateResponse] = await resolveAll([
           updateGamificationCampaign(admin, session.shop, {
             ...rest,
+            ...resolvedGameVisuals,
             start: toUTCDateTime(campaign.startDate as string, campaign.startTime as string, ianaTimezone as string),
             end: campaign.setEndDate
               ? toUTCDateTime(campaign.endDate as string, campaign.endTime as string, ianaTimezone as string)
@@ -228,18 +285,39 @@ export default function GamificationCampaign() {
     timestamp?: number;
   }>();
 
-  const { campaign } = useLoaderData<{
+  const { campaign, availableFonts } = useLoaderData<{
     campaign: IGamificationCampaign;
+    availableFonts: string[];
   }>();
   const { ianaTimezone } = useRouteLoaderData("routes/app") as IRootData;
 
   const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const {
+    gameVisualsEnabled,
+    backgroundImage,
+    backgroundImageMobile,
+    giftBoxClosedImage,
+    giftBoxOpenImage,
+    textFont,
+    buttonTextFont,
+    congratsMessageColorEnabled,
+    congratsMessageColor,
+    playAgainTextColorEnabled,
+    playAgainTextColor,
+    playAgainButtonColorEnabled,
+    playAgainButtonColor,
+    playAgainButtonBorderColorEnabled,
+    playAgainButtonBorderColor,
+    ...campaignWithoutVisuals
+  } = (campaign ?? {}) as IGamificationCampaign;
+
   const [editedData, setEditedData] =
     useState<GamificationCampaignFormState | null>(
       campaign
         ? ({
-            ...(campaign as IGamificationCampaign),
+            ...campaignWithoutVisuals,
             endDate:
               campaign && campaign.endDate
                 ? campaign.endDate
@@ -249,6 +327,24 @@ export default function GamificationCampaign() {
                 ? campaign.endTime
                 : now.timeStr,
             setEndDate: Boolean(campaign.endDate && campaign.endTime),
+            gameVisuals: {
+              ...DEFAULT_GAME_VISUALS,
+              gameVisualsEnabled: gameVisualsEnabled ?? false,
+              backgroundImage: backgroundImage ?? null,
+              backgroundImageMobile: backgroundImageMobile ?? null,
+              giftBoxClosedImage: giftBoxClosedImage ?? null,
+              giftBoxOpenImage: giftBoxOpenImage ?? null,
+              textFont: textFont ?? null,
+              buttonTextFont: buttonTextFont ?? null,
+              congratsMessageColorEnabled: congratsMessageColorEnabled ?? false,
+              congratsMessageColor: congratsMessageColor ?? null,
+              playAgainTextColorEnabled: playAgainTextColorEnabled ?? false,
+              playAgainTextColor: playAgainTextColor ?? null,
+              playAgainButtonColorEnabled: playAgainButtonColorEnabled ?? false,
+              playAgainButtonColor: playAgainButtonColor ?? null,
+              playAgainButtonBorderColorEnabled: playAgainButtonBorderColorEnabled ?? false,
+              playAgainButtonBorderColor: playAgainButtonBorderColor ?? null,
+            },
           } as GamificationCampaignFormState)
         : null,
     );
@@ -321,6 +417,7 @@ export default function GamificationCampaign() {
     for (const [key, value] of Object.entries(
       editedData as GamificationCampaignFormState,
     )) {
+      if (key === "gameVisuals") continue; // handled separately below
       if (value instanceof File) {
         formData.append(
           key,
@@ -333,6 +430,25 @@ export default function GamificationCampaign() {
       }
     }
     formData.append("ianaTimezone", ianaTimezone);
+
+    const {
+      backgroundImage,
+      backgroundImageMobile,
+      giftBoxClosedImage,
+      giftBoxOpenImage,
+      ...gameVisualsRest
+    } = editedData!.gameVisuals;
+    formData.append("gameVisuals", JSON.stringify(gameVisualsRest));
+
+    const appendVisualImage = (fieldKey: string, image: CustomFile | null) => {
+      if (!image || !image.url) return; // removed/never set -> absent, resolves to null server-side
+      formData.append(`gameVisuals${fieldKey}Id`, image.id ?? "null");
+      formData.append(`gameVisuals${fieldKey}Url`, image.url as Blob | string);
+    };
+    appendVisualImage("BackgroundImage", backgroundImage);
+    appendVisualImage("BackgroundImageMobile", backgroundImageMobile);
+    appendVisualImage("GiftBoxClosedImage", giftBoxClosedImage);
+    appendVisualImage("GiftBoxOpenImage", giftBoxOpenImage);
 
     editedData?.prizes.forEach((prize, index) => {
       const file = prize.imageFile as CustomFile;
@@ -442,6 +558,7 @@ export default function GamificationCampaign() {
         setBannerState={(value) => handleChange(value, "bannerState")}
         validation={state.validation}
         onBack={handleDiscard}
+        availableFonts={availableFonts}
       />
       <s-modal id="delete-modal" heading={`Delete Campaign`}>
         <s-text>{`Are you sure you want to delete this campaign? This action cannot be undone.`}</s-text>

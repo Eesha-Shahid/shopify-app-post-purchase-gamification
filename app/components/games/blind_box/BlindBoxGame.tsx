@@ -5,39 +5,17 @@ import { gsap } from "gsap";
 import { useBlindBox } from "./BlindBoxContext";
 import { XIcon, Loader, Play } from "lucide-react";
 import { TreasureBoxProps } from "./types";
-import { IPrize } from "app/definitions/types";
+import { IGameVisuals, IPrize } from "app/definitions/types";
 import BlindBoxIcon from "./BlindBoxIcon";
 import { getFileUrl } from "app/utils/file";
 import { getGameHeader } from "app/utils/game";
 
-function TreasureBox({
-  index,
-  isSelected,
-  onClick,
-  disabled,
-  boxRef,
-}: TreasureBoxProps): JSX.Element {
-  const tiltDirection = index % 2 === 0 ? "hover:-rotate-8" : "hover:rotate-8";
-  return (
-    <div
-      ref={boxRef}
-      className={`cursor-pointer transition-transform duration-200 hover:scale-135 ${tiltDirection}
-                 ${disabled ? "cursor-not-allowed opacity-50" : ""}
-                 ${isSelected ? "z-20" : "z-10"}`}
-      onClick={() => !disabled && onClick(index)}
-    >
-      <img
-        src="/game_assets/blind_box/blind_box2.webp"
-        alt={`Treasure Box ${index + 1}`}
-        className="w-24 h-24 md:w-32 md:h-32 object-contain drop-shadow-lg"
-        draggable={false}
-      />
-    </div>
-  );
-}
-
 // Main game component with integrated animation logic
-export default function BlindBoxGame(): JSX.Element {
+export default function BlindBoxGame({
+  gameVisuals,
+}: {
+  gameVisuals?: IGameVisuals;
+}): JSX.Element {
   const {
     remainingChances,
     prizes,
@@ -53,6 +31,60 @@ export default function BlindBoxGame(): JSX.Element {
     setAnimating,
     PRIZE_DETAILS,
   } = useBlindBox();
+
+  const desktopBg = gameVisuals?.backgroundImage
+    ? getFileUrl(gameVisuals.backgroundImage)
+    : "/game_assets/blind_box/blind_bg.webp";
+  const mobileBg = gameVisuals?.backgroundImageMobile
+    ? getFileUrl(gameVisuals.backgroundImageMobile)
+    : null;
+  const hasResponsiveBg = Boolean(desktopBg && mobileBg);
+
+  const closedBoxImg = gameVisuals?.giftBoxClosedImage
+    ? getFileUrl(gameVisuals.giftBoxClosedImage)
+    : "/game_assets/blind_box/blind_box2.webp";
+  // No existing "opened box" slot in this game — added below, only rendered
+  // when this customization is actually set, so default behavior is unchanged.
+  const openBoxImg = gameVisuals?.giftBoxOpenImage
+    ? getFileUrl(gameVisuals.giftBoxOpenImage)
+    : null;
+
+  const textFontStyle = gameVisuals?.textFont && gameVisuals.textFont !== "Default"
+    ? { fontFamily: gameVisuals.textFont }
+    : undefined;
+  const buttonFontStyle = gameVisuals?.buttonTextFont && gameVisuals.buttonTextFont !== "Default"
+    ? { fontFamily: gameVisuals.buttonTextFont }
+    : undefined;
+  const congratsColorStyle = gameVisuals?.congratsMessageColorEnabled && gameVisuals.congratsMessageColor
+    ? { color: gameVisuals.congratsMessageColor, WebkitTextFillColor: gameVisuals.congratsMessageColor }
+    : undefined;
+  const playAgainTextColorStyle = gameVisuals?.playAgainTextColorEnabled && gameVisuals.playAgainTextColor
+    ? { color: gameVisuals.playAgainTextColor }
+    : undefined;
+  const playAgainButtonColorStyle = gameVisuals?.playAgainButtonColorEnabled && gameVisuals.playAgainButtonColor
+    ? { backgroundColor: gameVisuals.playAgainButtonColor }
+    : undefined;
+  const playAgainBorderColorStyle = gameVisuals?.playAgainButtonBorderColorEnabled && gameVisuals.playAgainButtonBorderColor
+    ? { borderColor: gameVisuals.playAgainButtonBorderColor }
+    : undefined;
+
+  function TreasureBox({ index, isSelected, onClick, disabled, boxRef }: TreasureBoxProps) {
+    const tiltDirection = index % 2 === 0 ? "hover:-rotate-8" : "hover:rotate-8";
+    return (
+      <div
+        ref={boxRef}
+        className={`cursor-pointer transition-transform duration-200 hover:scale-135 ${tiltDirection} ${disabled ? "cursor-not-allowed opacity-50" : ""} ${isSelected ? "z-20" : "z-10"}`}
+        onClick={() => !disabled && onClick(index)}
+      >
+        <img
+          src={closedBoxImg}
+          alt={`Treasure Box ${index + 1}`}
+          className="w-24 h-24 md:w-32 md:h-32 object-contain drop-shadow-lg"
+          draggable={false}
+        />
+      </div>
+    );
+  }
 
   //* State for instruction modal
   const [showInstructions, setShowInstructions] = useState<boolean>(false);
@@ -305,24 +337,31 @@ export default function BlindBoxGame(): JSX.Element {
 
   const PrizeDisplay = ({ prize }: { prize: IPrize }) => (
     <div className="w-full z-50 absolute bottom-24 lg:bottom-20 left-1/2 transform -translate-x-1/2 text-center space-y-2 px-2">
-      {/* Prize Title */}
-      <h2 className="text-md! md:text-lg! lg:text-md! xl:text-lg! lg:text-xl! font-black! mb-8! drop-shadow-2xl! animate-pulse">
-        <span className=" bg-gradient-to-r from-yellow-700 via-yellow-600 to-yellow-500 bg-clip-text text-transparent">
+      {openBoxImg && (
+        <img
+          src={openBoxImg}
+          alt="Prize revealed"
+          className="w-20 h-20 mx-auto object-contain drop-shadow-xl mb-2"
+        />
+      )}
+      <h2
+        className="text-md! md:text-lg! lg:text-md! xl:text-lg! lg:text-xl! font-black! mb-8! drop-shadow-2xl! animate-pulse"
+        style={textFontStyle}
+      >
+        <span
+          className={congratsColorStyle ? undefined : "bg-gradient-to-r from-yellow-700 via-yellow-600 to-yellow-500 bg-clip-text text-transparent"}
+          style={congratsColorStyle}
+        >
           {PRIZE_DETAILS[prize.id]?.description}
         </span>
       </h2>
 
-      {/* Action Button */}
       {remainingChances > 0 && (
         <div className="flex flex-col md:flex-row items-center justify-center gap-4 mt-6">
           <button
             onClick={handlePlayAgain}
-            className="flex items-center justify-center h-12 md:h-14 px-8 
-                      bg-yellow-600! hover:bg-yellow-500! 
-                      text-white text-md md:text-lg font-bold 
-                      rounded-xl border border-yellow-300! shadow-lg 
-                      cursor-pointer transition-all duration-200 
-                      min-w-[120px] md:min-w-[230px] text-center"
+            className="flex items-center justify-center h-12 md:h-14 px-8 bg-yellow-600! hover:bg-yellow-500! text-white text-md md:text-lg font-bold rounded-xl border border-yellow-300! shadow-lg cursor-pointer transition-all duration-200 min-w-[120px] md:min-w-[230px] text-center"
+            style={{ ...buttonFontStyle, ...playAgainTextColorStyle, ...playAgainButtonColorStyle, ...playAgainBorderColorStyle }}
           >
             Play Again
           </button>
@@ -336,38 +375,45 @@ export default function BlindBoxGame(): JSX.Element {
       ref={containerRef}
       className="relative w-full h-full flex flex-col relative overflow-hidden bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900"
       style={{
-        backgroundImage: 'url("/game_assets/blind_box/blind_bg.webp")',
+        ...(hasResponsiveBg ? {} : { backgroundImage: `url("${desktopBg}")` }),
         backgroundSize: "cover",
         backgroundPosition: "center",
         backgroundRepeat: "no-repeat",
         backgroundBlendMode: "overlay",
       }}
+      id="blind-box-game-root"
     >
-      {/* Background overlay for better text readability */}
+      {hasResponsiveBg && (
+        <style>
+          {`
+            #blind-box-game-root { background-image: url("${desktopBg}"); }
+            @media (max-width: 767px) {
+              #blind-box-game-root { background-image: url("${mobileBg}"); }
+            }
+          `}
+        </style>
+      )}
+
       <div className="absolute inset-0 bg-black/10" />
 
       {showInstructions && <InstructionModal />}
-
       {!initialized && <StartGameModal />}
 
-      {/* Game content */}
       <div className="relative z-10 flex flex-col h-full ">
-        {/* Header Instructions */}
         <div className="flex-shrink-0 text-center py-4">
           <div className="inline-block mx-auto px-6 py-3 rounded-lg">
-            <h1 className="text-2xl! md:text-4xl! font-bold text-white mb-2">
+            <h1 className="text-2xl! md:text-4xl! font-bold text-white mb-2" style={textFontStyle}>
               Treasure Box Game
             </h1>
-
             {(gamePhase === "initial" || gamePhase === "prizeRevealed") && (
-              <p className="text-lg text-white">
+              <p className="text-lg text-white" style={textFontStyle}>
                 {getGameHeader(remainingChances ?? 0)}
               </p>
             )}
           </div>
         </div>
+
         <div className="relative flex-1 min-h-[600px] flex flex-col w-full items-center justify-center">
-          {/* Game Prize Instructions */}
           {widgetSettings && widgetSettings.iconDisplay === "enabled" && (
             <BlindBoxIcon
               top={widgetSettings?.verticalPosVal}
@@ -379,64 +425,41 @@ export default function BlindBoxGame(): JSX.Element {
             />
           )}
 
-          {/* Main Game Area */}
           <div className="w-full flex-1 flex items-center justify-center px-4 relative">
-            {/* Prize Display - Positioned behind the boxes, shown during animation */}
             {currentPrize &&
-              (gamePhase === "boxSelected" ||
-                gamePhase === "prizeRevealed") && (
+              (gamePhase === "boxSelected" || gamePhase === "prizeRevealed") && (
                 <div
                   ref={prizeRef}
-                  className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 
-                         z-5 p-4 rounded-lg border-2 shadow-lg"
-                  style={{
-                    marginTop: "80px", // Position it below where the box will lift
-                    opacity: 0, // initial value for animation
-                    scale: 0.75,
-                  }}
+                  className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 z-5 p-4 rounded-lg border-2 shadow-lg"
+                  style={{ marginTop: "80px", opacity: 0, scale: 0.75 }}
                 >
                   {currentPrize && (
                     <div className="text-center">
-                      <div className="text-xl font-bold">
-                        {PRIZE_DETAILS[currentPrize.id]?.name}
-                      </div>
-                      <div className="text-sm text-gray-600">
-                        {PRIZE_DETAILS[currentPrize.id]?.description}
-                      </div>
+                      <div className="text-xl font-bold">{PRIZE_DETAILS[currentPrize.id]?.name}</div>
+                      <div className="text-sm text-gray-600">{PRIZE_DETAILS[currentPrize.id]?.description}</div>
                     </div>
                   )}
                 </div>
               )}
 
-            {/* Treasure Boxes Container */}
-            <div
-              ref={boxContainerRef}
-              className="flex flex-col items-center justify-center gap-8 md:gap-12"
-            >
+            <div ref={boxContainerRef} className="flex flex-col items-center justify-center gap-8 md:gap-12">
               {[0, 1, 2].map((index) => (
                 <TreasureBox
                   key={index}
                   index={index}
                   isSelected={selectedBoxIndex === index}
                   onClick={handleBoxClick}
-                  disabled={
-                    isAnimating ||
-                    (gamePhase !== "initial" && gamePhase !== "prizeRevealed")
-                  }
+                  disabled={isAnimating || (gamePhase !== "initial" && gamePhase !== "prizeRevealed")}
                   boxRef={(el) => (boxRefs.current[index] = el)}
                 />
               ))}
             </div>
 
-            {/* Prize Results - Shown after animation completes */}
-            {gamePhase === "prizeRevealed" && currentPrize && (
-              <PrizeDisplay prize={currentPrize} />
-            )}
+            {gamePhase === "prizeRevealed" && currentPrize && <PrizeDisplay prize={currentPrize} />}
           </div>
 
-          {/* Footer */}
           <footer className="w-full py-4 flex justify-center">
-            <div className="flex items-center justify-center">
+            <div className="flex items-center justify-center gap-2">
               <span className="text-white text-sm font-normal">Powered by</span>
               <img
                 src="/assets/logos/shopxr white logo - ecommerce post checkout purchase gamification software solution for shopify wordpress woocommerce.png"
@@ -445,9 +468,8 @@ export default function BlindBoxGame(): JSX.Element {
               />
             </div>
           </footer>
-
         </div>
-        {/* Loading indicator during animations */}
+
         {isAnimating && (
           <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-30 z-60">
             <Loader />

@@ -40,6 +40,7 @@ import {
   GamificationCampaignForm,
   PrizeList,
 } from "./gamification-campaign";
+import GameVisualsCustomization from "./gamification-campaign/GameVisualsCustomization";
 
 import {
   IndexTablePrizes,
@@ -79,6 +80,7 @@ export {
   DateScheduler,
   GamePreview,
   PrizeList,
+  GameVisualsCustomization,
 
   // Orders and Prizes
   IndexTablePrizes,

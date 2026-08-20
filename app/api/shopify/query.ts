@@ -399,3 +399,37 @@ export const GET_APP_USAGE_RECORDS = `
     }
   }
 `;
+
+export const GET_THEME_FONTS = `
+  query getActiveThemeFonts {
+    themes(first: 1, roles: [MAIN]) {
+      nodes {
+        id
+        files(filenames: ["config/settings_data.json"]) {
+          nodes {
+            body {
+              ... on OnlineStoreThemeFileBodyText {
+                content
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+`;
+
+export const GET_UPLOADED_FONT_FILES = `
+  query getUploadedFontFiles($first: Int!) {
+    files(first: $first, query: "media_type:GENERIC_FILE") {
+      nodes {
+        ... on GenericFile {
+          id
+          alt
+          url
+          mimeType
+        }
+      }
+    }
+  }
+`;

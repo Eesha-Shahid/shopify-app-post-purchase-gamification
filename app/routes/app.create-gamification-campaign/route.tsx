@@ -9,6 +9,7 @@ import {
   getProductsList,
   getWidgetSettings,
   createGamificationCampaign,
+  getShopFonts,
 } from "app/api";
 
 import {
@@ -31,6 +32,7 @@ import {
   LoaderFunction,
   LoaderFunctionArgs,
   useRouteLoaderData,
+  useLoaderData,
 } from "react-router";
 
 // Types
@@ -45,22 +47,27 @@ import {
   CustomFile,
   ICouponPrize,
   IGamificationCampaign,
+  IGameVisuals,
 } from "app/definitions/types";
+import { STANDARD_FONTS } from "app/constants/fonts";
 
-export const loader: LoaderFunction = async ({
-  request,
-}: LoaderFunctionArgs) => {
+export const loader: LoaderFunction = async ({ request }: LoaderFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
   try {
-    const [products, widgetSettings] = await resolveAll([
+    const [products, widgetSettings, shopFonts] = await resolveAll([
       getProductsList(admin),
       getWidgetSettings(session.shop),
+      getShopFonts(admin),
     ]);
     if (products.error) throw new Error(products.error);
     if (widgetSettings.error) throw new Error(widgetSettings.error);
 
     const settings: SettingsData = widgetSettings.data ?? defaultSettings;
-    return { products: products.data, settings };
+    const availableFonts = Array.from(
+      new Set([...STANDARD_FONTS, ...(shopFonts.data ?? [])]),
+    );
+
+    return { products: products.data, settings, availableFonts };
   } catch (error) {
     return { error };
   }
@@ -75,7 +82,7 @@ export const action: ActionFunction = async ({
 
     const campaign: Record<string, unknown> = {};
     for (const [key, value] of formData.entries()) {
-      if (key === "prizes") {
+      if (key === "prizes" || key === "gameVisuals") {
         campaign[key] = JSON.parse(value as string);
       } else if (["status", "gameType", "creditPerAmount"].includes(key)) {
         campaign[key] = Number(value);
@@ -92,15 +99,39 @@ export const action: ActionFunction = async ({
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { id, startDate, endDate, startTime, endTime, setEndDate,
-      ianaTimezone,
+      ianaTimezone, gameVisuals,
       ...rest
-    } = campaign;
+    } = campaign as typeof campaign & {
+      gameVisuals: Omit<
+        IGameVisuals,
+        "backgroundImage" | "backgroundImageMobile" | "giftBoxClosedImage" | "giftBoxOpenImage"
+      >;
+    };
+
+    // Re-attach the 4 image fields from their own FormData entries —
+    // File objects don't survive JSON.stringify, so they were sent separately.
+    const resolvedGameVisuals: IGameVisuals = {
+      ...gameVisuals,
+      backgroundImage: formData.get("gameVisualsBackgroundImage")
+        ? { id: null, url: formData.get("gameVisualsBackgroundImage") as File }
+        : null,
+      backgroundImageMobile: formData.get("gameVisualsBackgroundImageMobile")
+        ? { id: null, url: formData.get("gameVisualsBackgroundImageMobile") as File }
+        : null,
+      giftBoxClosedImage: formData.get("gameVisualsGiftBoxClosedImage")
+        ? { id: null, url: formData.get("gameVisualsGiftBoxClosedImage") as File }
+        : null,
+      giftBoxOpenImage: formData.get("gameVisualsGiftBoxOpenImage")
+        ? { id: null, url: formData.get("gameVisualsGiftBoxOpenImage") as File }
+        : null,
+    } as IGameVisuals;
 
     const [response] = await resolveAll([
       createGamificationCampaign(admin, session.shop, ianaTimezone as string, {
         ...rest,
+        ...resolvedGameVisuals,
         start: toUTCDateTime(
-          campaign.startDate as string ,
+          campaign.startDate as string,
           campaign.startTime as string,
           ianaTimezone as string,
         ),
@@ -155,6 +186,7 @@ export default function CreateGammifcationCampaign() {
   const isSaving =
     isSubmitting && navigation.formData?.get("formAction") === "save";
   const actionData = useActionData<{ error?: string; timestamp?: number }>();
+  const { availableFonts } = useLoaderData<{ availableFonts: string[] }>();
   const { ianaTimezone } = useRouteLoaderData("routes/app") as IRootData;
 
   const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
@@ -188,6 +220,23 @@ export default function CreateGammifcationCampaign() {
         },
       },
     ] as IPrize[],
+    gameVisuals: {
+      gameVisualsEnabled: false,
+      backgroundImage: null,
+      backgroundImageMobile: null,
+      giftBoxClosedImage: null,
+      giftBoxOpenImage: null,
+      textFont: null,
+      buttonTextFont: null,
+      congratsMessageColorEnabled: false,
+      congratsMessageColor: null,
+      playAgainTextColorEnabled: false,
+      playAgainTextColor: null,
+      playAgainButtonColorEnabled: false,
+      playAgainButtonColor: null,
+      playAgainButtonBorderColorEnabled: false,
+      playAgainButtonBorderColor: null,
+    } as IGameVisuals,
   });
 
   const [state, setState] = useState<GamificationCampaignState>({
@@ -256,7 +305,9 @@ export default function CreateGammifcationCampaign() {
     const formData = new FormData();
     formData.append("formAction", "save");
     formData.append("ianaTimezone", ianaTimezone);
+
     for (const [key, value] of Object.entries(formState)) {
+      if (key === "gameVisuals") continue; // handled separately below
       if (value === null || value === undefined) {
         formData.append(key, "null");
       } else if (typeof value === "object" && !Array.isArray(value)) {
@@ -268,10 +319,26 @@ export default function CreateGammifcationCampaign() {
       }
     }
 
+    const {
+      backgroundImage,
+      backgroundImageMobile,
+      giftBoxClosedImage,
+      giftBoxOpenImage,
+      ...gameVisualsRest
+    } = formState.gameVisuals;
+    formData.append("gameVisuals", JSON.stringify(gameVisualsRest));
+
+    if (backgroundImage?.url instanceof File)
+      formData.append("gameVisualsBackgroundImage", backgroundImage.url);
+    if (backgroundImageMobile?.url instanceof File)
+      formData.append("gameVisualsBackgroundImageMobile", backgroundImageMobile.url);
+    if (giftBoxClosedImage?.url instanceof File)
+      formData.append("gameVisualsGiftBoxClosedImage", giftBoxClosedImage.url);
+    if (giftBoxOpenImage?.url instanceof File)
+      formData.append("gameVisualsGiftBoxOpenImage", giftBoxOpenImage.url);
+
     formState.prizes.forEach((prize, index) => {
-      const fileUrl = prize.imageFile
-        ? (prize.imageFile as CustomFile).url
-        : null;
+      const fileUrl = prize.imageFile ? (prize.imageFile as CustomFile).url : null;
       if (fileUrl) {
         formData.append(`imageFiles[${index}]`, fileUrl as Blob);
       }
@@ -343,6 +410,7 @@ export default function CreateGammifcationCampaign() {
       <GamificationCampaignForm
         data={formState}
         setData={setFormState}
+        availableFonts={availableFonts}
         bannerState={state.bannerState}
         setBannerState={(value) => handleChange(value, "bannerState")}
         validation={state.validation}

@@ -21,11 +21,13 @@ import {
   SectionLayout,
   ErrorBanner,
   CustomInlineError,
+  GameVisualsCustomization,
 } from "app/components";
 
 const GamificationCampaignForm = ({
   data,
   setData,
+  availableFonts,
   bannerState,
   setBannerState,
   validation,
@@ -210,6 +212,18 @@ const GamificationCampaignForm = ({
           }
         />
       </s-stack>
+      {(data.gameType === 1 || data.gameType === 2) && (
+        <GameVisualsCustomization
+          visuals={data.gameVisuals}
+          onChange={(updated) =>
+            setData((prev) => ({
+              ...prev,
+              gameVisuals: { ...prev.gameVisuals, ...updated },
+            }))
+          }
+          availableFonts={availableFonts}
+        />
+      )}
       <SectionLayout title="Campaign Schedule Dates">
         <DateScheduler
           error={

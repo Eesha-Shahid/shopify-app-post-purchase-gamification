@@ -84,7 +84,31 @@ export type IPrize =
   | ICustomPrize
   | INoPrize;
 
-export interface IGamificationCampaign {
+export interface IGameVisuals {
+  gameVisualsEnabled: boolean;
+
+  backgroundImage: CustomFile | null;
+  backgroundImageMobile: CustomFile | null;
+  giftBoxClosedImage: CustomFile | null;
+  giftBoxOpenImage: CustomFile | null;
+
+  textFont: string | null;
+  buttonTextFont: string | null;
+
+  congratsMessageColorEnabled: boolean;
+  congratsMessageColor: string | null;
+
+  playAgainTextColorEnabled: boolean;
+  playAgainTextColor: string | null;
+
+  playAgainButtonColorEnabled: boolean;
+  playAgainButtonColor: string | null;
+
+  playAgainButtonBorderColorEnabled: boolean;
+  playAgainButtonBorderColor: string | null;
+}
+
+export interface IGamificationCampaign extends IGameVisuals {
   id: number;
   name: string;
   status: number;

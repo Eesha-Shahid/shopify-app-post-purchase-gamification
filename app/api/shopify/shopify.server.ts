@@ -2,6 +2,8 @@ import { FILE_TYPE_MAP } from "app/constants";
 import {
   GET_APP_USAGE_RECORDS,
   GET_FILE,
+  GET_THEME_FONTS,
+  GET_UPLOADED_FONT_FILES,
   GET_WEBHOOK_SUBSCRIPTIONS,
   SHOP_SHOW,
 } from "./query";
@@ -42,6 +44,10 @@ import type {
   FileUploadType,
 } from "app/constants/enums";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
+import {
+  extractThemeFontNames,
+  extractUploadedFontNames,
+} from "app/utils/fonts";
 
 const stagedUploadsCreate = async (
   admin: AdminApiContext,
@@ -1003,6 +1009,33 @@ const getShopDetails = async (admin: AdminApiContext) => {
   }
 };
 
+const getShopFonts = async (admin: AdminApiContext): Promise<Response> => {
+  try {
+    const [themeResponse, filesResponse] = await resolveAll([
+      admin.graphql(GET_THEME_FONTS),
+      admin.graphql(GET_UPLOADED_FONT_FILES, { variables: { first: 50 } }),
+    ]);
+
+    const settingsContent =
+      themeResponse?.data?.themes?.nodes?.[0]?.files?.nodes?.[0]?.body?.content;
+    const themeFonts = settingsContent
+      ? extractThemeFontNames(settingsContent)
+      : [];
+
+    const uploadedFiles = (filesResponse?.data?.files?.nodes ?? []) as {
+      alt: string | null;
+      url: string;
+    }[];
+    const uploadedFonts = extractUploadedFontNames(uploadedFiles);
+
+    const merged = Array.from(new Set([...themeFonts, ...uploadedFonts]));
+
+    return prepareSuccessResponse(merged, "Shop Fonts Fetched Successfully");
+  } catch (error) {
+    return prepareFailedResponse(error, "Failed to Fetch Shop Fonts");
+  }
+};
+
 export {
   uploadToStorage,
   deleteFromStorage,
@@ -1011,4 +1044,5 @@ export {
   deleteWebhookSubscription,
   getAppUsageRecords,
   getShopDetails,
+  getShopFonts,
 };
