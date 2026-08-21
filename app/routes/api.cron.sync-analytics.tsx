@@ -69,16 +69,28 @@ export const action = async ({ request }: LoaderFunctionArgs) => {
     for (const shop of shops) {
       console.log("[sync-analytics] processing shop", shop.shop);
       const ctx = `cron/sync-analytics.ts:${shop.shop}`;
-      const cronLog = await startCronLog("SYNC_SHOP_ANALYTICS", year, month, shop.shop);
+      const cronLog = await startCronLog(
+        "SYNC_SHOP_ANALYTICS",
+        year,
+        month,
+        shop.shop,
+      );
       try {
         const { admin } = await unauthenticated.admin(shop.shop);
         const [metrics] = await resolveAll([
           insertShopAnalytics(admin, shop.shop, year, month),
         ]);
         if (metrics.error) {
-          console.log("[sync-analytics] shop failed", { shop: shop.shop, error: metrics.error });
+          console.log("[sync-analytics] shop failed", {
+            shop: shop.shop,
+            error: metrics.error,
+          });
           await failedCronLog(cronLog.id, metrics.error);
-          results.push({ shop: shop.shop, success: false, error: metrics.error });
+          results.push({
+            shop: shop.shop,
+            success: false,
+            error: metrics.error,
+          });
           error(ctx, metrics.error, "Failed to sync analytics");
           continue;
         }
@@ -86,8 +98,32 @@ export const action = async ({ request }: LoaderFunctionArgs) => {
         await successCronLog(cronLog.id, "Shop analytics synced successfully");
         results.push({ shop: shop.shop, success: true, data: metrics.data });
       } catch (err) {
-        const errMsg = err instanceof Error ? err.message : String(err);
-        console.log("[sync-analytics] shop threw", { shop: shop.shop, error: errMsg });
+        let errMsg: string;
+        if (err instanceof Response) {
+          // unauthenticated.admin() throws a Response, not an Error, when the
+          // shop has no valid offline session (uninstalled, revoked, never installed).
+          let body: string;
+          try {
+            body = await err.text();
+          } catch {
+            body = "(could not read response body)";
+          }
+          errMsg = `HTTP ${err.status} ${err.statusText}: ${body}`;
+          console.error("[sync-analytics] shop threw a Response", {
+            shop: shop.shop,
+            status: err.status,
+            statusText: err.statusText,
+            body,
+          });
+        } else if (err instanceof Error) {
+          errMsg = err.message;
+        } else {
+          errMsg = String(err);
+        }
+        console.log("[sync-analytics] shop threw", {
+          shop: shop.shop,
+          error: errMsg,
+        });
         await failedCronLog(cronLog.id, errMsg);
         results.push({ shop: shop.shop, success: false, error: errMsg });
       }
@@ -97,7 +133,10 @@ export const action = async ({ request }: LoaderFunctionArgs) => {
       total: results.length,
       failed: results.filter((r) => !r.success).length,
     });
-    return prepareSuccessResponse(results, "Shop Analytics Synced Successfully");
+    return prepareSuccessResponse(
+      results,
+      "Shop Analytics Synced Successfully",
+    );
   } catch (err) {
     const errMsg = err instanceof Error ? err.message : String(err);
     console.error("[sync-analytics] fatal error before/between shops", errMsg);
