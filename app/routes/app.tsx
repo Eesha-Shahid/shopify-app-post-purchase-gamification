@@ -70,39 +70,29 @@ export default function App() {
 
   return (
     <AppProvider embedded apiKey={apiKey}>
-      <div
-        style={{
-          position: "sticky",
-          top: 0,
-          zIndex: 1001,
-        }}
-      >
-        <SegmentedControl options={SEGMENT_OPTIONS} />
-        <s-app-nav>
-          {SEGMENT_OPTIONS.map(({ path, label }) => (
-            <s-link key={path} href={path}>
-              {label}
-            </s-link>
-          ))}
-        </s-app-nav>
-      </div>
-
-      <Outlet />
-
-      {isLoading && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            background: "#f1f1f1",
-            zIndex: 1000,
-          }}
-        >
-          <s-spinner accessibilityLabel="Loading" size="large-100" />
-        </div>
+      <SegmentedControl options={SEGMENT_OPTIONS} />
+      <s-app-nav>
+        {SEGMENT_OPTIONS.map(({ path, label }) => (
+          <s-link key={path} href={path}>
+            {label}
+          </s-link>
+        ))}
+      </s-app-nav>
+      {isLoading ? (
+        <s-page>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              height: "80vh",
+            }}
+          >
+            <s-spinner accessibilityLabel="Loading" size="large-100" />
+          </div>
+        </s-page>
+      ) : (
+        <Outlet />
       )}
     </AppProvider>
   );
