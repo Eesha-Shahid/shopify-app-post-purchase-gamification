@@ -164,7 +164,7 @@ export const FILE_TYPE_MAP: Record<
 export const SEGMENT_OPTIONS = [
   { label: "Dashboard", value: "dashboard", path: "/app/dashboard" },
   {
-    label: "Gamification Post Purchase Campaign",
+    label: "Post-Purchase Gamification Campaign",
     value: "gamification-campaigns",
     path: "/app/gamification-campaigns",
   },

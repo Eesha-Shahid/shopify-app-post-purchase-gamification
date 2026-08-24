@@ -1,7 +1,7 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "cd5627407e700e18a7f2f0c0e114f4ba"
-name = "post-purchase-gamification"
+name = "ShopXR: Post-Purchase Games"
 handle = "post-purchase-gamification"
 application_url = "https://post-purchase-gamification.shopxr.org/"
 embedded = true

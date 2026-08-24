@@ -225,7 +225,7 @@ export default function GamificationCampaigns() {
         <AccessRestricted />
       ) : (
         <PageLayout
-          title="Gamification Post Purchase Campaign"
+          title="Post-Purchase Gamification Campaign"
           primaryAction={actions.primary}
         >
           <s-section padding="none">
