@@ -14,7 +14,7 @@ export const generateGamificationLinkEmail = (link: string, name: string, store:
       </p>
       <hr />
       <p style="font-size: 12px; color: #999;">
-        Game powered by ShopXR Post Purchase Gamification
+        Game powered by ShopXR Post-Purchase Games
       </p>
     </div>
   `;

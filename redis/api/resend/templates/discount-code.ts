@@ -42,7 +42,7 @@ export const generateDiscountCodeEmail = (
       <hr style="margin: 30px 0;" />
 
       <p style="font-size: 12px; color: #999;">
-        Reward powered by ShopXR Post Purchase Gamification
+        Reward powered by ShopXR Post-Purchase Games
       </p>
     </div>
   `;
