@@ -211,6 +211,7 @@ model ShopAnalytics {
   month Int
 
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([shop, year, month])
   @@index([shop])
