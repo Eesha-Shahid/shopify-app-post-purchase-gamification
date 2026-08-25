@@ -6,7 +6,8 @@ import type { TreasureBoxProps } from "./types";
 import { useGameStore } from "@src/stores/useGameStore";
 import { GameCheckpoint, BlindBoxIcon, Loader } from "@src/components";
 import type { IPrize } from "@src/types";
-import { getGameHeader } from "@src/utils";
+import { getGameHeader, getFileUrl } from "@src/utils";
+import { loadGoogleFont } from "@src/utils/font";
 
 function TreasureBox({
   index,
@@ -15,6 +16,7 @@ function TreasureBox({
   disabled,
   boxRef,
   dimensions,
+  closedBoxImg,
 }: TreasureBoxProps): JSX.Element {
   const tiltDirection = index % 2 === 0 ? "hover:-rotate-8" : "hover:rotate-8";
   const { height, width } = dimensions;
@@ -27,7 +29,7 @@ function TreasureBox({
       onClick={() => !disabled && onClick(index)}
     >
       <img
-        src="/game_assets/blind_box/blind_box2.webp"
+        src={closedBoxImg}
         alt={`Treasure Box ${index + 1}`}
         className={`object-contain drop-shadow-lg ${
           isSelected
@@ -79,6 +81,7 @@ export default function BlindBoxGame(): JSX.Element {
   const widgetSettings = useGameStore((s) => s.widgetSettings);
   const remainingCredit = useGameStore((s) => s.remainingCredit);
   const currentPrize = useGameStore((s) => s.currentPrize);
+  const gameVisuals = useGameStore((s) => s.gameVisuals);
 
   //* State for instruction modal
   const [showInstructions, setShowInstructions] = useState<boolean>(false);
@@ -88,6 +91,64 @@ export default function BlindBoxGame(): JSX.Element {
   const prizeRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const boxContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const desktopBg = gameVisuals?.backgroundImage
+    ? getFileUrl(gameVisuals.backgroundImage)
+    : "/game_assets/blind_box/blind_bg.webp";
+  const mobileBg = gameVisuals?.backgroundImageMobile
+    ? getFileUrl(gameVisuals.backgroundImageMobile)
+    : null;
+  const hasResponsiveBg = Boolean(desktopBg && mobileBg);
+
+  const closedBoxImg = gameVisuals?.giftBoxClosedImage
+    ? getFileUrl(gameVisuals.giftBoxClosedImage)
+    : "/game_assets/blind_box/blind_box2.webp";
+
+  // Only treat this as "customized" if the merchant actually set something —
+  // determines whether we swap in a static opened image (and hide the
+  // animated boxes underneath it) or leave the original animation untouched.
+  const hasCustomGiftBoxImages = Boolean(
+    gameVisuals?.giftBoxOpenImage || gameVisuals?.giftBoxClosedImage,
+  );
+  const openBoxImg = gameVisuals?.giftBoxOpenImage
+    ? getFileUrl(gameVisuals.giftBoxOpenImage)
+    : hasCustomGiftBoxImages
+      ? "/game_assets/blind_box/mystery_box.png"
+      : null;
+
+  const textFontStyle =
+    gameVisuals?.textFont && gameVisuals.textFont !== "Default"
+      ? { fontFamily: gameVisuals.textFont }
+      : undefined;
+  const buttonFontStyle =
+    gameVisuals?.buttonTextFont && gameVisuals.buttonTextFont !== "Default"
+      ? { fontFamily: gameVisuals.buttonTextFont }
+      : undefined;
+  const congratsColorStyle =
+    gameVisuals?.congratsMessageColorEnabled && gameVisuals.congratsMessageColor
+      ? {
+          color: gameVisuals.congratsMessageColor,
+          WebkitTextFillColor: gameVisuals.congratsMessageColor,
+        }
+      : undefined;
+  const playAgainTextColorStyle =
+    gameVisuals?.playAgainTextColorEnabled && gameVisuals.playAgainTextColor
+      ? { color: gameVisuals.playAgainTextColor }
+      : undefined;
+  const playAgainButtonColorStyle =
+    gameVisuals?.playAgainButtonColorEnabled && gameVisuals.playAgainButtonColor
+      ? { backgroundColor: gameVisuals.playAgainButtonColor }
+      : undefined;
+  const playAgainBorderColorStyle =
+    gameVisuals?.playAgainButtonBorderColorEnabled &&
+    gameVisuals.playAgainButtonBorderColor
+      ? { borderColor: gameVisuals.playAgainButtonBorderColor }
+      : undefined;
+
+  useEffect(() => {
+    loadGoogleFont(gameVisuals?.textFont);
+    loadGoogleFont(gameVisuals?.buttonTextFont);
+  }, [gameVisuals?.textFont, gameVisuals?.buttonTextFont]);
 
   // Handle animations when box is selected
   useEffect(() => {
@@ -278,7 +339,9 @@ export default function BlindBoxGame(): JSX.Element {
       <div className="bg-white text-black p-10 rounded-4xl max-w-lg w-full flex flex-col gap-3 max-h-[70vh] overflow-y-auto">
         {/* Header */}
         <div className="flex justify-between items-center sticky mb-3">
-          <p className="text-2xl font-bold">Prizes You Can Win</p>
+          <p className="text-2xl font-bold" style={textFontStyle}>
+            Prizes You Can Win
+          </p>
           <XIcon
             className="cursor-pointer"
             onClick={() => setShowInstructions(false)}
@@ -308,7 +371,9 @@ export default function BlindBoxGame(): JSX.Element {
                     alt={prize.name}
                     className="w-20 h-20 object-contain"
                   />
-                  <p className="text-xl">{prize.name}</p>
+                  <p className="text-xl" style={textFontStyle}>
+                    {prize.name}
+                  </p>
                 </div>
               );
             })}
@@ -316,10 +381,10 @@ export default function BlindBoxGame(): JSX.Element {
 
           {/* Bottom text */}
           <div className="flex flex-col gap-3 pt-4">
-            <span className="text-lg font-bold">
+            <span className="text-lg font-bold" style={textFontStyle}>
               The more you shop, the more chances you get to win!
             </span>
-            <span className="text-lg">
+            <span className="text-lg" style={textFontStyle}>
               For every{" "}
               <strong>${widgetSettings?.creditPerAmount} spent</strong>, you’ll
               earn <strong>1 Game Credit</strong>. Use your Game Credits to
@@ -336,39 +401,54 @@ export default function BlindBoxGame(): JSX.Element {
     if (!prize) return null;
 
     const { text } = getPrizeInfo(prize);
-
-    // const description = PRIZE_DETAILS[prize.id]?.description;
     const descriptionLength = text ? text.length : 0;
     const { height, width } = dimensions;
     return (
       <div
-        className={`w-full z-50 absolute left-1/2 transform -translate-x-1/2 text-center space-y-6 px-4 lg:px-28 xl:px-65 
-          ${
-            descriptionLength > 50
-              ? height > 1200 && width > 2500
-                ? "bottom-48"
-                : height > 1000
-                  ? "bottom-28"
-                  : height > 800 && width > 440
-                    ? "bottom-24"
-                    : height > 800
-                      ? "bottom-14"
-                      : height > 650
-                        ? "bottom-6"
-                        : height > 590 && width > 380
-                          ? "bottom-10"
-                          : height > 570 && width > 380
+        className={`w-full z-50 absolute left-1/2 transform text-center space-y-6 px-4 lg:px-28 xl:px-65 
+        ${
+          openBoxImg
+            ? "top-1/2 -translate-x-1/2 -translate-y-1/2"
+            : `-translate-x-1/2 ${
+                descriptionLength > 50
+                  ? height > 1200 && width > 2500
+                    ? "bottom-48"
+                    : height > 1000
+                      ? "bottom-28"
+                      : height > 800 && width > 440
+                        ? "bottom-24"
+                        : height > 800
+                          ? "bottom-14"
+                          : height > 650
                             ? "bottom-6"
-                            : "bottom-1"
-              : height > 1200
-                ? "bottom-34"
-                : height > 700
-                  ? "bottom-20"
-                  : height > 590
-                    ? "bottom-28"
-                    : "bottom-18"
-          }`}
-      >
+                            : height > 590 && width > 380
+                              ? "bottom-10"
+                              : height > 570 && width > 380
+                                ? "bottom-6"
+                                : "bottom-1"
+                  : height > 1200
+                    ? "bottom-34"
+                    : height > 700
+                      ? "bottom-20"
+                      : height > 590
+                        ? "bottom-28"
+                        : "bottom-18"
+              }`
+        }`}
+    >
+        {/* Opened gift box image — only rendered when customization exists */}
+        {openBoxImg && (
+          <img
+            src={openBoxImg}
+            alt="Prize revealed"
+            className={`object-contain drop-shadow-xl mx-auto ${
+              width >= 2500
+                ? "h-84 w-84"
+                : "h-64 w-64"
+            }`}
+          />
+        )}
+
         {/* Prize Title */}
         <h2
           className={`font-black! drop-shadow-2xl! animate-pulse 
@@ -394,8 +474,16 @@ export default function BlindBoxGame(): JSX.Element {
                       : "text-xl"
             } 
             `}
+          style={textFontStyle}
         >
-          <span className="bg-gradient-to-r from-yellow-700 via-yellow-600 to-yellow-500 bg-clip-text text-transparent">
+          <span
+            className={
+              congratsColorStyle
+                ? undefined
+                : "bg-gradient-to-r from-yellow-700 via-yellow-600 to-yellow-500 bg-clip-text text-transparent"
+            }
+            style={congratsColorStyle}
+          >
             {text}
           </span>
         </h2>
@@ -414,11 +502,24 @@ export default function BlindBoxGame(): JSX.Element {
               }
               onMouseEnter={handleButtonMouseEnter}
               onMouseLeave={handleButtonMouseLeave}
-              className={`flex items-center justify-center bg-yellow-600! hover:bg-yellow-500! 
-              text-white font-bold text-center rounded-xl border border-yellow-300!              
-              shadow-lg cursor-pointer transition-all duration-200 min-w-[230px]
+              className={`flex items-center justify-center
+                shadow-lg cursor-pointer transition-all duration-200 min-w-[230px]
+              text-white font-bold text-center rounded-xl border ${
+                  playAgainButtonColorStyle
+                    ? ""
+                    : "bg-yellow-600! hover:bg-yellow-500!"
+                } 
+              ${
+                playAgainBorderColorStyle ? "" : "border-yellow-300!"
+              } 
               ${width > 2500 ? "h-20 text-3xl!" : height > 1200 ? "h-16 text-2xl!" : height > 570 && width > 380 ? "h-14 text-lg!" : "h-10 text-sm"} px-8
               `}
+              style={{
+                ...buttonFontStyle,
+                ...playAgainTextColorStyle,
+                ...playAgainButtonColorStyle,
+                ...playAgainBorderColorStyle,
+              }}
             >
               {gameSession.status === "loading" ? (
                 <span className="flex items-center justify-center gap-2">
@@ -440,14 +541,28 @@ export default function BlindBoxGame(): JSX.Element {
       ref={containerRef}
       className="w-full flex flex-col relative game-container overflow-hidden bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900"
       style={{
-        backgroundImage: 'url("/game_assets/blind_box/blind_bg.webp")',
+        ...(hasResponsiveBg
+          ? {}
+          : { backgroundImage: 'url("/game_assets/blind_box/blind_bg.webp")' }),
         backgroundSize: "cover",
         backgroundPosition: "center",
         backgroundRepeat: "no-repeat",
         backgroundBlendMode: "overlay",
         height: "calc(var(--vh) * 100)",
       }}
+      id="blind-box-game-root"
     >
+      {hasResponsiveBg && (
+        <style>
+          {`
+            #blind-box-game-root { background-image: url("${desktopBg}"); }
+            @media (max-width: 767px) {
+              #blind-box-game-root { background-image: url("${mobileBg}"); }
+            }
+          `}
+        </style>
+      )}
+
       {/* Background overlay for better text readability */}
       <div className="absolute inset-0 bg-black/10" />
 
@@ -458,6 +573,7 @@ export default function BlindBoxGame(): JSX.Element {
           status: gameStart ? "started" : "idle",
           onStart: handleStartGame,
         }}
+        gameVisuals={gameVisuals}
       />
 
       {showInstructions && <InstructionModal />}
@@ -467,14 +583,17 @@ export default function BlindBoxGame(): JSX.Element {
         {/* Header Instructions */}
         <div className="flex-shrink-0 text-center py-4">
           <div className="inline-block mx-auto px-6 py-3 rounded-lg">
-            <h1 className="text-2xl! md:text-4xl! font-bold text-white mb-2">
+            <h1
+              className="text-2xl! md:text-4xl! font-bold text-white mb-2"
+              style={textFontStyle}
+            >
               Treasure Box Game
             </h1>
 
             {(gamePhase === "initial" ||
               gamePhase === "prizeRevealed" ||
               gamePhase === "boxSelected") && (
-              <p className="text-lg text-white">
+              <p className="text-lg text-white" style={textFontStyle}>
                 {getGameHeader(
                   gamePhase === "boxSelected" || gamePhase === "prizeRevealed"
                     ? remainingCredit
@@ -508,6 +627,15 @@ export default function BlindBoxGame(): JSX.Element {
             <div
               ref={boxContainerRef}
               className="flex flex-col md:flex-row items-center justify-center gap-8 md:gap-12"
+              style={{
+                // Only hide once we're substituting a static openBoxImg in its
+                // place. With no customization, leave the container visible
+                // always — the original animation is the entire reveal visual.
+                display:
+                  hasCustomGiftBoxImages && gamePhase === "prizeRevealed"
+                    ? "none"
+                    : "flex",
+              }}
             >
               {[0, 1, 2].map((index) => (
                 <TreasureBox
@@ -521,6 +649,7 @@ export default function BlindBoxGame(): JSX.Element {
                   }
                   boxRef={(el) => (boxRefs.current[index] = el)}
                   dimensions={dimensions}
+                  closedBoxImg={closedBoxImg as string}
                 />
               ))}
             </div>
@@ -533,7 +662,10 @@ export default function BlindBoxGame(): JSX.Element {
 
           <footer className="w-full py-4 flex justify-center">
             <div className="flex items-center justify-center">
-              <span className="text-white text-xs md:text-base font-normal">
+              <span
+                className="text-white text-xs md:text-base font-normal"
+                style={textFontStyle}
+              >
                 Powered by
               </span>
               <img

@@ -5,7 +5,7 @@ import { authenticate } from "app/shopify.server";
 import { ButtonVariant, ToneValue } from "app/constants/enums";
 import { GamificationCampaignForm, PageLayout } from "app/components";
 import { getShopFonts } from "app/api";
-import { STANDARD_FONTS } from "app/constants/fonts";
+import { JAPANESE_FONTS, STANDARD_FONTS } from "app/constants/fonts";
 
 import {
   getShopDetails,
@@ -112,7 +112,11 @@ export const loader: LoaderFunction = async ({
     const endZoned = fromUTCToZoned(campaign.data.end as unknown as string, ianaTimezone);
 
     const availableFonts = Array.from(
-      new Set([...STANDARD_FONTS, ...(shopFonts.data ?? [])]),
+      new Set([
+        ...STANDARD_FONTS, 
+        ...JAPANESE_FONTS,
+        ...(shopFonts.data ?? [])
+      ]),
     );
 
     return {

@@ -49,4 +49,5 @@ export interface TreasureBoxProps {
   disabled: boolean;
   boxRef: (el: HTMLDivElement | null) => void;
   dimensions: { width: number; height: number };
+  closedBoxImg: string;
 }

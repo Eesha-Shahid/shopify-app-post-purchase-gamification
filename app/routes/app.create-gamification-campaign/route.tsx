@@ -12,15 +12,9 @@ import {
   getShopFonts,
 } from "app/api";
 
-import {
-  resolveAll,
-  prepareFailedResponse,
-} from "app/utils";
+import { resolveAll, prepareFailedResponse } from "app/utils";
 
-import {
-  getShopLocalDateTimeStrings,
-  toUTCDateTime,
-} from "app/utils/date";
+import { getShopLocalDateTimeStrings, toUTCDateTime } from "app/utils/date";
 
 import {
   useSubmit,
@@ -49,9 +43,11 @@ import {
   IGamificationCampaign,
   IGameVisuals,
 } from "app/definitions/types";
-import { STANDARD_FONTS } from "app/constants/fonts";
+import { JAPANESE_FONTS, STANDARD_FONTS } from "app/constants/fonts";
 
-export const loader: LoaderFunction = async ({ request }: LoaderFunctionArgs) => {
+export const loader: LoaderFunction = async ({
+  request,
+}: LoaderFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
   try {
     const [products, widgetSettings, shopFonts] = await resolveAll([
@@ -64,7 +60,11 @@ export const loader: LoaderFunction = async ({ request }: LoaderFunctionArgs) =>
 
     const settings: SettingsData = widgetSettings.data ?? defaultSettings;
     const availableFonts = Array.from(
-      new Set([...STANDARD_FONTS, ...(shopFonts.data ?? [])]),
+      new Set([
+        ...STANDARD_FONTS,
+        ...JAPANESE_FONTS,
+        ...(shopFonts.data ?? []),
+      ]),
     );
 
     return { products: products.data, settings, availableFonts };
@@ -99,12 +99,16 @@ export const action: ActionFunction = async ({
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { id, startDate, endDate, startTime, endTime, setEndDate,
-      ianaTimezone, gameVisuals,
+      ianaTimezone,
+      gameVisuals,
       ...rest
     } = campaign as typeof campaign & {
       gameVisuals: Omit<
         IGameVisuals,
-        "backgroundImage" | "backgroundImageMobile" | "giftBoxClosedImage" | "giftBoxOpenImage"
+        | "backgroundImage"
+        | "backgroundImageMobile"
+        | "giftBoxClosedImage"
+        | "giftBoxOpenImage"
       >;
     };
 
@@ -116,10 +120,16 @@ export const action: ActionFunction = async ({
         ? { id: null, url: formData.get("gameVisualsBackgroundImage") as File }
         : null,
       backgroundImageMobile: formData.get("gameVisualsBackgroundImageMobile")
-        ? { id: null, url: formData.get("gameVisualsBackgroundImageMobile") as File }
+        ? {
+            id: null,
+            url: formData.get("gameVisualsBackgroundImageMobile") as File,
+          }
         : null,
       giftBoxClosedImage: formData.get("gameVisualsGiftBoxClosedImage")
-        ? { id: null, url: formData.get("gameVisualsGiftBoxClosedImage") as File }
+        ? {
+            id: null,
+            url: formData.get("gameVisualsGiftBoxClosedImage") as File,
+          }
         : null,
       giftBoxOpenImage: formData.get("gameVisualsGiftBoxOpenImage")
         ? { id: null, url: formData.get("gameVisualsGiftBoxOpenImage") as File }
@@ -127,42 +137,51 @@ export const action: ActionFunction = async ({
     } as IGameVisuals;
 
     const [response] = await resolveAll([
-      createGamificationCampaign(admin, session.shop, ianaTimezone as string, {
-        ...rest,
-        ...resolvedGameVisuals,
-        start: toUTCDateTime(
-          campaign.startDate as string,
-          campaign.startTime as string,
-          ianaTimezone as string,
-        ),
-        end: campaign.setEndDate
-          ? toUTCDateTime(campaign.endDate as string, campaign.endTime as string, ianaTimezone as string)
-          : null,
-        prizes: (campaign.prizes as IPrize[]).map(
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
-          ({ id, winningProbability, ...prize }: IPrize, index: number) => ({
-            ...prize,
-            message:
-              prize.message === "" ? undefined : (prize.message as string),
-            discountCode:
-              prize.type === 1 ? (prize as ICouponPrize).discountCode : null,
-            winningProbabilityMode: winningProbability.mode,
-            winningProbabilityValue: winningProbability.value,
-            imageFile: {
-              id: null,
-              url: formData.get(`imageFiles[${index}]`) as File,
-            },
-          }),
-        ),
-      } as unknown as Omit<
-        IGamificationCampaign,
-        "id" | "startDate" | "startTime" | "endDate" | "endTime" | "prizes"
-      > & {
-        prizes: (Omit<IPrize, "winningProbability"> & {
-          winningProbabilityMode: number;
-          winningProbabilityValue: number;
-        })[];
-      }),
+      createGamificationCampaign(
+        admin,
+        session.shop,
+        ianaTimezone as string,
+        {
+          ...rest,
+          ...resolvedGameVisuals,
+          start: toUTCDateTime(
+            campaign.startDate as string,
+            campaign.startTime as string,
+            ianaTimezone as string,
+          ),
+          end: campaign.setEndDate
+            ? toUTCDateTime(
+                campaign.endDate as string,
+                campaign.endTime as string,
+                ianaTimezone as string,
+              )
+            : null,
+          prizes: (campaign.prizes as IPrize[]).map(
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+            ({ id, winningProbability, ...prize }: IPrize, index: number) => ({
+              ...prize,
+              message:
+                prize.message === "" ? undefined : (prize.message as string),
+              discountCode:
+                prize.type === 1 ? (prize as ICouponPrize).discountCode : null,
+              winningProbabilityMode: winningProbability.mode,
+              winningProbabilityValue: winningProbability.value,
+              imageFile: {
+                id: null,
+                url: formData.get(`imageFiles[${index}]`) as File,
+              },
+            }),
+          ),
+        } as unknown as Omit<
+          IGamificationCampaign,
+          "id" | "startDate" | "startTime" | "endDate" | "endTime" | "prizes"
+        > & {
+          prizes: (Omit<IPrize, "winningProbability"> & {
+            winningProbabilityMode: number;
+            winningProbabilityValue: number;
+          })[];
+        },
+      ),
     ]);
 
     if (response.error) {
@@ -331,14 +350,19 @@ export default function CreateGammifcationCampaign() {
     if (backgroundImage?.url instanceof File)
       formData.append("gameVisualsBackgroundImage", backgroundImage.url);
     if (backgroundImageMobile?.url instanceof File)
-      formData.append("gameVisualsBackgroundImageMobile", backgroundImageMobile.url);
+      formData.append(
+        "gameVisualsBackgroundImageMobile",
+        backgroundImageMobile.url,
+      );
     if (giftBoxClosedImage?.url instanceof File)
       formData.append("gameVisualsGiftBoxClosedImage", giftBoxClosedImage.url);
     if (giftBoxOpenImage?.url instanceof File)
       formData.append("gameVisualsGiftBoxOpenImage", giftBoxOpenImage.url);
 
     formState.prizes.forEach((prize, index) => {
-      const fileUrl = prize.imageFile ? (prize.imageFile as CustomFile).url : null;
+      const fileUrl = prize.imageFile
+        ? (prize.imageFile as CustomFile).url
+        : null;
       if (fileUrl) {
         formData.append(`imageFiles[${index}]`, fileUrl as Blob);
       }

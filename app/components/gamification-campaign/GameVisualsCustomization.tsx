@@ -1,12 +1,12 @@
 import { CustomFile, IGameVisuals } from "app/definitions/types";
 import {
   CustomDropzone,
-  CustomSelect,
   CustomColorPicker,
   SectionLayout,
   Typography,
 } from "app/components";
 import { AcceptedFileType } from "app/constants/enums";
+import FontSelect from "./FontSelect";
 
 interface GameVisualsCustomizationProps {
   visuals: IGameVisuals;
@@ -35,7 +35,11 @@ const GameVisualsCustomization = ({
 
     return (
       <s-stack rowGap="small">
-        <s-stack direction="inline" alignItems="center" justifyContent="space-between">
+        <s-stack
+          direction="inline"
+          alignItems="center"
+          justifyContent="space-between"
+        >
           <Typography type="heading" text={`${label} (Optional)`} size="sm" />
           <s-switch
             checked={enabled}
@@ -82,7 +86,11 @@ const GameVisualsCustomization = ({
 
   return (
     <SectionLayout>
-      <s-stack direction="inline" alignItems="center" justifyContent="space-between">
+      <s-stack
+        direction="inline"
+        alignItems="center"
+        justifyContent="space-between"
+      >
         <Typography
           type="heading"
           text="Game Visuals Advanced Customisation (Optional)"
@@ -91,38 +99,73 @@ const GameVisualsCustomization = ({
         <s-switch
           checked={visuals.gameVisualsEnabled}
           onChange={(e) =>
-            onChange({ gameVisualsEnabled: (e.target as HTMLInputElement).checked })
+            onChange({
+              gameVisualsEnabled: (e.target as HTMLInputElement).checked,
+            })
           }
         />
       </s-stack>
 
       {visuals.gameVisualsEnabled && (
         <s-stack rowGap="large-300">
-          {renderImageField("Background Image", "backgroundImage", "Width: 1920px, Height: 1080px")}
-          {renderImageField("Background Image Mobile Version", "backgroundImageMobile", "Width: 1080px, Height: 1920px")}
-          {renderImageField("Gift Box Closed Image", "giftBoxClosedImage", "Width: 700px, Height: 700px")}
-          {renderImageField("Gift Box Opened Image", "giftBoxOpenImage", "Width: 750px, Height: 700px")}
+          {renderImageField(
+            "Background Image",
+            "backgroundImage",
+            "Width: 1920px, Height: 1080px",
+          )}
+          {renderImageField(
+            "Background Image Mobile Version",
+            "backgroundImageMobile",
+            "Width: 1080px, Height: 1920px",
+          )}
+          {renderImageField(
+            "Gift Box Closed Image",
+            "giftBoxClosedImage",
+            "Width: 700px, Height: 700px",
+          )}
+          {renderImageField(
+            "Gift Box Opened Image",
+            "giftBoxOpenImage",
+            "Width: 750px, Height: 700px",
+          )}
 
-          <CustomSelect
+          <FontSelect
+            id="text-font"
             label="Text Font (Optional)"
             width="250px"
             currentValue={visuals.textFont ?? "Default"}
             onChange={(value) => onChange({ textFont: value })}
-            options={availableFonts.map((font) => ({ value: font, label: font }))}
+            options={availableFonts}
           />
-
-          <CustomSelect
+          <FontSelect
+            id="button-text-font"
             label="Button Text Font (Optional)"
             width="250px"
             currentValue={visuals.buttonTextFont ?? "Default"}
             onChange={(value) => onChange({ buttonTextFont: value })}
-            options={availableFonts.map((font) => ({ value: font, label: font }))}
+            options={availableFonts}
           />
 
-          {renderColorField("Congratulatory Message Colour", "congratsMessageColorEnabled", "congratsMessageColor")}
-          {renderColorField("Play Again Text Colour", "playAgainTextColorEnabled", "playAgainTextColor")}
-          {renderColorField("Play Again Button Colour", "playAgainButtonColorEnabled", "playAgainButtonColor")}
-          {renderColorField("Play Again Button Border Colour", "playAgainButtonBorderColorEnabled", "playAgainButtonBorderColor")}
+          {renderColorField(
+            "Congratulatory Message Colour",
+            "congratsMessageColorEnabled",
+            "congratsMessageColor",
+          )}
+          {renderColorField(
+            "Play Again Text Colour",
+            "playAgainTextColorEnabled",
+            "playAgainTextColor",
+          )}
+          {renderColorField(
+            "Play Again Button Colour",
+            "playAgainButtonColorEnabled",
+            "playAgainButtonColor",
+          )}
+          {renderColorField(
+            "Play Again Button Border Colour",
+            "playAgainButtonBorderColorEnabled",
+            "playAgainButtonBorderColor",
+          )}
         </s-stack>
       )}
     </SectionLayout>

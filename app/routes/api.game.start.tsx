@@ -80,9 +80,15 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     // Fetch Session Details
     const url = new URL(request.url);
     const sessionId = url.searchParams.get("sessionId");
-    const sessionResponse = await getGameSession(sessionId === "null" ? null : sessionId);
+    const sessionResponse = await getGameSession(
+      sessionId === "null" ? null : sessionId,
+    );
     const sessionResult = await sessionResponse.json();
-    if (!sessionResponse.ok && sessionResponse.status !== 400 && sessionResponse.status !== 404) {
+    if (
+      !sessionResponse.ok &&
+      sessionResponse.status !== 400 &&
+      sessionResponse.status !== 404
+    ) {
       throw new HttpError(sessionResult.error);
     }
 
@@ -101,6 +107,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
             })),
             remainingCredit: orderAndPrize.remainingCredit,
             expired: orderAndPrize.expired,
+            gameVisuals: orderAndPrize.gameVisuals,
           },
           widgetSettings: {
             ...widgetResponse.data,

@@ -10,6 +10,7 @@ import { IPrize } from "app/definitions/types";
 import TreasureBoxIcon from "./TreasureBoxIcon";
 import { getFileUrl } from "app/utils/file";
 import { getGameHeader } from "app/utils/game";
+import { loadGoogleFont } from "app/utils/font";
 
 //* Handle mouse enter for button animations
 const handleButtonMouseEnter = (
@@ -56,7 +57,7 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
   prizes,
   playCount,
   widgetSettings,
-  gameVisuals
+  gameVisuals,
 }: TreasureBoxGameProps) => {
   const { state, dispatch } = useGameContext();
   const { generatePrize, getPrizeInfo } = useTreasureLogic(prizes, playCount);
@@ -95,7 +96,10 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
       : undefined;
   const congratsColorStyle =
     gameVisuals?.congratsMessageColorEnabled && gameVisuals.congratsMessageColor
-      ? { color: gameVisuals.congratsMessageColor, WebkitTextFillColor: gameVisuals.congratsMessageColor }
+      ? {
+          color: gameVisuals.congratsMessageColor,
+          WebkitTextFillColor: gameVisuals.congratsMessageColor,
+        }
       : undefined;
   const playAgainTextColorStyle =
     gameVisuals?.playAgainTextColorEnabled && gameVisuals.playAgainTextColor
@@ -106,7 +110,8 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
       ? { backgroundColor: gameVisuals.playAgainButtonColor }
       : undefined;
   const playAgainBorderColorStyle =
-    gameVisuals?.playAgainButtonBorderColorEnabled && gameVisuals.playAgainButtonBorderColor
+    gameVisuals?.playAgainButtonBorderColorEnabled &&
+    gameVisuals.playAgainButtonBorderColor
       ? { borderColor: gameVisuals.playAgainButtonBorderColor }
       : undefined;
 
@@ -211,6 +216,11 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
     }
   }, [state.gamePhase, state.selectedBox]);
 
+  useEffect(() => {
+    loadGoogleFont(gameVisuals?.textFont);
+    loadGoogleFont(gameVisuals?.buttonTextFont);
+  }, [gameVisuals?.textFont, gameVisuals?.buttonTextFont]);
+
   //* Handle box click - generates random prize and updates state
   const handleBoxClick = (boxIndex: number): void => {
     if (state.gamePhase !== "initial") return;
@@ -250,29 +260,19 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
   const InstructionModal = () => (
     <div className="absolute inset-0 bg-white/40 flex items-center justify-center p-6 z-[100]">
       <div className="bg-[#101010] text-white p-10 rounded-3xl max-w-sm w-full flex flex-col max-h-[85%]">
-
-        {/* Sticky Header */}
         <div className="flex justify-between items-center sticky mb-3">
-          <p className="text-lg font-bold">Prizes You Can Win</p>
+          <p className="text-lg font-bold" style={textFontStyle}>
+            Prizes You Can Win
+          </p>
           <XIcon
             className="text-sm cursor-pointer"
             onClick={() => setShowInstructions(false)}
           />
         </div>
-
-        {/* Scrollable Content */}
-        <div className="overflow-y-auto py-4 flex-1 custom-scrollbar
-          [&::-webkit-scrollbar]:w-1.5
-          [&::-webkit-scrollbar-track]:bg-transparent
-          [&::-webkit-scrollbar-thumb]:bg-gray-500
-          [&::-webkit-scrollbar-thumb]:rounded-full"
-        >
-
-          {/* Prize list */}
+        <div className="overflow-y-auto py-4 flex-1 custom-scrollbar ...">
           <div className="flex flex-col gap-2 pr-2">
             {prizes.map((prize: IPrize, index: number) => {
               if (prize.type === 4) return null;
-
               return (
                 <div key={index} className="flex items-center gap-2">
                   <img
@@ -283,25 +283,25 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
                     alt={prize.name}
                     className="w-18 h-18 object-contain"
                   />
-                  <p className="text-md">{prize.name}</p>
+                  <p className="text-md" style={textFontStyle}>
+                    {prize.name}
+                  </p>
                 </div>
               );
             })}
           </div>
-
-          {/* Bottom text */}
           <div className="flex flex-col gap-3 pt-4">
-            <span className="text-md font-bold">
+            <span className="text-md font-bold" style={textFontStyle}>
               The more you shop, the more chances you get to win!
             </span>
-            <span className="text-md">
-              For every <strong>${widgetSettings?.creditPerAmount} spent</strong>,
-              you’ll earn <strong>1 Game Credit</strong>. Use your Game Credits to
+            <span className="text-md" style={textFontStyle}>
+              For every{" "}
+              <strong>${widgetSettings?.creditPerAmount} spent</strong>, you'll
+              earn <strong>1 Game Credit</strong>. Use your Game Credits to
               unlock exciting games and stand a chance to win exclusive prizes
               with every play.
             </span>
           </div>
-
         </div>
       </div>
     </div>
@@ -313,15 +313,19 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
       <div className="absolute inset-0 bg-black/60 flex items-center justify-center p-3 z-100">
         <div className="bg-white rounded-xl p-8 shadow-2xl max-w-md w-full mx-4">
           <div className="text-center">
-            <h1 className="text-3xl! font-bold! text-gray-700 mb-4!">
+            <h1
+              className="text-3xl! font-bold! text-gray-700 mb-4!"
+              style={textFontStyle}
+            >
               Treasure Box Game
             </h1>
-            <p className="text-gray-600 mb-6! text-lg!">
+            <p className="text-gray-600 mb-6! text-lg!" style={textFontStyle}>
               Click on the treasure box to open it and win amazing prizes. You
               have 3 game credits.
             </p>
             <button
               onClick={handleStartGame}
+              style={buttonFontStyle}
               className="bg-black! hover:bg-gray-800! text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-200 flex items-center gap-2 mx-auto cursor-pointer"
             >
               <Play size={20} />
@@ -354,7 +358,11 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
                 style={textFontStyle}
               >
                 <span
-                  className={congratsColorStyle ? undefined : "bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent"}
+                  className={
+                    congratsColorStyle
+                      ? undefined
+                      : "bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent"
+                  }
                   style={congratsColorStyle}
                 >
                   {getPrizeInfo(state.boxResults[state.selectedBox]!).text}
@@ -374,8 +382,17 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
           onMouseLeave={handleButtonMouseLeave}
         >
           <button
-            className="flex items-center justify-center px-8 py-3 bg-yellow-600! hover:bg-yellow-500! text-white font-bold rounded-lg border border-yellow-300 shadow-lg cursor-pointer transition-all duration-200 text-center"
-            style={{ ...buttonFontStyle, ...playAgainTextColorStyle, ...playAgainButtonColorStyle, ...playAgainBorderColorStyle }}
+            className={`flex items-center justify-center px-8 py-3 ${
+              playAgainButtonColorStyle
+                ? ""
+                : "bg-yellow-600! hover:bg-yellow-500!"
+            } text-white font-bold rounded-lg border border-yellow-300 shadow-lg cursor-pointer transition-all duration-200 text-center`}
+            style={{
+              ...buttonFontStyle,
+              ...playAgainTextColorStyle,
+              ...playAgainButtonColorStyle,
+              ...playAgainBorderColorStyle,
+            }}
           >
             Play Again
           </button>
@@ -387,7 +404,9 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
   return (
     <div
       className="relative w-full flex flex-col items-center justify-center bg-cover bg-center bg-no-repeat"
-      style={hasResponsiveBg ? undefined : { backgroundImage: `url(${desktopBg})` }}
+      style={
+        hasResponsiveBg ? undefined : { backgroundImage: `url(${desktopBg})` }
+      }
       id="treasure-box-game-root"
     >
       {hasResponsiveBg && (
@@ -408,7 +427,10 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
         >
           Treasure Box Game
         </h1>
-        <p className="sm:text-lg! md:text-xl! text-white drop-shadow-md!" style={textFontStyle}>
+        <p
+          className="sm:text-lg! md:text-xl! text-white drop-shadow-md!"
+          style={textFontStyle}
+        >
           {getGameHeader(state.chances ?? 0)}
         </p>
       </div>
@@ -430,7 +452,10 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
 
         <div className="flex-1 flex items-center justify-center w-full max-w-4xl">
           {state.gamePhase === "initial" ? (
-            <div ref={boxesContainerRef} className="flex flex-col gap-8 md:gap-16 items-center justify-center">
+            <div
+              ref={boxesContainerRef}
+              className="flex flex-col gap-8 md:gap-16 items-center justify-center"
+            >
               {[0, 1, 2].map((boxIndex) => (
                 <div
                   key={boxIndex}
@@ -454,7 +479,12 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
 
         <footer className="w-full py-4 flex justify-center">
           <div className="flex items-center justify-center gap-1.5">
-            <span className="text-white text-sm font-normal">Powered by</span>
+            <span
+              style={textFontStyle}
+              className="text-white text-sm font-normal"
+            >
+              Powered by
+            </span>
             <img
               src="/assets/logos/shopxr white logo - ecommerce post checkout purchase gamification software solution for shopify wordpress woocommerce.png"
               alt="ShopXR Logo"

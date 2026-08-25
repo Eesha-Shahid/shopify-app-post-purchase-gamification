@@ -305,6 +305,7 @@ const GamificationCampaignForm = ({
           prizes={data.prizes}
           settings={settings}
           creditPerAmount={data.creditPerAmount as number}
+          gameVisuals={data.gameVisuals}
         />
       </SectionLayout>
     </s-stack>

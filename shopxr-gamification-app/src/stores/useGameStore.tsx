@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { getGameData, startGameSession } from "@src/api";
 import { claimGamePrize } from "@src/api/game";
-import type { IPrize, IWidgetSettings } from "@src/types";
+import type { IGameVisuals, IPrize, IWidgetSettings } from "@src/types";
 import { ScreenPosition } from "@src/constants/enums";
 
 interface GameState {
@@ -21,6 +21,7 @@ interface GameState {
   playCount: number | null;
   selectedGame: number | null;
   expired: boolean;
+  gameVisuals: IGameVisuals | null;
   session: {
     sessionID?: string;
     status: "PENDING" | "COMPLETED";
@@ -51,6 +52,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   playCount: null,
   selectedGame: null,
   expired: false,
+  gameVisuals: null,
   session: {
     status: "PENDING",
   },
@@ -77,6 +79,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         remainingCredit: gameDetails.remainingCredit,
         expired: gameDetails.expired,
         prizes: gameDetails.prizes,
+        gameVisuals: gameDetails.gameVisuals ?? null,
         gameData: {
           loading: false,
         },
@@ -108,7 +111,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       return { success: false };
     } else {
       const { gameDetails, session } = game.data;
-      const { remainingCredit, expired, selectedGame, prizes } = gameDetails;
+      const { remainingCredit, expired, selectedGame, prizes, gameVisuals } = gameDetails;
       set((state) => ({
         initialized: state.selectedGame === selectedGame ? true : false,
         gameSession: { status: "playing" },
@@ -116,6 +119,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         selectedGame,
         expired,
         prizes,
+        gameVisuals: gameVisuals ?? null,
         currentPrize: null,
         session,
       }));

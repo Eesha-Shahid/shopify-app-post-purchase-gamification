@@ -38,6 +38,7 @@ export interface BlindBoxContextType extends GameState {
   prizes: IPrize[];
   widgetSettings: (IWidgetSettings & { creditPerAmount: number }) | null;
   selectBox: (boxIndex: number) => void;
+  revealPrize: () => void;
   playAgain: () => void;
   resetGame: () => void;
   startGame: () => void;
@@ -56,11 +57,11 @@ export interface BlindBoxProps {
   prizes: IPrize[];
   playCount: number;
 }
-
 export interface TreasureBoxProps {
   index: number;
   isSelected: boolean;
   onClick: (index: number) => void;
   disabled: boolean;
   boxRef: (el: HTMLDivElement | null) => void;
+  closedBoxImg: string;
 }
