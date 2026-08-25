@@ -36,13 +36,14 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   // console.log("Subscription cancelled for testing purposes:", subscription);
 
   const hasUsageSubscription = appSubscriptions
-  ? appSubscriptions?.some((sub) =>
-      sub.lineItems?.some(
-        (line) =>
-          (line.plan.pricingDetails as { terms?: string })?.terms !== undefined,
-      ),
-    )
-  : false;
+    ? appSubscriptions?.some((sub) =>
+        sub.lineItems?.some(
+          (line) =>
+            (line.plan.pricingDetails as { terms?: string })?.terms !==
+            undefined,
+        ),
+      )
+    : false;
 
   const [shop] = await resolveAll([getShopDetails(admin)]);
   if (shop.error) throw new Error(shop.error);
@@ -71,13 +72,11 @@ export default function App() {
     <AppProvider embedded apiKey={apiKey}>
       <SegmentedControl options={SEGMENT_OPTIONS} />
       <s-app-nav>
-        <s-link href="/app/dashboard">Dashboard</s-link>
-        <s-link href="/app/gamification-campaigns">
-          Gamification Post Purchase Campaign
-        </s-link>
-        <s-link href="/app/orders">Orders & Prizes Won</s-link>
-        <s-link href="/app/settings">Settings</s-link>
-        <s-link href="/app/support">Support</s-link>
+        {SEGMENT_OPTIONS.map(({ path, label }) => (
+          <s-link key={path} href={path}>
+            {label}
+          </s-link>
+        ))}
       </s-app-nav>
       {isLoading ? (
         <s-page>
@@ -106,14 +105,14 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const title = isRouteError
     ? `${error.status} ${error.statusText}`
     : error instanceof Error
-    ? "Something went wrong"
-    : "Unknown Error";
+      ? "Something went wrong"
+      : "Unknown Error";
 
   const message = isRouteError
     ? error.data
     : error instanceof Error
-    ? error.message
-    : "An unexpected error occurred.";
+      ? error.message
+      : "An unexpected error occurred.";
 
   return (
     <div style={styles.container}>
@@ -130,7 +129,10 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
         )}
 
         <div style={styles.actions}>
-          <button style={styles.button} onClick={() => window.location.reload()}>
+          <button
+            style={styles.button}
+            onClick={() => window.location.reload()}
+          >
             Reload Page
           </button>
         </div>

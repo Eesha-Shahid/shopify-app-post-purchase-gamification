@@ -166,4 +166,4 @@ const insertShopAnalytics = async (
   }
 };
 
-export { getDashboardMetrics, insertShopAnalytics };
+export { getDashboardMetrics, insertShopAnalytics  };

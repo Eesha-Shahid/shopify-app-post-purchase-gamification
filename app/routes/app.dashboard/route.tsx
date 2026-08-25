@@ -5,7 +5,7 @@ import { IRootData } from "../app";
 import { authenticate } from "app/shopify.server";
 import { METRIC_CONFIG } from "app/constants";
 import { resolveAll } from "app/utils";
-import { getShopLocalDateTimeStrings } from "app/utils/date";
+import { getMonthStart, getShopLocalDateTimeStrings } from "app/utils/date";
 import {
   getDashboardMetrics,
   getGamificationCampaigns,
@@ -156,7 +156,7 @@ export default function Dashboard() {
 
   const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
   const [activeDateRange, setActiveDateRange] = useState<DateRange>({
-    since: now.dateStr,
+    since: getMonthStart(now.dateStr),
     until: now.dateStr,
   });
 
@@ -193,7 +193,7 @@ export default function Dashboard() {
   useEffect(() => {
     const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
     setActiveDateRange({
-      since: now.dateStr,
+      since: getMonthStart(now.dateStr),
       until: now.dateStr,
     });
   }, [location.pathname]);

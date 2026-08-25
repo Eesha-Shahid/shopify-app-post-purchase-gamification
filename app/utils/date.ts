@@ -117,3 +117,10 @@ export function fromUTCToZoned(utcDate: Date | string | null, ianaTimezone: stri
     time: format(zonedDate, 'hh:mm aa', { timeZone: ianaTimezone }),    // "12:23 PM"
   };
 }
+
+// Helper: first day of the current month, in the shop's local timezone,
+// derived from the same `now.dateStr` used elsewhere so it stays consistent.
+export const getMonthStart = (dateStr: string) => {
+  const [year, month] = dateStr.split("-");
+  return `${year}-${month}-01`;
+};

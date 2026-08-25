@@ -2,7 +2,7 @@
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { CallbackEvent } from "@shopify/polaris-types";
 import { capitalize } from "app/utils";
-import { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 
 export interface DateRange {
   since: string;
@@ -78,6 +78,7 @@ interface DateRangePickerProps {
 enum QuickRangeKey {
   Today = "today",
   Yesterday = "yesterday",
+  ThisMonth = "this month",
   Last7Days = "last 7 days",
   Last30Days = "last 30 days",
   Last90Days = "last 90 days",
@@ -113,6 +114,11 @@ function deriveQuickRange(since: string, until: string): QuickRangeKey | null {
   yesterday.setDate(today.getDate() - 1);
   if (sameDay(sinceDate, yesterday) && sameDay(untilDate, yesterday)) {
     return QuickRangeKey.Yesterday;
+  }
+
+  const thisMonthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+  if (sameDay(sinceDate, thisMonthStart) && sameDay(untilDate, today)) {
+    return QuickRangeKey.ThisMonth;
   }
 
   // Last N days helpers (inclusive, ending today)
@@ -212,6 +218,11 @@ export default function DateRangePicker({
       case QuickRangeKey.Yesterday: {
         start.setDate(start.getDate() - 1);
         end.setDate(end.getDate() - 1);
+        break;
+      }
+      case QuickRangeKey.ThisMonth: {
+        start.setDate(1);
+        // end stays as today (already initialized that way above)
         break;
       }
       case QuickRangeKey.Last7Days: {
@@ -334,10 +345,9 @@ export default function DateRangePicker({
             <s-stack direction="block">
               <>
                 {Object.values(QuickRangeKey).map(
-                  (range: QuickRangeKey, index) => (
-                    <>
+                  (range: QuickRangeKey) => (
+                    <React.Fragment key={range}>
                       <div
-                        key={index}
                         className={`range-option flex items-center justify-between cursor-pointer my-0.5 ${
                           selectedQuickRange === range ? "selected" : ""
                         }`}
@@ -350,9 +360,9 @@ export default function DateRangePicker({
                           }
                         />
                       </div>
-                      {(range === QuickRangeKey.Yesterday ||
+                      {(range === QuickRangeKey.ThisMonth ||
                         range === QuickRangeKey.Last12Months) && <s-divider />}
-                    </>
+                    </React.Fragment>
                   ),
                 )}
                 <style>
@@ -379,12 +389,15 @@ export default function DateRangePicker({
 
             {/* Column 2: Date Range Picker*/}
             <s-stack direction="block" gap="small-100">
-              <s-text><strong>Date Range</strong></s-text>
+              <s-text>
+                <strong>Date Range</strong>
+              </s-text>
               <s-text-field
                 placeholder="YYYY-MM-DD--YYYY-MM-DD"
                 value={`${sinceInput}--${untilInput}`}
                 onChange={(event: CallbackEvent<"s-text-field">) => {
-                  const raw = (event.target as HTMLInputElement)?.value as string;
+                  const raw = (event.target as HTMLInputElement)
+                    ?.value as string;
                   const [tempSince = "", tempUntil = ""] = raw.split("--");
                   setSinceInput(tempSince);
                   setUntilInput(tempUntil);
@@ -396,7 +409,8 @@ export default function DateRangePicker({
                 value={`${sinceInput}--${untilInput}`}
                 disallow={disallowFuture}
                 onChange={(event: CallbackEvent<"s-date-picker">) => {
-                  const raw = (event.target as HTMLInputElement)?.value as string;
+                  const raw = (event.target as HTMLInputElement)
+                    ?.value as string;
 
                   if (!raw) return;
 

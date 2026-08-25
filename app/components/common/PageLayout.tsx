@@ -60,7 +60,7 @@ const PageLayout = ({
 
 
   return (
-    <s-page heading={title} inlineSize={PageSize.Large}>
+    <s-page inlineSize={PageSize.Large}>
       <s-stack rowGap="base" paddingBlockEnd="large-500">
         {/* Header */}
         <s-stack
