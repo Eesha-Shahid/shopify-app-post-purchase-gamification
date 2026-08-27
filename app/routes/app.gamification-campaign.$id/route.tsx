@@ -66,7 +66,8 @@ export const loader: LoaderFunction = async ({
       throw new HttpError("Missing or Invalid Campaign ID", 400);
     }
 
-    const { admin, session } = await authenticate.admin(request);
+    const { admin, session, redirect } = await authenticate.admin(request);
+    if (redirect) return redirect;
 
     const [shop] = await resolveAll([getShopDetails(admin)]);
     if (shop.error) throw new Error(shop.error);
@@ -113,6 +114,7 @@ export const action: ActionFunction = async ({
   const numericId = Number(id);
 
   const { admin, redirect, session } = await authenticate.admin(request);
+  if (redirect) return redirect;
 
   const formData = await request.formData();
   const campaign: Record<string, unknown> = {};

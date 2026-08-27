@@ -8,9 +8,10 @@ interface OrderTableMarkupProps {
   item: (IOrderAndPrize &
       Pick<IOrder, "orderNumber" | "gameLink">);
   onClick: () => void;
+  ianaTimezone: string;
 }
 
-const OrderTableMarkup = ({ item, onClick }:  OrderTableMarkupProps) => {
+const OrderTableMarkup = ({ item, onClick, ianaTimezone }:  OrderTableMarkupProps) => {
   const rowDelegateId = `order-${item.orderNumber}-link`;
   const icon =
     item.status === OrderStatus.Cancelled
@@ -90,7 +91,7 @@ const OrderTableMarkup = ({ item, onClick }:  OrderTableMarkupProps) => {
         {item.remainingCredit !== 1 ? "s" : ""}
       </s-table-cell>
       <s-table-cell>
-        {formatDate(item.createdAt)}
+        {formatDate(item.createdAt, ianaTimezone)}
       </s-table-cell>
       {item.gameLink && (
         <s-table-cell>

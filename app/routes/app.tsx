@@ -4,7 +4,7 @@ import { authenticate } from "../shopify.server";
 import { resolveAll } from "app/utils";
 import { SEGMENT_OPTIONS } from "app/constants";
 import { SegmentedControl } from "app/components";
-import { getShopDetails, initializeWebhooks } from "app/api";
+import { getShopDetails } from "app/api";
 import {
   Outlet,
   useLoaderData,
@@ -47,9 +47,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
   const [shop] = await resolveAll([getShopDetails(admin)]);
   if (shop.error) throw new Error(shop.error);
-
-  const [webhooksResponse] = await resolveAll([initializeWebhooks(admin)]);
-  if (webhooksResponse.error) throw new Error(webhooksResponse.error);
 
   return {
     apiKey: process.env.SHOPIFY_API_KEY || "",
