@@ -2,7 +2,7 @@
 
 client_id = "f1481b6426f2d299fbda94c3a060bfc7"
 name = "ShopXR: Gamification Staging"
-application_url = "https://regulations-slight-healthy-running.trycloudflare.com"
+application_url = "https://shopify-app-post-purchase-gamification-staging.fly.dev"
 embedded = true
 
 [webhooks]
@@ -35,7 +35,7 @@ optional_scopes = [ ]
 use_legacy_install_flow = false
 
 [app_proxy]
-url = "https://regulations-slight-healthy-running.trycloudflare.com/apps/gamification-staging"
+url = "https://shopify-app-post-purchase-gamification-staging.fly.dev/apps/gamification-staging"
 subpath = "gamification-staging"
 prefix = "apps"
 
