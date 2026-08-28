@@ -123,7 +123,7 @@ const GamificationButton = () => {
             spacing="base"
           >
             <Image
-              source={`${DEFAULT_APP_URL}/game_assets/treasure_box/box_prize1.webp`}
+              source={`${DEFAULT_APP_URL}/${gifMap[1]}`}
               accessibilityDescription="Gamified reward preview"
             />
           </InlineStack>
