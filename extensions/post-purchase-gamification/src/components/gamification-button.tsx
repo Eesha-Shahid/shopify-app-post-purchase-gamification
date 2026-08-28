@@ -34,10 +34,10 @@ const GamificationButton = () => {
   const orderGid = (subscription as any)?.order?.id as string | undefined;
   const orderID = orderGid?.split("/").pop();
 
-  // In the checkout editor's live preview, there's no real order confirmation
-  // to subscribe to — orderGid comes back undefined/null. Use that as the
-  // signal to show static preview content instead of running real data fetches.
-  const isPreview = !orderGid;
+  // In the checkout editor's live preview, order.id resolves to a
+  // placeholder GID ending in "/0" rather than being genuinely absent.
+  // Treat both "no id at all" and this "0" placeholder as preview context.
+  const isPreview = !orderGid || orderID === "0";
 
   useEffect(() => {
     if (isPreview) return; // no metafield lookup needed for a static preview
