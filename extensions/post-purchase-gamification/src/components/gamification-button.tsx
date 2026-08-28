@@ -31,19 +31,22 @@ const GamificationButton = () => {
   const api = useApi();
   const extensionApi = useExtensionApi();
   const subscription = useSubscription((extensionApi as any).orderConfirmation);
-  const orderID = (subscription as any).order.id.split("/").pop();
+  const orderGid = (subscription as any)?.order?.id as string | undefined;
+  const orderID = orderGid?.split("/").pop();
 
-  // Resolve the app's backend URL from the shop metafield, once, before
-  // fetching game details — falls back to the hardcoded production URL
-  // if the metafield isn't set yet (e.g. shop hasn't gone through an
-  // afterAuth cycle since this feature shipped) or the query fails.
+  // In the checkout editor's live preview, there's no real order confirmation
+  // to subscribe to — orderGid comes back undefined/null. Use that as the
+  // signal to show static preview content instead of running real data fetches.
+  const isPreview = !orderGid;
+
   useEffect(() => {
+    if (isPreview) return; // no metafield lookup needed for a static preview
+
     async function fetchAppUrl() {
       try {
         const shop = (api as any).shop;
         const shopId = shop?.current?.id ?? shop?.id;
-
-        if (!shopId) return; // keep default
+        if (!shopId) return;
 
         const response = await fetch("shopify:admin/api/graphql.json", {
           method: "POST",
@@ -60,20 +63,19 @@ const GamificationButton = () => {
             `,
           }),
         });
-
         const result = await response.json();
         const value = result?.data?.shop?.metafield?.value;
         if (value) setAppUrl(value);
       } catch (err) {
         console.error("Failed to fetch app_backend_url metafield", err);
-        // stays on DEFAULT_APP_URL
       }
     }
-
     fetchAppUrl();
-  }, [api]);
+  }, [api, isPreview]);
 
   useEffect(() => {
+    if (isPreview) return; // no real order to fetch details for
+
     const timer = setTimeout(() => {
       async function fetchGameDetails() {
         const token = await api.sessionToken.get();
@@ -98,7 +100,44 @@ const GamificationButton = () => {
     }, 5000);
 
     return () => clearTimeout(timer);
-  }, [orderID, api.sessionToken, appUrl]);
+  }, [orderID, api.sessionToken, appUrl, isPreview]);
+
+  // --- Checkout editor preview: static placeholder, always visible ---
+  if (isPreview) {
+    return (
+      <View padding="base" border="base" cornerRadius="base" background="base">
+        <BlockStack spacing="base">
+          <Text size="medium" emphasis="bold">
+            🎉 Congratulations!
+          </Text>
+          <Text>
+            You earned <Text emphasis="bold">3 game credits</Text> with your
+            order. Play now to claim a free reward!
+          </Text>
+          <Button kind="primary" disabled>
+            Play to Claim
+          </Button>
+          <InlineStack
+            inlineAlignment="center"
+            blockAlignment="center"
+            spacing="base"
+          >
+            <Image
+              source={`${DEFAULT_APP_URL}/game_assets/treasure_box/box_prize1.webp`}
+              accessibilityDescription="Gamified reward preview"
+            />
+          </InlineStack>
+          <Banner status="info">
+            <Text>
+              Preview only. Actual credits and rewards depend on the customer's
+              order and your campaign settings.
+            </Text>
+          </Banner>
+        </BlockStack>
+      </View>
+    );
+  }
+  // --- End preview ---
 
   if (loading) {
     return (
@@ -107,7 +146,11 @@ const GamificationButton = () => {
           <SkeletonText size="medium" />
           <SkeletonText />
           <SkeletonText />
-          <InlineStack inlineAlignment="center" blockAlignment="center" spacing="base">
+          <InlineStack
+            inlineAlignment="center"
+            blockAlignment="center"
+            spacing="base"
+          >
             <SkeletonImage aspectRatio={1} />
           </InlineStack>
         </BlockStack>
@@ -115,7 +158,8 @@ const GamificationButton = () => {
     );
   }
 
-  if ((credits !== null && credits < 1) || expired || credits === null) return null;
+  if ((credits !== null && credits < 1) || expired || credits === null)
+    return null;
 
   if (error) {
     return (
@@ -125,7 +169,8 @@ const GamificationButton = () => {
     );
   }
 
-  const gifSource = gameType && gifMap[gameType] ? `${appUrl}/${gifMap[gameType]}` : null;
+  const gifSource =
+    gameType && gifMap[gameType] ? `${appUrl}/${gifMap[gameType]}` : null;
 
   return (
     <View padding="base" border="base" cornerRadius="base" background="base">
@@ -143,9 +188,16 @@ const GamificationButton = () => {
         <Button kind="primary" to={gameLink}>
           Play to Claim
         </Button>
-        <InlineStack inlineAlignment="center" blockAlignment="center" spacing="base">
+        <InlineStack
+          inlineAlignment="center"
+          blockAlignment="center"
+          spacing="base"
+        >
           {gifSource && (
-            <Image source={gifSource} accessibilityDescription="Gamified reward preview" />
+            <Image
+              source={gifSource}
+              accessibilityDescription="Gamified reward preview"
+            />
           )}
         </InlineStack>
       </BlockStack>
