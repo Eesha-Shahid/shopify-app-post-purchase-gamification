@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ButtonVariant, PageSize, PlanType } from "app/constants/enums";
 import { authenticate } from "app/shopify.server";
 import { resolveAll } from "app/utils";
@@ -13,6 +13,7 @@ import {
   Typography,
   CampaignSelector,
   IndexTablePrizes,
+  EmptyIndexTablePrizes,
 } from "app/components";
 
 import {
@@ -25,6 +26,8 @@ import {
   LoaderFunctionArgs,
   useActionData,
   useNavigation,
+  HeadersFunction,
+  useRouteError,
 } from "react-router";
 
 // Types
@@ -34,37 +37,24 @@ import {
   IOrderAndPrize,
   IGamificationCampaign,
 } from "app/definitions/types";
+import { boundary } from "@shopify/shopify-app-react-router/server";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { billing, session } = await authenticate.admin(request);
   const shop = session.shop.replace(".myshopify.com", "");
 
-  try {
-    await billing.request({
-      plan: PlanType.UsagePlan,
-      isTest: true,
-      returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/orders`,
-    });
-
-    return null;
-  } catch (error) {
-    if (error instanceof Response) {
-      const reauthUrl = error.headers.get(
-        "x-shopify-api-request-failure-reauthorize-url",
-      );
-      if (reauthUrl) {
-        return new Response(JSON.stringify({ confirmationUrl: reauthUrl }), {
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-    }
-    return null;
-  }
+  return await billing.request({
+    plan: PlanType.UsagePlan,
+    isTest: true,
+    returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/orders`,
+  });
 };
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
-    const { admin, session } = await authenticate.admin(request);
+    const { admin, session, redirect } = await authenticate.admin(request);
+    if (redirect) return redirect;
+
     const shop = session.shop;
     const url = new URL(request.url);
     const campaignId = url.searchParams.get("campaignId");
@@ -77,19 +67,18 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     let orders: (IOrderAndPrize &
       Pick<IOrder, "orderNumber" | "gameToken" | "hmac" | "gameLink">)[] = [];
 
-    if (campaigns.data && campaigns.data.length == 0) {
-      return {
-        campaigns: [],
-        orders: [],
-      };
+    const campaignsData = campaigns.data ?? [];
+
+    if (campaignsData.length === 0) {
+      return { campaigns: [], orders: [] };
     }
 
     const targetCampaignId =
       campaignId ||
-      campaigns.data
+      campaignsData
         .find((c: IGamificationCampaign) => c.status === 1)
         ?.id.toString() ||
-      campaigns.data[0]?.id;
+      campaignsData[0]?.id;
 
     if (targetCampaignId) {
       const [ordersResult] = await resolveAll([
@@ -100,10 +89,11 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     }
 
     return {
-      campaigns: campaigns.data,
+      campaigns: campaignsData,
       orders: orders ?? [],
     };
   } catch (error) {
+    if (error instanceof Response) throw error;
     return { campaigns: [], orders: [], error };
   }
 };
@@ -112,14 +102,15 @@ export default function OrdersAndPrizesWon() {
   const navigate = useNavigate();
   const navigation = useNavigation();
   const [searchParams] = useSearchParams();
-  const fetcher = useFetcher<{ confirmationUrl?: string }>();
-
-  const isLoading = fetcher.state !== "idle";
-  const confirmationUrl = fetcher.data?.confirmationUrl;
+  const fetcher = useFetcher();
+  const isLoading = fetcher.state === "submitting";
+  const [isClient, setIsClient] = useState(false);
+  useEffect(() => setIsClient(true), []);
 
   const isDataLoading =
     navigation.state === "loading" &&
-    navigation.location?.pathname === location.pathname;
+    navigation.location?.pathname === location.pathname &&
+    isClient;
 
   const actionData = useActionData<{
     error?: string;
@@ -127,13 +118,15 @@ export default function OrdersAndPrizesWon() {
     message: string;
   }>();
 
-  const { hasUsageSubscription } = useRouteLoaderData(
-    "routes/app",
-  ) as IRootData;
-  const { campaigns, orders } = useLoaderData<{
+  const rootData = useRouteLoaderData("routes/app") as IRootData | undefined;
+  const hasUsageSubscription = rootData?.hasUsageSubscription ?? false;
+
+  const loaderData = useLoaderData<{
     campaigns: IGamificationCampaign[];
     orders: IOrderAndPrize[];
+    error?: unknown;
   }>();
+  const { campaigns = [], orders = [], error } = loaderData ?? {};
 
   const selectedCampaign =
     searchParams.get("campaignId") ||
@@ -147,8 +140,8 @@ export default function OrdersAndPrizesWon() {
   };
 
   useEffect(() => {
-    if (actionData?.error) {
-      shopify.toast.show(actionData?.error, {
+    if (actionData?.error && typeof shopify !== "undefined") {
+      shopify.toast.show(actionData.error, {
         duration: 5000,
         isError: true,
       });
@@ -189,28 +182,23 @@ export default function OrdersAndPrizesWon() {
                   This page is inaccessible because your account does not have
                   an active subscription.
                 </s-text>
-
-                <s-stack direction="block" alignItems="center">
-                  {!confirmationUrl ? (
-                    <fetcher.Form method="post">
-                      <s-button
-                        variant={ButtonVariant.Primary}
-                        type="submit"
-                        loading={isLoading}
-                        disabled={isLoading}
-                      >
-                        Purchase a subscription
-                      </s-button>
-                    </fetcher.Form>
-                  ) : (
+                {!isClient ? (
+                  <s-button variant={ButtonVariant.Primary} disabled>
+                    Loading…
+                  </s-button>
+                ) : (
+                  <fetcher.Form method="post">
                     <s-button
                       variant={ButtonVariant.Primary}
-                      onClick={() => window.open(confirmationUrl, "_blank")}
+                      type="submit"
+                      disabled={isLoading}
                     >
-                      Go to Shopify to confirm payment
+                      {isLoading
+                        ? "Redirecting to billing..."
+                        : "Purchase a subscription"}
                     </s-button>
-                  )}
-                </s-stack>
+                  </fetcher.Form>
+                )}
               </s-stack>
             </s-stack>
           </s-box>
@@ -218,6 +206,19 @@ export default function OrdersAndPrizesWon() {
       </s-page>
     );
   };
+
+  if (error) {
+    return (
+      <PageLayout title="Order & Prizes Won">
+        <s-section padding="base">
+          <s-text>
+            Something went wrong loading your data. Please refresh the page or
+            try again later.
+          </s-text>
+        </s-section>
+      </PageLayout>
+    );
+  }
 
   return (
     <>
@@ -244,18 +245,31 @@ export default function OrdersAndPrizesWon() {
             </s-stack>
           }
         >
-        <IndexTablePrizes
+          <IndexTablePrizes
             isLoading={isDataLoading}
             orders={
               orders as unknown as (IOrderAndPrize &
-                Pick<
-                  IOrder,
-                  "orderNumber" | "gameLink" | "customerID"
-                >)[]
+                Pick<IOrder, "orderNumber" | "gameLink" | "customerID">)[]
             }
           />
         </PageLayout>
       )}
     </>
+  );
+}
+
+export const headers: HeadersFunction = (headersArgs) => {
+  return boundary.headers(headersArgs);
+};
+
+export function ErrorBoundary() {
+  const error = useRouteError();
+  console.error("OrdersAndPrizesWon route error:", error);
+  return (
+    <PageLayout title="Order & Prizes Won">
+      <s-section padding="none">
+        <EmptyIndexTablePrizes/>
+      </s-section>
+    </PageLayout>
   );
 }

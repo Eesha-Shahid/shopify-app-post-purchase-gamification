@@ -13,8 +13,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   }
 
   return redirect("/app");
-
-  return { showForm: Boolean(login) };
 };
 
 export default function App() {

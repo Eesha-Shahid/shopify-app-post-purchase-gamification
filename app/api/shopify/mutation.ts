@@ -268,3 +268,12 @@ export const SET_ORDER_NOTE = `
     }
   }
 `
+
+export const SET_APP_METAFIELD = `
+  mutation SetAppMetaField($metafields: [MetafieldsSetInput!]!) {
+    metafieldsSet(metafields: $metafields) {
+      metafields { id key value }
+      userErrors { field message }
+    }
+  }
+`

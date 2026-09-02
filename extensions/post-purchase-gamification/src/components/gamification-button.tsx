@@ -17,6 +17,8 @@ import { useEffect, useState } from "react";
 import { getGameDetails } from "@api/index";
 import { gifMap } from "@src/utils";
 
+const DEFAULT_APP_URL = "https://post-purchase-gamification.shopxr.org";
+
 const GamificationButton = () => {
   const [credits, setCredits] = useState<number | null>(null);
   const [gameLink, setGameLink] = useState<string | null>(null);
@@ -24,14 +26,56 @@ const GamificationButton = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [expired, setExpired] = useState<boolean>(false);
+  const [appUrl, setAppUrl] = useState<string>(DEFAULT_APP_URL);
 
   const api = useApi();
   const extensionApi = useExtensionApi();
   const subscription = useSubscription((extensionApi as any).orderConfirmation);
-  const orderID = (subscription as any).order.id.split("/").pop();
-  const appUrl = "https://shopify-app-post-purchase-gamification.fly.dev";
+  const orderGid = (subscription as any)?.order?.id as string | undefined;
+  const orderID = orderGid?.split("/").pop();
+
+  // In the checkout editor's live preview, order.id resolves to a
+  // placeholder GID ending in "/0" rather than being genuinely absent.
+  // Treat both "no id at all" and this "0" placeholder as preview context.
+  const isPreview = !orderGid || orderID === "0";
 
   useEffect(() => {
+    if (isPreview) return; // no metafield lookup needed for a static preview
+
+    async function fetchAppUrl() {
+      try {
+        const shop = (api as any).shop;
+        const shopId = shop?.current?.id ?? shop?.id;
+        if (!shopId) return;
+
+        const response = await fetch("shopify:admin/api/graphql.json", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            query: `#graphql
+              query GetAppBackendUrl {
+                shop {
+                  metafield(namespace: "gamification", key: "app_backend_url") {
+                    value
+                  }
+                }
+              }
+            `,
+          }),
+        });
+        const result = await response.json();
+        const value = result?.data?.shop?.metafield?.value;
+        if (value) setAppUrl(value);
+      } catch (err) {
+        console.error("Failed to fetch app_backend_url metafield", err);
+      }
+    }
+    fetchAppUrl();
+  }, [api, isPreview]);
+
+  useEffect(() => {
+    if (isPreview) return; // no real order to fetch details for
+
     const timer = setTimeout(() => {
       async function fetchGameDetails() {
         const token = await api.sessionToken.get();
@@ -56,7 +100,44 @@ const GamificationButton = () => {
     }, 5000);
 
     return () => clearTimeout(timer);
-  }, [orderID, api.sessionToken]);
+  }, [orderID, api.sessionToken, appUrl, isPreview]);
+
+  // --- Checkout editor preview: static placeholder, always visible ---
+  if (isPreview) {
+    return (
+      <View padding="base" border="base" cornerRadius="base" background="base">
+        <BlockStack spacing="base">
+          <Text size="medium" emphasis="bold">
+            🎉 Congratulations!
+          </Text>
+          <Text>
+            You earned <Text emphasis="bold">3 game credits</Text> with your
+            order. Play now to claim a free reward!
+          </Text>
+          <Button kind="primary" disabled>
+            Play to Claim
+          </Button>
+          <InlineStack
+            inlineAlignment="center"
+            blockAlignment="center"
+            spacing="base"
+          >
+            <Image
+              source={`${DEFAULT_APP_URL}/${gifMap[1]}`}
+              accessibilityDescription="Gamified reward preview"
+            />
+          </InlineStack>
+          <Banner status="info">
+            <Text>
+              Preview only. Actual credits and rewards depend on the customer's
+              order and your campaign settings.
+            </Text>
+          </Banner>
+        </BlockStack>
+      </View>
+    );
+  }
+  // --- End preview ---
 
   if (loading) {
     return (
@@ -65,7 +146,11 @@ const GamificationButton = () => {
           <SkeletonText size="medium" />
           <SkeletonText />
           <SkeletonText />
-          <InlineStack inlineAlignment="center" blockAlignment="center" spacing="base">
+          <InlineStack
+            inlineAlignment="center"
+            blockAlignment="center"
+            spacing="base"
+          >
             <SkeletonImage aspectRatio={1} />
           </InlineStack>
         </BlockStack>
@@ -73,11 +158,7 @@ const GamificationButton = () => {
     );
   }
 
-  if (
-    (credits !== null && credits < 1) ||
-    expired ||
-    credits === null
-  )
+  if ((credits !== null && credits < 1) || expired || credits === null)
     return null;
 
   if (error) {
@@ -88,7 +169,8 @@ const GamificationButton = () => {
     );
   }
 
-  const gifSource = gameType && gifMap[gameType] ? `${appUrl}/${gifMap[gameType]}` : null;
+  const gifSource =
+    gameType && gifMap[gameType] ? `${appUrl}/${gifMap[gameType]}` : null;
 
   return (
     <View padding="base" border="base" cornerRadius="base" background="base">
@@ -97,7 +179,7 @@ const GamificationButton = () => {
           🎉 Congratulations!
         </Text>
         <Text>
-          You earned {" "}
+          You earned{" "}
           <Text emphasis="bold">
             {credits} game {credits === 1 ? "credit" : "credits"}
           </Text>{" "}

@@ -1,6 +1,6 @@
 /* eslint-disable jsx-a11y/no-static-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getGamificationCampaigns } from "app/api";
 import { authenticate } from "app/shopify.server";
 import { CustomEmptyState, PageLayout, Typography } from "app/components";
@@ -17,11 +17,7 @@ import {
   FilterType,
 } from "app/constants/enums";
 
-import {
-  capitalize,
-  resolveAll,
-  getToneForLabel,
-} from "app/utils";
+import { capitalize, resolveAll, getToneForLabel } from "app/utils";
 
 import {
   useFetcher,
@@ -29,62 +25,55 @@ import {
   ActionFunctionArgs,
   LoaderFunctionArgs,
   useRouteLoaderData,
+  HeadersFunction,
+  useRouteError,
 } from "react-router";
 
 // Types
 import { IGamificationCampaign } from "app/definitions/types";
 import { IRootData } from "../app";
+import { boundary } from "@shopify/shopify-app-react-router/server";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { billing, session } = await authenticate.admin(request);
   const shop = session.shop.replace(".myshopify.com", "");
-
-  try {
-    await billing.request({
-      plan: PlanType.UsagePlan,
-      isTest: true,
-      returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/gamification-campaigns`,
-    });
-
-    return null;
-  } catch (error) {
-    if (error instanceof Response) {
-      const reauthUrl = error.headers.get(
-        "x-shopify-api-request-failure-reauthorize-url",
-      );
-      if (reauthUrl) {
-        return new Response(JSON.stringify({ confirmationUrl: reauthUrl }), {
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-    }
-    return null;
-  }
+  
+  return await billing.request({
+    plan: PlanType.UsagePlan,
+    isTest: true,
+    returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/orders`,
+  });
 };
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
-    const { session } = await authenticate.admin(request);
+    const { session, redirect } = await authenticate.admin(request);
+    if (redirect) return redirect;
     const [campaigns] = await resolveAll([
       getGamificationCampaigns(session.shop),
     ]);
     if (campaigns.error) throw new Error(campaigns.error);
-    return { campaigns: campaigns.data };
+    return { campaigns: campaigns.data ?? [], error: null };
   } catch (error) {
-    return { error };
+    if (error instanceof Response) throw error;
+    return {
+      campaigns: [],
+      error: error instanceof Error ? error.message : String(error),
+    };
   }
 };
 
 export default function GamificationCampaigns() {
-  const fetcher = useFetcher<{ confirmationUrl?: string }>();
-  const { hasUsageSubscription } = useRouteLoaderData(
-    "routes/app",
-  ) as IRootData;
+  const fetcher = useFetcher();
+  const isLoading = fetcher.state === "submitting";
+  const [isClient, setIsClient] = useState(false);
+  useEffect(() => setIsClient(true), []);
 
-  const isLoading = fetcher.state !== "idle";
-  const confirmationUrl = fetcher.data?.confirmationUrl;
+  const rootData = useRouteLoaderData("routes/app") as IRootData | undefined;
+  const hasUsageSubscription = rootData?.hasUsageSubscription ?? false;
 
-  const { campaigns } = useLoaderData<{ campaigns: IGamificationCampaign[] }>();
+  const loaderData = useLoaderData<{ campaigns: IGamificationCampaign[] }>();
+  const campaigns = loaderData?.campaigns ?? [];
 
   const [filterValue, setFilterValue] = useState<FilterType>(FilterType.All);
   const [sortValue, setSortValue] = useState<CampaignSortValue>(
@@ -105,7 +94,7 @@ export default function GamificationCampaigns() {
   const sortOptions = SORT_MAP[SORT_TYPE_MAP[sortValue] ?? "default"];
 
   const getSortedCampaigns = () => {
-    return campaigns
+    return (campaigns ?? [])
       .filter((c) => {
         switch (filterValue) {
           case FilterType.Active:
@@ -189,28 +178,23 @@ export default function GamificationCampaigns() {
                   This page is inaccessible because your account does not have
                   an active subscription.
                 </s-text>
-
-                <s-stack direction="block" alignItems="center">
-                  {!confirmationUrl ? (
-                    <fetcher.Form method="post">
-                      <s-button
-                        variant={ButtonVariant.Primary}
-                        type="submit"
-                        loading={isLoading}
-                        disabled={isLoading}
-                      >
-                        Purchase a subscription
-                      </s-button>
-                    </fetcher.Form>
-                  ) : (
+                {!isClient ? (
+                  <s-button variant={ButtonVariant.Primary} disabled>
+                    Loading…
+                  </s-button>
+                ) : (
+                  <fetcher.Form method="post">
                     <s-button
                       variant={ButtonVariant.Primary}
-                      onClick={() => window.open(confirmationUrl, "_blank")}
+                      type="submit"
+                      disabled={isLoading}
                     >
-                      Go to Shopify to confirm payment
+                      {isLoading
+                        ? "Redirecting to billing..."
+                        : "Purchase a subscription"}
                     </s-button>
-                  )}
-                </s-stack>
+                  </fetcher.Form>
+                )}
               </s-stack>
             </s-stack>
           </s-box>
@@ -386,7 +370,9 @@ export default function GamificationCampaigns() {
                                 ) as `${ToneValue}`) ?? "info")
                           }
                         >
-                          {capitalize(STATUS_LABELS[campaign.status])}
+                          {capitalize(
+                            STATUS_LABELS[campaign.status] ?? "Unknown",
+                          )}
                         </s-badge>
                       </s-table-cell>
                       <s-table-cell>
@@ -398,7 +384,9 @@ export default function GamificationCampaigns() {
                           : "Not set"}
                       </s-table-cell>
                       <s-table-cell>
-                        {capitalize(GAME_LABELS[campaign.gameType])}
+                        {capitalize(
+                          GAME_LABELS[campaign.gameType] ?? "Unknown",
+                        )}
                       </s-table-cell>
                     </s-table-row>
                   );
@@ -415,5 +403,165 @@ export default function GamificationCampaigns() {
         </PageLayout>
       )}
     </>
+  );
+}
+
+export const headers: HeadersFunction = (headersArgs) => {
+  return boundary.headers(headersArgs);
+};
+
+export function ErrorBoundary() {
+  const error = useRouteError();
+  const [filterValue, setFilterValue] = useState<FilterType>(FilterType.All);
+  const [sortValue, setSortValue] = useState<CampaignSortValue>(
+    CampaignSortValue.Campaign,
+  );
+  const [sortType, setSortType] = useState<SortType>(SortType.Ascending);
+  const SORT_TYPE_MAP: Record<
+    CampaignSortValue,
+    "date" | "string" | "default"
+  > = {
+    [CampaignSortValue.StartDate]: "date",
+    [CampaignSortValue.EndDate]: "date",
+    [CampaignSortValue.Campaign]: "string",
+    [CampaignSortValue.Status]: "string",
+    [CampaignSortValue.Game]: "string",
+  };
+  const sortOptions = SORT_MAP[SORT_TYPE_MAP[sortValue] ?? "default"];
+  console.error("GamificationCampaigns route error:", error);
+
+  return (
+    <PageLayout title="Post-Purchase Gamification Campaign">
+      <s-section padding="none">
+        <s-table>
+          <s-grid slot="filters" gap="small-200" gridTemplateColumns="1fr auto">
+            {/* Filters */}
+            <div className="flex gap-1">
+              {Object.values(FilterType).map((type) => (
+                <button
+                  key={type}
+                  className={`filter${filterValue === type ? " active" : ""}`}
+                  onClick={() => setFilterValue(type)}
+                >
+                  {capitalize(type)}
+                </button>
+              ))}
+            </div>
+            <style>
+              {`
+                .filter {
+                  border: none;
+                  background: transparent;
+                  padding: 6px 13px;
+                  border-radius: 0.5rem;
+                  margin-right: 1px;
+                }
+
+                .filter:hover {
+                  cursor: pointer;
+                  background-color: #f1f1f1;
+                }
+
+                .filter.active {
+                  background: #EBEBEB;
+                  font-weight: 600;
+                }
+              `}
+            </style>
+
+            {/* Sort icon button → tooltip + sort popover */}
+            <s-button
+              icon="sort"
+              variant="secondary"
+              accessibilityLabel="Sort"
+              interestFor="sort-tooltip"
+              commandFor="sort-popover"
+            />
+            <s-tooltip id="sort-tooltip">Sort by</s-tooltip>
+
+            {/* SORT POPOVER */}
+            <s-popover id="sort-popover">
+              <s-stack gap="none" minInlineSize="150px">
+                <s-box padding="small small none small">
+                  <s-choice-list
+                    label="Sort by"
+                    name="Sort by"
+                    onChange={(e) => {
+                      setSortValue(
+                        e.currentTarget.values[0] as CampaignSortValue,
+                      );
+                      setSortType(SortType.Ascending);
+                    }}
+                  >
+                    {Object.values(CampaignSortValue).map((option) => (
+                      <s-choice
+                        key={option}
+                        value={option}
+                        selected={sortValue === option}
+                      >
+                        {capitalize(option)}
+                      </s-choice>
+                    ))}
+                  </s-choice-list>
+                </s-box>
+                <s-divider />
+                <s-box padding="small">
+                  {sortOptions.map((option) => (
+                    <div
+                      key={option.value}
+                      className={`sort-option flex items-center cursor-pointer my-1 ${
+                        sortType === option.value ? "selected" : ""
+                      }`}
+                      onClick={() => setSortType(option.value)}
+                    >
+                      <s-icon
+                        type={
+                          option.value === SortType.Ascending
+                            ? "arrow-up"
+                            : "arrow-down"
+                        }
+                      />
+                      {capitalize(option.label)}
+                    </div>
+                  ))}
+                  <style>
+                    {`
+                      .sort-option {
+                        padding: 5px 10px;
+                        gap: 5px;
+                        border-radius: 8px;
+                        background-color: #fff;
+                      }
+
+                      .sort-option:hover {
+                        background-color: #f1f1f1;
+                      }
+
+                      .sort-option.selected {
+                        background-color: #ebebeb;
+                        font-weight: 600;
+                      }
+                    `}
+                  </style>
+                </s-box>
+              </s-stack>
+            </s-popover>
+          </s-grid>
+
+          {/* Table Headers */}
+          <s-table-header-row>
+            <s-table-header listSlot="primary">Campaign</s-table-header>
+            <s-table-header>Status</s-table-header>
+            <s-table-header>Start Date</s-table-header>
+            <s-table-header>End Date</s-table-header>
+            <s-table-header>Game</s-table-header>
+          </s-table-header-row>
+        </s-table>
+        <CustomEmptyState
+          keyword="campaigns"
+          message="Something went wrong loading this page. Please refresh or try again shortly."
+        />
+      </s-section>
+    </PageLayout>
   );
 }

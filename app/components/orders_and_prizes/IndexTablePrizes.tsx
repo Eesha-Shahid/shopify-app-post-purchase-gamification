@@ -14,34 +14,32 @@ import { ButtonVariant, OrderSortValue, SortType } from "app/constants/enums";
 import { IRootData } from "app/routes/app";
 import { useRouteLoaderData } from "react-router";
 
-export const formatDate = (date: string | Date) => {
+export const formatDate = (date: string | Date, ianaTimezone: string) => {
   const d = new Date(date);
-  const months = [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-  ];
 
-  const day = d.getDate().toString().padStart(2, "0");
-  const month = months[d.getMonth()];
-  const year = d.getFullYear();
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: ianaTimezone,
+  });
 
-  let hours = d.getHours();
-  const minutes = d.getMinutes().toString().padStart(2, "0");
-  const ampm = hours >= 12 ? "pm" : "am";
-  hours = hours % 12 || 12;
-  const hoursStr = hours.toString().padStart(2, "0");
+  const parts = formatter.formatToParts(d);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
 
-  return `${day} ${month}, ${year} ${hoursStr}:${minutes} ${ampm}`;
+  const day = get("day");
+  const month = get("month");
+  const year = get("year");
+  const hour = get("hour");
+  const minute = get("minute");
+  const dayPeriod = get("dayPeriod")?.toLowerCase();
+
+  console.log(`formatted: ${day} ${month}, ${year} ${hour}:${minute} ${dayPeriod}`);
+
+  return `${day} ${month}, ${year} ${hour}:${minute} ${dayPeriod}`;
 };
 interface IndexTablePrizesProps {
   orders: (IOrderAndPrize &
@@ -50,7 +48,7 @@ interface IndexTablePrizesProps {
 }
 
 const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
-  const { shop } = useRouteLoaderData("routes/app") as IRootData;
+  const { shop, ianaTimezone } = useRouteLoaderData("routes/app") as IRootData;
 
   const shopify = useAppBridge();
   const [searchQuery, setSearchQuery] = useState("");
@@ -90,7 +88,7 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
             Pick<IOrder, "orderNumber">,
         ) => {
           const query = searchQuery.trim().toLowerCase();
-          const createdAtText = formatDate(o.createdAt).toLowerCase();
+          const createdAtText = formatDate(o.createdAt, ianaTimezone).toLowerCase();
           const prizeText =
             Array.isArray(o.prizes) && o.prizes.length > 0
               ? o.prizes.join(", ").toLowerCase()
@@ -281,6 +279,7 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
               <OrderTableMarkup
                 key={order.id}
                 item={order}
+                ianaTimezone={ianaTimezone}
                 onClick={() => {
                   setSelectedOrder(order);
                   handleOpen();
@@ -341,7 +340,9 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
               )}
             </s-stack>
             <s-text>
-              <strong>Created:</strong> {formatDate(selectedOrder.createdAt)}
+              <s-text>
+                <strong>Created:</strong> {formatDate(selectedOrder.createdAt, ianaTimezone)}
+              </s-text>
             </s-text>
             <s-divider />
             <s-stack

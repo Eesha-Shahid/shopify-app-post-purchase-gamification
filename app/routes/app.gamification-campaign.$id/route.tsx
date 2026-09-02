@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { IRootData } from "../app";
 import { HttpError, parseError } from "app/utils/error";
 import { authenticate } from "app/shopify.server";
-import { ButtonVariant, ToneValue } from "app/constants/enums";
-import { GamificationCampaignForm, PageLayout } from "app/components";
+import { ButtonVariant, PageSize, ToneValue } from "app/constants/enums";
+import { CampaignErrorState, GamificationCampaignForm, PageLayout, Typography } from "app/components";
 import { getShopFonts } from "app/api";
 import { JAPANESE_FONTS, STANDARD_FONTS } from "app/constants/fonts";
 
@@ -16,11 +16,7 @@ import {
   getGamificationCampaignById,
 } from "app/api";
 
-import {
-  capitalize,
-  resolveAll,
-  prepareFailedResponse,
-} from "app/utils";
+import { capitalize, resolveAll, prepareFailedResponse } from "app/utils";
 
 import {
   getShopLocalDateTimeStrings,
@@ -39,6 +35,11 @@ import {
   useRouteLoaderData,
   useNavigate,
   useBlocker,
+  HeadersFunction,
+  useFetcher,
+  useRevalidator,
+  isRouteErrorResponse,
+  useRouteError,
 } from "react-router";
 
 // Types
@@ -77,12 +78,16 @@ const DEFAULT_GAME_VISUALS: IGameVisuals = {
   playAgainButtonBorderColorEnabled: false,
   playAgainButtonBorderColor: null,
 };
+import { boundary } from "@shopify/shopify-app-react-router/server";
 
 export const loader: LoaderFunction = async ({
   params,
   request,
 }: LoaderFunctionArgs) => {
   try {
+    const { admin, session, redirect } = await authenticate.admin(request);
+    if (redirect) return redirect;
+
     const { id } = params;
     const numericId = Number(id);
 
@@ -90,12 +95,10 @@ export const loader: LoaderFunction = async ({
       throw new HttpError("Missing or Invalid Campaign ID", 400);
     }
 
-    const { admin, session } = await authenticate.admin(request);
-
     const [shop] = await resolveAll([getShopDetails(admin)]);
     if (shop.error) throw new Error(shop.error);
 
-    const ianaTimezone = shop.data.ianaTimezone;
+    const ianaTimezone = shop.data?.ianaTimezone ?? "UTC";
 
     const [products, widgetSettings, campaign, shopFonts] = await resolveAll([
       getProductsList(admin),
@@ -108,8 +111,16 @@ export const loader: LoaderFunction = async ({
     if (widgetSettings.error) throw new Error(widgetSettings.error);
     if (campaign.error) throw new Error(campaign.error);
 
-    const startZoned = fromUTCToZoned(campaign.data.start as unknown as string, ianaTimezone);
-    const endZoned = fromUTCToZoned(campaign.data.end as unknown as string, ianaTimezone);
+    const campaignData = campaign.data;
+    if (!campaignData) throw new Error("Campaign not found");
+    const startZoned = fromUTCToZoned(
+      campaignData.start as unknown as string, 
+      ianaTimezone
+    );
+    const endZoned = fromUTCToZoned(
+      campaignData.end as unknown as string,
+      ianaTimezone,
+    );
 
     const availableFonts = Array.from(
       new Set([
@@ -126,16 +137,17 @@ export const loader: LoaderFunction = async ({
         startDate: startZoned?.date,
         startTime: startZoned?.time,
         endDate: endZoned ? endZoned.date : null,
-        endTime: endZoned ? endZoned.time : null
+        endTime: endZoned ? endZoned.time : null,
       },
       settings: widgetSettings.data,
       availableFonts,
     };
   } catch (error) {
-    return prepareFailedResponse(
+    const failed = prepareFailedResponse(
       error,
       "Failed to Fetch Gamification Campaign Data",
     );
+    return { ...failed, campaign: null, products: [], settings: null };
   }
 };
 
@@ -146,7 +158,7 @@ export const action: ActionFunction = async ({
   const { id } = params;
   const numericId = Number(id);
 
-  const { admin, redirect, session } = await authenticate.admin(request);
+  const { admin, session, redirect } = await authenticate.admin(request);
 
   const formData = await request.formData();
   const campaign: Record<string, unknown> = {};
@@ -203,10 +215,10 @@ export const action: ActionFunction = async ({
           throw new HttpError("Missing or Invalid Campaign ID", 400);
         }
         const [deleteResponse] = await resolveAll([
-          deleteGamificationCampaign(session.shop, ianaTimezone as string, numericId),
+          deleteGamificationCampaign(session.shop, numericId),
         ]);
         if (deleteResponse?.error) throw new Error(deleteResponse.error);
-        return redirect("app/gamification-campaigns");
+        return redirect("/app/gamification-campaigns");
       }
 
       case "save": {
@@ -225,11 +237,21 @@ export const action: ActionFunction = async ({
           updateGamificationCampaign(admin, session.shop, {
             ...rest,
             ...resolvedGameVisuals,
-            start: toUTCDateTime(campaign.startDate as string, campaign.startTime as string, ianaTimezone as string),
+            start: toUTCDateTime(
+              campaign.startDate as string,
+              campaign.startTime as string,
+              ianaTimezone as string,
+            ),
             end: campaign.setEndDate
-              ? toUTCDateTime(campaign.endDate as string, campaign.endTime as string, ianaTimezone as string)
+              ? toUTCDateTime(
+                  campaign.endDate as string,
+                  campaign.endTime as string,
+                  ianaTimezone as string,
+                )
               : null,
-            prizes: (campaign.prizes as (IPrize & { campaignID: number })[]).map(
+            prizes: (
+              campaign.prizes as (IPrize & { campaignID: number })[]
+            ).map(
               (
                 // eslint-disable-next-line @typescript-eslint/no-unused-vars
                 { winningProbability, campaignID, ...prize }: IPrize & { campaignID: number },
@@ -266,6 +288,7 @@ export const action: ActionFunction = async ({
       }
     }
   } catch (error) {
+    if (error instanceof Response) throw error;
     return prepareFailedResponse(
       error,
       `Failed to ${capitalize(formData.get("formAction") as string)} Gamification Campaign`,
@@ -289,11 +312,21 @@ export default function GamificationCampaign() {
     timestamp?: number;
   }>();
 
-  const { campaign, availableFonts } = useLoaderData<{
-    campaign: IGamificationCampaign;
+  const loaderData = useLoaderData<{
+    campaign: IGamificationCampaign | null;
     availableFonts: string[];
+    error?: string;
   }>();
-  const { ianaTimezone } = useRouteLoaderData("routes/app") as IRootData;
+  const { campaign, availableFonts, error: loadError } = loaderData ?? {};
+
+  const fetcher = useFetcher();
+  const isLoading = fetcher.state === "submitting";
+  const [isClient, setIsClient] = useState(false);
+  useEffect(() => setIsClient(true), []);
+
+  const rootData = useRouteLoaderData("routes/app") as IRootData | undefined;
+  const hasUsageSubscription = rootData?.hasUsageSubscription ?? false;
+  const ianaTimezone = rootData?.ianaTimezone ?? "UTC";
 
   const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
 
@@ -323,13 +356,8 @@ export default function GamificationCampaign() {
         ? ({
             ...campaignWithoutVisuals,
             endDate:
-              campaign && campaign.endDate
-                ? campaign.endDate
-                : now.dateStr,
-            endTime:
-              campaign && campaign.end
-                ? campaign.endTime
-                : now.timeStr,
+              campaign && campaign.endDate ? campaign.endDate : now.dateStr,
+            endTime: campaign && campaign.end ? campaign.endTime : now.timeStr,
             setEndDate: Boolean(campaign.endDate && campaign.endTime),
             gameVisuals: {
               ...DEFAULT_GAME_VISUALS,
@@ -409,10 +437,12 @@ export default function GamificationCampaign() {
       handleChange(validation, "validation");
       const errorPayload = parseError(validation);
       const { error } = errorPayload;
-      shopify.toast.show(`Couldn’t save. ${error}`, {
-        duration: 5000,
-        isError: true,
-      });
+      if (typeof shopify !== "undefined") {
+        shopify.toast.show(`Couldn’t save. ${error}`, {
+          duration: 5000,
+          isError: true,
+        });
+      }
       return;
     }
 
@@ -482,18 +512,22 @@ export default function GamificationCampaign() {
 
   useEffect(() => {
     if (actionData?.success) {
-      shopify.toast.show(actionData.message, {
-        duration: 5000,
-      });
+      if (typeof shopify !== "undefined") {
+        shopify.toast.show(actionData.message, {
+          duration: 5000,
+        });
+      }
       setState((prev) => ({
         ...prev,
         initialData: editedData,
       }));
     } else if (actionData?.error) {
-      shopify.toast.show(`Couldn’t save. ${actionData?.error}`, {
-        duration: 5000,
-        isError: true,
-      });
+      if (typeof shopify !== "undefined") {
+        shopify.toast.show(`Couldn’t save. ${actionData?.error}`, {
+          duration: 5000,
+          isError: true,
+        });
+      }
       handleChange(
         {
           content: actionData.error as string,
@@ -541,6 +575,58 @@ export default function GamificationCampaign() {
       },
     ],
   };
+
+  const AccessRestricted = () => (
+    <s-page inlineSize={PageSize.Large}>
+      <s-section padding="base">
+        <s-box paddingBlock="large-200">
+          <s-stack direction="block" alignItems="center" alignContent="center" justifyContent="center" gap="small" blockSize="100%">
+            <s-box maxInlineSize="200px" maxBlockSize="200px" overflow="hidden">
+              <s-image
+                alt="Access denied icon"
+                src="https://cdn-icons-png.flaticon.com/512/10309/10309213.png"
+                aspectRatio="16/9"
+                objectFit="contain"
+                inlineSize="fill"
+              />
+            </s-box>
+            <Typography type="heading" text="Access Restricted" size="base" />
+            <s-stack direction="block" alignItems="center" rowGap="small">
+              <s-text>
+                This page is inaccessible because your account does not have an active subscription.
+              </s-text>
+              {!isClient ? (
+                <s-button variant={ButtonVariant.Primary} disabled>Loading…</s-button>
+              ) : (
+                <fetcher.Form method="post">
+                  <s-button variant={ButtonVariant.Primary} type="submit" disabled={isLoading}>
+                    {isLoading ? "Redirecting to billing..." : "Purchase a subscription"}
+                  </s-button>
+                </fetcher.Form>
+              )}
+            </s-stack>
+          </s-stack>
+        </s-box>
+      </s-section>
+    </s-page>
+  );
+
+  if (!hasUsageSubscription) {
+    return <AccessRestricted />;
+  }
+
+  if (loadError || !campaign) {
+    return (
+      <CampaignErrorState
+        heading={!campaign && !loadError ? "Campaign not found" : "Couldn't load this campaign"}
+        message={
+          loadError ??
+          "This campaign may have been deleted or doesn't exist. Go back to your campaign list to continue."
+        }
+        onBack={() => navigate("/app/gamification-campaigns")}
+      />
+    );
+  }
 
   if (!editedData) return null;
 
@@ -628,3 +714,32 @@ export default function GamificationCampaign() {
     </PageLayout>
   );
 }
+
+export function ErrorBoundary() {
+  const navigate = useNavigate();
+  const revalidator = useRevalidator();
+  const error = useRouteError();
+  console.error("GamificationCampaign route error:", error);
+
+  const isNotFound =
+    isRouteErrorResponse(error) && (error.status === 404 || error.status === 400);
+
+  return (
+    <CampaignErrorState
+      heading={isNotFound ? "Campaign not found" : "Something went wrong"}
+      message={
+        isNotFound
+          ? "This campaign may have been deleted or doesn't exist. Go back to your campaign list to continue."
+          : "We couldn't load this campaign. Try again, or go back to your campaign list."
+      }
+      onRetry={() => revalidator.revalidate()}
+      isRetrying={revalidator.state === "loading"}
+      retryDisabled={isNotFound}
+      onBack={() => navigate("/app/gamification-campaigns")}
+    />
+  );
+}
+
+export const headers: HeadersFunction = (headersArgs) => {
+  return boundary.headers(headersArgs);
+};

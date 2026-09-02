@@ -578,7 +578,6 @@ const updateGamificationCampaign = async (
 
 const deleteGamificationCampaign = async (
   shop: string,
-  ianaTimezone: string,
   campaignID: number,
 ): Promise<Response> => {
   try {

@@ -16,6 +16,7 @@ import {
   ORDER_EDIT_BEGIN,
   ORDER_EDIT_COMMIT,
   ORDER_EDIT_SET_QUANTITY,
+  SET_APP_METAFIELD,
   STAGED_UPLOADS_CREATE,
   WEBHOOK_SUBSCRIPTION_CREATE,
   WEBHOOK_SUBSCRIPTION_DELETE,
@@ -48,6 +49,7 @@ import {
   extractThemeFontNames,
   extractUploadedFontNames,
 } from "app/utils/fonts";
+import { error } from "app/utils/logger";
 
 const stagedUploadsCreate = async (
   admin: AdminApiContext,
@@ -1036,6 +1038,80 @@ const getShopFonts = async (admin: AdminApiContext): Promise<Response> => {
   }
 };
 
+const setAppBackendUrlMetafield = async (admin: AdminApiContext) => {
+  const ctx = "shopify.server.ts";
+  try {
+    const shopResponse = await admin.graphql(SHOP_SHOW);
+    const shopResult = await shopResponse.json();
+    const shopGid = shopResult.data?.shop?.id;
+    if (!shopGid) {
+      throw new Error("Could not resolve shop GID for metafield write");
+    }
+
+    const currentUrl = process.env.SHOPIFY_APP_URL || "";
+
+    // Check the current value first — skip the write entirely if it's
+    // already correct, so a normal reauth (the common case) doesn't do
+    // an unnecessary mutation. Still self-corrects if the value ever
+    // drifts (e.g. after a redeploy to a new domain).
+    const existingResponse = await admin.graphql(
+      `query GetAppBackendUrlMetafield {
+        shop {
+          metafield(namespace: "gamification", key: "app_backend_url") {
+            value
+          }
+        }
+      }`,
+    );
+    const existingResult = await existingResponse.json();
+    const existingValue = existingResult.data?.shop?.metafield?.value;
+
+    if (existingValue === currentUrl) {
+      return prepareSuccessResponse(
+        null,
+        "App backend URL metafield already up to date",
+      );
+    }
+
+    const [response] = await resolveAll([
+      admin.graphql(SET_APP_METAFIELD, {
+        variables: {
+          metafields: [
+            {
+              ownerId: shopGid,
+              namespace: "gamification",
+              key: "app_backend_url",
+              type: "single_line_text_field",
+              value: currentUrl,
+            },
+          ],
+        },
+      }),
+    ]);
+
+    if (response.error) throw new Error(response.error);
+    const { metafields, userErrors } = response.data.metafieldsSet;
+
+    if (userErrors.length > 0) {
+      throw new HttpError(
+        userErrors
+          .map((e: ShopifyMutationError) => `${e.field}: ${e.message}`)
+          .join(", "),
+      );
+    }
+    return prepareSuccessResponse(
+      metafields,
+      "App backend URL metafield set successfully",
+    );
+  } catch (err) {
+    error(ctx, "Failed to set app_backend_url metafield", err);
+    return prepareFailedResponse(
+      err,
+      "Failed to set app_backend_url metafield",
+    );
+  }
+};
+
 export {
   uploadToStorage,
   deleteFromStorage,
@@ -1045,4 +1121,5 @@ export {
   getAppUsageRecords,
   getShopDetails,
   getShopFonts,
+  setAppBackendUrlMetafield,
 };

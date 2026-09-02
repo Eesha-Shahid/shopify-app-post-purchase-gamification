@@ -34,54 +34,41 @@ import {
   useRouteLoaderData,
   useNavigation,
   useLocation,
+  useRouteError,
+  useRevalidator,
 } from "react-router";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { billing, session } = await authenticate.admin(request);
   const shop = session.shop.replace(".myshopify.com", "");
 
-  try {
-    await billing.request({
-      plan: PlanType.UsagePlan,
-      isTest: true,
-      returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/dashboard`,
-    });
-
-    return null;
-  } catch (error) {
-    if (error instanceof Response) {
-      const reauthUrl = error.headers.get(
-        "x-shopify-api-request-failure-reauthorize-url",
-      );
-      if (reauthUrl) {
-        return new Response(JSON.stringify({ confirmationUrl: reauthUrl }), {
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-    }
-    return null;
-  }
+  return await billing.request({
+    plan: PlanType.UsagePlan,
+    isTest: true,
+    returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/orders`,
+  });
 };
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
-    const authenticated = await authenticate.admin(request);
-    const { admin, session } = authenticated;
+    const { admin, session, redirect } = await authenticate.admin(request);
+    if (redirect) return redirect;
 
     const shopSubdomain = session.shop.replace(".myshopify.com", "");
     const themeEditorUrl = `https://admin.shopify.com/store/${shopSubdomain}/themes/current/editor`;
-    // NOTE: verify this is the exact current path for the checkout editor
-    // in your Shopify admin before relying on it — see caveat below.
     const checkoutEditorUrl = `https://admin.shopify.com/store/${shopSubdomain}/settings/checkout/editor`;
 
     const [shop] = await resolveAll([getShopDetails(admin)]);
     if (shop.error) throw new Error(shop.error);
+    const ianaTz = shop.data?.ianaTimezone;
 
     const [campaigns] = await resolveAll([
-      getGamificationCampaigns(session.shop, shop.data.ianaTimezone),
+      getGamificationCampaigns(session.shop, ianaTz),
     ]);
     if (campaigns.error) throw new Error(campaigns.error);
-    else if (campaigns.data.length === 0) {
+
+    const campaignsData = campaigns.data ?? [];
+    if (campaignsData.length === 0) {
       return {
         metrics: null,
         isNewUser: true,
@@ -130,7 +117,14 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       checkoutEditorUrl,
     };
   } catch (error) {
-    return { error, success: false };
+    if (error instanceof Response) throw error;
+    return {
+      metrics: null,
+      isNewUser: false,
+      themeEditorUrl: "",
+      checkoutEditorUrl: "",
+      error: error instanceof Error ? error.message : String(error),
+    };
   }
 };
 
@@ -138,21 +132,27 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const navigation = useNavigation();
   const location = useLocation();
-  const fetcher = useFetcher<{ confirmationUrl?: string }>();
-  const { hasUsageSubscription, ianaTimezone } = useRouteLoaderData(
-    "routes/app",
-  ) as IRootData;
+  const fetcher = useFetcher();
+  const isLoading = fetcher.state === "submitting";
+  const [isClient, setIsClient] = useState(false);
+  useEffect(() => setIsClient(true), []);
 
-  const isLoading = fetcher.state !== "idle";
-  const confirmationUrl = fetcher.data?.confirmationUrl;
+  const rootData = useRouteLoaderData("routes/app") as IRootData | undefined;
+  const hasUsageSubscription = rootData?.hasUsageSubscription ?? false;
+  const ianaTimezone = rootData?.ianaTimezone ?? "UTC";
 
-  const { metrics, isNewUser, themeEditorUrl, checkoutEditorUrl } =
-    useLoaderData<{
-      metrics: Record<string, any> | null;
-      isNewUser: boolean;
-      themeEditorUrl: string;
-      checkoutEditorUrl: string;
-    }>();
+  const loaderData = useLoaderData<{
+    metrics: Record<string, any> | null;
+    isNewUser: boolean;
+    themeEditorUrl: string;
+    checkoutEditorUrl: string;
+  }>();
+  const {
+    metrics = null,
+    isNewUser = false,
+    themeEditorUrl = "",
+    checkoutEditorUrl = "",
+  } = loaderData ?? {};
 
   const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
   const [activeDateRange, setActiveDateRange] = useState<DateRange>({
@@ -217,7 +217,7 @@ export default function Dashboard() {
                 >
                   {isMetricsLoading
                     ? "Loading..."
-                    : data === null
+                    : data === null || data === undefined
                       ? "Undefined"
                       : metric.format(data)}
                 </s-text>
@@ -263,28 +263,23 @@ export default function Dashboard() {
                   This page is inaccessible because your account does not have
                   an active subscription.
                 </s-text>
-
-                <s-stack direction="block" alignItems="center">
-                  {!confirmationUrl ? (
-                    <fetcher.Form method="post">
-                      <s-button
-                        variant={ButtonVariant.Primary}
-                        type="submit"
-                        loading={isLoading}
-                        disabled={isLoading}
-                      >
-                        Purchase a subscription
-                      </s-button>
-                    </fetcher.Form>
-                  ) : (
+                {!isClient ? (
+                  <s-button variant={ButtonVariant.Primary} disabled>
+                    Loading…
+                  </s-button>
+                ) : (
+                  <fetcher.Form method="post">
                     <s-button
                       variant={ButtonVariant.Primary}
-                      onClick={() => window.open(confirmationUrl, "_blank")}
+                      type="submit"
+                      disabled={isLoading}
                     >
-                      Go to Shopify to confirm payment
+                      {isLoading
+                        ? "Redirecting to billing..."
+                        : "Purchase a subscription"}
                     </s-button>
-                  )}
-                </s-stack>
+                  </fetcher.Form>
+                )}
               </s-stack>
             </s-stack>
           </s-box>
@@ -355,3 +350,97 @@ export default function Dashboard() {
 export const headers: HeadersFunction = (headersArgs) => {
   return boundary.headers(headersArgs);
 };
+
+export function ErrorBoundary() {
+  const navigate = useNavigate();
+  const revalidator = useRevalidator();
+  const error = useRouteError();
+
+  const rootData = useRouteLoaderData("routes/app") as IRootData | undefined;
+  const ianaTimezone = rootData?.ianaTimezone ?? "UTC";
+
+  const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
+  const [activeDateRange, setActiveDateRange] = useState<DateRange>({
+    since: getMonthStart(now.dateStr),
+    until: now.dateStr,
+  });
+
+  const handleDateRangeChange = (
+    valueOrUpdater: DateRange | ((prev: DateRange) => DateRange),
+  ) => {
+    setActiveDateRange((prev) =>
+      typeof valueOrUpdater === "function"
+        ? (valueOrUpdater as (prev: DateRange) => DateRange)(prev)
+        : valueOrUpdater,
+    );
+  };
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const currentStart = params.get("startDate");
+    const currentEnd = params.get("endDate");
+
+    if (
+      currentStart !== activeDateRange.since ||
+      currentEnd !== activeDateRange.until
+    ) {
+      navigate(
+        `?startDate=${activeDateRange.since}&endDate=${activeDateRange.until}`,
+        { replace: true },
+      );
+    }
+  }, [activeDateRange, navigate, location.search]);
+
+  console.error("Dashboard route error:", error);
+
+  return (
+    <PageLayout title="Dashboard">
+      <s-section heading="Overview">
+        <s-banner tone="critical" heading="Something went wrong">
+          <s-stack direction="inline" gap="small" alignItems="center">
+            <s-text>
+              We couldn&apos;t load your dashboard data. Please refresh the page
+              or try again shortly.
+            </s-text>
+            <s-button
+              variant={ButtonVariant.Secondary}
+              onClick={() => revalidator.revalidate()}
+              disabled={revalidator.state === "loading"}
+            >
+              {revalidator.state === "loading" ? "Retrying..." : "Retry"}
+            </s-button>
+          </s-stack>
+        </s-banner>
+      </s-section>
+
+      <s-stack direction="inline" gap="small" alignItems="center">
+        <DateRangePicker
+          since={activeDateRange.since}
+          until={activeDateRange.until}
+          onChange={handleDateRangeChange}
+        />
+      </s-stack>
+
+      <s-grid gridTemplateColumns="repeat(4, 1fr)" gap="base">
+        {METRIC_CONFIG.map((metric) => (
+          <s-section key={metric.key} heading={metric.title}>
+            <s-stack
+              direction="inline"
+              justifyContent="space-between"
+              alignItems="center"
+            >
+              <s-text color="subdued">—</s-text>
+            </s-stack>
+          </s-section>
+        ))}
+      </s-grid>
+      <WelcomeMessage
+        title="Welcome Back!"
+        subtitle="Keep the momentum going."
+        message="Manage your ongoing gamification campaigns and continue turning post-purchase moments into engaging experiences, helping you boost repeat orders, increase average order value, and grow overall revenue."
+        btnText="Manage Gamification Campaign"
+        onBtnClick={() => navigate("/app/gamification-campaigns")}
+      />
+    </PageLayout>
+  );
+}

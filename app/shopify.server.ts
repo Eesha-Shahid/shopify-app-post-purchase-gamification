@@ -8,6 +8,8 @@ import {
 import { PrismaSessionStorage } from "@shopify/shopify-app-session-storage-prisma";
 import prisma from "./db.server";
 import { PlanType } from "app/constants/enums";
+import { initializeWebhooks, setAppBackendUrlMetafield } from "./api";
+import { resolveAll } from "./utils";
 
 const shopify = shopifyApp({
   apiKey: process.env.SHOPIFY_API_KEY,
@@ -23,20 +25,52 @@ const shopify = shopifyApp({
       lineItems: [
         {
           amount: 1,
-          currencyCode: 'USD',
+          currencyCode: "USD",
           interval: BillingInterval.Every30Days,
         },
         {
           amount: 100000,
-          currencyCode: 'USD',
+          currencyCode: "USD",
           interval: BillingInterval.Usage,
-          terms: '1.9% of the total amount',
+          terms: "1.9% of the total amount",
         },
       ],
     },
   },
   future: {
     expiringOfflineAccessTokens: true,
+  },
+  hooks: {
+    afterAuth: async ({ admin }) => {
+      try {
+        const [webhooksResponse, metafieldResponse] = await resolveAll([
+          initializeWebhooks(admin),
+          setAppBackendUrlMetafield(admin),
+        ]);
+
+        if (webhooksResponse.error) {
+          console.error(
+            "[afterAuth] Failed to initialize webhooks",
+            webhooksResponse.error,
+          );
+        }
+        if (metafieldResponse.error) {
+          console.error(
+            "[afterAuth] Failed to set app_backend_url metafield",
+            metafieldResponse.error,
+          );
+        }
+      } catch (err) {
+        // resolveAll's Promise.all means a hard throw (not a Response-wrapped
+        // error) from either call rejects the whole batch — catch here so a
+        // single failure in this non-critical setup step never blocks auth
+        // from completing for the merchant.
+        console.error(
+          "[afterAuth] Unexpected error during post-auth setup",
+          err,
+        );
+      }
+    },
   },
   ...(process.env.SHOP_CUSTOM_DOMAIN
     ? { customShopDomains: [process.env.SHOP_CUSTOM_DOMAIN] }

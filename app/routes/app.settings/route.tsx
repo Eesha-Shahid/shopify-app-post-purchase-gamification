@@ -22,12 +22,14 @@ import {
 import {
   ActionFunctionArgs,
   Form,
+  HeadersFunction,
   LoaderFunctionArgs,
   useBlocker,
   useFetcher,
   useLoaderData,
 } from "react-router";
 import GachaponIcon from "app/components/games/gachapon/GachaponIcon";
+import { boundary } from "@shopify/shopify-app-react-router/server";
 
 // Types
 export interface SettingsData {
@@ -438,3 +440,7 @@ export default function Settings() {
     </PageLayout>
   );
 }
+
+export const headers: HeadersFunction = (headersArgs) => {
+  return boundary.headers(headersArgs);
+};

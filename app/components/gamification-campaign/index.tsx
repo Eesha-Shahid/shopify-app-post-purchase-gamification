@@ -1,3 +1,4 @@
+import CampaignErrorState from "./CampaignErrorState";
 import DateScheduler from "./DateScheduler";
 import GamePreview from "./GamePreview";
 import GamificationCampaignForm from "./GamificationCampaignForm";
@@ -7,5 +8,6 @@ export {
   GamificationCampaignForm,
   DateScheduler,
   GamePreview,
-  PrizeList
+  PrizeList,
+  CampaignErrorState
 }
