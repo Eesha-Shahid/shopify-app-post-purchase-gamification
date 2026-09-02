@@ -28,37 +28,20 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const { billing, session } = await authenticate.admin(request);
   const shop = session.shop.replace(".myshopify.com", "");
 
-  try {
-    await billing.request({
-      plan: PlanType.UsagePlan,
-      isTest: true,
-      returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/`,
-    });
-
-    return null;
-  } catch (error) {
-    if (error instanceof Response) {
-      const reauthUrl = error.headers.get(
-        "x-shopify-api-request-failure-reauthorize-url",
-      );
-      if (reauthUrl) {
-        return new Response(JSON.stringify({ confirmationUrl: reauthUrl }), {
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-    }
-    return null;
-  }
+  return billing.request({
+    plan: PlanType.UsagePlan,
+    isTest: true,
+    returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/dashboard`,
+  });
 };
 
 export default function Index() {
   const fetcher = useFetcher<{ confirmationUrl?: string }>();
+  const isLoading = fetcher.state !== "idle";
+  
   const { hasUsageSubscription } = useRouteLoaderData(
     "routes/app",
   ) as IRootData;
-
-  const isLoading = fetcher.state !== "idle";
-  const confirmationUrl = fetcher.data?.confirmationUrl;
 
   const AccessRestricted = () => {
     return (
@@ -93,28 +76,11 @@ export default function Index() {
                   This page is inaccessible because your account does not have
                   an active subscription.
                 </s-text>
-
-                <s-stack direction="block" alignItems="center">
-                  {!confirmationUrl ? (
-                    <fetcher.Form method="post">
-                      <s-button
-                        variant={ButtonVariant.Primary}
-                        type="submit"
-                        loading={isLoading}
-                        disabled={isLoading}
-                      >
-                        Purchase a subscription
-                      </s-button>
-                    </fetcher.Form>
-                  ) : (
-                    <s-button
-                      variant={ButtonVariant.Primary}
-                      onClick={() => window.open(confirmationUrl, "_blank")}
-                    >
-                      Go to Shopify to confirm payment
-                    </s-button>
-                  )}
-                </s-stack>
+                <fetcher.Form method="post">
+                  <s-button variant={ButtonVariant.Primary} type="submit">
+                    Purchase a subscription
+                  </s-button>
+                </fetcher.Form>
               </s-stack>
             </s-stack>
           </s-box>

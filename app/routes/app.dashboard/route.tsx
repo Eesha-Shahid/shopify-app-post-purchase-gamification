@@ -40,27 +40,11 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const { billing, session } = await authenticate.admin(request);
   const shop = session.shop.replace(".myshopify.com", "");
 
-  try {
-    await billing.request({
-      plan: PlanType.UsagePlan,
-      isTest: true,
-      returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/dashboard`,
-    });
-
-    return null;
-  } catch (error) {
-    if (error instanceof Response) {
-      const reauthUrl = error.headers.get(
-        "x-shopify-api-request-failure-reauthorize-url",
-      );
-      if (reauthUrl) {
-        return new Response(JSON.stringify({ confirmationUrl: reauthUrl }), {
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-    }
-    return null;
-  }
+  return billing.request({
+    plan: PlanType.UsagePlan,
+    isTest: true,
+    returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/dashboard`,
+  });
 };
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -70,8 +54,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
     const shopSubdomain = session.shop.replace(".myshopify.com", "");
     const themeEditorUrl = `https://admin.shopify.com/store/${shopSubdomain}/themes/current/editor`;
-    // NOTE: verify this is the exact current path for the checkout editor
-    // in your Shopify admin before relying on it — see caveat below.
     const checkoutEditorUrl = `https://admin.shopify.com/store/${shopSubdomain}/settings/checkout/editor`;
 
     const [shop] = await resolveAll([getShopDetails(admin)]);
@@ -138,13 +120,14 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const navigation = useNavigation();
   const location = useLocation();
-  const fetcher = useFetcher<{ confirmationUrl?: string }>();
+  const fetcher = useFetcher();
+  const isLoading = fetcher.state === "submitting";
+  const [isClient, setIsClient] = useState(false);
+  useEffect(() => setIsClient(true), []);
+
   const { hasUsageSubscription, ianaTimezone } = useRouteLoaderData(
     "routes/app",
   ) as IRootData;
-
-  const isLoading = fetcher.state !== "idle";
-  const confirmationUrl = fetcher.data?.confirmationUrl;
 
   const { metrics, isNewUser, themeEditorUrl, checkoutEditorUrl } =
     useLoaderData<{
@@ -263,28 +246,23 @@ export default function Dashboard() {
                   This page is inaccessible because your account does not have
                   an active subscription.
                 </s-text>
-
-                <s-stack direction="block" alignItems="center">
-                  {!confirmationUrl ? (
-                    <fetcher.Form method="post">
-                      <s-button
-                        variant={ButtonVariant.Primary}
-                        type="submit"
-                        loading={isLoading}
-                        disabled={isLoading}
-                      >
-                        Purchase a subscription
-                      </s-button>
-                    </fetcher.Form>
-                  ) : (
+                {!isClient ? (
+                  <s-button variant={ButtonVariant.Primary} disabled>
+                    Loading…
+                  </s-button>
+                ) : (
+                  <fetcher.Form method="post">
                     <s-button
                       variant={ButtonVariant.Primary}
-                      onClick={() => window.open(confirmationUrl, "_blank")}
+                      type="submit"
+                      disabled={isLoading}
                     >
-                      Go to Shopify to confirm payment
+                      {isLoading
+                        ? "Redirecting to billing..."
+                        : "Purchase a subscription"}
                     </s-button>
-                  )}
-                </s-stack>
+                  </fetcher.Form>
+                )}
               </s-stack>
             </s-stack>
           </s-box>

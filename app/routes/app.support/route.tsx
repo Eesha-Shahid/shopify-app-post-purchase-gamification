@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { ActionFunctionArgs } from "react-router";
+import { ActionFunctionArgs, HeadersFunction } from "react-router";
 import { authenticate } from "app/shopify.server";
 import { emailQueue } from "redis/queue";
 import { SupportFormType } from "app/definitions/types";
 import { Accordion, PageLayout, SupportForm, Typography } from "app/components";
 import { EmailJobData } from "redis/types";
+import { boundary } from "@shopify/shopify-app-react-router/server";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { session } = await authenticate.admin(request);
@@ -1082,3 +1083,7 @@ export default function SupportPage() {
     </PageLayout>
   );
 }
+
+export const headers: HeadersFunction = (headersArgs) => {
+  return boundary.headers(headersArgs);
+};

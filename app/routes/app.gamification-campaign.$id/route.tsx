@@ -37,6 +37,7 @@ import {
   useRouteLoaderData,
   useNavigate,
   useBlocker,
+  HeadersFunction,
 } from "react-router";
 
 // Types
@@ -53,6 +54,7 @@ import {
   ICouponPrize,
   IGamificationCampaign,
 } from "app/definitions/types";
+import { boundary } from "@shopify/shopify-app-react-router/server";
 
 export const loader: LoaderFunction = async ({
   params,
@@ -507,3 +509,7 @@ export default function GamificationCampaign() {
     </PageLayout>
   );
 }
+
+export const headers: HeadersFunction = (headersArgs) => {
+  return boundary.headers(headersArgs);
+};

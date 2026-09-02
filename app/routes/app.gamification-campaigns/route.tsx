@@ -1,6 +1,6 @@
 /* eslint-disable jsx-a11y/no-static-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getGamificationCampaigns } from "app/api";
 import { authenticate } from "app/shopify.server";
 import { CustomEmptyState, PageLayout, Typography } from "app/components";
@@ -29,37 +29,23 @@ import {
   ActionFunctionArgs,
   LoaderFunctionArgs,
   useRouteLoaderData,
+  HeadersFunction,
 } from "react-router";
 
 // Types
 import { IGamificationCampaign } from "app/definitions/types";
 import { IRootData } from "../app";
+import { boundary } from "@shopify/shopify-app-react-router/server";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { billing, session } = await authenticate.admin(request);
   const shop = session.shop.replace(".myshopify.com", "");
 
-  try {
-    await billing.request({
-      plan: PlanType.UsagePlan,
-      isTest: true,
-      returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/gamification-campaigns`,
-    });
-
-    return null;
-  } catch (error) {
-    if (error instanceof Response) {
-      const reauthUrl = error.headers.get(
-        "x-shopify-api-request-failure-reauthorize-url",
-      );
-      if (reauthUrl) {
-        return new Response(JSON.stringify({ confirmationUrl: reauthUrl }), {
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-    }
-    return null;
-  }
+  return billing.request({
+    plan: PlanType.UsagePlan,
+    isTest: true,
+    returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/gamification-campaigns`,
+  });
 };
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -76,13 +62,14 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 };
 
 export default function GamificationCampaigns() {
-  const fetcher = useFetcher<{ confirmationUrl?: string }>();
+  const fetcher = useFetcher();
+  const isLoading = fetcher.state === "submitting";
+  const [isClient, setIsClient] = useState(false);
+  useEffect(() => setIsClient(true), []);
+
   const { hasUsageSubscription } = useRouteLoaderData(
     "routes/app",
   ) as IRootData;
-
-  const isLoading = fetcher.state !== "idle";
-  const confirmationUrl = fetcher.data?.confirmationUrl;
 
   const { campaigns } = useLoaderData<{ campaigns: IGamificationCampaign[] }>();
 
@@ -189,28 +176,23 @@ export default function GamificationCampaigns() {
                   This page is inaccessible because your account does not have
                   an active subscription.
                 </s-text>
-
-                <s-stack direction="block" alignItems="center">
-                  {!confirmationUrl ? (
-                    <fetcher.Form method="post">
-                      <s-button
-                        variant={ButtonVariant.Primary}
-                        type="submit"
-                        loading={isLoading}
-                        disabled={isLoading}
-                      >
-                        Purchase a subscription
-                      </s-button>
-                    </fetcher.Form>
-                  ) : (
+                {!isClient ? (
+                  <s-button variant={ButtonVariant.Primary} disabled>
+                    Loading…
+                  </s-button>
+                ) : (
+                  <fetcher.Form method="post">
                     <s-button
                       variant={ButtonVariant.Primary}
-                      onClick={() => window.open(confirmationUrl, "_blank")}
+                      type="submit"
+                      disabled={isLoading}
                     >
-                      Go to Shopify to confirm payment
+                      {isLoading
+                        ? "Redirecting to billing..."
+                        : "Purchase a subscription"}
                     </s-button>
-                  )}
-                </s-stack>
+                  </fetcher.Form>
+                )}
               </s-stack>
             </s-stack>
           </s-box>
@@ -417,3 +399,7 @@ export default function GamificationCampaigns() {
     </>
   );
 }
+
+export const headers: HeadersFunction = (headersArgs) => {
+  return boundary.headers(headersArgs);
+};
