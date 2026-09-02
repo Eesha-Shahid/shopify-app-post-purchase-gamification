@@ -51,8 +51,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
-    const { admin, session, redirect } = await authenticate.admin(request);
-    if (redirect) return redirect;
+    const { admin, session } = await authenticate.admin(request);
 
     const shopSubdomain = session.shop.replace(".myshopify.com", "");
     const themeEditorUrl = `https://admin.shopify.com/store/${shopSubdomain}/themes/current/editor`;
