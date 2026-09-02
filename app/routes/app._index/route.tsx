@@ -13,6 +13,7 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "app/shopify.server";
 import { IRootData } from "../app";
 import { Typography } from "app/components";
+import { useState, useEffect } from "react";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session, redirect } = await authenticate.admin(request);
@@ -38,10 +39,11 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 export default function Index() {
   const fetcher = useFetcher();
   const isLoading = fetcher.state === "submitting";
+  const [isClient, setIsClient] = useState(false);
+  useEffect(() => setIsClient(true), []);
 
-  const { hasUsageSubscription } = useRouteLoaderData(
-    "routes/app",
-  ) as IRootData;
+  const rootData = useRouteLoaderData("routes/app") as IRootData | undefined;
+  const hasUsageSubscription = rootData?.hasUsageSubscription ?? false;
 
   const AccessRestricted = () => {
     return (
@@ -76,17 +78,23 @@ export default function Index() {
                   This page is inaccessible because your account does not have
                   an active subscription.
                 </s-text>
-                <fetcher.Form method="post">
-                  <s-button
-                    variant={ButtonVariant.Primary}
-                    type="submit"
-                    disabled={isLoading}
-                  >
-                    {isLoading
-                      ? "Redirecting to billing..."
-                      : "Purchase a subscription"}
+                {!isClient ? (
+                  <s-button variant={ButtonVariant.Primary} disabled>
+                    Loading…
                   </s-button>
-                </fetcher.Form>
+                ) : (
+                  <fetcher.Form method="post">
+                    <s-button
+                      variant={ButtonVariant.Primary}
+                      type="submit"
+                      disabled={isLoading}
+                    >
+                      {isLoading
+                        ? "Redirecting to billing..."
+                        : "Purchase a subscription"}
+                    </s-button>
+                  </fetcher.Form>
+                )}
               </s-stack>
             </s-stack>
           </s-box>

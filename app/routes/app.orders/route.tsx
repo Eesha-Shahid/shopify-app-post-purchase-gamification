@@ -13,6 +13,7 @@ import {
   Typography,
   CampaignSelector,
   IndexTablePrizes,
+  EmptyIndexTablePrizes,
 } from "app/components";
 
 import {
@@ -26,6 +27,7 @@ import {
   useActionData,
   useNavigation,
   HeadersFunction,
+  useRouteError,
 } from "react-router";
 
 // Types
@@ -41,7 +43,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const { billing, session } = await authenticate.admin(request);
   const shop = session.shop.replace(".myshopify.com", "");
 
-  return billing.request({
+  return await billing.request({
     plan: PlanType.UsagePlan,
     isTest: true,
     returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/orders`,
@@ -50,7 +52,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
-    const { admin, session } = await authenticate.admin(request);
+    const { admin, session, redirect } = await authenticate.admin(request);
+    if (redirect) return redirect;
+
     const shop = session.shop;
     const url = new URL(request.url);
     const campaignId = url.searchParams.get("campaignId");
@@ -63,19 +67,18 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     let orders: (IOrderAndPrize &
       Pick<IOrder, "orderNumber" | "gameToken" | "hmac" | "gameLink">)[] = [];
 
-    if (campaigns.data && campaigns.data.length == 0) {
-      return {
-        campaigns: [],
-        orders: [],
-      };
+    const campaignsData = campaigns.data ?? [];
+
+    if (campaignsData.length === 0) {
+      return { campaigns: [], orders: [] };
     }
 
     const targetCampaignId =
       campaignId ||
-      campaigns.data
+      campaignsData
         .find((c: IGamificationCampaign) => c.status === 1)
         ?.id.toString() ||
-      campaigns.data[0]?.id;
+      campaignsData[0]?.id;
 
     if (targetCampaignId) {
       const [ordersResult] = await resolveAll([
@@ -86,10 +89,11 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     }
 
     return {
-      campaigns: campaigns.data,
+      campaigns: campaignsData,
       orders: orders ?? [],
     };
   } catch (error) {
+    if (error instanceof Response) throw error;
     return { campaigns: [], orders: [], error };
   }
 };
@@ -105,7 +109,8 @@ export default function OrdersAndPrizesWon() {
 
   const isDataLoading =
     navigation.state === "loading" &&
-    navigation.location?.pathname === location.pathname;
+    navigation.location?.pathname === location.pathname &&
+    isClient;
 
   const actionData = useActionData<{
     error?: string;
@@ -113,13 +118,15 @@ export default function OrdersAndPrizesWon() {
     message: string;
   }>();
 
-  const { hasUsageSubscription } = useRouteLoaderData(
-    "routes/app",
-  ) as IRootData;
-  const { campaigns, orders } = useLoaderData<{
+  const rootData = useRouteLoaderData("routes/app") as IRootData | undefined;
+  const hasUsageSubscription = rootData?.hasUsageSubscription ?? false;
+
+  const loaderData = useLoaderData<{
     campaigns: IGamificationCampaign[];
     orders: IOrderAndPrize[];
+    error?: unknown;
   }>();
+  const { campaigns = [], orders = [], error } = loaderData ?? {};
 
   const selectedCampaign =
     searchParams.get("campaignId") ||
@@ -133,8 +140,8 @@ export default function OrdersAndPrizesWon() {
   };
 
   useEffect(() => {
-    if (actionData?.error) {
-      shopify.toast.show(actionData?.error, {
+    if (actionData?.error && typeof shopify !== "undefined") {
+      shopify.toast.show(actionData.error, {
         duration: 5000,
         isError: true,
       });
@@ -200,6 +207,19 @@ export default function OrdersAndPrizesWon() {
     );
   };
 
+  if (error) {
+    return (
+      <PageLayout title="Order & Prizes Won">
+        <s-section padding="base">
+          <s-text>
+            Something went wrong loading your data. Please refresh the page or
+            try again later.
+          </s-text>
+        </s-section>
+      </PageLayout>
+    );
+  }
+
   return (
     <>
       {!hasUsageSubscription ? (
@@ -225,14 +245,11 @@ export default function OrdersAndPrizesWon() {
             </s-stack>
           }
         >
-        <IndexTablePrizes
+          <IndexTablePrizes
             isLoading={isDataLoading}
             orders={
               orders as unknown as (IOrderAndPrize &
-                Pick<
-                  IOrder,
-                  "orderNumber" | "gameLink" | "customerID"
-                >)[]
+                Pick<IOrder, "orderNumber" | "gameLink" | "customerID">)[]
             }
           />
         </PageLayout>
@@ -244,3 +261,15 @@ export default function OrdersAndPrizesWon() {
 export const headers: HeadersFunction = (headersArgs) => {
   return boundary.headers(headersArgs);
 };
+
+export function ErrorBoundary() {
+  const error = useRouteError();
+  console.error("OrdersAndPrizesWon route error:", error);
+  return (
+    <PageLayout title="Order & Prizes Won">
+      <s-section padding="none">
+        <EmptyIndexTablePrizes/>
+      </s-section>
+    </PageLayout>
+  );
+}

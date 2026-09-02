@@ -34,23 +34,25 @@ import {
   useRouteLoaderData,
   useNavigation,
   useLocation,
+  useRouteError,
+  useRevalidator,
 } from "react-router";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { billing, session } = await authenticate.admin(request);
   const shop = session.shop.replace(".myshopify.com", "");
 
-  return billing.request({
+  return await billing.request({
     plan: PlanType.UsagePlan,
     isTest: true,
-    returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/dashboard`,
+    returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/orders`,
   });
 };
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
-    const authenticated = await authenticate.admin(request);
-    const { admin, session } = authenticated;
+    const { admin, session, redirect } = await authenticate.admin(request);
+    if (redirect) return redirect;
 
     const shopSubdomain = session.shop.replace(".myshopify.com", "");
     const themeEditorUrl = `https://admin.shopify.com/store/${shopSubdomain}/themes/current/editor`;
@@ -58,12 +60,15 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
     const [shop] = await resolveAll([getShopDetails(admin)]);
     if (shop.error) throw new Error(shop.error);
+    const ianaTz = shop.data?.ianaTimezone;
 
     const [campaigns] = await resolveAll([
-      getGamificationCampaigns(session.shop, shop.data.ianaTimezone),
+      getGamificationCampaigns(session.shop, ianaTz),
     ]);
     if (campaigns.error) throw new Error(campaigns.error);
-    else if (campaigns.data.length === 0) {
+
+    const campaignsData = campaigns.data ?? [];
+    if (campaignsData.length === 0) {
       return {
         metrics: null,
         isNewUser: true,
@@ -112,7 +117,14 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       checkoutEditorUrl,
     };
   } catch (error) {
-    return { error, success: false };
+    if (error instanceof Response) throw error;
+    return {
+      metrics: null,
+      isNewUser: false,
+      themeEditorUrl: "",
+      checkoutEditorUrl: "",
+      error: error instanceof Error ? error.message : String(error),
+    };
   }
 };
 
@@ -125,17 +137,22 @@ export default function Dashboard() {
   const [isClient, setIsClient] = useState(false);
   useEffect(() => setIsClient(true), []);
 
-  const { hasUsageSubscription, ianaTimezone } = useRouteLoaderData(
-    "routes/app",
-  ) as IRootData;
+  const rootData = useRouteLoaderData("routes/app") as IRootData | undefined;
+  const hasUsageSubscription = rootData?.hasUsageSubscription ?? false;
+  const ianaTimezone = rootData?.ianaTimezone ?? "UTC";
 
-  const { metrics, isNewUser, themeEditorUrl, checkoutEditorUrl } =
-    useLoaderData<{
-      metrics: Record<string, any> | null;
-      isNewUser: boolean;
-      themeEditorUrl: string;
-      checkoutEditorUrl: string;
-    }>();
+  const loaderData = useLoaderData<{
+    metrics: Record<string, any> | null;
+    isNewUser: boolean;
+    themeEditorUrl: string;
+    checkoutEditorUrl: string;
+  }>();
+  const {
+    metrics = null,
+    isNewUser = false,
+    themeEditorUrl = "",
+    checkoutEditorUrl = "",
+  } = loaderData ?? {};
 
   const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
   const [activeDateRange, setActiveDateRange] = useState<DateRange>({
@@ -200,7 +217,7 @@ export default function Dashboard() {
                 >
                   {isMetricsLoading
                     ? "Loading..."
-                    : data === null
+                    : data === null || data === undefined
                       ? "Undefined"
                       : metric.format(data)}
                 </s-text>
@@ -333,3 +350,97 @@ export default function Dashboard() {
 export const headers: HeadersFunction = (headersArgs) => {
   return boundary.headers(headersArgs);
 };
+
+export function ErrorBoundary() {
+  const navigate = useNavigate();
+  const revalidator = useRevalidator();
+  const error = useRouteError();
+
+  const rootData = useRouteLoaderData("routes/app") as IRootData | undefined;
+  const ianaTimezone = rootData?.ianaTimezone ?? "UTC";
+
+  const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
+  const [activeDateRange, setActiveDateRange] = useState<DateRange>({
+    since: getMonthStart(now.dateStr),
+    until: now.dateStr,
+  });
+
+  const handleDateRangeChange = (
+    valueOrUpdater: DateRange | ((prev: DateRange) => DateRange),
+  ) => {
+    setActiveDateRange((prev) =>
+      typeof valueOrUpdater === "function"
+        ? (valueOrUpdater as (prev: DateRange) => DateRange)(prev)
+        : valueOrUpdater,
+    );
+  };
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const currentStart = params.get("startDate");
+    const currentEnd = params.get("endDate");
+
+    if (
+      currentStart !== activeDateRange.since ||
+      currentEnd !== activeDateRange.until
+    ) {
+      navigate(
+        `?startDate=${activeDateRange.since}&endDate=${activeDateRange.until}`,
+        { replace: true },
+      );
+    }
+  }, [activeDateRange, navigate, location.search]);
+
+  console.error("Dashboard route error:", error);
+
+  return (
+    <PageLayout title="Dashboard">
+      <s-section heading="Overview">
+        <s-banner tone="critical" heading="Something went wrong">
+          <s-stack direction="inline" gap="small" alignItems="center">
+            <s-text>
+              We couldn&apos;t load your dashboard data. Please refresh the page
+              or try again shortly.
+            </s-text>
+            <s-button
+              variant={ButtonVariant.Secondary}
+              onClick={() => revalidator.revalidate()}
+              disabled={revalidator.state === "loading"}
+            >
+              {revalidator.state === "loading" ? "Retrying..." : "Retry"}
+            </s-button>
+          </s-stack>
+        </s-banner>
+      </s-section>
+
+      <s-stack direction="inline" gap="small" alignItems="center">
+        <DateRangePicker
+          since={activeDateRange.since}
+          until={activeDateRange.until}
+          onChange={handleDateRangeChange}
+        />
+      </s-stack>
+
+      <s-grid gridTemplateColumns="repeat(4, 1fr)" gap="base">
+        {METRIC_CONFIG.map((metric) => (
+          <s-section key={metric.key} heading={metric.title}>
+            <s-stack
+              direction="inline"
+              justifyContent="space-between"
+              alignItems="center"
+            >
+              <s-text color="subdued">—</s-text>
+            </s-stack>
+          </s-section>
+        ))}
+      </s-grid>
+      <WelcomeMessage
+        title="Welcome Back!"
+        subtitle="Keep the momentum going."
+        message="Manage your ongoing gamification campaigns and continue turning post-purchase moments into engaging experiences, helping you boost repeat orders, increase average order value, and grow overall revenue."
+        btnText="Manage Gamification Campaign"
+        onBtnClick={() => navigate("/app/gamification-campaigns")}
+      />
+    </PageLayout>
+  );
+}

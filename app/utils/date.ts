@@ -28,16 +28,23 @@ export const formatDateString = (dateTimeStr: string): string => {
 };
 
 export const getShopLocalDateTimeStrings = (timeZone: string, date = new Date()) => {
+  let safeTimeZone = timeZone;
+  try {
+    Intl.DateTimeFormat(undefined, { timeZone });
+  } catch {
+    safeTimeZone = "UTC";
+  }
+  
   // Use the same date for both date and time extraction
   const dtfDate = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
+    timeZone: safeTimeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
   });
 
   const dtfTime = new Intl.DateTimeFormat("en-GB", {
-    timeZone,
+    timeZone: safeTimeZone,
     hour: "2-digit",
     minute: "2-digit",
     hour12: true,

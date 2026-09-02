@@ -35,6 +35,7 @@ import {
 } from "./games";
 
 import {
+  CampaignErrorState,
   DateScheduler,
   GamePreview,
   GamificationCampaignForm,
@@ -46,6 +47,7 @@ import {
   CampaignSelector,
   OrderTableSkeleton,
   OrderTableMarkup,
+  EmptyIndexTablePrizes,
 } from "./orders_and_prizes";
 import { CustomColorPicker, GiftIcon } from "./settings";
 import { SupportForm } from "./support";
@@ -79,12 +81,14 @@ export {
   DateScheduler,
   GamePreview,
   PrizeList,
+  CampaignErrorState,
 
   // Orders and Prizes
   IndexTablePrizes,
   CampaignSelector,
   OrderTableSkeleton,
   OrderTableMarkup,
+  EmptyIndexTablePrizes,
 
   // Games
   BoxMain,
