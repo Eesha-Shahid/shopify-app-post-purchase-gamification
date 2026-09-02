@@ -36,9 +36,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 };
 
 export default function Index() {
-  const fetcher = useFetcher<{ confirmationUrl?: string }>();
-  const isLoading = fetcher.state !== "idle";
-  
+  const fetcher = useFetcher();
+  const isLoading = fetcher.state === "submitting";
+
   const { hasUsageSubscription } = useRouteLoaderData(
     "routes/app",
   ) as IRootData;
@@ -77,8 +77,14 @@ export default function Index() {
                   an active subscription.
                 </s-text>
                 <fetcher.Form method="post">
-                  <s-button variant={ButtonVariant.Primary} type="submit">
-                    Purchase a subscription
+                  <s-button
+                    variant={ButtonVariant.Primary}
+                    type="submit"
+                    disabled={isLoading}
+                  >
+                    {isLoading
+                      ? "Redirecting to billing..."
+                      : "Purchase a subscription"}
                   </s-button>
                 </fetcher.Form>
               </s-stack>
