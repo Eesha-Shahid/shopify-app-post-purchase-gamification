@@ -85,8 +85,7 @@ export const loader: LoaderFunction = async ({
   request,
 }: LoaderFunctionArgs) => {
   try {
-    const { admin, session, redirect } = await authenticate.admin(request);
-    if (redirect) return redirect;
+    const { admin, session } = await authenticate.admin(request);
 
     const { id } = params;
     const numericId = Number(id);

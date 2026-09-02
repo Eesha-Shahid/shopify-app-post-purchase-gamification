@@ -47,8 +47,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
-    const { session, redirect } = await authenticate.admin(request);
-    if (redirect) return redirect;
+    const { session } = await authenticate.admin(request);
     const [campaigns] = await resolveAll([
       getGamificationCampaigns(session.shop),
     ]);
