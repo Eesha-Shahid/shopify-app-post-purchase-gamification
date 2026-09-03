@@ -90,12 +90,17 @@ type Pages = {
   "/app/proxy": {
     params: {};
   };
+  "/app/*": {
+    params: {
+      "*": string;
+    };
+  };
 };
 
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/webhooks/customers/data_request" | "/webhooks/app/orders/cancelled" | "/webhooks/app/refunds/create" | "/webhooks/app/orders/create" | "/webhooks/app/scopes_update" | "/webhooks/customers/redact" | "/webhooks/app/uninstalled" | "/api/cron/sync-analytics" | "/webhooks/shop/redact" | "/api/game/claim" | "/api/game/start" | "/api/game/play" | "/api/checkout" | "/auth/login" | "/auth/*" | "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy";
+    page: "/" | "/webhooks/customers/data_request" | "/webhooks/app/orders/cancelled" | "/webhooks/app/refunds/create" | "/webhooks/app/orders/create" | "/webhooks/app/scopes_update" | "/webhooks/customers/redact" | "/webhooks/app/uninstalled" | "/api/cron/sync-analytics" | "/webhooks/shop/redact" | "/api/game/claim" | "/api/game/start" | "/api/game/play" | "/api/checkout" | "/auth/login" | "/auth/*" | "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy" | "/app/*";
   };
   "routes/webhooks.customers.data_request.tsx": {
     id: "routes/webhooks.customers.data_request";
@@ -163,7 +168,7 @@ type RouteFiles = {
   };
   "routes/app.tsx": {
     id: "routes/app";
-    page: "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy";
+    page: "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy" | "/app/*";
   };
   "routes/app.create-gamification-campaign/route.tsx": {
     id: "routes/app.create-gamification-campaign";
@@ -201,6 +206,10 @@ type RouteFiles = {
     id: "routes/app.proxy";
     page: "/app/proxy";
   };
+  "routes/app.$.tsx": {
+    id: "routes/app.$";
+    page: "/app/*";
+  };
 };
 
 type RouteModules = {
@@ -231,4 +240,5 @@ type RouteModules = {
   "routes/app.orders": typeof import("./app/routes/app.orders/route.tsx");
   "routes/app._index": typeof import("./app/routes/app._index/route.tsx");
   "routes/app.proxy": typeof import("./app/routes/app.proxy/route.ts");
+  "routes/app.$": typeof import("./app/routes/app.$.tsx");
 };

@@ -1,10 +1,14 @@
 // app/routes/webhooks.app.refunds.create.tsx
-import type { ActionFunctionArgs } from "react-router";
+import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
 import { prepareFailedResponse } from "app/utils";
 import { error, log } from "app/utils/logger";
 import { orderStatusQueue } from "redis/queue";
 import { OrderStatus } from "app/constants/enums";
+import { methodNotAllowed } from "app/utils/method-not-allowed.server";
+
+export const loader = ({ request }: LoaderFunctionArgs) =>
+  methodNotAllowed(request, ["POST"]);
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/refunds.create.tsx";

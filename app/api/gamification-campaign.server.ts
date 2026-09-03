@@ -88,7 +88,7 @@ const getGamificationCampaignById = async (
       },
     });
 
-    if (!campaign) throw new Error("Gamification Campaign Not Found");
+    if (!campaign) throw new HttpError("Gamification Campaign Not Found", 404);
 
     const data = {
       ...campaign,

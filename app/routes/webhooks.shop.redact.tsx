@@ -1,6 +1,10 @@
-import type { ActionFunctionArgs } from "react-router";
+import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
 import { log, error as logError } from "app/utils/logger";
+import { methodNotAllowed } from "app/utils/method-not-allowed.server";
+
+export const loader = ({ request }: LoaderFunctionArgs) =>
+  methodNotAllowed(request, ["POST"]);
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/shop.redact";
