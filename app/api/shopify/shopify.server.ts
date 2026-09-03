@@ -1057,7 +1057,7 @@ const setAppBackendUrlMetafield = async (admin: AdminApiContext) => {
     const existingResponse = await admin.graphql(
       `query GetAppBackendUrlMetafield {
         shop {
-          metafield(namespace: "gamification", key: "app_backend_url") {
+          metafield(namespace: "$app:gamification", key: "app_backend_url") {
             value
           }
         }
@@ -1079,7 +1079,7 @@ const setAppBackendUrlMetafield = async (admin: AdminApiContext) => {
           metafields: [
             {
               ownerId: shopGid,
-              namespace: "gamification",
+              namespace: "$app:gamification",
               key: "app_backend_url",
               type: "single_line_text_field",
               value: currentUrl,

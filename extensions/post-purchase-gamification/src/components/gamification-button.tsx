@@ -55,7 +55,7 @@ const GamificationButton = () => {
             query: `#graphql
               query GetAppBackendUrl {
                 shop {
-                  metafield(namespace: "gamification", key: "app_backend_url") {
+                  metafield(namespace: "$app:gamification", key: "app_backend_url") {
                     value
                   }
                 }
