@@ -9,6 +9,7 @@ import {
 } from "./query";
 import { HttpError } from "app/utils/error";
 import {
+  CREATE_APP_BACKEND_URL_DEFINITION,
   FILE_CREATE,
   FILE_DELETE,
   ORDER_EDIT_ADD_LINE_ITEM_DISCOUNT,
@@ -49,7 +50,7 @@ import {
   extractThemeFontNames,
   extractUploadedFontNames,
 } from "app/utils/fonts";
-import { error } from "app/utils/logger";
+import { error, log } from "app/utils/logger";
 
 const stagedUploadsCreate = async (
   admin: AdminApiContext,
@@ -1054,17 +1055,22 @@ const setAppBackendUrlMetafield = async (admin: AdminApiContext) => {
     // already correct, so a normal reauth (the common case) doesn't do
     // an unnecessary mutation. Still self-corrects if the value ever
     // drifts (e.g. after a redeploy to a new domain).
-    const existingResponse = await admin.graphql(
-      `query GetAppBackendUrlMetafield {
-        shop {
-          metafield(namespace: "$app:gamification", key: "app_backend_url") {
-            value
+    const [existingResponse] = await resolveAll([
+      admin.graphql(
+        `query GetAppBackendUrlMetafield {
+          shop {
+            metafield(namespace: "$app:gamification", key: "app_backend_url") {
+              value
+            }
           }
-        }
-      }`,
-    );
-    const existingResult = await existingResponse.json();
-    const existingValue = existingResult.data?.shop?.metafield?.value;
+        }`,
+      )
+    ])
+
+    if (existingResponse.error) throw new Error(existingResponse.error);
+    const existingValue = existingResponse.data?.shop?.metafield?.value;
+
+    log(ctx, "Comparing app_backend_url metafield", { existingValue, currentUrl });
 
     if (existingValue === currentUrl) {
       return prepareSuccessResponse(
@@ -1073,7 +1079,41 @@ const setAppBackendUrlMetafield = async (admin: AdminApiContext) => {
       );
     }
 
-    const [response] = await resolveAll([
+    // Ensure the metafield definition exists with storefront read access,
+    // so the checkout extension can query it via the Storefront API.
+    // Idempotent — safe to call on every reauth. userErrors here are
+    // non-fatal (e.g. "already exists") and only logged, never thrown,
+    // so a definition hiccup never blocks the value write below.
+    const [definitionResponse] = await resolveAll([
+      admin.graphql(CREATE_APP_BACKEND_URL_DEFINITION, {
+        variables: {
+          definition: {
+            name: "App Backend URL",
+            namespace: "$app:gamification",
+            key: "app_backend_url",
+            type: "single_line_text_field",
+            ownerType: "SHOP",
+            access: { storefront: "PUBLIC_READ" },
+          },
+        },
+      }),
+    ]);
+
+    if (definitionResponse.error) throw new Error(definitionResponse.error);
+    const { userErrors: definitionErrors } =
+      definitionResponse.data.metafieldDefinitionCreate;
+
+    if (definitionErrors.length > 0) {
+      log(
+        ctx,
+        "Metafield definition create returned userErrors (likely already exists)",
+        definitionErrors
+          .map((e: ShopifyMutationError) => `${e.field}: ${e.message}`)
+          .join(", "),
+      );
+    }
+
+    const [metafieldResponse] = await resolveAll([
       admin.graphql(SET_APP_METAFIELD, {
         variables: {
           metafields: [
@@ -1089,12 +1129,12 @@ const setAppBackendUrlMetafield = async (admin: AdminApiContext) => {
       }),
     ]);
 
-    if (response.error) throw new Error(response.error);
-    const { metafields, userErrors } = response.data.metafieldsSet;
+    if (metafieldResponse.error) throw new Error(metafieldResponse.error);
+    const { metafields, userErrors: metafieldErrors } = metafieldResponse.data.metafieldsSet;
 
-    if (userErrors.length > 0) {
+    if (metafieldErrors.length > 0) {
       throw new HttpError(
-        userErrors
+        metafieldErrors
           .map((e: ShopifyMutationError) => `${e.field}: ${e.message}`)
           .join(", "),
       );

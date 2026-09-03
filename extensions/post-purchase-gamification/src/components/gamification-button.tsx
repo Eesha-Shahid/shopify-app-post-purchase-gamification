@@ -44,11 +44,7 @@ const GamificationButton = () => {
 
     async function fetchAppUrl() {
       try {
-        const shop = (api as any).shop;
-        const shopId = shop?.current?.id ?? shop?.id;
-        if (!shopId) return;
-
-        const response = await fetch("shopify:admin/api/graphql.json", {
+        const response = await fetch("shopify:storefront", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
