@@ -37,8 +37,6 @@ export const formatDate = (date: string | Date, ianaTimezone: string) => {
   const minute = get("minute");
   const dayPeriod = get("dayPeriod")?.toLowerCase();
 
-  console.log(`formatted: ${day} ${month}, ${year} ${hour}:${minute} ${dayPeriod}`);
-
   return `${day} ${month}, ${year} ${hour}:${minute} ${dayPeriod}`;
 };
 interface IndexTablePrizesProps {

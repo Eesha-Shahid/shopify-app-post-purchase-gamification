@@ -16,6 +16,7 @@ import {
 // Types
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Route } from "./+types/route";
+import { PlanType } from "app/constants/enums";
 
 export type IRootData = {
   hasUsageSubscription: boolean;
@@ -24,8 +25,11 @@ export type IRootData = {
 };
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { admin, billing } = await authenticate.admin(request);
-  const { appSubscriptions } = await billing.check();
+  const { admin, billing, session } = await authenticate.admin(request);
+  const { hasActivePayment } = await billing.check({
+    plans: [PlanType.UsagePlan],
+    isTest: true,
+  });
 
   // const subscription = appSubscriptions[0];
   // await billing.cancel({
@@ -35,22 +39,12 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   // });
   // console.log("Subscription cancelled for testing purposes:", subscription);
 
-  const hasUsageSubscription = appSubscriptions
-    ? appSubscriptions?.some((sub) =>
-        sub.lineItems?.some(
-          (line) =>
-            (line.plan.pricingDetails as { terms?: string })?.terms !==
-            undefined,
-        ),
-      )
-    : false;
-
   const [shop] = await resolveAll([getShopDetails(admin)]);
   if (shop.error) throw new Error(shop.error);
 
   return {
     apiKey: process.env.SHOPIFY_API_KEY || "",
-    hasUsageSubscription,
+    hasUsageSubscription: hasActivePayment,
     shop: shop.data.myshopifyDomain.replace(".myshopify.com", ""),
     ianaTimezone: shop.data.ianaTimezone,
   };

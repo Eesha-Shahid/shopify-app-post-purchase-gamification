@@ -16,10 +16,21 @@ import { Typography } from "app/components";
 import { useState, useEffect } from "react";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { session, redirect } = await authenticate.admin(request);
+  const { session, billing } = await authenticate.admin(request);
 
-  // If the auth helper wants to redirect (for OAuth/reauth), just return that:
-  if (redirect) return redirect;
+  const { hasActivePayment } = await billing.check({
+    plans: [PlanType.UsagePlan],
+    isTest: true,
+  });
+
+  if (!hasActivePayment) {
+    const shop = session.shop.replace(".myshopify.com", "");
+    return await billing.request({
+      plan: PlanType.UsagePlan,
+      isTest: true,
+      returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/dashboard`,
+    });
+  }
 
   // Once authenticated, send them where you want:
   return rrRedirect("/app/dashboard");
