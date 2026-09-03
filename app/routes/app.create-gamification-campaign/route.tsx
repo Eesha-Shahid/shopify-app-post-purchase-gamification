@@ -37,7 +37,7 @@ import {
 
 // Types
 import { IRootData } from "../app";
-import { ButtonVariant, PageSize, ToneValue } from "app/constants/enums";
+import { ButtonVariant, PageSize, PlanType, ToneValue } from "app/constants/enums";
 import {
   GamificationCampaignState,
   GamificationCampaignFormState,
@@ -89,11 +89,21 @@ export const loader: LoaderFunction = async ({
 export const action: ActionFunction = async ({
   request,
 }: LoaderFunctionArgs) => {
+  const { admin, billing, redirect, session } = await authenticate.admin(request);
+
+  const formData = await request.formData();
+  const formAction = formData.get("formAction");
+
+  if (formAction === "billing") {
+    const shop = session.shop.replace(".myshopify.com", "");
+    return await billing.request({
+      plan: PlanType.UsagePlan,
+      isTest: true,
+      returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/create-gamification-campaign`,
+    });
+  }
+
   try {
-    const { admin, redirect, session } = await authenticate.admin(request);
-
-    const formData = await request.formData();
-
     const campaign: Record<string, unknown> = {};
     for (const [key, value] of formData.entries()) {
       if (key === "prizes" || key === "gameVisuals") {
@@ -481,6 +491,7 @@ export default function CreateGammifcationCampaign() {
                 <s-button variant={ButtonVariant.Primary} disabled>Loading…</s-button>
               ) : (
                 <fetcher.Form method="post">
+                  <input type="hidden" name="formAction" value="billing" />
                   <s-button variant={ButtonVariant.Primary} type="submit" disabled={isLoading}>
                     {isLoading ? "Redirecting to billing..." : "Purchase a subscription"}
                   </s-button>
