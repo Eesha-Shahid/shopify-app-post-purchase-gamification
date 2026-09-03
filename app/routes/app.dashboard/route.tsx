@@ -368,6 +368,7 @@ export function ErrorBoundary() {
   const navigate = useNavigate();
   const revalidator = useRevalidator();
   const error = useRouteError();
+  const location = useLocation();
 
   const rootData = useRouteLoaderData("routes/app") as IRootData | undefined;
   const ianaTimezone = rootData?.ianaTimezone ?? "UTC";

@@ -1,9 +1,14 @@
 // app/routes/webhooks.app.orders.create.tsx
-import type { ActionFunctionArgs } from "react-router";
+import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
 import { prepareFailedResponse } from "app/utils";
 import { error, log } from "app/utils/logger";
 import { orderQueue } from "redis/queue";
+
+import { methodNotAllowed } from "app/utils/method-not-allowed.server";
+
+export const loader = ({ request }: LoaderFunctionArgs) =>
+  methodNotAllowed(request, ["POST"]);
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/orders.create.tsx";

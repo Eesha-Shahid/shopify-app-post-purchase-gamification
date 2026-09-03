@@ -1,6 +1,10 @@
-import type { ActionFunctionArgs } from "react-router";
+import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
+import { methodNotAllowed } from "app/utils/method-not-allowed.server";
+
+export const loader = ({ request }: LoaderFunctionArgs) =>
+  methodNotAllowed(request, ["POST"]);
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { shop, session, topic } = await authenticate.webhook(request);

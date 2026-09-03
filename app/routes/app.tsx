@@ -11,6 +11,7 @@ import {
   useNavigation,
   useLocation,
   isRouteErrorResponse,
+  useMatches,
 } from "react-router";
 
 // Types
@@ -25,7 +26,7 @@ export type IRootData = {
 };
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { admin, billing, session } = await authenticate.admin(request);
+  const { admin, billing } = await authenticate.admin(request);
   const { hasActivePayment } = await billing.check({
     plans: [PlanType.UsagePlan],
     isTest: true,
@@ -54,21 +55,30 @@ export default function App() {
   const { apiKey } = useLoaderData<typeof loader>();
   const navigation = useNavigation();
   const location = useLocation();
+  const matches = useMatches();
 
   const isLoading =
     navigation.state === "loading" &&
     navigation.location?.pathname !== location.pathname;
 
+  const hideNav = matches.some(
+    (match) => (match.handle as { hideNav?: boolean } | undefined)?.hideNav,
+  );
+
   return (
     <AppProvider embedded apiKey={apiKey}>
-      <SegmentedControl options={SEGMENT_OPTIONS} />
-      <s-app-nav>
-        {SEGMENT_OPTIONS.map(({ path, label }) => (
-          <s-link key={path} href={path}>
-            {label}
-          </s-link>
-        ))}
-      </s-app-nav>
+      {!hideNav && (
+        <>
+          <SegmentedControl options={SEGMENT_OPTIONS} />
+          <s-app-nav>
+            {SEGMENT_OPTIONS.map(({ path, label }) => (
+              <s-link key={path} href={path}>
+                {label}
+              </s-link>
+            ))}
+          </s-app-nav>
+        </>
+      )}
       {isLoading ? (
         <s-page>
           <div
@@ -89,7 +99,6 @@ export default function App() {
   );
 }
 
-// Shopify needs Remix to catch some thrown responses, so that their headers are included in the response.
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const isRouteError = isRouteErrorResponse(error);
 
@@ -106,92 +115,86 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
       : "An unexpected error occurred.";
 
   return (
-    <div style={styles.container}>
-      <div style={styles.card}>
-        <h1 style={styles.title}>{title}</h1>
+    <div
+      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gray-50 px-6 py-12"
+      style={{
+        backgroundImage:
+          "radial-gradient(circle at 1px 1px, rgb(0 0 0 / 0.04) 1px, transparent 0)",
+        backgroundSize: "24px 24px",
+      }}
+    >
+      <div className="pointer-events-none absolute h-72 w-72 rounded-full bg-red-100 blur-3xl opacity-60" />
 
-        <p style={styles.message}>{message}</p>
+      <div className="relative w-full max-w-md rounded-2xl border border-gray-100 bg-white p-10 text-center shadow-xl shadow-gray-200/50">
+        <span className="inline-flex items-center rounded-full bg-red-50 px-3 py-1 text-xs font-semibold tracking-wide text-red-600">
+          {isRouteError ? `ERROR ${error.status}` : "UNEXPECTED ERROR"}
+        </span>
+
+        <div className="mx-auto mt-6 mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-red-50 ring-1 ring-red-100">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.5}
+            className="h-9 w-9 text-red-500"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M12 9v3.75m0 3.75h.008v.008H12v-.008ZM21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+            />
+          </svg>
+        </div>
+
+        <h1 className="text-xl font-semibold text-gray-900">{title}</h1>
+        <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-gray-500">
+          {message}
+        </p>
 
         {error instanceof Error && error.stack && (
-          <details style={styles.details}>
-            <summary style={styles.summary}>View stack trace</summary>
-            <pre style={styles.stack}>{error.stack}</pre>
+          <details className="mt-6 rounded-lg border border-gray-100 bg-gray-50 p-3 text-left">
+            <summary className="cursor-pointer text-xs font-medium text-gray-500 hover:text-gray-700">
+              View stack trace
+            </summary>
+            <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words text-xs text-gray-400">
+              {error.stack}
+            </pre>
           </details>
         )}
 
-        <div style={styles.actions}>
+        <div className="mt-8 flex items-center justify-center gap-3">
           <button
-            style={styles.button}
             onClick={() => window.location.reload()}
+            className="rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-gray-800"
           >
-            Reload Page
+            Reload page
           </button>
+          <button
+            onClick={() => window.history.back()}
+            className="rounded-lg px-4 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100"
+          >
+            Go back
+          </button>
+        </div>
+
+        <div className="mt-8 border-t border-gray-100 pt-5">
+          <p className="text-xs text-gray-400">
+            If this keeps happening,{" "}
+            <s-link href="/app/support">contact support</s-link> or email{" "}
+            <s-link
+              href={`mailto:info@shopxr.org?subject=${encodeURIComponent(
+                `Error: ${title}`,
+              )}&body=${encodeURIComponent(message ?? "")}`}
+            >
+              info@shopxr.org
+            </s-link>
+          </p>
         </div>
       </div>
     </div>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  container: {
-    height: "100vh",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#f5f5f5",
-    padding: "16px",
-  },
-  card: {
-    maxWidth: "500px",
-    width: "100%",
-    backgroundColor: "#fff",
-    borderRadius: "12px",
-    padding: "24px",
-    boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-    border: "1px solid #e5e5e5",
-  },
-  title: {
-    margin: 0,
-    marginBottom: "12px",
-    fontSize: "22px",
-    color: "#d32f2f",
-  },
-  message: {
-    margin: 0,
-    marginBottom: "16px",
-    color: "#333",
-    lineHeight: 1.5,
-  },
-  details: {
-    marginTop: "12px",
-    backgroundColor: "#fafafa",
-    padding: "10px",
-    borderRadius: "6px",
-    border: "1px solid #eee",
-  },
-  summary: {
-    cursor: "pointer",
-    fontWeight: 500,
-    marginBottom: "6px",
-  },
-  stack: {
-    fontSize: "12px",
-    whiteSpace: "pre-wrap",
-    wordBreak: "break-word",
-  },
-  actions: {
-    marginTop: "20px",
-    textAlign: "right",
-  },
-  button: {
-    padding: "8px 14px",
-    borderRadius: "6px",
-    border: "none",
-    backgroundColor: "#000",
-    color: "#fff",
-    cursor: "pointer",
-  },
-};
 
 export const headers: HeadersFunction = (headersArgs) => {
   return boundary.headers(headersArgs);
