@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { IRootData } from "../app";
 import { HttpError, parseError } from "app/utils/error";
 import { authenticate } from "app/shopify.server";
-import { ButtonVariant, PageSize, ToneValue } from "app/constants/enums";
+import { ButtonVariant, PageSize, PlanType, ToneValue } from "app/constants/enums";
 import { CampaignErrorState, GamificationCampaignForm, PageLayout, Typography } from "app/components";
 
 import {
@@ -123,9 +123,20 @@ export const action: ActionFunction = async ({
   const { id } = params;
   const numericId = Number(id);
 
-  const { admin, session, redirect } = await authenticate.admin(request);
+  const { admin, billing, session, redirect } = await authenticate.admin(request);
 
   const formData = await request.formData();
+  const formAction = formData.get("formAction");
+
+  if (formAction === "billing") {
+    const shop = session.shop.replace(".myshopify.com", "");
+    return await billing.request({
+      plan: PlanType.UsagePlan,
+      isTest: true,
+      returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/gamification-campaign/${id}`,
+    });
+  }
+
   const campaign: Record<string, unknown> = {};
   for (const [key, value] of formData.entries()) {
     if (key === "prizes") {
@@ -142,13 +153,13 @@ export const action: ActionFunction = async ({
   }
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { startDate, endDate, startTime, endTime, setEndDate, createdAt, formAction,
+  const { startDate, endDate, startTime, endTime, setEndDate, createdAt, formAction: _formAction,
     ianaTimezone,
     ...rest
   } = campaign;
 
   try {
-    switch (formData.get("formAction")) {
+    switch (formAction) {
       case "delete": {
         if (!numericId || isNaN(numericId)) {
           throw new HttpError("Missing or Invalid Campaign ID", 400);
@@ -477,7 +488,8 @@ export default function GamificationCampaign() {
               {!isClient ? (
                 <s-button variant={ButtonVariant.Primary} disabled>Loading…</s-button>
               ) : (
-                <fetcher.Form method="post">
+                <fetcher.Form method="post"> 
+                  <input type="hidden" name="formAction" value="billing" />
                   <s-button variant={ButtonVariant.Primary} type="submit" disabled={isLoading}>
                     {isLoading ? "Redirecting to billing..." : "Purchase a subscription"}
                   </s-button>
