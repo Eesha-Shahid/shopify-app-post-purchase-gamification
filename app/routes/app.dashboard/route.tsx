@@ -51,7 +51,21 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
-    const { admin, session } = await authenticate.admin(request);
+    const { admin, billing, session } = await authenticate.admin(request);
+
+    const { hasActivePayment } = await billing.check({
+      plans: [PlanType.UsagePlan],
+      isTest: true,
+    });
+
+    if (!hasActivePayment) {
+      const shop = session.shop.replace(".myshopify.com", "");
+      return await billing.request({
+        plan: PlanType.UsagePlan,
+        isTest: true,
+        returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/dashboard`,
+      });
+    }
 
     const shopSubdomain = session.shop.replace(".myshopify.com", "");
     const themeEditorUrl = `https://admin.shopify.com/store/${shopSubdomain}/themes/current/editor`;

@@ -85,13 +85,27 @@ export const loader: LoaderFunction = async ({
   request,
 }: LoaderFunctionArgs) => {
   try {
-    const { admin, session } = await authenticate.admin(request);
+    const { admin, billing, session } = await authenticate.admin(request);
 
     const { id } = params;
     const numericId = Number(id);
 
     if (!id || isNaN(numericId)) {
       throw new HttpError("Missing or Invalid Campaign ID", 400);
+    }
+
+    const { hasActivePayment } = await billing.check({
+      plans: [PlanType.UsagePlan],
+      isTest: true,
+    });
+
+    if (!hasActivePayment) {
+      const shop = session.shop.replace(".myshopify.com", "");
+      return await billing.request({
+        plan: PlanType.UsagePlan,
+        isTest: true,
+        returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/gamification-campaign/${id}`,
+      });
     }
 
     const [shop] = await resolveAll([getShopDetails(admin)]);
