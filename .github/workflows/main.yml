@@ -4,12 +4,25 @@ on:
   push:
     branches:
       - main
+      - staging
   pull_request:
     branches:
       - main
 
 jobs:
-  deploy:
+  deploy-production:
+    if: github.ref_name == 'main' && github.event_name == 'push'
+    uses: shopxr-lib/common/.github/workflows/netlify-deploy.yml@main
+    with:
+      install_command: "npm install --legacy-peer-deps"
+      build_command: "VITE_SHOPIFY_APP_URL=${{ vars.VITE_SHOPIFY_APP_URL }} VITE_SHOPIFY_STORE_DOMAIN=${{ vars.VITE_SHOPIFY_STORE_DOMAIN }} npm run build"
+      base_dir: "shopxr-gamification-app"
+    secrets:
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+
+  deploy-staging:
+    if: github.ref_name == 'staging' && github.event_name == 'push'
     uses: shopxr-lib/common/.github/workflows/netlify-deploy.yml@main
     with:
       install_command: "npm install --legacy-peer-deps"
