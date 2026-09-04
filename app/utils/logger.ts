@@ -11,7 +11,8 @@ export function error(context: string, message?: string, err?: any) {
     message = "ERROR";
   }
   if (err !== undefined) {
-    console.error(`[${context}] ${message}:`, err.message);
+    const errMsg = err instanceof Error ? err.message : err;
+    console.error(`[${context}] ${message}:`, errMsg);
   } else {
     console.error(`[${context}] ${message}`);
   }

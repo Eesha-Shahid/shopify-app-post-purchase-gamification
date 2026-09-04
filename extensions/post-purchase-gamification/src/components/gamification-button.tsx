@@ -61,6 +61,11 @@ const GamificationButton = () => {
         });
         const result = await response.json();
         const value = result?.data?.shop?.metafield?.value;
+
+        // For local development, you can override the app backend URL 
+        // by uncommenting the line below and providing your own URL.
+        // const value = "https://viewed-improving-bristol-parliamentary.trycloudflare.com"
+        console.log("Fetched app_backend_url metafield", { value });
         if (value) setAppUrl(value);
       } catch (err) {
         console.error("Failed to fetch app_backend_url metafield", err);

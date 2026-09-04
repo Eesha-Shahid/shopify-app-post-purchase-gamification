@@ -1072,10 +1072,19 @@ const setAppBackendUrlMetafield = async (admin: AdminApiContext) => {
 
     log(ctx, "Comparing app_backend_url metafield", { existingValue, currentUrl });
 
+    const isLocalDev = process.env.SHOPIFY_APP_URL?.includes("trycloudflare.com");
+
     if (existingValue === currentUrl) {
       return prepareSuccessResponse(
         null,
         "App backend URL metafield already up to date",
+      );
+    }
+
+    if (isLocalDev) {
+      return prepareSuccessResponse(
+        null,
+        "Skipped metafield update (local dev tunnel)",
       );
     }
 
