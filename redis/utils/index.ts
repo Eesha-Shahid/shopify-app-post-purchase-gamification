@@ -1,3 +1,4 @@
+import { log } from "app/utils/logger";
 import crypto from "node:crypto";
 
 export const resolveAll = async (promises: Promise<Response>[]) => {
@@ -6,6 +7,7 @@ export const resolveAll = async (promises: Promise<Response>[]) => {
 };
 
 export function signGameToken(token: string) {
+  log("utils/index.ts", "Signing game token", { token, shopifyApiSecretPresent: process.env.SHOPIFY_API_SECRET });
   return crypto
     .createHmac("sha256", process.env.SHOPIFY_API_SECRET!)
     .update(`token=${token}`)
@@ -13,6 +15,7 @@ export function signGameToken(token: string) {
 }
 
 export function buildGameLink(shop: string, token: string, hmac: string) {
+  log("utils/index.ts", "Building game link", { appUrl: process.env.VITE_APP_URL, shop, token, hmac });
   return `${process.env.VITE_APP_URL}?shop=${shop}&token=${token}&hmac=${hmac}`
 }
 
