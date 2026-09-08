@@ -13,9 +13,6 @@ import {
 } from "app/api";
 
 import { resolveAll, prepareFailedResponse } from "app/utils";
-import { resolveAll, prepareFailedResponse } from "app/utils";
-
-import { getShopLocalDateTimeStrings, toUTCDateTime } from "app/utils/date";
 import { getShopLocalDateTimeStrings, toUTCDateTime } from "app/utils/date";
 
 import {

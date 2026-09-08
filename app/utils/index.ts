@@ -340,3 +340,24 @@ export const resolveGameVisualsForSave = (campaign: {
     },
   };
 };
+
+export function replaceFilesForCompare(value: unknown): unknown {
+  if (value instanceof File) {
+    // File objects always stringify to "{}" regardless of content —
+    // swap in a real, comparable descriptor so the dirty-check can
+    // actually tell two different files apart.
+    return { __file: true, name: value.name, size: value.size, lastModified: value.lastModified };
+  }
+  if (Array.isArray(value)) {
+    return value.map(replaceFilesForCompare);
+  }
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([k, v]) => [
+        k,
+        replaceFilesForCompare(v),
+      ]),
+    );
+  }
+  return value;
+}

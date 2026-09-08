@@ -68,10 +68,6 @@ const GamePreview = ({
     setError(null);
   }, [prizes, selectedGame]);
 
-  useEffect(() => {
-    console.log({ gameVisuals });
-  }, [gameVisuals])
-
   const renderGame = () => {
     let validPrizes = prizes;
 

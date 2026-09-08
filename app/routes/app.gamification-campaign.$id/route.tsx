@@ -4,10 +4,10 @@ import { HttpError, parseError } from "app/utils/error";
 import { authenticate } from "app/shopify.server";
 import { ButtonVariant, PageSize, PlanType, ToneValue } from "app/constants/enums";
 import { CampaignErrorState, GamificationCampaignForm, PageLayout, Typography } from "app/components";
-import { getShopFonts } from "app/api";
 import { JAPANESE_FONTS, STANDARD_FONTS } from "app/constants/fonts";
 
 import {
+  getShopFonts,
   getShopDetails,
   getProductsList,
   getWidgetSettings,
@@ -16,7 +16,7 @@ import {
   getGamificationCampaignById,
 } from "app/api";
 
-import { capitalize, resolveAll, prepareFailedResponse } from "app/utils";
+import { capitalize, resolveAll, prepareFailedResponse, replaceFilesForCompare } from "app/utils";
 
 import {
   getShopLocalDateTimeStrings,
@@ -416,7 +416,9 @@ export default function GamificationCampaign() {
   });
 
   const isDirty = useMemo(
-    () => JSON.stringify(editedData) !== JSON.stringify(state.initialData),
+    () =>
+      JSON.stringify(replaceFilesForCompare(editedData)) !==
+      JSON.stringify(replaceFilesForCompare(state.initialData)),
     [editedData, state.initialData],
   );
 
