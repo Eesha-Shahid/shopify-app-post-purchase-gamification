@@ -267,10 +267,8 @@ const GamificationCampaignForm = ({
   );
 
   const sectionTwoMarkup = () => (
-    <div
+    <div className="flex flex-col"
       style={{
-        display: "flex",
-        flexDirection: "column",
         rowGap: "24px",
         height: "100%",
       }}
@@ -306,7 +304,7 @@ const GamificationCampaignForm = ({
         />
       </SectionLayout>
       {/* Only the preview sticks */}
-      <div style={{ position: "sticky", top: "16px", alignSelf: "flex-start" }}>
+      <div style={{ position: "sticky", top: "5px", alignSelf: "flex-start" }}>
         <SectionLayout>
           <GamePreview
             playCount={data.playCount}

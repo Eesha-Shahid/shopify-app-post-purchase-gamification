@@ -1050,6 +1050,17 @@ const setAppBackendUrlMetafield = async (admin: AdminApiContext) => {
     }
 
     const currentUrl = process.env.SHOPIFY_APP_URL || "";
+    const isLocalDev = currentUrl?.includes("trycloudflare.com");
+
+    if (isLocalDev) {
+      log(ctx, "Skipping metafield update for local dev tunnel", {
+        currentUrl,
+      });
+      return prepareSuccessResponse(
+        null,
+        "Skipped metafield update (local dev tunnel)",
+      );
+    }
 
     // Check the current value first — skip the write entirely if it's
     // already correct, so a normal reauth (the common case) doesn't do
@@ -1072,19 +1083,11 @@ const setAppBackendUrlMetafield = async (admin: AdminApiContext) => {
 
     log(ctx, "Comparing app_backend_url metafield", { existingValue, currentUrl });
 
-    const isLocalDev = process.env.SHOPIFY_APP_URL?.includes("trycloudflare.com");
-
     if (existingValue === currentUrl) {
+      log(ctx, "App backend URL metafield already up to date", { existingValue });
       return prepareSuccessResponse(
         null,
         "App backend URL metafield already up to date",
-      );
-    }
-
-    if (isLocalDev) {
-      return prepareSuccessResponse(
-        null,
-        "Skipped metafield update (local dev tunnel)",
       );
     }
 
@@ -1148,6 +1151,7 @@ const setAppBackendUrlMetafield = async (admin: AdminApiContext) => {
           .join(", "),
       );
     }
+    log(ctx, "App backend URL metafield set successfully", { currentUrl });
     return prepareSuccessResponse(
       metafields,
       "App backend URL metafield set successfully",
