@@ -164,14 +164,24 @@ const GamePreview = ({
   };
 
   return (
-    <s-stack
-      justifyContent="center"
-      alignItems="center"
-      alignContent="center"
-      gap="base"
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+        alignItems: "center",
+        gap: "16px",
+        width: "100%",
+      }}
     >
       <Typography type="heading" text="Preview" size="base" />
-      <s-divider />
+      <hr
+        style={{
+          width: "100%",
+          border: "none",
+          borderTop: "1px solid var(--p-color-border, #e1e3e5)",
+        }}
+      />
       {error ? (
         <InlineBanner message={error} tone={ToneValue.Critical} />
       ) : (
@@ -189,7 +199,7 @@ const GamePreview = ({
           {renderGame()}
         </div>
       )}
-    </s-stack>
+    </div>
   );
 };
 

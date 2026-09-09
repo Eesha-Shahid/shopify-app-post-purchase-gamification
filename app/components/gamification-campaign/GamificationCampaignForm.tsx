@@ -267,7 +267,14 @@ const GamificationCampaignForm = ({
   );
 
   const sectionTwoMarkup = () => (
-    <s-stack rowGap="large-300">
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        rowGap: "24px",
+        height: "100%",
+      }}
+    >
       <SectionLayout>
         <CustomSelect
           id={ColumnKey.Status}
@@ -298,17 +305,20 @@ const GamificationCampaignForm = ({
           }
         />
       </SectionLayout>
-      <SectionLayout>
-        <GamePreview
-          playCount={data.playCount}
-          selectedGame={data.gameType}
-          prizes={data.prizes}
-          settings={settings}
-          creditPerAmount={data.creditPerAmount as number}
-          gameVisuals={data.gameVisuals}
-        />
-      </SectionLayout>
-    </s-stack>
+      {/* Only the preview sticks */}
+      <div style={{ position: "sticky", top: "16px", alignSelf: "flex-start" }}>
+        <SectionLayout>
+          <GamePreview
+            playCount={data.playCount}
+            selectedGame={data.gameType}
+            prizes={data.prizes}
+            settings={settings}
+            creditPerAmount={data.creditPerAmount as number}
+            gameVisuals={data.gameVisuals}
+          />
+        </SectionLayout>
+      </div>
+    </div>
   );
 
   return (
@@ -320,7 +330,7 @@ const GamificationCampaignForm = ({
           onDismiss={setBannerState}
         />
 
-        <div className="flex flex-col gap-4 lg:flex-row lg:gap-4">
+        <div className="flex flex-col gap-4 lg:flex-row lg:gap-4 lg:items-stretch">
           {/* Left column: 2fr */}
           <div className="flex-2">{sectionOneMarkup()}</div>
 
