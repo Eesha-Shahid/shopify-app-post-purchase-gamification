@@ -124,12 +124,11 @@ export function BlindBoxProvider({
     if (state.isAnimating || state.gamePhase !== "initial") return;
 
     dispatch({ type: "SELECT_BOX", payload: boxIndex });
+  };
 
-    // Generate prize after a delay to sync with animation
-    setTimeout(() => {
-      const prize = generateRandomPrize();
-      dispatch({ type: "REVEAL_PRIZE", payload: prize });
-    }, 2000); // 2 second delay for box animation
+  const revealPrize = (): void => {
+    const prize = generateRandomPrize();
+    dispatch({ type: "REVEAL_PRIZE", payload: prize });
   };
 
   const playAgain = (): void => {
@@ -177,6 +176,7 @@ export function BlindBoxProvider({
     prizes,
     widgetSettings,
     selectBox,
+    revealPrize,
     playAgain,
     resetGame,
     startGame,

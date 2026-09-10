@@ -5,7 +5,8 @@ import { gsap } from "gsap";
 import { useGameStore } from "@src/stores/useGameStore";
 import { GameCheckpoint, TreasureBoxIcon, Loader } from "@src/components";
 import { XIcon } from "lucide-react";
-import { getGameHeader } from "@src/utils";
+import { getFileUrl, getGameHeader } from "@src/utils";
+import { loadGoogleFont } from "@src/utils/font";
 
 //* Handle mouse enter for button animations
 const handleButtonMouseEnter = (
@@ -57,6 +58,7 @@ const TreasureBoxGame = () => {
   const startGameSession = useGameStore((s) => s.startGameSession);
   const claimGamePrize = useGameStore((s) => s.claimGamePrize);
   const widgetSettings = useGameStore((s) => s.widgetSettings);
+  const gameVisuals = useGameStore((s) => s.gameVisuals);
 
   const { state, dispatch, dimensions } = useGameContext();
   const { getPrizeInfo } = useTreasureLogic();
@@ -69,6 +71,55 @@ const TreasureBoxGame = () => {
 
   //* State for instruction modal
   const [showInstructions, setShowInstructions] = useState<boolean>(false);
+
+  const desktopBg = gameVisuals?.backgroundImage
+    ? getFileUrl(gameVisuals.backgroundImage)
+    : "/game_assets/treasure_box/box_bg.webp";
+  const mobileBg = gameVisuals?.backgroundImageMobile
+    ? getFileUrl(gameVisuals.backgroundImageMobile)
+    : null;
+  const hasResponsiveBg = Boolean(desktopBg && mobileBg);
+
+  const closedBoxImg = gameVisuals?.giftBoxClosedImage
+    ? getFileUrl(gameVisuals.giftBoxClosedImage)
+    : "/game_assets/treasure_box/box_closed.webp";
+  const openBoxImg = gameVisuals?.giftBoxOpenImage
+    ? getFileUrl(gameVisuals.giftBoxOpenImage)
+    : "/game_assets/treasure_box/box_prize1.webp";
+
+  const textFontStyle =
+    gameVisuals?.textFont && gameVisuals.textFont !== "Default"
+      ? { fontFamily: gameVisuals.textFont }
+      : undefined;
+  const buttonFontStyle =
+    gameVisuals?.buttonTextFont && gameVisuals.buttonTextFont !== "Default"
+      ? { fontFamily: gameVisuals.buttonTextFont }
+      : undefined;
+  const congratsColorStyle =
+    gameVisuals?.congratsMessageColorEnabled && gameVisuals.congratsMessageColor
+      ? {
+          color: gameVisuals.congratsMessageColor,
+          WebkitTextFillColor: gameVisuals.congratsMessageColor,
+        }
+      : undefined;
+  const playAgainTextColorStyle =
+    gameVisuals?.playAgainTextColorEnabled && gameVisuals.playAgainTextColor
+      ? { color: gameVisuals.playAgainTextColor }
+      : undefined;
+  const playAgainButtonColorStyle =
+    gameVisuals?.playAgainButtonColorEnabled && gameVisuals.playAgainButtonColor
+      ? { backgroundColor: gameVisuals.playAgainButtonColor }
+      : undefined;
+  const playAgainBorderColorStyle =
+    gameVisuals?.playAgainButtonBorderColorEnabled &&
+    gameVisuals.playAgainButtonBorderColor
+      ? { borderColor: gameVisuals.playAgainButtonBorderColor }
+      : undefined;
+
+  useEffect(() => {
+    loadGoogleFont(gameVisuals?.textFont);
+    loadGoogleFont(gameVisuals?.buttonTextFont);
+  }, [gameVisuals?.textFont, gameVisuals?.buttonTextFont]);
 
   //* GSAP Animation Effects
   useEffect(() => {
@@ -231,9 +282,10 @@ const TreasureBoxGame = () => {
   const InstructionModal = () => (
     <div className="fixed inset-0 bg-white/40 flex items-center justify-center p-4 z-10">
       <div className="bg-[#101010] text-white p-10 rounded-4xl max-w-lg w-full flex flex-col gap-3 max-h-[70vh] overflow-y-auto">
-        {/* Header */}
         <div className="flex justify-between items-center sticky mb-3">
-          <p className="text-2xl font-bold">Prizes You Can Win</p>
+          <p className="text-2xl font-bold" style={textFontStyle}>
+            Prizes You Can Win
+          </p>
           <XIcon
             className="cursor-pointer"
             onClick={() => setShowInstructions(false)}
@@ -261,7 +313,9 @@ const TreasureBoxGame = () => {
                     alt={text}
                     className="w-20 h-20 object-contain"
                   />
-                  <p className="text-xl">{prize.name}</p>
+                  <p className="text-xl" style={textFontStyle}>
+                    {prize.name}
+                  </p>
                 </div>
               );
             })}
@@ -269,12 +323,12 @@ const TreasureBoxGame = () => {
 
           {/* Bottom text */}
           <div className="flex flex-col gap-3 pt-4">
-            <span className="text-lg font-bold">
+            <span className="text-lg font-bold" style={textFontStyle}>
               The more you shop, the more chances you get to win!
             </span>
-            <span className="text-lg">
+            <span className="text-lg" style={textFontStyle}>
               For every{" "}
-              <strong>${widgetSettings?.creditPerAmount} spent</strong>, you’ll
+              <strong>${widgetSettings?.creditPerAmount} spent</strong>, you'll
               earn <strong>1 Game Credit</strong>. Use your Game Credits to
               unlock exciting games and stand a chance to win exclusive prizes
               with every play.
@@ -295,7 +349,7 @@ const TreasureBoxGame = () => {
       <div className="flex flex-col items-center justify-center px-4">
         <div ref={selectedBoxRef} className="mb-2">
           <img
-            src="/game_assets/treasure_box/box_prize1.webp"
+            src={openBoxImg}
             alt={prizeText}
             className={`object-contain drop-shadow-2xl
               ${width < 768 || height < 600 
@@ -319,8 +373,16 @@ const TreasureBoxGame = () => {
                           ? "text-3xl" 
                           : "text-4xl"} 
                   `}
+                style={textFontStyle}
               >
-                <span className="bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent">
+                <span
+                  className={
+                    congratsColorStyle
+                      ? undefined
+                      : "bg-gradient-to-r from-yellow-300 via-yellow-100 to-yellow-300 bg-clip-text text-transparent"
+                  }
+                  style={congratsColorStyle}
+                >
                   {prizeText}
                 </span>
               </h2>
@@ -341,17 +403,28 @@ const TreasureBoxGame = () => {
               }
               onMouseEnter={handleButtonMouseEnter}
               onMouseLeave={handleButtonMouseLeave}
-              className={`flex items-center justify-center bg-yellow-600! hover:bg-yellow-500!
-              text-white font-bold text-center rounded-xl border border-yellow-300
-              shadow-lg transition-all duration-200 cursor-pointer
-              ${
+              className={`flex items-center justify-center 
+              text-white font-bold text-center rounded-xl border 
+                shadow-lg transition-all duration-200 cursor-pointer ${
+                playAgainButtonColorStyle
+                  ? ""
+                  : "bg-yellow-600! hover:bg-yellow-500!"
+                } ${
+                playAgainBorderColorStyle ? "" : "border-yellow-300"
+                } ${
                 width < 640
                   ? `h-12 px-6 text-base min-w-[180px]`
                   : width < 768
                     ? "h-12 px-8 text-lg min-w-[200px]"
                     : "h-12 px-10 text-xl min-w-[230px]"
-              }
-            `}
+                }
+              `}
+              style={{
+                ...buttonFontStyle,
+                ...playAgainTextColorStyle,
+                ...playAgainButtonColorStyle,
+                ...playAgainBorderColorStyle,
+              }}
             >
               {gameSession.status === "loading" ? (
                 <span className="flex items-center justify-center gap-2">
@@ -372,10 +445,22 @@ const TreasureBoxGame = () => {
     <div
       className="w-full flex flex-col items-center justify-between bg-cover bg-center bg-no-repeat overflow-hidden"
       style={{
-        backgroundImage: "url(/game_assets/treasure_box/box_bg.webp)",
+        ...(hasResponsiveBg ? {} : { backgroundImage: `url(${desktopBg})` }),
         height: "calc(var(--vh) * 100)",
       }}
+      id="treasure-box-game-root"
     >
+      {hasResponsiveBg && (
+        <style>
+          {`
+            #treasure-box-game-root { background-image: url(${desktopBg}); }
+            @media (max-width: 767px) {
+              #treasure-box-game-root { background-image: url(${mobileBg}); }
+            }
+          `}
+        </style>
+      )}
+
       <GameCheckpoint
         game={{
           name: "Treasure Box Game",
@@ -383,14 +468,19 @@ const TreasureBoxGame = () => {
           status: state.gameStart ? "started" : "idle",
           onStart: handleStartGame,
         }}
+        gameVisuals={gameVisuals}
       />
 
       {/* Game Instructions */}
       <div className="text-center mb-8 px-5 py-2 rounded-lg">
-        <h1 className="text-2xl! md:text-4xl! font-bold! text-white mb-4! drop-shadow-lg!">
+        <h1 className="text-2xl! md:text-4xl! font-bold! text-white mb-4! drop-shadow-lg!"
+          style={textFontStyle}
+        >
           Treasure Box Game
         </h1>
-        <p className="text-lg! md:text-xl! text-white drop-shadow-md!">
+        <p className="text-lg! md:text-xl! text-white drop-shadow-md!"
+          style={textFontStyle}
+        >
           {getGameHeader(
             state.gamePhase === "boxSelected"
               ? remainingCredit
@@ -427,41 +517,41 @@ const TreasureBoxGame = () => {
         )}
 
         {/* Game Area */}
-        {
-          <div className="flex-1 flex items-center justify-center w-full max-w-4xl">
-            {state.gamePhase === "initial" &&
-            gameSession.status !== "loading" ? (
-              // Initial state: Show 3 boxes
-              <div
-                ref={boxesContainerRef}
-                className="flex flex-col md:flex-row gap-8 md:gap-16 items-center justify-center"
-              >
-                {[0, 1, 2].map((boxIndex) => (
-                  <div
-                    key={boxIndex}
-                    className="treasure-box cursor-pointer"
-                    onClick={() => handleBoxClick(boxIndex)}
-                    onMouseEnter={handleBoxMouseEnter}
-                    onMouseLeave={handleBoxMouseLeave}
-                  >
-                    <img
-                      src="/game_assets/treasure_box/box_closed.webp"
-                      alt={`Treasure Box ${boxIndex + 1}`}
-                      className="w-32 h-32 md:w-48 md:h-48 lg:w-56 lg:h-56 object-contain drop-shadow-2xl"
-                    />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              state.gamePhase === "boxSelected" && <PrizeDisplay />
-            )}
-          </div>
-        }
+        <div className="flex-1 flex items-center justify-center w-full max-w-4xl">
+          {state.gamePhase === "initial" &&
+           gameSession.status !== "loading" ? (
+            // Initial state: Show 3 boxes
+            <div
+              ref={boxesContainerRef}
+              className="flex flex-col md:flex-row gap-8 md:gap-16 items-center justify-center"
+            >
+              {[0, 1, 2].map((boxIndex) => (
+                <div
+                  key={boxIndex}
+                  className="treasure-box cursor-pointer"
+                  onClick={() => handleBoxClick(boxIndex)}
+                  onMouseEnter={handleBoxMouseEnter}
+                  onMouseLeave={handleBoxMouseLeave}
+                >
+                  <img
+                    src={closedBoxImg}
+                    alt={`Treasure Box ${boxIndex + 1}`}
+                    className="w-32 h-32 md:w-48 md:h-48 lg:w-56 lg:h-56 object-contain drop-shadow-2xl"
+                  />
+                </div>
+              ))}
+            </div>
+          ) : (
+            state.gamePhase === "boxSelected" && <PrizeDisplay />
+          )}
+        </div>
 
         {/* Footer */}
         <footer className="w-full py-4 flex justify-center">
           <div className="flex items-center justify-center">
-            <span className="text-white text-xs md:text-base font-normal">
+            <span className="text-white text-xs md:text-base font-normal"
+              style={textFontStyle}
+            >
               Powered by
             </span>
             <img

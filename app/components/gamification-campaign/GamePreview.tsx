@@ -50,6 +50,7 @@ const GamePreview = ({
   playCount,
   settings,
   creditPerAmount = 100,
+  gameVisuals
 }: GamePreviewProps) => {
   const [error, setError] = useState<string | null>(null);
 
@@ -57,6 +58,11 @@ const GamePreview = ({
     ...settings,
     creditPerAmount,
   } as IWidgetSettings & { creditPerAmount: number };
+
+  const activeVisuals =
+    gameVisuals?.gameVisualsEnabled && (selectedGame === 1 || selectedGame === 2)
+      ? gameVisuals
+      : undefined;
 
   useEffect(() => {
     setError(null);
@@ -90,6 +96,7 @@ const GamePreview = ({
               prizes={validPrizes}
               playCount={playCount}
               widgetSettings={widgetSettings}
+              gameVisuals={activeVisuals}
             />
           </GameProvider>
         );
@@ -102,7 +109,7 @@ const GamePreview = ({
           >
             <div className="">
               {/* Main Game Interface */}
-              <BlindBoxGame />
+              <BlindBoxGame gameVisuals={activeVisuals} />
             </div>
           </BlindBoxProvider>
         );
@@ -157,14 +164,24 @@ const GamePreview = ({
   };
 
   return (
-    <s-stack
-      justifyContent="center"
-      alignItems="center"
-      alignContent="center"
-      gap="base"
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+        alignItems: "center",
+        gap: "16px",
+        width: "100%",
+      }}
     >
       <Typography type="heading" text="Preview" size="base" />
-      <s-divider />
+      <hr
+        style={{
+          width: "100%",
+          border: "none",
+          borderTop: "1px solid var(--p-color-border, #e1e3e5)",
+        }}
+      />
       {error ? (
         <InlineBanner message={error} tone={ToneValue.Critical} />
       ) : (
@@ -182,7 +199,7 @@ const GamePreview = ({
           {renderGame()}
         </div>
       )}
-    </s-stack>
+    </div>
   );
 };
 

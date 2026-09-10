@@ -76,6 +76,7 @@ export const loader = async ({ request }: { request: Request }) => {
     );
   } catch (err) {
     const errMsg = "Failed to Complete Checkout Request";
+
     if (err instanceof HttpError) {
       error(
         ctx,
@@ -87,6 +88,24 @@ export const loader = async ({ request }: { request: Request }) => {
         prepareFailedResponse(err.message, null, err.status),
       );
     }
+
+    if (err instanceof Response) {
+      const bodyText = await err.text().catch(() => "");
+      error(
+        ctx,
+        errMsg,
+        `Auth threw Response: ${err.status} ${getStatusText(err.status)} ${bodyText}`,
+      );
+      return await withCors(
+        request,
+        prepareFailedResponse(
+          bodyText || getStatusText(err.status),
+          errMsg,
+          err.status,
+        ),
+      );
+    }
+
     error(ctx, errMsg, `${err} ${500} ${getStatusText(500)}`);
     return await withCors(request, prepareFailedResponse(err, errMsg));
   }

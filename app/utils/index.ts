@@ -1,6 +1,6 @@
 import { TABLE_LABELS } from "app/constants";
 import { FilterKeys } from "app/constants/enums";
-import { IShopifyOrder } from "app/definitions/types";
+import { CustomFile, IShopifyOrder } from "app/definitions/types";
 import crypto from "node:crypto";
 import { HttpError } from "./error";
 import { cors } from "remix-utils/cors";
@@ -259,4 +259,105 @@ export function computeOrderGrossAndDiscount(order: IShopifyOrder) {
   }
 
   return { grossProduct, discountsTotal };
+}
+
+const ELIGIBLE_GAME_TYPES = [1, 2]; // TreasureBox, BlindBox
+
+export const resolveGameVisualsForSave = (campaign: {
+  gameType: number;
+  gameVisualsEnabled?: boolean;
+  backgroundImage?: CustomFile | null;
+  backgroundImageMobile?: CustomFile | null;
+  giftBoxClosedImage?: CustomFile | null;
+  giftBoxOpenImage?: CustomFile | null;
+  textFont?: string | null;
+  buttonTextFont?: string | null;
+  congratsMessageColorEnabled?: boolean;
+  congratsMessageColor?: string | null;
+  playAgainTextColorEnabled?: boolean;
+  playAgainTextColor?: string | null;
+  playAgainButtonColorEnabled?: boolean;
+  playAgainButtonColor?: string | null;
+  playAgainButtonBorderColorEnabled?: boolean;
+  playAgainButtonBorderColor?: string | null;
+}) => {
+  const eligible =
+    campaign.gameVisualsEnabled === true &&
+    ELIGIBLE_GAME_TYPES.includes(campaign.gameType);
+
+  if (eligible) {
+    return {
+      eligible,
+      values: {
+        gameVisualsEnabled: true,
+        backgroundImage: campaign.backgroundImage ?? null,
+        backgroundImageMobile: campaign.backgroundImageMobile ?? null,
+        giftBoxClosedImage: campaign.giftBoxClosedImage ?? null,
+        giftBoxOpenImage: campaign.giftBoxOpenImage ?? null,
+        textFont: campaign.textFont ?? null,
+        buttonTextFont: campaign.buttonTextFont ?? null,
+        congratsMessageColorEnabled: Boolean(campaign.congratsMessageColorEnabled),
+        congratsMessageColor: campaign.congratsMessageColorEnabled
+          ? (campaign.congratsMessageColor ?? null)
+          : null,
+        playAgainTextColorEnabled: Boolean(campaign.playAgainTextColorEnabled),
+        playAgainTextColor: campaign.playAgainTextColorEnabled
+          ? (campaign.playAgainTextColor ?? null)
+          : null,
+        playAgainButtonColorEnabled: Boolean(campaign.playAgainButtonColorEnabled),
+        playAgainButtonColor: campaign.playAgainButtonColorEnabled
+          ? (campaign.playAgainButtonColor ?? null)
+          : null,
+        playAgainButtonBorderColorEnabled: Boolean(
+          campaign.playAgainButtonBorderColorEnabled,
+        ),
+        playAgainButtonBorderColor: campaign.playAgainButtonBorderColorEnabled
+          ? (campaign.playAgainButtonBorderColor ?? null)
+          : null,
+      },
+    };
+  }
+
+  // Not eligible: strip everything back to defaults regardless of what was submitted.
+  return {
+    eligible,
+    values: {
+      gameVisualsEnabled: false,
+      backgroundImage: null,
+      backgroundImageMobile: null,
+      giftBoxClosedImage: null,
+      giftBoxOpenImage: null,
+      textFont: null,
+      buttonTextFont: null,
+      congratsMessageColorEnabled: false,
+      congratsMessageColor: null,
+      playAgainTextColorEnabled: false,
+      playAgainTextColor: null,
+      playAgainButtonColorEnabled: false,
+      playAgainButtonColor: null,
+      playAgainButtonBorderColorEnabled: false,
+      playAgainButtonBorderColor: null,
+    },
+  };
+};
+
+export function replaceFilesForCompare(value: unknown): unknown {
+  if (value instanceof File) {
+    // File objects always stringify to "{}" regardless of content —
+    // swap in a real, comparable descriptor so the dirty-check can
+    // actually tell two different files apart.
+    return { __file: true, name: value.name, size: value.size, lastModified: value.lastModified };
+  }
+  if (Array.isArray(value)) {
+    return value.map(replaceFilesForCompare);
+  }
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([k, v]) => [
+        k,
+        replaceFilesForCompare(v),
+      ]),
+    );
+  }
+  return value;
 }

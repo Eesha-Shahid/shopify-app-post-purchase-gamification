@@ -57,3 +57,7 @@
 .scratch-font {
   font-family: "SF Espresso Shack", sans-serif;
 }
+
+html, body {
+  overflow-anchor: none;
+}

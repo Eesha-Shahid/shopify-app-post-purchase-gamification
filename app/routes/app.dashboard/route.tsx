@@ -45,7 +45,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   return await billing.request({
     plan: PlanType.UsagePlan,
     isTest: true,
-    returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/dashboard`,
+    returnUrl: `https://admin.shopify.com/store/${shop}/apps/shopxr-gamification-staging/app/dashboard`,
   });
 };
 
@@ -63,7 +63,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       return await billing.request({
         plan: PlanType.UsagePlan,
         isTest: true,
-        returnUrl: `https://admin.shopify.com/store/${shop}/apps/post-purchase-gamification/app/dashboard`,
+        returnUrl: `https://admin.shopify.com/store/${shop}/apps/shopxr-gamification-staging/app/dashboard`,
       });
     }
 

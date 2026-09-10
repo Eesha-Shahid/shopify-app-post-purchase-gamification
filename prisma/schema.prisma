@@ -31,8 +31,13 @@ model Session {
 model File {
   id        String   @id
   url       String
-  prize     Prize?   @relation("Prize")
   createdAt DateTime @default(now())
+
+  prize                    Prize?                @relation("Prize")
+  campaignBackground       GamificationCampaign? @relation("CampaignBackgroundImage")
+  campaignBackgroundMobile GamificationCampaign? @relation("CampaignBackgroundImageMobile")
+  campaignGiftBoxClosed    GamificationCampaign? @relation("CampaignGiftBoxClosedImage")
+  campaignGiftBoxOpen      GamificationCampaign? @relation("CampaignGiftBoxOpenImage")
 }
 
 model Prize {
@@ -95,6 +100,36 @@ model GamificationCampaign {
   playCount       Int       @default(0)
   createdAt       DateTime  @default(now())
   deletedAt       DateTime?
+
+  // --- Game Visuals Advanced Customisation ---
+  gameVisualsEnabled Boolean @default(false)
+
+  backgroundImageID String? @unique
+  backgroundImage   File?   @relation("CampaignBackgroundImage", fields: [backgroundImageID], references: [id])
+
+  backgroundImageMobileID String? @unique
+  backgroundImageMobile   File?   @relation("CampaignBackgroundImageMobile", fields: [backgroundImageMobileID], references: [id])
+
+  giftBoxClosedImageID String? @unique
+  giftBoxClosedImage   File?   @relation("CampaignGiftBoxClosedImage", fields: [giftBoxClosedImageID], references: [id])
+
+  giftBoxOpenImageID String? @unique
+  giftBoxOpenImage   File?   @relation("CampaignGiftBoxOpenImage", fields: [giftBoxOpenImageID], references: [id])
+
+  textFont       String?
+  buttonTextFont String?
+
+  congratsMessageColorEnabled Boolean @default(false)
+  congratsMessageColor        String?
+
+  playAgainTextColorEnabled Boolean @default(false)
+  playAgainTextColor        String?
+
+  playAgainButtonColorEnabled Boolean @default(false)
+  playAgainButtonColor        String?
+
+  playAgainButtonBorderColorEnabled Boolean @default(false)
+  playAgainButtonBorderColor        String?
 
   prizes          Prize[]
   ordersAndPrizes OrderAndPrize[]

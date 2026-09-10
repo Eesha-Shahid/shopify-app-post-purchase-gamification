@@ -2,11 +2,14 @@ import { FILE_TYPE_MAP } from "app/constants";
 import {
   GET_APP_USAGE_RECORDS,
   GET_FILE,
+  GET_THEME_FONTS,
+  GET_UPLOADED_FONT_FILES,
   GET_WEBHOOK_SUBSCRIPTIONS,
   SHOP_SHOW,
 } from "./query";
 import { HttpError } from "app/utils/error";
 import {
+  CREATE_APP_BACKEND_URL_DEFINITION,
   FILE_CREATE,
   FILE_DELETE,
   ORDER_EDIT_ADD_LINE_ITEM_DISCOUNT,
@@ -43,7 +46,11 @@ import type {
   FileUploadType,
 } from "app/constants/enums";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
-import { error } from "app/utils/logger";
+import {
+  extractThemeFontNames,
+  extractUploadedFontNames,
+} from "app/utils/fonts";
+import { error, log } from "app/utils/logger";
 
 const stagedUploadsCreate = async (
   admin: AdminApiContext,
@@ -1005,6 +1012,33 @@ const getShopDetails = async (admin: AdminApiContext) => {
   }
 };
 
+const getShopFonts = async (admin: AdminApiContext): Promise<Response> => {
+  try {
+    const [themeResponse, filesResponse] = await resolveAll([
+      admin.graphql(GET_THEME_FONTS),
+      admin.graphql(GET_UPLOADED_FONT_FILES, { variables: { first: 50 } }),
+    ]);
+
+    const settingsContent =
+      themeResponse?.data?.themes?.nodes?.[0]?.files?.nodes?.[0]?.body?.content;
+    const themeFonts = settingsContent
+      ? extractThemeFontNames(settingsContent)
+      : [];
+
+    const uploadedFiles = (filesResponse?.data?.files?.nodes ?? []) as {
+      alt: string | null;
+      url: string;
+    }[];
+    const uploadedFonts = extractUploadedFontNames(uploadedFiles);
+
+    const merged = Array.from(new Set([...themeFonts, ...uploadedFonts]));
+
+    return prepareSuccessResponse(merged, "Shop Fonts Fetched Successfully");
+  } catch (error) {
+    return prepareFailedResponse(error, "Failed to Fetch Shop Fonts");
+  }
+};
+
 const setAppBackendUrlMetafield = async (admin: AdminApiContext) => {
   const ctx = "shopify.server.ts";
   try {
@@ -1016,37 +1050,88 @@ const setAppBackendUrlMetafield = async (admin: AdminApiContext) => {
     }
 
     const currentUrl = process.env.SHOPIFY_APP_URL || "";
+    const isLocalDev = currentUrl?.includes("trycloudflare.com");
+
+    if (isLocalDev) {
+      log(ctx, "Skipping metafield update for local dev tunnel", {
+        currentUrl,
+      });
+      return prepareSuccessResponse(
+        null,
+        "Skipped metafield update (local dev tunnel)",
+      );
+    }
 
     // Check the current value first — skip the write entirely if it's
     // already correct, so a normal reauth (the common case) doesn't do
     // an unnecessary mutation. Still self-corrects if the value ever
     // drifts (e.g. after a redeploy to a new domain).
-    const existingResponse = await admin.graphql(
-      `query GetAppBackendUrlMetafield {
-        shop {
-          metafield(namespace: "gamification", key: "app_backend_url") {
-            value
+    const [existingResponse] = await resolveAll([
+      admin.graphql(
+        `query GetAppBackendUrlMetafield {
+          shop {
+            metafield(namespace: "$app:gamification", key: "app_backend_url") {
+              value
+            }
           }
-        }
-      }`,
-    );
-    const existingResult = await existingResponse.json();
-    const existingValue = existingResult.data?.shop?.metafield?.value;
+        }`,
+      )
+    ])
+
+    if (existingResponse.error) throw new Error(existingResponse.error);
+    const existingValue = existingResponse.data?.shop?.metafield?.value;
+
+    log(ctx, "Comparing app_backend_url metafield", { existingValue, currentUrl });
 
     if (existingValue === currentUrl) {
+      log(ctx, "App backend URL metafield already up to date", { existingValue });
       return prepareSuccessResponse(
         null,
         "App backend URL metafield already up to date",
       );
     }
 
-    const [response] = await resolveAll([
+    // Ensure the metafield definition exists with storefront read access,
+    // so the checkout extension can query it via the Storefront API.
+    // Idempotent — safe to call on every reauth. userErrors here are
+    // non-fatal (e.g. "already exists") and only logged, never thrown,
+    // so a definition hiccup never blocks the value write below.
+    const [definitionResponse] = await resolveAll([
+      admin.graphql(CREATE_APP_BACKEND_URL_DEFINITION, {
+        variables: {
+          definition: {
+            name: "App Backend URL",
+            namespace: "$app:gamification",
+            key: "app_backend_url",
+            type: "single_line_text_field",
+            ownerType: "SHOP",
+            access: { storefront: "PUBLIC_READ" },
+          },
+        },
+      }),
+    ]);
+
+    if (definitionResponse.error) throw new Error(definitionResponse.error);
+    const { userErrors: definitionErrors } =
+      definitionResponse.data.metafieldDefinitionCreate;
+
+    if (definitionErrors.length > 0) {
+      log(
+        ctx,
+        "Metafield definition create returned userErrors (likely already exists)",
+        definitionErrors
+          .map((e: ShopifyMutationError) => `${e.field}: ${e.message}`)
+          .join(", "),
+      );
+    }
+
+    const [metafieldResponse] = await resolveAll([
       admin.graphql(SET_APP_METAFIELD, {
         variables: {
           metafields: [
             {
               ownerId: shopGid,
-              namespace: "gamification",
+              namespace: "$app:gamification",
               key: "app_backend_url",
               type: "single_line_text_field",
               value: currentUrl,
@@ -1056,16 +1141,17 @@ const setAppBackendUrlMetafield = async (admin: AdminApiContext) => {
       }),
     ]);
 
-    if (response.error) throw new Error(response.error);
-    const { metafields, userErrors } = response.data.metafieldsSet;
+    if (metafieldResponse.error) throw new Error(metafieldResponse.error);
+    const { metafields, userErrors: metafieldErrors } = metafieldResponse.data.metafieldsSet;
 
-    if (userErrors.length > 0) {
+    if (metafieldErrors.length > 0) {
       throw new HttpError(
-        userErrors
+        metafieldErrors
           .map((e: ShopifyMutationError) => `${e.field}: ${e.message}`)
           .join(", "),
       );
     }
+    log(ctx, "App backend URL metafield set successfully", { currentUrl });
     return prepareSuccessResponse(
       metafields,
       "App backend URL metafield set successfully",
@@ -1087,5 +1173,6 @@ export {
   deleteWebhookSubscription,
   getAppUsageRecords,
   getShopDetails,
+  getShopFonts,
   setAppBackendUrlMetafield,
 };

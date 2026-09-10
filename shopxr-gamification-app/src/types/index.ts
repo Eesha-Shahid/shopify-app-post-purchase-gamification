@@ -33,3 +33,25 @@ export interface IWidgetSettings {
   verticalPosVal: number;
   horizontalPosVal: number;
 }
+
+export interface IGameVisuals {
+  backgroundImage: CustomFile | null;
+  backgroundImageMobile: CustomFile | null;
+  giftBoxClosedImage: CustomFile | null;
+  giftBoxOpenImage: CustomFile | null;
+
+  textFont: string | null;
+  buttonTextFont: string | null;
+
+  congratsMessageColorEnabled: boolean;
+  congratsMessageColor: string | null;
+
+  playAgainTextColorEnabled: boolean;
+  playAgainTextColor: string | null;
+
+  playAgainButtonColorEnabled: boolean;
+  playAgainButtonColor: string | null;
+
+  playAgainButtonBorderColorEnabled: boolean;
+  playAgainButtonBorderColor: string | null;
+}

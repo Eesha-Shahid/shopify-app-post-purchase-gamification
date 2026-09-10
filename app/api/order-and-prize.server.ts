@@ -201,10 +201,12 @@ const getOrderAndPrizeByToken = async (shop: string, token: string) => {
           include: {
             prizes: {
               where: { deletedAt: null },
-              include: {
-                imageFile: true,
-              },
+              include: { imageFile: true },
             },
+            backgroundImage: true,
+            backgroundImageMobile: true,
+            giftBoxClosedImage: true,
+            giftBoxOpenImage: true,
           },
         },
       },
@@ -215,21 +217,19 @@ const getOrderAndPrizeByToken = async (shop: string, token: string) => {
     const expired =
       data.campaign?.status === 2 || data.campaign?.deletedAt != null;
 
+    const gameVisuals = data.campaign ? buildGameVisualsPayload(data.campaign) : null;
+
     return prepareSuccessResponse(
       {
         id: Number(data?.id),
-        order: {
-          orderNumber: Number(data.orderNumber)
-        },
+        order: { orderNumber: Number(data.orderNumber) },
         campaignID: data.campaignID,
         creditPerAmount: data.campaign?.creditPerAmount,
         selectedGame: data.campaign?.gameType,
         playCount: data.campaign?.playCount,
         prizes: data.campaign?.prizes.map((prize) => ({
           ...prize,
-          products: (prize.products ?? []).map((productID) =>
-            Number(productID),
-          ),
+          products: (prize.products ?? []).map((productID) => Number(productID)),
           winningProbability: {
             mode: prize.winningProbabilityMode,
             value: prize.winningProbabilityValue,
@@ -237,6 +237,7 @@ const getOrderAndPrizeByToken = async (shop: string, token: string) => {
         })),
         remainingCredit: data.remainingCredit,
         expired,
+        gameVisuals, // ← new
       },
       "Order And Prizes Fetched By Token Successfully",
     );
@@ -244,10 +245,7 @@ const getOrderAndPrizeByToken = async (shop: string, token: string) => {
     if (error instanceof HttpError) {
       return prepareFailedResponse(error.message, null, error.status);
     }
-    return prepareFailedResponse(
-      error,
-      "Failed to Fetch Order And Prizes By Token",
-    );
+    return prepareFailedResponse(error, "Failed to Fetch Order And Prizes By Token");
   }
 };
 
@@ -326,16 +324,20 @@ const createOrderAndPrize = async (
 
 const startGameSession = async (
   shop: string,
-  orderAndPrize: Pick<OrderAndPrize, "campaignID" | "remainingCredit"> & {
-    id: number;
-  },
+  orderAndPrize: Pick<OrderAndPrize, "campaignID" | "remainingCredit"> & { id: number },
 ): Promise<Response> => {
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
 
     const campaign = await db.gamificationCampaign.findFirst({
       where: { id: orderAndPrize.campaignID, shop: shop },
-      include: { prizes: { include: { imageFile: true } } },
+      include: {
+        prizes: { include: { imageFile: true } },
+        backgroundImage: true,
+        backgroundImageMobile: true,
+        giftBoxClosedImage: true,
+        giftBoxOpenImage: true,
+      },
     });
     const campaignStatus = calculateCampaignStatus(
       campaign?.status as number,
@@ -354,12 +356,12 @@ const startGameSession = async (
 
     let session = null;
     if (!expired) {
-      const [gameSession] = await resolveAll([
-        createGameSession(orderAndPrize.id),
-      ]);
+      const [gameSession] = await resolveAll([createGameSession(orderAndPrize.id)]);
       if (gameSession.error) throw new Error(gameSession.error);
       session = gameSession.data;
     }
+
+    const gameVisuals = campaign ? buildGameVisualsPayload(campaign) : null;
 
     return prepareSuccessResponse(
       {
@@ -368,6 +370,7 @@ const startGameSession = async (
           selectedGame: campaign?.gameType,
           expired,
           prizes: mappedPrizes,
+          gameVisuals,
         },
         session,
       },
@@ -915,6 +918,52 @@ const updateOrderStatus = async (
   }
 };
 
+const ELIGIBLE_GAME_VISUALS_TYPES = [1, 2];
+
+const buildGameVisualsPayload = (campaign: {
+  gameVisualsEnabled: boolean;
+  gameType: number;
+  backgroundImage: { id: string; url: string } | null;
+  backgroundImageMobile: { id: string; url: string } | null;
+  giftBoxClosedImage: { id: string; url: string } | null;
+  giftBoxOpenImage: { id: string; url: string } | null;
+  textFont: string | null;
+  buttonTextFont: string | null;
+  congratsMessageColorEnabled: boolean;
+  congratsMessageColor: string | null;
+  playAgainTextColorEnabled: boolean;
+  playAgainTextColor: string | null;
+  playAgainButtonColorEnabled: boolean;
+  playAgainButtonColor: string | null;
+  playAgainButtonBorderColorEnabled: boolean;
+  playAgainButtonBorderColor: string | null;
+} | null) => {
+  if (
+    !campaign ||
+    !campaign.gameVisualsEnabled ||
+    !ELIGIBLE_GAME_VISUALS_TYPES.includes(campaign.gameType)
+  ) {
+    return null;
+  }
+
+  return {
+    backgroundImage: campaign.backgroundImage,
+    backgroundImageMobile: campaign.backgroundImageMobile,
+    giftBoxClosedImage: campaign.giftBoxClosedImage,
+    giftBoxOpenImage: campaign.giftBoxOpenImage,
+    textFont: campaign.textFont,
+    buttonTextFont: campaign.buttonTextFont,
+    congratsMessageColorEnabled: campaign.congratsMessageColorEnabled,
+    congratsMessageColor: campaign.congratsMessageColor,
+    playAgainTextColorEnabled: campaign.playAgainTextColorEnabled,
+    playAgainTextColor: campaign.playAgainTextColor,
+    playAgainButtonColorEnabled: campaign.playAgainButtonColorEnabled,
+    playAgainButtonColor: campaign.playAgainButtonColor,
+    playAgainButtonBorderColorEnabled: campaign.playAgainButtonBorderColorEnabled,
+    playAgainButtonBorderColor: campaign.playAgainButtonBorderColor,
+  };
+};
+
 export {
   getOrdersAndPrizes,
   getOrdersAndPrizesByCampaignID,
@@ -926,4 +975,5 @@ export {
   claimGamePrize,
   handlePrizeFullfilment,
   updateOrderStatus,
+  buildGameVisualsPayload
 };

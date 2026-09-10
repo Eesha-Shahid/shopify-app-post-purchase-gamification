@@ -1,4 +1,4 @@
-import { IGamificationCampaign, IPrize } from "app/definitions/types";
+import { IGameVisuals, IGamificationCampaign, IPrize } from "app/definitions/types";
 import { ErrorPayload } from "app/utils/error";
 import { GamificationCampaignSchema } from "app/definitions/validators";
 import z, { ZodSafeParseResult } from "zod";
@@ -15,7 +15,8 @@ type FieldError = {
 
 /* ---------- Form State ---------- */
 interface GamificationCampaignFormState
-  extends Omit<IGamificationCampaign, "id" | "start" | "end" | "ordersAndPrizes" | "deletedAt"> {
+  extends Omit<IGamificationCampaign, "id" | "start" | "end" | "ordersAndPrizes" | "deletedAt" | keyof IGameVisuals> {
+  gameVisuals: IGameVisuals;
   setEndDate: boolean;
 }
 
@@ -32,6 +33,7 @@ interface GamificationCampaignState {
 interface GamificationCampaignFormProps {
   data: GamificationCampaignFormState;
   setData: React.Dispatch<React.SetStateAction<GamificationCampaignFormState>>;
+  availableFonts: string[];
   bannerState: BannerState;
   setBannerState: (paylod: BannerState) => void;
   validation: ValidationResult | null;
@@ -72,6 +74,7 @@ interface GamePreviewProps {
   prizes: IPrize[];
   playCount: number;
   settings: IWidgetSettings | null;
+  gameVisuals?: IGameVisuals;
 }
 
 /* ---------- Exports ---------- */

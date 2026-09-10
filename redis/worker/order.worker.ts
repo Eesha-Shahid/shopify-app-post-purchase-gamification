@@ -37,6 +37,11 @@ const worker = new Worker<OrderJobData>(
     });
 
     const [resolveResponse] = await resolveAll([resolveUsageLineItem(context)]);
+    log(ctx, "resolveUsageLineItem result", {
+      orderID,
+      error: resolveResponse.error ?? null,
+      hasData: !!resolveResponse.data,
+    });
     if (resolveResponse.error) throw new Error(resolveResponse.error); // → BullMQ retry
     const usageLineItem = resolveResponse.data;
 
@@ -48,6 +53,7 @@ const worker = new Worker<OrderJobData>(
     }
 
     const hmac = signGameToken(gameToken);
+    log(ctx, "Generated hmac for gameToken", { orderID, hmacPresent: !!hmac });
 
     const createResponse = await createOrderAndPrize(context.shop, {
       id: Number(orderID),
@@ -58,6 +64,11 @@ const worker = new Worker<OrderJobData>(
       hmac,
     });
     const createResult = await createResponse.json();
+    log(ctx, "createOrderAndPrize response", {
+      orderID,
+      status: createResponse.status,
+      result: createResult,
+    });
 
     if (createResult.error && createResponse.status !== 422) {
       throw new Error(createResult.error);
@@ -83,18 +94,33 @@ const worker = new Worker<OrderJobData>(
       remainingCredit,
     } = createResult.data;
 
+    log(ctx, "Order and prize resolved", {
+      orderID,
+      alreadyExisted,
+      existingChargeId,
+      remainingCredit,
+    });
+
     if (alreadyExisted && existingChargeId) {
       log(ctx, "Already fully processed", { shop: context.shop, orderID });
       return { skipped: true, reason: "already fully processed" };
     }
 
     if (remainingCredit < 1) {
+      log(ctx, "No remaining credit, stopping before email/usage charge", {
+        orderID,
+        remainingCredit,
+      });
       return { done: true, remainingCredit };
     }
 
     let emailQueued = false;
     if (!alreadyExisted && contactEmail) {
       const [shopResponse] = await resolveAll([getShopDetails(context)]);
+      log(ctx, "getShopDetails result", {
+        orderID,
+        error: shopResponse.error ?? null,
+      });
       if (!shopResponse.error) {
         await emailQueue.add("gamification-link", {
           type: "gamification-link",
@@ -103,10 +129,19 @@ const worker = new Worker<OrderJobData>(
           link: buildGameLink(context.shop, gameToken, hmac),
         } as EmailJobData);
         emailQueued = true;
+        log(ctx, "Email job queued", { orderID, contactEmail });
       } else {
         error(ctx, "getShopDetails failed, email not sent", shopResponse.error);
       }
+    } else {
+      log(ctx, "Skipped email queue", {
+        orderID,
+        alreadyExisted,
+        hasContactEmail: !!contactEmail,
+      });
     }
+
+    log(ctx, "Proceeding to create usage charge", { orderID });
 
     const [recordCreateResponse] = await resolveAll([
       appUsageRecordCreate(
@@ -130,6 +165,12 @@ const worker = new Worker<OrderJobData>(
       ),
     ]);
 
+    log(ctx, "appUsageRecordCreate result", {
+      orderID,
+      error: recordCreateResponse.error ?? null,
+      usageChargeId: recordCreateResponse.data ?? null,
+    });
+
     if (recordCreateResponse.error) {
       throw new Error(`Usage charge failed: ${recordCreateResponse.error}`); // → BullMQ retry
     }
@@ -138,6 +179,10 @@ const worker = new Worker<OrderJobData>(
       await db.orderAndPrize.update({
         where: { id: BigInt(orderID) },
         data: { usageChargeId: recordCreateResponse.data },
+      });
+      log(ctx, "Persisted usageChargeId to db", {
+        orderID,
+        usageChargeId: recordCreateResponse.data,
       });
     } catch (persistErr) {
       // Charge succeeded on Shopify's side but failed to persist — do NOT
@@ -149,6 +194,8 @@ const worker = new Worker<OrderJobData>(
         persistErr,
       );
     }
+
+    log(ctx, "Order job finished", { orderID, emailQueued });
 
     return {
       done: true,
@@ -164,13 +211,20 @@ worker.on("completed", (job) => {
 });
 
 worker.on("failed", (job, err) => {
-  error("ORDER", "failed", {
+  error("ORDER", `failed: ${err?.message}`, {
     jobId: job?.id,
     shop: job?.data?.context.shop,
     orderID: job?.data?.orderID,
     attemptsMade: job?.attemptsMade,
-    error: err.message,
   });
+});
+
+worker.on("stalled", (jobId) => {
+  error("ORDER", `job stalled: ${jobId}`);
+});
+
+worker.on("error", (err) => {
+  error("ORDER", `worker error: ${err?.message}`, err);
 });
 
 export default worker;

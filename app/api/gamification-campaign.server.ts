@@ -10,6 +10,7 @@ import {
   prepareSuccessResponse,
   resolveAll,
   calculateCampaignStatus,
+  resolveGameVisualsForSave,
 } from "app/utils";
 import { areOverlappingDates } from "app/utils/date";
 import {
@@ -85,6 +86,10 @@ const getGamificationCampaignById = async (
             imageFile: true,
           },
         },
+        backgroundImage: true,
+        backgroundImageMobile: true,
+        giftBoxClosedImage: true,
+        giftBoxOpenImage: true,
       },
     });
 
@@ -237,6 +242,24 @@ const createGamificationCampaign = async (
       }),
     );
 
+    const { eligible, values: visuals } = resolveGameVisualsForSave(campaign);
+
+    const uploadIfEligible = async (file: CustomFile | null) => {
+      if (!eligible || !file?.url || !(file.url instanceof File)) return null;
+      const [uploaded] = await resolveAll([
+        uploadFile(admin, file.url as File, "Image File", FileUploadType.Image),
+      ]);
+      if (uploaded.error) throw new Error(uploaded.error);
+      return uploaded.data as { id: string; url: string };
+    };
+
+    const [uploadedBg, uploadedBgMobile, uploadedClosed, uploadedOpen] = await Promise.all([
+      uploadIfEligible(visuals.backgroundImage),
+      uploadIfEligible(visuals.backgroundImageMobile),
+      uploadIfEligible(visuals.giftBoxClosedImage),
+      uploadIfEligible(visuals.giftBoxOpenImage),
+    ]);
+
     const result = await db.gamificationCampaign.create({
       data: {
         shop: shop,
@@ -248,6 +271,22 @@ const createGamificationCampaign = async (
         creditPerAmount: campaign.creditPerAmount as number,
         prizes: { create: processedPrizes },
         ordersAndPrizes: { create: [] },
+
+        gameVisualsEnabled: visuals.gameVisualsEnabled,
+        backgroundImage: uploadedBg ? { connect: { id: uploadedBg.id } } : undefined,
+        backgroundImageMobile: uploadedBgMobile ? { connect: { id: uploadedBgMobile.id } } : undefined,
+        giftBoxClosedImage: uploadedClosed ? { connect: { id: uploadedClosed.id } } : undefined,
+        giftBoxOpenImage: uploadedOpen ? { connect: { id: uploadedOpen.id } } : undefined,
+        textFont: visuals.textFont,
+        buttonTextFont: visuals.buttonTextFont,
+        congratsMessageColorEnabled: visuals.congratsMessageColorEnabled,
+        congratsMessageColor: visuals.congratsMessageColor,
+        playAgainTextColorEnabled: visuals.playAgainTextColorEnabled,
+        playAgainTextColor: visuals.playAgainTextColor,
+        playAgainButtonColorEnabled: visuals.playAgainButtonColorEnabled,
+        playAgainButtonColor: visuals.playAgainButtonColor,
+        playAgainButtonBorderColorEnabled: visuals.playAgainButtonBorderColorEnabled,
+        playAgainButtonBorderColor: visuals.playAgainButtonBorderColor,
       },
     });
 
@@ -421,6 +460,44 @@ const updateGamificationCampaign = async (
         };
       });
 
+    const { eligible, values: visuals } = resolveGameVisualsForSave(campaign);
+
+    // eslint-disable-next-line prefer-const
+    let visualFileIdsToDelete: string[] = [];
+
+    const uploadOrKeepIfEligible = async (
+      incoming: CustomFile | null,
+      existingId: string | undefined,
+    ) => {
+      if (!eligible) {
+        if (existingId) visualFileIdsToDelete.push(existingId);
+        return { connect: undefined, disconnect: Boolean(existingId) };
+      }
+
+      if (incoming?.url instanceof File) {
+        if (existingId) visualFileIdsToDelete.push(existingId);
+        const [uploaded] = await resolveAll([
+          uploadFile(admin, incoming.url as File, "Image File", FileUploadType.Image),
+        ]);
+        if (uploaded.error) throw new Error(uploaded.error);
+        return { connect: { id: uploaded.data.id }, disconnect: false };
+      }
+
+      if (incoming === null && existingId) {
+        visualFileIdsToDelete.push(existingId);
+        return { connect: undefined, disconnect: true };
+      }
+
+      return { connect: undefined, disconnect: false };
+    };
+
+    const [bgResult, bgMobileResult, closedResult, openResult] = await Promise.all([
+      uploadOrKeepIfEligible(visuals.backgroundImage, existingCampaign.data.backgroundImage?.id),
+      uploadOrKeepIfEligible(visuals.backgroundImageMobile, existingCampaign.data.backgroundImageMobile?.id),
+      uploadOrKeepIfEligible(visuals.giftBoxClosedImage, existingCampaign.data.giftBoxClosedImage?.id),
+      uploadOrKeepIfEligible(visuals.giftBoxOpenImage, existingCampaign.data.giftBoxOpenImage?.id),
+    ]);
+
     const result = await db.gamificationCampaign.update({
       where: { id: campaign.id, deletedAt: null },
       data: {
@@ -434,8 +511,41 @@ const updateGamificationCampaign = async (
           create: toCreate,
           update: [...toUpdate, ...toSoftDelete],
         },
+        gameVisualsEnabled: visuals.gameVisualsEnabled,
+        backgroundImage: bgResult.connect
+          ? { connect: bgResult.connect }
+          : bgResult.disconnect
+            ? { disconnect: true }
+            : undefined,
+        backgroundImageMobile: bgMobileResult.connect
+          ? { connect: bgMobileResult.connect }
+          : bgMobileResult.disconnect
+            ? { disconnect: true }
+            : undefined,
+        giftBoxClosedImage: closedResult.connect
+          ? { connect: closedResult.connect }
+          : closedResult.disconnect
+            ? { disconnect: true }
+            : undefined,
+        giftBoxOpenImage: openResult.connect
+          ? { connect: openResult.connect }
+          : openResult.disconnect
+            ? { disconnect: true }
+            : undefined,
+        textFont: visuals.textFont,
+        buttonTextFont: visuals.buttonTextFont,
+        congratsMessageColorEnabled: visuals.congratsMessageColorEnabled,
+        congratsMessageColor: visuals.congratsMessageColor,
+        playAgainTextColorEnabled: visuals.playAgainTextColorEnabled,
+        playAgainTextColor: visuals.playAgainTextColor,
+        playAgainButtonColorEnabled: visuals.playAgainButtonColorEnabled,
+        playAgainButtonColor: visuals.playAgainButtonColor,
+        playAgainButtonBorderColorEnabled: visuals.playAgainButtonBorderColorEnabled,
+        playAgainButtonBorderColor: visuals.playAgainButtonBorderColor,
       },
     });
+
+    fileIdsToDelete.push(...visualFileIdsToDelete);
 
     const [deleteResponse] = await resolveAll([
       deleteFiles(admin, fileIdsToDelete, {

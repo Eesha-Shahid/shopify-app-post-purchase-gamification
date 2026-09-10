@@ -277,3 +277,12 @@ export const SET_APP_METAFIELD = `
     }
   }
 `
+
+export const CREATE_APP_BACKEND_URL_DEFINITION = `
+  mutation CreateAppBackendUrlDefinition($definition: MetafieldDefinitionInput!) {
+    metafieldDefinitionCreate(definition: $definition) {
+      createdDefinition { id }
+      userErrors { field message code }
+    }
+  }
+`;

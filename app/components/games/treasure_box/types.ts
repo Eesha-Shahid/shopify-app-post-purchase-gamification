@@ -1,4 +1,4 @@
-import { IPrize } from "app/definitions/types";
+import { IGameVisuals, IPrize } from "app/definitions/types";
 import { ReactNode } from "react";
 import { IWidgetSettings } from "../types";
 
@@ -46,4 +46,5 @@ export interface TreasureBoxGameProps {
   prizes: IPrize[];
   playCount: number;
   widgetSettings: IWidgetSettings & { creditPerAmount: number } | null;
+  gameVisuals?: IGameVisuals;
 }
