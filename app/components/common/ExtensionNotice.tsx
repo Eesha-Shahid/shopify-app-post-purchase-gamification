@@ -173,9 +173,9 @@ export function ExtensionNotice({
                   >
                     {i > 0 && <s-divider />}
                     <InactiveRow
-                      name={formatHandle(item.handle)}
+                      name={item.name}
                       status={item.status}
-                      description={getActivationDescription(item.kind)}
+                      description={getActivationDescription(item.handle)}
                     />
                   </s-stack>
                 ))}

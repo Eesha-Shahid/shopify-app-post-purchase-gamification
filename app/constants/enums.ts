@@ -316,7 +316,8 @@ export enum ScreenPosition {
 
 export enum BlockHandle {
   GameBar = 'game_bar',
-  IconWidget = 'icon_widget'
+  IconWidget = 'icon_widget',
+  CartProgress = "cart_progress", 
 }
 
 export enum OrderStatus {

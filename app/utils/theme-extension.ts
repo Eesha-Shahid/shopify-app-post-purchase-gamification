@@ -71,13 +71,15 @@ export function formatHandle(handle: string): string {
     .join(" ");
 }
 
-const KIND_DESCRIPTIONS: Record<SetupKind, string> = {
-  app_embed: "Adds a floating widget to your storefront pages.",
-  app_block: "Adds a section customers can place in your theme.",
+const KIND_DESCRIPTIONS: Record<string, string> = {
   checkout_extension: "Shows a game to customers after checkout.",
+  "cart-progress": "Prompts customers to spend more for game credits on the cart page.",
+  "cart-progress-auto": "Automatically prompts customers to spend more in the cart drawer.",
+  "game-bar": "Reminds customers they have game credits to play.",
+  "icon-widget": "Lets customers view game details and prizes.",
 };
 
-export function getActivationDescription(kind: SetupKind): string {
+export function getActivationDescription(kind: string): string {
   return KIND_DESCRIPTIONS[kind];
 }
 
