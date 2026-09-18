@@ -1,12 +1,25 @@
-const getGameDetails = async(appUrl: string, orderID: number, sessionToken: string) => {
-  const response = await fetch(`${appUrl}/api/checkout?orderID=${orderID}`, 
-    {
-      headers: {
-        "Authorization": `Bearer ${sessionToken}`,
-      },
-    }
-  );
+async function fetchWithSessionToken<T = any>(
+  appUrl: string,
+  path: string,
+  sessionToken: string,
+  params: Record<string, string | number> = {},
+): Promise<T> {
+  const query = Object.keys(params).length
+    ? `?${new URLSearchParams(params as Record<string, string>).toString()}`
+    : "";
+
+  const response = await fetch(`${appUrl}${path}${query}`, {
+    headers: {
+      Authorization: `Bearer ${sessionToken}`,
+    },
+  });
   return await response.json();
 }
 
-export { getGameDetails }
+const getGameDetails = (appUrl: string, sessionToken: string, orderID: number, ) =>
+  fetchWithSessionToken(appUrl, "/api/checkout", sessionToken, { orderID });
+
+const getCheckoutProgress = (appUrl: string, sessionToken: string) =>
+  fetchWithSessionToken(appUrl, "/api/checkout-progress", sessionToken);
+
+export { fetchWithSessionToken, getGameDetails, getCheckoutProgress };
