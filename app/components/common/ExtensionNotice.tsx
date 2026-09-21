@@ -80,6 +80,7 @@ export function ExtensionNotice({
         setLoading(true);
         setError(null);
         const result = (await shopify.app.extensions()) as ExtensionInfo[];
+        console.log("raw extensions result:", JSON.stringify(result, null, 2));
         if (!cancelled) setExtensions(result);
       } catch (err) {
         if (!cancelled) {
