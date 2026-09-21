@@ -27,7 +27,7 @@ export function classifyActivation(target: ThemeActivation["target"]): SetupKind
   return target === "section" ? "app_block" : "app_embed";
 }
 
-export const STATUS_BADGE: Record<
+export const STATUS_BADGE: Record
   ThemeActivationStatus,
   { tone: "success" | "warning" | "critical"; label: string }
 > = {
@@ -35,6 +35,28 @@ export const STATUS_BADGE: Record<
   available: { tone: "warning", label: "Not activated" },
   unavailable: { tone: "critical", label: "Unavailable" },
 };
+
+// App embeds (body/head target) only ever report "theme/{id}" activation
+// targets, and that's a reliable live signal — one entry, matches actual
+// toggle state.
+//
+// App blocks (section target) behave differently: Shopify's API appears
+// to accumulate historical placement records rather than reflecting only
+// the current live state. A stale "theme/{id}" entry can persist after
+// a block is removed, while a fresh "template--{...}" entry appears each
+// time it's actually (re-)placed in a section. So for app blocks, only
+// "template--"-prefixed entries should be trusted as real, current
+// placements — "theme/"-prefixed ones are ignored as likely stale.
+export function hasRealPlacement(activation: {
+  kind: SetupKind;
+  activations: Array<{ target: string }>;
+}): boolean {
+  if (activation.kind !== "app_block") {
+    return activation.activations.length > 0;
+  }
+
+  return activation.activations.some((a) => a.target.startsWith("template--"));
+}
 
 export function getAllActivationStatuses(extensions: ExtensionInfo[]) {
   const themeActivations = (extensions.filter(
@@ -83,8 +105,6 @@ export function getCheckoutExtensionState(ext: ExtensionInfo): CheckoutExtension
   return ext.activations && ext.activations.length > 0 ? "placed" : "not_placed";
 }
 
-// App embeds (Game Bar, Icon Widget, Drawer Credit Progress) — toggled on
-// globally in the theme's App embeds panel, no page-specific placement.
 export const APP_EMBED_SETUP_STEPS = [
   'Click "Open theme editor" below, or go to Online Store → Themes → Customize.',
   "In the left sidebar, click App embeds.",
@@ -92,8 +112,6 @@ export const APP_EMBED_SETUP_STEPS = [
   "Click Save — changes go live on your storefront immediately.",
 ];
 
-// App blocks (Cart Credit Progress) — placed manually in a specific
-// section on a specific page (currently: Cart page, Subtotal section).
 export const APP_BLOCK_SETUP_STEPS = [
   'Click "Open cart page editor" below — this opens the theme editor directly on your Cart page.',
   'Find the Subtotal section, click "Add block", then choose "Cart Credit Progress" under Apps.',

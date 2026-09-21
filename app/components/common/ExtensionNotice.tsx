@@ -8,6 +8,7 @@ import {
   getCheckoutExtensionState,
   formatHandle,
   getActivationDescription,
+  hasRealPlacement,
   CHECKOUT_SETUP_STEPS,
   APP_EMBED_SETUP_STEPS,
   APP_BLOCK_SETUP_STEPS,
@@ -80,7 +81,6 @@ export function ExtensionNotice({
         setLoading(true);
         setError(null);
         const result = (await shopify.app.extensions()) as ExtensionInfo[];
-        console.log("raw extensions result:", JSON.stringify(result, null, 2));
         if (!cancelled) setExtensions(result);
       } catch (err) {
         if (!cancelled) {
@@ -105,7 +105,7 @@ export function ExtensionNotice({
   const inactiveAppEmbeds = useMemo(
     () =>
       themeActivations.filter(
-        (a) => a.status !== "active" && a.kind === "app_embed",
+        (a) => a.kind === "app_embed" && !hasRealPlacement(a),
       ),
     [themeActivations],
   );
@@ -113,7 +113,7 @@ export function ExtensionNotice({
   const inactiveAppBlocks = useMemo(
     () =>
       themeActivations.filter(
-        (a) => a.status !== "active" && a.kind === "app_block",
+        (a) => a.kind === "app_block" && !hasRealPlacement(a),
       ),
     [themeActivations],
   );
@@ -136,8 +136,6 @@ export function ExtensionNotice({
   const isAllSetUp =
     !loading && !error && hasAnyActivations && !hasAnythingToShow;
 
-  // Tracks whether a divider is needed before the next section, since
-  // any combination of the three sections could be the ones actually shown.
   let sectionsRendered = 0;
 
   return (
@@ -196,7 +194,7 @@ export function ExtensionNotice({
                     {i > 0 && <s-divider />}
                     <InactiveRow
                       name={item.name}
-                      status={item.status}
+                      status="available"
                       description={getActivationDescription(item.handle)}
                     />
                   </s-stack>
@@ -231,7 +229,7 @@ export function ExtensionNotice({
                     {i > 0 && <s-divider />}
                     <InactiveRow
                       name={item.name}
-                      status={item.status}
+                      status="available"
                       description={getActivationDescription(item.handle)}
                     />
                   </s-stack>
