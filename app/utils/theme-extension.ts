@@ -27,7 +27,7 @@ export function classifyActivation(target: ThemeActivation["target"]): SetupKind
   return target === "section" ? "app_block" : "app_embed";
 }
 
-export const STATUS_BADGE: Record
+export const STATUS_BADGE: Record<
   ThemeActivationStatus,
   { tone: "success" | "warning" | "critical"; label: string }
 > = {
