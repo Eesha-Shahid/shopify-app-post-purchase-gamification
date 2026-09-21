@@ -9,7 +9,8 @@ import {
   formatHandle,
   getActivationDescription,
   CHECKOUT_SETUP_STEPS,
-  THEME_SETUP_STEPS,
+  APP_EMBED_SETUP_STEPS,
+  APP_BLOCK_SETUP_STEPS,
 } from "app/utils/theme-extension";
 import { useState, useEffect, useMemo } from "react";
 
@@ -59,9 +60,11 @@ function InactiveRow({
 
 export function ExtensionNotice({
   themeEditorUrl,
+  cartThemeEditorUrl,
   checkoutEditorUrl,
 }: {
   themeEditorUrl: string;
+  cartThemeEditorUrl: string;
   checkoutEditorUrl: string;
 }) {
   const shopify = useAppBridge();
@@ -98,8 +101,19 @@ export function ExtensionNotice({
     [extensions],
   );
 
-  const inactiveTheme = useMemo(
-    () => themeActivations.filter((a) => a.status !== "active"),
+  const inactiveAppEmbeds = useMemo(
+    () =>
+      themeActivations.filter(
+        (a) => a.status !== "active" && a.kind === "app_embed",
+      ),
+    [themeActivations],
+  );
+
+  const inactiveAppBlocks = useMemo(
+    () =>
+      themeActivations.filter(
+        (a) => a.status !== "active" && a.kind === "app_block",
+      ),
     [themeActivations],
   );
 
@@ -113,11 +127,17 @@ export function ExtensionNotice({
 
   const hasAnyActivations =
     themeActivations.length + checkoutExtensions.length > 0;
-  const hasThemeIssues = inactiveTheme.length > 0;
+  const hasAppEmbedIssues = inactiveAppEmbeds.length > 0;
+  const hasAppBlockIssues = inactiveAppBlocks.length > 0;
   const hasCheckoutIssues = unresolvedCheckout.length > 0;
-  const hasAnythingToShow = hasThemeIssues || hasCheckoutIssues;
+  const hasAnythingToShow =
+    hasAppEmbedIssues || hasAppBlockIssues || hasCheckoutIssues;
   const isAllSetUp =
     !loading && !error && hasAnyActivations && !hasAnythingToShow;
+
+  // Tracks whether a divider is needed before the next section, since
+  // any combination of the three sections could be the ones actually shown.
+  let sectionsRendered = 0;
 
   return (
     <s-section heading="Storefront setup">
@@ -149,11 +169,12 @@ export function ExtensionNotice({
             see them on your storefront.
           </s-text>
 
-          {hasThemeIssues && (
+          {hasAppEmbedIssues && (
             <>
+              {sectionsRendered++ > 0 && <s-divider />}
               <s-stack direction="block" gap="base">
-                <s-heading>Theme setup</s-heading>
-                <SetupSteps steps={THEME_SETUP_STEPS} />
+                <s-heading>Theme app embeds</s-heading>
+                <SetupSteps steps={APP_EMBED_SETUP_STEPS} />
                 <s-box>
                   <s-button
                     variant={ButtonVariant.Primary}
@@ -165,7 +186,7 @@ export function ExtensionNotice({
               </s-stack>
 
               <s-stack direction="block" gap="base">
-                {inactiveTheme.map((item, i) => (
+                {inactiveAppEmbeds.map((item, i) => (
                   <s-stack
                     key={`${item.extensionHandle}:${item.handle}`}
                     direction="block"
@@ -183,10 +204,44 @@ export function ExtensionNotice({
             </>
           )}
 
-          {hasThemeIssues && hasCheckoutIssues && <s-divider />}
+          {hasAppBlockIssues && (
+            <>
+              {sectionsRendered++ > 0 && <s-divider />}
+              <s-stack direction="block" gap="base">
+                <s-heading>Cart page block</s-heading>
+                <SetupSteps steps={APP_BLOCK_SETUP_STEPS} />
+                <s-box>
+                  <s-button
+                    variant={ButtonVariant.Primary}
+                    onClick={() => window.open(cartThemeEditorUrl, "_blank")}
+                  >
+                    Open cart page editor
+                  </s-button>
+                </s-box>
+              </s-stack>
+
+              <s-stack direction="block" gap="base">
+                {inactiveAppBlocks.map((item, i) => (
+                  <s-stack
+                    key={`${item.extensionHandle}:${item.handle}`}
+                    direction="block"
+                    gap="base"
+                  >
+                    {i > 0 && <s-divider />}
+                    <InactiveRow
+                      name={item.name}
+                      status={item.status}
+                      description={getActivationDescription(item.handle)}
+                    />
+                  </s-stack>
+                ))}
+              </s-stack>
+            </>
+          )}
 
           {hasCheckoutIssues && (
             <>
+              {sectionsRendered++ > 0 && <s-divider />}
               <s-stack direction="block" gap="base">
                 <s-heading>Checkout setup</s-heading>
                 <SetupSteps steps={CHECKOUT_SETUP_STEPS} />

@@ -13,7 +13,6 @@ type ThemeActivation = {
   }>;
 };
 
-// ui_extension activations only carry a target — no status, no handle
 type UiExtensionActivation = {
   target: string;
 };
@@ -48,16 +47,11 @@ export function getAllActivationStatuses(extensions: ExtensionInfo[]) {
     })),
   );
 
-  // Raw ui_extension entries — not flattened. Presence of an activation
-  // record (with a `target`) means the block/extension is placed; there's
-  // no separate `status` field on these like there is for theme activations.
   const checkoutExtensions = extensions.filter((e) => e.type === "ui_extension");
 
   return { themeActivations, checkoutExtensions };
 }
 
-// Turns "game-bar" / "spin_wheel" / "postPurchaseOffer" into
-// "Game bar", "Spin wheel", "Post purchase offer"
 export function formatHandle(handle: string): string {
   const words = handle
     .replace(/[-_]+/g, " ")
@@ -89,11 +83,22 @@ export function getCheckoutExtensionState(ext: ExtensionInfo): CheckoutExtension
   return ext.activations && ext.activations.length > 0 ? "placed" : "not_placed";
 }
 
-export const THEME_SETUP_STEPS = [
+// App embeds (Game Bar, Icon Widget, Drawer Credit Progress) — toggled on
+// globally in the theme's App embeds panel, no page-specific placement.
+export const APP_EMBED_SETUP_STEPS = [
   'Click "Open theme editor" below, or go to Online Store → Themes → Customize.',
-  "In the theme editor, go to App embeds (left sidebar), or add an app block to a section, then find the items listed below.",
-  "Toggle the embed on, or drag the block into place, for each item you want active.",
-  "Click Save in the theme editor — changes go live on your storefront immediately.",
+  "In the left sidebar, click App embeds.",
+  "Toggle on each item listed below.",
+  "Click Save — changes go live on your storefront immediately.",
+];
+
+// App blocks (Cart Credit Progress) — placed manually in a specific
+// section on a specific page (currently: Cart page, Subtotal section).
+export const APP_BLOCK_SETUP_STEPS = [
+  'Click "Open cart page editor" below — this opens the theme editor directly on your Cart page.',
+  'Find the Subtotal section, click "Add block", then choose "Cart Credit Progress" under Apps.',
+  "Drag the block above the Subtotal price so it displays correctly.",
+  "Click Save — changes go live on your storefront immediately.",
 ];
 
 export const CHECKOUT_SETUP_STEPS = [
