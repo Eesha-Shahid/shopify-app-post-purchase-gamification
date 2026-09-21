@@ -68,7 +68,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     }
 
     const shopSubdomain = session.shop.replace(".myshopify.com", "");
-    const themeEditorUrl = `https://admin.shopify.com/store/${shopSubdomain}/themes/current/editor`;
+    const themeEditorUrl = `https://admin.shopify.com/store/${shopSubdomain}/themes/current/editor?context=apps`;
     // Opens the theme editor directly on the Cart page, via the
     // previewPath query param — needed because Cart Credit Progress
     // (an app block) must be manually placed there, unlike app embeds
