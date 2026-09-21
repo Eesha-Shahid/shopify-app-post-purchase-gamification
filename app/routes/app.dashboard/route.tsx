@@ -7,6 +7,7 @@ import { METRIC_CONFIG } from "app/constants";
 import { resolveAll } from "app/utils";
 import { getMonthStart, getShopLocalDateTimeStrings } from "app/utils/date";
 import {
+  getCurrentThemeId,
   getDashboardMetrics,
   getGamificationCampaigns,
   getShopDetails,
@@ -80,6 +81,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     if (shop.error) throw new Error(shop.error);
     const ianaTz = shop.data?.ianaTimezone;
 
+    const currentThemeId = await getCurrentThemeId(admin);
+
     const [campaigns] = await resolveAll([
       getGamificationCampaigns(session.shop, ianaTz),
     ]);
@@ -93,6 +96,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         themeEditorUrl,
         cartThemeEditorUrl,
         checkoutEditorUrl,
+        currentThemeId
       };
     }
 
@@ -107,6 +111,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         themeEditorUrl,
         cartThemeEditorUrl,
         checkoutEditorUrl,
+        currentThemeId
       };
     }
 
@@ -136,6 +141,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       themeEditorUrl,
       cartThemeEditorUrl,
       checkoutEditorUrl,
+      currentThemeId
     };
   } catch (error) {
     if (error instanceof Response) throw error;
@@ -145,6 +151,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       themeEditorUrl: "",
       cartThemeEditorUrl: "",
       checkoutEditorUrl: "",
+      currentThemeId: "",
       error: error instanceof Error ? error.message : String(error),
     };
   }
@@ -169,6 +176,7 @@ export default function Dashboard() {
     themeEditorUrl: string;
     cartThemeEditorUrl: string;
     checkoutEditorUrl: string;
+    currentThemeId: string | null;
   }>();
   const {
     metrics = null,
@@ -176,6 +184,7 @@ export default function Dashboard() {
     themeEditorUrl = "",
     cartThemeEditorUrl = "",
     checkoutEditorUrl = "",
+    currentThemeId = null,
   } = loaderData ?? {};
 
   const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
@@ -323,6 +332,7 @@ export default function Dashboard() {
               themeEditorUrl={themeEditorUrl}
               cartThemeEditorUrl={cartThemeEditorUrl}
               checkoutEditorUrl={checkoutEditorUrl}
+              currentThemeId={currentThemeId}
             />
 
             <WelcomeMessage
@@ -348,6 +358,7 @@ export default function Dashboard() {
             themeEditorUrl={themeEditorUrl}
             cartThemeEditorUrl={cartThemeEditorUrl}
             checkoutEditorUrl={checkoutEditorUrl}
+            currentThemeId={currentThemeId}
           />
 
           <s-stack direction="inline" gap="small" alignItems="center">

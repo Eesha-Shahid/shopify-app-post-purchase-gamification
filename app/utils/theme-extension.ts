@@ -47,15 +47,22 @@ export const STATUS_BADGE: Record<
 // time it's actually (re-)placed in a section. So for app blocks, only
 // "template--"-prefixed entries should be trusted as real, current
 // placements — "theme/"-prefixed ones are ignored as likely stale.
-export function hasRealPlacement(activation: {
-  kind: SetupKind;
-  activations: Array<{ target: string }>;
-}): boolean {
+export function hasRealPlacement(
+  activation: {
+    kind: SetupKind;
+    activations: Array<{ target: string; themeId: string }>;
+  },
+  currentThemeId: string | null,
+): boolean {
   if (activation.kind !== "app_block") {
     return activation.activations.length > 0;
   }
 
-  return activation.activations.some((a) => a.target.startsWith("template--"));
+  return activation.activations.some(
+    (a) =>
+      a.target.startsWith("template--") &&
+      (!currentThemeId || a.themeId === currentThemeId),
+  );
 }
 
 export function getAllActivationStatuses(extensions: ExtensionInfo[]) {

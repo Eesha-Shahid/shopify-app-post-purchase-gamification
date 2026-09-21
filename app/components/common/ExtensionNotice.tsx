@@ -63,10 +63,12 @@ export function ExtensionNotice({
   themeEditorUrl,
   cartThemeEditorUrl,
   checkoutEditorUrl,
+  currentThemeId
 }: {
   themeEditorUrl: string;
   cartThemeEditorUrl: string;
   checkoutEditorUrl: string;
+  currentThemeId: string | null;
 }) {
   const shopify = useAppBridge();
   const [extensions, setExtensions] = useState<ExtensionInfo[]>([]);
@@ -106,17 +108,17 @@ export function ExtensionNotice({
   const inactiveAppEmbeds = useMemo(
     () =>
       themeActivations.filter(
-        (a) => a.kind === "app_embed" && !hasRealPlacement(a),
+        (a) => a.kind === "app_embed" && !hasRealPlacement(a, currentThemeId),
       ),
-    [themeActivations],
+    [themeActivations, currentThemeId],
   );
 
   const inactiveAppBlocks = useMemo(
     () =>
       themeActivations.filter(
-        (a) => a.kind === "app_block" && !hasRealPlacement(a),
+        (a) => a.kind === "app_block" && !hasRealPlacement(a, currentThemeId),
       ),
-    [themeActivations],
+    [themeActivations, currentThemeId],
   );
 
   const unresolvedCheckout = useMemo(
