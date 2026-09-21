@@ -82,6 +82,7 @@ export function ExtensionNotice({
         setError(null);
         const result = (await shopify.app.extensions()) as ExtensionInfo[];
         if (!cancelled) setExtensions(result);
+        console.log("raw extensions result:", JSON.stringify(result, null, 2));
       } catch (err) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : "Unknown error");
