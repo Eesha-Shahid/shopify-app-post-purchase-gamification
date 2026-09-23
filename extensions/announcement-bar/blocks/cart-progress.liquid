@@ -117,6 +117,15 @@
         container.style.display = 'flex';
       }
 
+      function buildMessage(cartTotal) {
+        const creditsEarned = Math.floor(cartTotal / creditPerAmount);
+        const remainder = cartTotal % creditPerAmount;
+        const amountToNext = remainder === 0 ? creditPerAmount : creditPerAmount - remainder;
+        const creditWord = creditsEarned === 1 ? 'game credit' : 'game credits';
+
+        return `You have earned <strong>${creditsEarned}</strong> ${creditWord}. Add <strong>$${amountToNext.toFixed(2)}</strong> more to get an additional credit, for more chances to win amazing prizes.`;
+      }
+
       function updateDisplay(cartTotal) {
         textEl.classList.remove('gamification-cart-progress__loading-text');
 
@@ -125,10 +134,7 @@
           return;
         }
 
-        const remainder = cartTotal % creditPerAmount;
-        const amountToNext = remainder === 0 ? creditPerAmount : creditPerAmount - remainder;
-
-        textEl.innerHTML = `Add <strong>$${amountToNext.toFixed(2)}</strong> to your shopping cart to claim an additional game credit.`;
+        textEl.innerHTML = buildMessage(cartTotal);
         container.style.display = 'flex';
       }
 
@@ -140,10 +146,6 @@
         updateDisplay(cartTotal);
       }
 
-      // Poll every 1.5s for cart changes, since this theme doesn't dispatch
-      // a recognizable event on quantity update — only re-render when the
-      // total actually changed, so this doesn't cause a visible flicker
-      // on every single poll tick.
       async function pollForChanges() {
         const cartTotal = await getCartTotal();
         if (cartTotal !== lastKnownTotal) {

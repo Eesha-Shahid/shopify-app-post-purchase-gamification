@@ -56,14 +56,14 @@
 
 <script type="application/javascript">
   (function () {
+    // Drawer-only selectors — cart-page selectors were removed since
+    // the manually-placed app block (Cart Credit Progress) already
+    // covers the cart page, and having both match there caused two
+    // messages to show up on /cart at once.
     const SUBTOTAL_SELECTORS = [
       '.cart-drawer__footer',
       '.drawer__footer',
       'cart-drawer .totals',
-      '.cart__footer',
-      '.cart-subtotal',
-      '[data-cart-subtotal]',
-      '.cart-totals',
     ];
 
     const GIFT_ICON_SVG = `
@@ -158,6 +158,15 @@
       `;
     }
 
+    function buildMessage(cartTotal) {
+      const creditsEarned = Math.floor(cartTotal / creditPerAmount);
+      const remainder = cartTotal % creditPerAmount;
+      const amountToNext = remainder === 0 ? creditPerAmount : creditPerAmount - remainder;
+      const creditWord = creditsEarned === 1 ? 'game credit' : 'game credits';
+
+      return `You have earned <strong>${creditsEarned}</strong> ${creditWord}. Add <strong>$${amountToNext.toFixed(2)}</strong> more to get an additional credit, for more chances to win amazing prizes.`;
+    }
+
     async function renderOrUpdate() {
       if (!creditPerAmount) return;
 
@@ -176,16 +185,13 @@
         return;
       }
 
-      const remainder = cartTotal % creditPerAmount;
-      const amountToNext = remainder === 0 ? creditPerAmount : creditPerAmount - remainder;
-
       const currentContainer = findSubtotalContainer();
       const currentEl = currentContainer ? ensureElement(currentContainer) : el;
 
       currentEl.innerHTML = `
         <div class="gamification-cart-progress-auto__icon">${GIFT_ICON_SVG}</div>
         <span class="gamification-cart-progress-auto__text">
-          Add <strong>$${amountToNext.toFixed(2)}</strong> to your shopping cart to claim an additional game credit.
+          ${buildMessage(cartTotal)}
         </span>
       `;
     }
