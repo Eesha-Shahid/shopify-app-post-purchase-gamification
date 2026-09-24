@@ -7,6 +7,7 @@ import { METRIC_CONFIG } from "app/constants";
 import { resolveAll } from "app/utils";
 import { getMonthStart, getShopLocalDateTimeStrings } from "app/utils/date";
 import {
+  getCurrentThemeId,
   getDashboardMetrics,
   getGamificationCampaigns,
   getShopDetails,
@@ -68,12 +69,19 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     }
 
     const shopSubdomain = session.shop.replace(".myshopify.com", "");
-    const themeEditorUrl = `https://admin.shopify.com/store/${shopSubdomain}/themes/current/editor`;
+    const themeEditorUrl = `https://admin.shopify.com/store/${shopSubdomain}/themes/current/editor?context=apps`;
+    // Opens the theme editor directly on the Cart page, via the
+    // previewPath query param — needed because Cart Credit Progress
+    // (an app block) must be manually placed there, unlike app embeds
+    // which are toggled globally regardless of which page is open.
+    const cartThemeEditorUrl = `https://admin.shopify.com/store/${shopSubdomain}/themes/current/editor?previewPath=%2Fcart`;
     const checkoutEditorUrl = `https://admin.shopify.com/store/${shopSubdomain}/settings/checkout/editor`;
 
     const [shop] = await resolveAll([getShopDetails(admin)]);
     if (shop.error) throw new Error(shop.error);
     const ianaTz = shop.data?.ianaTimezone;
+
+    const currentThemeId = await getCurrentThemeId(admin);
 
     const [campaigns] = await resolveAll([
       getGamificationCampaigns(session.shop, ianaTz),
@@ -86,7 +94,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         metrics: null,
         isNewUser: true,
         themeEditorUrl,
+        cartThemeEditorUrl,
         checkoutEditorUrl,
+        currentThemeId
       };
     }
 
@@ -99,7 +109,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         metrics: null,
         success: false,
         themeEditorUrl,
+        cartThemeEditorUrl,
         checkoutEditorUrl,
+        currentThemeId
       };
     }
 
@@ -127,7 +139,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       },
       isNewUser: false,
       themeEditorUrl,
+      cartThemeEditorUrl,
       checkoutEditorUrl,
+      currentThemeId
     };
   } catch (error) {
     if (error instanceof Response) throw error;
@@ -135,7 +149,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       metrics: null,
       isNewUser: false,
       themeEditorUrl: "",
+      cartThemeEditorUrl: "",
       checkoutEditorUrl: "",
+      currentThemeId: "",
       error: error instanceof Error ? error.message : String(error),
     };
   }
@@ -158,13 +174,17 @@ export default function Dashboard() {
     metrics: Record<string, any> | null;
     isNewUser: boolean;
     themeEditorUrl: string;
+    cartThemeEditorUrl: string;
     checkoutEditorUrl: string;
+    currentThemeId: string | null;
   }>();
   const {
     metrics = null,
     isNewUser = false,
     themeEditorUrl = "",
+    cartThemeEditorUrl = "",
     checkoutEditorUrl = "",
+    currentThemeId = null,
   } = loaderData ?? {};
 
   const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
@@ -310,7 +330,9 @@ export default function Dashboard() {
           <s-box paddingBlock="large" paddingInline="large">
             <ExtensionNotice
               themeEditorUrl={themeEditorUrl}
+              cartThemeEditorUrl={cartThemeEditorUrl}
               checkoutEditorUrl={checkoutEditorUrl}
+              currentThemeId={currentThemeId}
             />
 
             <WelcomeMessage
@@ -334,7 +356,9 @@ export default function Dashboard() {
         <PageLayout title="Dashboard">
           <ExtensionNotice
             themeEditorUrl={themeEditorUrl}
+            cartThemeEditorUrl={cartThemeEditorUrl}
             checkoutEditorUrl={checkoutEditorUrl}
+            currentThemeId={currentThemeId}
           />
 
           <s-stack direction="inline" gap="small" alignItems="center">

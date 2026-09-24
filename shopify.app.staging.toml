@@ -35,12 +35,12 @@ optional_scopes = [ ]
 use_legacy_install_flow = false
 
 [app_proxy]
-url = "https://shopify-app-post-purchase-gamification-staging.fly.dev/apps/gamification-staging"
+url = "https://shopify-app-post-purchase-gamification-staging.fly.dev/app/gamification-staging"
 subpath = "gamification-staging"
 prefix = "apps"
 
 [auth]
-redirect_urls = [ ]
+redirect_urls = ["https://shopify-app-post-purchase-gamification-staging.fly.dev/auth/callback", "https://shopify-app-post-purchase-gamification-staging.fly.dev/auth/shopify/callback", "https://shopify-app-post-purchase-gamification-staging.fly.dev/api/auth/callback"]
 
 [build]
 automatically_update_urls_on_dev = true

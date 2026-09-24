@@ -1165,6 +1165,21 @@ const setAppBackendUrlMetafield = async (admin: AdminApiContext) => {
   }
 };
 
+const getCurrentThemeId = async (admin: AdminApiContext) => {
+  const response = await admin.graphql(`#graphql
+    query GetCurrentTheme {
+      themes(first: 1, roles: [MAIN]) {
+        nodes {
+          id
+        }
+      }
+    }
+  `);
+  const result = await response.json();
+  // Returns something like "gid://shopify/OnlineStoreTheme/147484147861"
+  return result.data?.themes?.nodes?.[0]?.id ?? null;
+};
+
 export {
   uploadToStorage,
   deleteFromStorage,
@@ -1175,4 +1190,5 @@ export {
   getShopDetails,
   getShopFonts,
   setAppBackendUrlMetafield,
+  getCurrentThemeId
 };

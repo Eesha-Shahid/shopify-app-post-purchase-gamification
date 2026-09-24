@@ -1,0 +1,124 @@
+import {
+  getStatusText,
+  prepareFailedResponse,
+  prepareSuccessResponse,
+  resolveAll,
+} from "app/utils";
+
+// Types
+import type { LoaderFunction, LoaderFunctionArgs } from "react-router";
+import { authenticate } from "../../shopify.server";
+import {
+  getWidgetSettings,
+  getCustomerGameData,
+  getGamificationCampaignById,
+  getActiveGamificationCampaign,
+} from "app/api";
+import { BlockHandle } from "app/constants/enums";
+import { error, log } from "app/utils/logger";
+import { IPrize } from "app/definitions/types";
+
+export const loader: LoaderFunction = async ({
+  request,
+}: LoaderFunctionArgs) => {
+  const ctx = "gamification-staging.tsx";
+  const { session, storefront } = await authenticate.public.appProxy(request);
+  log(ctx, "Incoming App Proxy Request", {
+    shop: session?.shop,
+    host: request.headers.get("host"),
+  });
+
+  if (!session || !storefront) {
+    return prepareFailedResponse("You are not authorized", null, 401);
+  }
+
+  const url = new URL(request.url);
+  const blockID = url.searchParams.get("block");
+
+  if (!blockID) {
+    return prepareFailedResponse("Missing Block Type", null, 400);
+  }
+
+  const match = Object.values(BlockHandle).find((handle) =>
+    blockID.includes(handle),
+  );
+
+  const errMsg = `Failed To Fetch ${match === BlockHandle.GameBar ? "Customer Game" : "Icon Widget"} Data`;
+
+  try {
+    switch (match) {
+      case BlockHandle.GameBar: {
+        const customerID = url.searchParams.get("id");
+        if (customerID === "null") {
+          return prepareSuccessResponse(null, "Customer not logged in!");
+        }
+
+        const [response] = await resolveAll([
+          getCustomerGameData(session?.shop, Number(customerID)),
+        ]);
+        if (response.error) throw new Error(response.error);
+
+        return prepareSuccessResponse(
+          response.data,
+          "Customer Game Data Fetched Successfully",
+        );
+      }
+      case BlockHandle.IconWidget: {
+        const [activeCampaign, widgetResponse] = await resolveAll([
+          getActiveGamificationCampaign(session.shop),
+          getWidgetSettings(session.shop),
+        ]);
+
+        if (activeCampaign.error) throw new Error(activeCampaign.error);
+        if (widgetResponse.error) throw new Error(widgetResponse.error);
+
+        if (activeCampaign.data) {
+          const [campaign] = await resolveAll([
+            getGamificationCampaignById(session.shop, activeCampaign.data.id),
+          ]);
+          if (campaign.error) throw new Error(campaign.error);
+          return prepareSuccessResponse(
+            {
+              gameDetails: {
+                creditPerAmount: campaign.data.creditPerAmount,
+                prizes: campaign.data.prizes.map((prize: IPrize) => ({
+                  id: prize.id,
+                  name: prize.name,
+                  type: prize.type,
+                  imageFile: prize.imageFile,
+                })),
+              },
+              settings: {
+                ...widgetResponse.data,
+                iconDisplay: widgetResponse.data.iconDisplay === "enabled",
+              },
+            },
+            "Icon Widget Data Fetched Successfully.",
+          );
+        }
+        return prepareSuccessResponse(null, "No Active Campaign Currently");
+      }
+      case BlockHandle.CartProgress: {
+        const [activeCampaign] = await resolveAll([
+          getActiveGamificationCampaign(session.shop),
+        ]);
+        if (activeCampaign.error) throw new Error(activeCampaign.error);
+
+        if (!activeCampaign.data) {
+          return prepareSuccessResponse(null, "No Active Campaign Currently");
+        }
+
+        return prepareSuccessResponse(
+          { creditPerAmount: activeCampaign.data.creditPerAmount },
+          "Cart Progress Data Fetched Successfully",
+        );
+      }
+      default:
+        error(ctx, errMsg, `"Unknown Block Type" ${400} ${getStatusText(400)}`);
+        return prepareFailedResponse("Unknown Block Type", null, 400);
+    }
+  } catch (err) {
+    error(ctx, errMsg, `${err} ${500} ${getStatusText(500)}`);
+    return prepareFailedResponse(err, errMsg);
+  }
+};
