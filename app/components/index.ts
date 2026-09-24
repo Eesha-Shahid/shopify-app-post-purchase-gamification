@@ -42,6 +42,7 @@ import {
   PrizeList,
 } from "./gamification-campaign";
 import GameVisualsCustomization from "./gamification-campaign/GameVisualsCustomization";
+import { IntegrationCard } from "./integrations/IntegrationCard";
 
 import {
   IndexTablePrizes,
@@ -111,4 +112,7 @@ export {
 
   // Support
   SupportForm,
+
+  // Integrations
+  IntegrationCard
 };

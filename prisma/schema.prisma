@@ -168,6 +168,39 @@ model WidgetSettings {
   horizontalPosVal Int
 }
 
+enum IntegrationProvider {
+  KLAVIYO
+}
+
+model Integration {
+  id       Int                  @id @default(autoincrement())
+  shop     String
+  provider IntegrationProvider
+
+  accessTokenEncrypted  String
+  refreshTokenEncrypted String?
+  accountName           String?
+
+  // Provider-specific extras that don't fit the shared columns above
+  metadata Json?
+
+  connectedAt DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([shop, provider])
+  @@index([shop])
+}
+model IntegrationOAuthState {
+  id           String               @id @default(cuid())
+  shop         String
+  provider     IntegrationProvider
+  codeVerifier String
+  createdAt    DateTime             @default(now())
+  expiresAt    DateTime
+
+  @@index([expiresAt])
+}
+
 model User {
   id            String        @id
   name          String

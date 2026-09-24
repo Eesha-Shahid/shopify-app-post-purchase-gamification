@@ -171,6 +171,7 @@ export const SEGMENT_OPTIONS = [
   { label: "Orders & Prizes Won", value: "orders", path: "/app/orders" },
   { label: "Settings", value: "settings", path: "/app/settings" },
   { label: "Support", value: "support", path: "/app/support" },
+  { label: "Integrations", value: "integrations", path: "/app/integrations"}
 ];
 
 

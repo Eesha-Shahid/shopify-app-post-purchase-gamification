@@ -20,6 +20,9 @@ type Pages = {
   "/webhooks/app/orders/cancelled": {
     params: {};
   };
+  "/integrations/klaviyo/connect": {
+    params: {};
+  };
   "/webhooks/app/refunds/create": {
     params: {};
   };
@@ -39,6 +42,9 @@ type Pages = {
     params: {};
   };
   "/api/checkout-progress": {
+    params: {};
+  };
+  "/auth/klaviyo/callback": {
     params: {};
   };
   "/webhooks/shop/redact": {
@@ -81,6 +87,15 @@ type Pages = {
   "/app/gamification-staging": {
     params: {};
   };
+  "/app/integrations": {
+    params: {};
+  };
+  "/app/integrations/klaviyo/disconnect": {
+    params: {};
+  };
+  "/app/integrations/klaviyo/sync": {
+    params: {};
+  };
   "/app/dashboard": {
     params: {};
   };
@@ -106,7 +121,7 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/webhooks/customers/data_request" | "/webhooks/app/orders/cancelled" | "/webhooks/app/refunds/create" | "/webhooks/app/orders/create" | "/webhooks/app/scopes_update" | "/webhooks/customers/redact" | "/webhooks/app/uninstalled" | "/api/cron/sync-analytics" | "/api/checkout-progress" | "/webhooks/shop/redact" | "/api/game/claim" | "/api/game/start" | "/api/game/play" | "/api/checkout" | "/auth/login" | "/auth/*" | "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/gamification-staging" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy" | "/app/*";
+    page: "/" | "/webhooks/customers/data_request" | "/webhooks/app/orders/cancelled" | "/integrations/klaviyo/connect" | "/webhooks/app/refunds/create" | "/webhooks/app/orders/create" | "/webhooks/app/scopes_update" | "/webhooks/customers/redact" | "/webhooks/app/uninstalled" | "/api/cron/sync-analytics" | "/api/checkout-progress" | "/auth/klaviyo/callback" | "/webhooks/shop/redact" | "/api/game/claim" | "/api/game/start" | "/api/game/play" | "/api/checkout" | "/auth/login" | "/auth/*" | "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/gamification-staging" | "/app/integrations" | "/app/integrations/klaviyo/disconnect" | "/app/integrations/klaviyo/sync" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy" | "/app/*";
   };
   "routes/webhooks.customers.data_request.tsx": {
     id: "routes/webhooks.customers.data_request";
@@ -115,6 +130,10 @@ type RouteFiles = {
   "routes/webhooks.app.orders.cancelled.tsx": {
     id: "routes/webhooks.app.orders.cancelled";
     page: "/webhooks/app/orders/cancelled";
+  };
+  "routes/integrations.klaviyo.connect/route.tsx": {
+    id: "routes/integrations.klaviyo.connect";
+    page: "/integrations/klaviyo/connect";
   };
   "routes/webhooks.app.refunds.create.tsx": {
     id: "routes/webhooks.app.refunds.create";
@@ -143,6 +162,10 @@ type RouteFiles = {
   "routes/api.checkout-progress.tsx": {
     id: "routes/api.checkout-progress";
     page: "/api/checkout-progress";
+  };
+  "routes/auth.klaviyo.callback/route.tsx": {
+    id: "routes/auth.klaviyo.callback";
+    page: "/auth/klaviyo/callback";
   };
   "routes/webhooks.shop.redact.tsx": {
     id: "routes/webhooks.shop.redact";
@@ -178,7 +201,7 @@ type RouteFiles = {
   };
   "routes/app.tsx": {
     id: "routes/app";
-    page: "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/gamification-staging" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy" | "/app/*";
+    page: "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/gamification-staging" | "/app/integrations" | "/app/integrations/klaviyo/disconnect" | "/app/integrations/klaviyo/sync" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy" | "/app/*";
   };
   "routes/app.create-gamification-campaign/route.tsx": {
     id: "routes/app.create-gamification-campaign";
@@ -195,6 +218,18 @@ type RouteFiles = {
   "routes/app.gamification-staging/route.ts": {
     id: "routes/app.gamification-staging";
     page: "/app/gamification-staging";
+  };
+  "routes/app.integrations/route.tsx": {
+    id: "routes/app.integrations";
+    page: "/app/integrations" | "/app/integrations/klaviyo/disconnect" | "/app/integrations/klaviyo/sync";
+  };
+  "routes/app.integrations.klaviyo.disconnect/route.tsx": {
+    id: "routes/app.integrations.klaviyo.disconnect";
+    page: "/app/integrations/klaviyo/disconnect";
+  };
+  "routes/app.integrations.klaviyo.sync/route.tsx": {
+    id: "routes/app.integrations.klaviyo.sync";
+    page: "/app/integrations/klaviyo/sync";
   };
   "routes/app.dashboard/route.tsx": {
     id: "routes/app.dashboard";
@@ -230,6 +265,7 @@ type RouteModules = {
   "root": typeof import("./app/root.tsx");
   "routes/webhooks.customers.data_request": typeof import("./app/routes/webhooks.customers.data_request.tsx");
   "routes/webhooks.app.orders.cancelled": typeof import("./app/routes/webhooks.app.orders.cancelled.tsx");
+  "routes/integrations.klaviyo.connect": typeof import("./app/routes/integrations.klaviyo.connect/route.tsx");
   "routes/webhooks.app.refunds.create": typeof import("./app/routes/webhooks.app.refunds.create.tsx");
   "routes/webhooks.app.orders.create": typeof import("./app/routes/webhooks.app.orders.create.tsx");
   "routes/webhooks.app.scopes_update": typeof import("./app/routes/webhooks.app.scopes_update.tsx");
@@ -237,6 +273,7 @@ type RouteModules = {
   "routes/webhooks.app.uninstalled": typeof import("./app/routes/webhooks.app.uninstalled.tsx");
   "routes/api.cron.sync-analytics": typeof import("./app/routes/api.cron.sync-analytics.tsx");
   "routes/api.checkout-progress": typeof import("./app/routes/api.checkout-progress.tsx");
+  "routes/auth.klaviyo.callback": typeof import("./app/routes/auth.klaviyo.callback/route.tsx");
   "routes/webhooks.shop.redact": typeof import("./app/routes/webhooks.shop.redact.tsx");
   "routes/api.game.claim": typeof import("./app/routes/api.game.claim.tsx");
   "routes/api.game.start": typeof import("./app/routes/api.game.start.tsx");
@@ -250,6 +287,9 @@ type RouteModules = {
   "routes/app.gamification-campaign.$id": typeof import("./app/routes/app.gamification-campaign.$id/route.tsx");
   "routes/app.gamification-campaigns": typeof import("./app/routes/app.gamification-campaigns/route.tsx");
   "routes/app.gamification-staging": typeof import("./app/routes/app.gamification-staging/route.ts");
+  "routes/app.integrations": typeof import("./app/routes/app.integrations/route.tsx");
+  "routes/app.integrations.klaviyo.disconnect": typeof import("./app/routes/app.integrations.klaviyo.disconnect/route.tsx");
+  "routes/app.integrations.klaviyo.sync": typeof import("./app/routes/app.integrations.klaviyo.sync/route.tsx");
   "routes/app.dashboard": typeof import("./app/routes/app.dashboard/route.tsx");
   "routes/app.settings": typeof import("./app/routes/app.settings/route.tsx");
   "routes/app.support": typeof import("./app/routes/app.support/route.tsx");

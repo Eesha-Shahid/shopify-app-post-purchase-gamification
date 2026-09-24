@@ -6,6 +6,7 @@
     "dev": "shopify app dev",
     "dev:prod": "node scripts/dev-prod.cjs",
     "dev:staging": "node scripts/dev-staging.cjs",
+    "dev:local": "node scripts/dev-local.cjs",
     "config:link": "shopify app config link",
     "generate": "shopify app generate",
     "deploy": "shopify app deploy",
