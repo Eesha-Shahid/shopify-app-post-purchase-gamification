@@ -98,6 +98,21 @@ export const loader: LoaderFunction = async ({
         }
         return prepareSuccessResponse(null, "No Active Campaign Currently");
       }
+      case BlockHandle.CartProgress: {
+        const [activeCampaign] = await resolveAll([
+          getActiveGamificationCampaign(session.shop),
+        ]);
+        if (activeCampaign.error) throw new Error(activeCampaign.error);
+
+        if (!activeCampaign.data) {
+          return prepareSuccessResponse(null, "No Active Campaign Currently");
+        }
+
+        return prepareSuccessResponse(
+          { creditPerAmount: activeCampaign.data.creditPerAmount },
+          "Cart Progress Data Fetched Successfully",
+        );
+      }
       default:
         error(ctx, errMsg, `"Unknown Block Type" ${400} ${getStatusText(400)}`);
         return prepareFailedResponse("Unknown Block Type", null, 400);
