@@ -51,6 +51,11 @@
     0%, 100% { opacity: 0.4; }
     50% { opacity: 1; }
   }
+
+  .gamification-cart-progress__link {
+    text-decoration: underline;
+    cursor: pointer;
+  }
 </style>
 
 <div class="gamification-cart-progress-wrapper">
@@ -123,7 +128,7 @@
         const amountToNext = remainder === 0 ? creditPerAmount : creditPerAmount - remainder;
         const creditWord = creditsEarned === 1 ? 'game credit' : 'game credits';
 
-        return `You have earned <strong>${creditsEarned}</strong> ${creditWord}. Add <strong>$${amountToNext.toFixed(2)}</strong> more to get an additional credit, for more chances to win amazing prizes.`;
+        return `You have earned <strong>${creditsEarned}</strong> ${creditWord}. Add <strong>$${amountToNext.toFixed(2)}</strong> more to get an additional credit, for more chances to <span class="gamification-cart-progress__link" data-open-prizes>win amazing prizes</span>.`;
       }
 
       function updateDisplay(cartTotal) {
@@ -153,6 +158,25 @@
           updateDisplay(cartTotal);
         }
       }
+
+      // Opens the prize modal from the Icon Widget embed, if it's on the
+      // page. Icon Widget is a separate app embed that may or may not be
+      // enabled — if its modal elements aren't present, this just does
+      // nothing rather than erroring.
+      function openPrizesModal() {
+        const popup = document.getElementById('icon-popup');
+        const overlay = document.getElementById('icon-popup-overlay');
+        if (!popup || !overlay) return;
+
+        popup.classList.add('active');
+        overlay.style.display = 'block';
+      }
+
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('[data-open-prizes]')) {
+          openPrizesModal();
+        }
+      });
 
       await initialRender();
       setInterval(pollForChanges, 1500);
