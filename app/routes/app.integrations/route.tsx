@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { LoaderFunctionArgs } from "react-router";
 import { useLoaderData, useFetcher } from "react-router";
 import { PageLayout } from "app/components";
@@ -82,32 +82,40 @@ export default function Integrations() {
     );
   };
 
-  const handleKlaviyoDisconnect = () => {
-    const formData = new FormData();
-    formData.append("action", "disconnect");
-    disconnectFetcher.submit(formData, {
-      method: "post",
-      action: "/app/integrations/klaviyo/disconnect",
-    });
+  const handleDisconnect = () => {
+    disconnectFetcher.submit(
+      {},
+      { method: "post", action: "/app/integrations/klaviyo/disconnect" },
+    );
   };
 
   const handleToggleEvent = (key: string, next: boolean) => {
-    // TODO backend: persist this preference (update Integration.metadata).
     setKlaviyo((prev) => ({
       ...prev,
       events: prev.events.map((e) => (e.key === key ? { ...e, enabled: next } : e)),
     }));
   };
 
-  // Once the disconnect action succeeds, drop back to the disconnected
-  // state locally so the UI updates immediately without a full reload.
-  if (disconnectFetcher.data?.success && klaviyo.connected) {
-    setKlaviyo({
-      connected: false,
-      accountName: null,
-      events: DEFAULT_EVENTS.map((e) => ({ ...e, enabled: true })),
-    });
-  }
+  // Properly react to the disconnect fetcher completing, rather than
+  // checking fetcher.data inline during render — that pattern doesn't
+  // reliably re-render, and doesn't close the modal either.
+  useEffect(() => {
+    if (disconnectFetcher.data?.success) {
+      setKlaviyo({
+        connected: false,
+        accountName: null,
+        events: DEFAULT_EVENTS.map((e) => ({ ...e, enabled: true })),
+      });
+
+      // Close the modal explicitly — Polaris's s-modal is closed via
+      // its own command mechanism, same pattern used for delete-modal
+      // elsewhere in this app.
+      const modal = document.getElementById("integration-modal-klaviyo");
+      if (modal) {
+        (modal as any).hide?.();
+      }
+    }
+  }, [disconnectFetcher.data]);
 
   return (
     <PageLayout title="Integrations">
@@ -127,7 +135,7 @@ export default function Integrations() {
                 events={klaviyo.events}
                 isDisconnecting={isDisconnecting}
                 onToggleEvent={handleToggleEvent}
-                onDisconnect={handleKlaviyoDisconnect}
+                onDisconnect={handleDisconnect}
               />
             ) : null
           }
