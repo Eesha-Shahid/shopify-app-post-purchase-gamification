@@ -102,7 +102,7 @@
 
     async function fetchCreditPerAmount() {
       try {
-        const response = await fetch('/apps/gamification-staging?block=cart_progress');
+        const response = await fetch('/apps/proxy?block=cart_progress');
         const result = await response.json();
         if (result?.data?.creditPerAmount) {
           creditPerAmount = Number(result.data.creditPerAmount);
