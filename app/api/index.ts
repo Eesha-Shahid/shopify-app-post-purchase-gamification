@@ -26,6 +26,7 @@ import {
   getAverageOrderValue,
   getRevenueDistribution,
   addFreeProductsToOrder,
+  getCustomerDetails
 } from "./order.server";
 
 import {
@@ -60,6 +61,7 @@ import { getDashboardMetrics } from "./analytics.server";
 import { deleteFiles, uploadFile } from "./file.server";
 import { getPrizeByID, getPrizesByCampaignID } from "./prize.server";
 import { initializeWebhooks } from "./webhooks.server";
+import { fetchKlaviyoAccountInfo, getValidAccessToken, postEventWithRetry, revokeKlaviyoToken, sendKlaviyoEvent, seedKlaviyoMetrics, getKlaviyoMetricIds, getFlowInstallStatus } from "./klaviyo.server";
 
 export {
   // Product
@@ -101,6 +103,7 @@ export {
   // Order
   getOrderByID,
   getOrdersList,
+  getCustomerDetails,
   getRevenueDistribution,
   getAverageOrderValue,
   addFreeProductsToOrder,
@@ -130,4 +133,14 @@ export {
   getWidgetSettings,
   createWidgetSettings,
   updateWidgetSettings,
+
+  // Klaviyo
+  fetchKlaviyoAccountInfo,
+  getValidAccessToken,
+  revokeKlaviyoToken,
+  postEventWithRetry,
+  sendKlaviyoEvent,
+  seedKlaviyoMetrics,
+  getKlaviyoMetricIds,
+  getFlowInstallStatus
 };

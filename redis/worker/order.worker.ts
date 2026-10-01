@@ -13,6 +13,7 @@ import {
 
 import { log, error } from "app/utils/logger";
 import db from "app/db.server";
+import { sendKlaviyoEvent } from "app/api/klaviyo.server";
 
 const worker = new Worker<OrderJobData>(
   "orders",
@@ -115,26 +116,56 @@ const worker = new Worker<OrderJobData>(
     }
 
     let emailQueued = false;
+
     if (!alreadyExisted && contactEmail) {
       const [shopResponse] = await resolveAll([getShopDetails(context)]);
       log(ctx, "getShopDetails result", {
         orderID,
         error: shopResponse.error ?? null,
       });
+
       if (!shopResponse.error) {
-        await emailQueue.add("gamification-link", {
-          type: "gamification-link",
-          recipient: { name: billingName ?? "there", email: contactEmail },
-          sender: { name: shopResponse.data.name },
-          link: buildGameLink(context.shop, gameToken, hmac),
-        } as EmailJobData);
-        emailQueued = true;
-        log(ctx, "Email job queued", { orderID, contactEmail });
+        // Klaviyo owns this email once connected — Resend is the
+        // fallback for shops that haven't connected it.
+        const klaviyoIntegration = await db.integration.findUnique({
+          where: { shop_provider: { shop: context.shop, provider: "KLAVIYO" } },
+        });
+        const useKlaviyo = !!klaviyoIntegration;
+
+        if (useKlaviyo) {
+          await sendKlaviyoEvent(context.shop, {
+            eventName: "Credits Earned",
+            email: contactEmail,
+            uniqueId: `${orderID}-credits-earned`,
+            properties: {
+              "Order ID": orderID,
+              "Order Number": orderNumber,
+              "Order Amount": Number(spentAmount),
+              "New Balance": remainingCredit,
+              "Store Name": shopResponse.data.name,
+              "Customer Name": billingName ?? null,
+              "Game Link": buildGameLink(context.shop, gameToken, hmac),
+            },
+            profileProperties: {
+              "ShopXR Points Balance": remainingCredit,
+            },
+          });
+          log(ctx, "Credits Earned sent via Klaviyo", { orderID, contactEmail });
+        } else {
+          await emailQueue.add("gamification-link", {
+            type: "gamification-link",
+            recipient: { name: billingName ?? "there", email: contactEmail },
+            sender: { name: shopResponse.data.name },
+            link: buildGameLink(context.shop, gameToken, hmac),
+          } as EmailJobData);
+          emailQueued = true;
+          log(ctx, "Email job queued via Resend", { orderID, contactEmail });
+        }
       } else {
         error(ctx, "getShopDetails failed, email not sent", shopResponse.error);
       }
     } else {
-      log(ctx, "Skipped email queue", {
+      log(ctx, "Skipped Credits Earned email", {
         orderID,
         alreadyExisted,
         hasContactEmail: !!contactEmail,

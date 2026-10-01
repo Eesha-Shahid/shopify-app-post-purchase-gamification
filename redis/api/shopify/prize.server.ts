@@ -145,7 +145,6 @@ const addPrizeNoteToOrder = async (
         ? newNote.trim() + "\n\n" + prizeBlock
         : prizeBlock;
     }
-    console.log({ newNote })
 
     const [updateNoteResponse] = await resolveAll([
       updateOrderNote(context, orderID, newNote),
