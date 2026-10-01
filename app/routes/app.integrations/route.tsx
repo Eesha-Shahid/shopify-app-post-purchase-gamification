@@ -110,7 +110,7 @@ export default function Integrations() {
     // this fails with a missing-shop App Bridge error, since connect
     // needs a plain top-level navigation, not an embedded-context request.
     window.open(
-      `${window.location.origin}/integrations/klaviyo/connect?shop=${shop}&token=${connectToken}`,
+      `${window.location.origin}/app/integrations/klaviyo/connect?shop=${shop}&token=${connectToken}`,
       "_top",
     );
   };
