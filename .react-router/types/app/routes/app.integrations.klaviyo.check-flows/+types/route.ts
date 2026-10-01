@@ -5,7 +5,7 @@ import type { GetInfo, GetAnnotations } from "react-router/internal";
 type Module = typeof import("../route.js")
 
 type Info = GetInfo<{
-  file: "routes/integrations.klaviyo.connect/route.tsx",
+  file: "routes/app.integrations.klaviyo.check-flows/route.tsx",
   module: Module
 }>
 
@@ -13,7 +13,13 @@ type Matches = [{
   id: "root";
   module: typeof import("../../../root.js");
 }, {
-  id: "routes/integrations.klaviyo.connect";
+  id: "routes/app";
+  module: typeof import("../../app.js");
+}, {
+  id: "routes/app.integrations";
+  module: typeof import("../../app.integrations/route.js");
+}, {
+  id: "routes/app.integrations.klaviyo.check-flows";
   module: typeof import("../route.js");
 }];
 

@@ -179,10 +179,7 @@ model Integration {
 
   accessTokenEncrypted  String
   refreshTokenEncrypted String?
-  accountName           String?
-
-  // Provider-specific extras that don't fit the shared columns above
-  metadata Json?
+  metadata               Json?
 
   connectedAt DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -190,6 +187,7 @@ model Integration {
   @@unique([shop, provider])
   @@index([shop])
 }
+
 model IntegrationOAuthState {
   id           String               @id @default(cuid())
   shop         String

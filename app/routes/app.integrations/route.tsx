@@ -6,32 +6,9 @@ import { IntegrationCard } from "app/components/integrations/IntegrationCard";
 import { KlaviyoSettings } from "app/components/integrations/KlaviyoSettings";
 import { authenticate } from "app/shopify.server";
 import db from "app/db.server";
-
-interface KlaviyoEventPreference {
-  key: string;
-  name: string;
-  description: string;
-  enabled: boolean;
-}
-
-interface KlaviyoConnectionState {
-  connected: boolean;
-  accountName: string | null;
-  events: KlaviyoEventPreference[];
-}
-
-const DEFAULT_EVENTS: Omit<KlaviyoEventPreference, "enabled">[] = [
-  {
-    key: "credits_earned",
-    name: "Credits Earned",
-    description: "Sent when a customer earns game credits from an order.",
-  },
-  {
-    key: "prize_won",
-    name: "Prize Won",
-    description: "Sent when a customer wins a prize while playing.",
-  },
-];
+import { signConnectToken,  } from "app/utils/klaviyo-integration.server";
+import { isFlowLiveAndActive, KlaviyoFlowTrigger } from "app/utils";
+import { getFlowInstallStatus } from "app/api";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
@@ -42,80 +19,109 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
   if (!integration) {
     return {
+      shop: session.shop,
+      connectToken: signConnectToken(session.shop),
       klaviyo: {
         connected: false,
-        accountName: null,
-        events: DEFAULT_EVENTS.map((e) => ({ ...e, enabled: true })),
-      } satisfies KlaviyoConnectionState,
+        organizationName: null,
+        contactName: null,
+        contactEmail: null,
+        creditsEarnedInstalled: false,
+        prizeWonInstalled: false,
+      },
     };
   }
 
-  const metadata = (integration.metadata as { eventPreferences?: Record<string, boolean> }) ?? {};
-  const eventPreferences = metadata.eventPreferences ?? {};
+  const metadata =
+    (integration.metadata as {
+      accountInfo?: {
+        organizationName: string | null;
+        contactName: string | null;
+        contactEmail: string | null;
+      };
+    }) ?? {};
+
+  const flowStatus = await getFlowInstallStatus(session.shop);
 
   return {
+    shop: session.shop,
+    connectToken: signConnectToken(session.shop),
     klaviyo: {
       connected: true,
-      accountName: integration.accountName ?? "Klaviyo account",
-      events: DEFAULT_EVENTS.map((e) => ({
-        ...e,
-        enabled: eventPreferences[e.key] ?? true,
-      })),
-    } satisfies KlaviyoConnectionState,
+      organizationName: metadata.accountInfo?.organizationName ?? "Klaviyo account",
+      contactName: metadata.accountInfo?.contactName ?? null,
+      contactEmail: metadata.accountInfo?.contactEmail ?? null,
+      creditsEarnedInstalled: flowStatus ? isFlowLiveAndActive(flowStatus.creditsEarned) : false,
+      prizeWonInstalled: flowStatus ? isFlowLiveAndActive(flowStatus.prizeWon) : false,
+    },
   };
 };
 
 export default function Integrations() {
-  const { klaviyo: initialKlaviyo } = useLoaderData<typeof loader>();
+  const { klaviyo, shop, connectToken } = useLoaderData<typeof loader>();
   const disconnectFetcher = useFetcher();
+  const flowStatusFetcher = useFetcher<{
+    success?: boolean;
+    error?: string;
+    status?: {
+      creditsEarned: KlaviyoFlowTrigger[];
+      prizeWon: KlaviyoFlowTrigger[];
+    };
+  }>();
 
-  const [klaviyo, setKlaviyo] = useState<KlaviyoConnectionState>(initialKlaviyo);
-  const [isConnecting, setIsConnecting] = useState(false);
+  const [connectionState, setConnectionState] = useState(klaviyo);
 
   const isDisconnecting = disconnectFetcher.state !== "idle";
 
+  useEffect(() => {
+    setConnectionState(klaviyo);
+  }, [
+    klaviyo.connected,
+    klaviyo.contactName,
+    klaviyo.contactEmail,
+    klaviyo.creditsEarnedInstalled,
+    klaviyo.prizeWonInstalled,
+  ]);
+
+  // Re-checks live flow status every time the modal is opened, rather
+  // than trusting whatever the page loader returned on initial load,
+  // which can go stale if the merchant fixes something in Klaviyo and
+  // comes straight back to this page to check.
+  useEffect(() => {
+    if (flowStatusFetcher.data?.success && flowStatusFetcher.data.status) {
+      const { creditsEarned, prizeWon } = flowStatusFetcher.data.status;
+      setConnectionState((prev) => ({
+        ...prev,
+        creditsEarnedInstalled: isFlowLiveAndActive(creditsEarned),
+        prizeWonInstalled: isFlowLiveAndActive(prizeWon),
+      }));
+    }
+  }, [flowStatusFetcher.data]);
+
+  const handleManageOpen = () => {
+    flowStatusFetcher.submit(
+      {},
+      { method: "post", action: "/app/integrations/klaviyo/check-flows" },
+    );
+  };
+
   const handleKlaviyoConnect = () => {
-    const shop = new URLSearchParams(window.location.search).get("shop");
+    // Deliberately outside the app.* route tree — nested under app.tsx,
+    // this fails with a missing-shop App Bridge error, since connect
+    // needs a plain top-level navigation, not an embedded-context request.
     window.open(
-      `${window.location.origin}/integrations/klaviyo/connect?shop=${shop}`,
+      `${window.location.origin}/integrations/klaviyo/connect?shop=${shop}&token=${connectToken}`,
       "_top",
     );
   };
 
   const handleDisconnect = () => {
-    disconnectFetcher.submit(
-      {},
-      { method: "post", action: "/app/integrations/klaviyo/disconnect" },
-    );
+    const formData = new FormData();
+    disconnectFetcher.submit(formData, {
+      method: "post",
+      action: "/app/integrations/klaviyo/disconnect",
+    });
   };
-
-  const handleToggleEvent = (key: string, next: boolean) => {
-    setKlaviyo((prev) => ({
-      ...prev,
-      events: prev.events.map((e) => (e.key === key ? { ...e, enabled: next } : e)),
-    }));
-  };
-
-  // Properly react to the disconnect fetcher completing, rather than
-  // checking fetcher.data inline during render — that pattern doesn't
-  // reliably re-render, and doesn't close the modal either.
-  useEffect(() => {
-    if (disconnectFetcher.data?.success) {
-      setKlaviyo({
-        connected: false,
-        accountName: null,
-        events: DEFAULT_EVENTS.map((e) => ({ ...e, enabled: true })),
-      });
-
-      // Close the modal explicitly — Polaris's s-modal is closed via
-      // its own command mechanism, same pattern used for delete-modal
-      // elsewhere in this app.
-      const modal = document.getElementById("integration-modal-klaviyo");
-      if (modal) {
-        (modal as any).hide?.();
-      }
-    }
-  }, [disconnectFetcher.data]);
 
   return (
     <PageLayout title="Integrations">
@@ -125,16 +131,17 @@ export default function Integrations() {
           name="Klaviyo"
           description="Send customer events to Klaviyo and trigger emails when customers earn credits or win prizes."
           logoUrl="/assets/logos/klaviyo-logo.png"
-          connected={klaviyo.connected}
-          connecting={isConnecting}
+          connected={connectionState.connected}
           onConnect={handleKlaviyoConnect}
+          onManageOpen={handleManageOpen}
           manageContent={
-            klaviyo.connected && klaviyo.accountName ? (
+            connectionState.connected ? (
               <KlaviyoSettings
-                accountName={klaviyo.accountName}
-                events={klaviyo.events}
+                organizationName={connectionState.organizationName}
+                contactEmail={connectionState.contactEmail}
+                creditsEarnedInstalled={connectionState.creditsEarnedInstalled}
+                prizeWonInstalled={connectionState.prizeWonInstalled}
                 isDisconnecting={isDisconnecting}
-                onToggleEvent={handleToggleEvent}
                 onDisconnect={handleDisconnect}
               />
             ) : null

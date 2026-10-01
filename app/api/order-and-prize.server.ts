@@ -28,6 +28,8 @@ import {
   createGameSession,
   getActiveGamificationCampaign,
   checkGamificationCampaignExpiryStatus,
+  getCustomerDetails,
+  sendKlaviyoEvent
 } from "app/api";
 import { emailQueue, cartQueue, noteQueue } from "redis/queue";
 import { CartJobData, EmailJobData, NoteJobData } from "redis/types";
@@ -223,6 +225,7 @@ const getOrderAndPrizeByToken = async (shop: string, token: string) => {
       {
         id: Number(data?.id),
         order: { orderNumber: Number(data.orderNumber) },
+        customerID: Number(data.customerID),
         campaignID: data.campaignID,
         creditPerAmount: data.campaign?.creditPerAmount,
         selectedGame: data.campaign?.gameType,
@@ -400,7 +403,7 @@ const claimGamePrize = async (
   context: Omit<ShopContext, "accessToken"> & {
     accessToken: string | undefined;
   },
-  orderAndPrize: IOrderAndPrize & { campaignID: number },
+  orderAndPrize: IOrderAndPrize & { campaignID: number; customerID: number },
   gameType: number,
   sessionID: string,
 ): Promise<Response> => {
@@ -530,6 +533,7 @@ const claimGamePrize = async (
             winningProbabilityValue: updatedCampaign.playCount,
             deletedAt: null,
           },
+          include: { imageFile: true }
         });
         wonPrize = creditPrize ?? null;
 
@@ -540,6 +544,7 @@ const claimGamePrize = async (
               winningProbabilityMode: 1,
               deletedAt: null,
             },
+            include: { imageFile: true }
           });
 
           const totalWeight = weightedPrizes.reduce(
@@ -567,7 +572,7 @@ const claimGamePrize = async (
             message: "Better luck next time!",
             type: 4,
             discountCode: null,
-            products: []
+            products: [],
           };
         }
 
@@ -605,6 +610,7 @@ const claimGamePrize = async (
               message: wonPrize?.message,
               type: wonPrize?.type,
               discountCode: wonPrize?.discountCode,
+              imageUrl: getFileUrl((wonPrize as unknown as IPrize).imageFile),
             },
             remainingCredit: updatedOrder.remainingCredit,
           },
@@ -616,6 +622,45 @@ const claimGamePrize = async (
       },
       { timeout: 120000 },
     );
+
+    if (txResult.gameDetails.prize.type === 1 || txResult.gameDetails.prize.type === 3) {
+      // Klaviyo owns this email once connected — if it isn't, skip the
+      // customer lookup entirely rather than fetching it for nothing,
+      // handlePrizeFullfilment already queued the Resend fallback inside
+      // the transaction above.
+      const klaviyoIntegration = await db.integration.findUnique({
+        where: { shop_provider: { shop: context.shop, provider: "KLAVIYO" } },
+      });
+
+      if (klaviyoIntegration) {
+        const { email: customerEmail, name: customerName } = await getCustomerDetails(
+          context.shop,
+          Number(orderAndPrize.customerID),
+        );
+
+        if (customerEmail) {
+          const prize = txResult.gameDetails.prize;
+          sendKlaviyoEvent(context.shop, {
+            eventName: "Prize Won",
+            email: customerEmail,
+            uniqueId: `${sessionID}-prize-won`,
+            properties: {
+              "Prize Type": prize.type,
+              "Prize Name": prize.name,
+              "Prize Message": prize.message ?? null,
+              "Discount Code": prize.type === 1 ? prize.discountCode : null,
+              "Order Number": orderAndPrize.order.orderNumber,
+              "Prize Image": prize.imageUrl ?? null,
+              "Customer Name": customerName ?? null,
+            },
+            profileProperties: {
+              "ShopXR Last Prize Won": prize.name,
+              "ShopXR Points Balance": txResult.gameDetails.remainingCredit,
+            },
+          });
+        }
+      }
+    }
 
     return prepareSuccessResponse(
       {
@@ -660,6 +705,13 @@ const handlePrizeFullfilment = async (
   try {
     if (!context.shop) throw new HttpError("Unauthorized Access", 401);
 
+    // Klaviyo owns the "you won" email once connected — Resend is the
+    // fallback for shops that haven't connected it, so we don't double-send.
+    const klaviyoIntegration = await db.integration.findUnique({
+      where: { shop_provider: { shop: context.shop, provider: "KLAVIYO" } },
+    });
+    const useKlaviyo = !!klaviyoIntegration;
+
     let name = null;
     let emailQueued = null;
     let noteQueued = null;
@@ -694,26 +746,27 @@ const handlePrizeFullfilment = async (
 
     switch (type) {
       case 1: {
-        await measure("Discount Code", async () => {
-          emailQueue.add(
-            "discount-code",
-            {
-              type: "discount_code",
-              orderID,
-              context: { ...context, name },
-              prize: {
-                discountCode: discountCode ?? "",
-                message: message ?? undefined,
-              },
-            } as EmailJobData,
-            {
-              attempts: 3,
-              backoff: { type: "exponential", delay: 2000 },
-            },
-          );
-          emailQueued = true;
-          success = true;
-        });
+        if (!useKlaviyo) {
+          await measure("Discount Code", async () => {
+            emailQueue.add(
+              "discount-code",
+              {
+                type: "discount_code",
+                orderID,
+                context: { ...context, name },
+                prize: {
+                  discountCode: discountCode ?? "",
+                  message: message ?? undefined,
+                },
+              } as EmailJobData,
+              { attempts: 3, backoff: { type: "exponential", delay: 2000 } },
+            );
+            emailQueued = true;
+            success = true;
+          });
+        } else {
+          success = true; // Klaviyo event handles the email, this step just confirms fulfillment logic completed
+        }
         break;
       }
       case 2: {
@@ -739,23 +792,25 @@ const handlePrizeFullfilment = async (
       }
       case 3: {
         await measure("Custom Prize", async () => {
-          emailQueue.add(
-            "custom-prize",
-            {
-              type: "custom_prize",
-              orderID,
-              context: { ...context, name },
-              prize: {
-                name: prize.name,
-                message: prize.message ?? undefined,
-                image: getFileUrl((prize as unknown as IPrize).imageFile),
-              },
-            } as EmailJobData,
-            {
-              attempts: 3,
-              backoff: { type: "exponential", delay: 2000 },
-            },
-          );
+          if (!useKlaviyo) {
+            emailQueue.add(
+              "custom-prize",
+              {
+                type: "custom_prize",
+                orderID,
+                context: { ...context, name },
+                prize: {
+                  name: prize.name,
+                  message: prize.message ?? undefined,
+                  image: getFileUrl((prize as unknown as IPrize).imageFile),
+                },
+              } as EmailJobData,
+              { attempts: 3, backoff: { type: "exponential", delay: 2000 } },
+            );
+            emailQueued = true;
+          }
+          // Order note is internal record-keeping, not customer-facing —
+          // stays independent of which email provider is active.
           noteQueue.add(
             "add-prize-note",
             {
@@ -767,7 +822,6 @@ const handlePrizeFullfilment = async (
               backoff: { type: "exponential", delay: 2000 },
             },
           );
-          emailQueued = true;
           noteQueued = true;
           success = true;
         });

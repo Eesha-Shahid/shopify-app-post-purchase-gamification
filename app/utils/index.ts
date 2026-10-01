@@ -361,3 +361,14 @@ export function replaceFilesForCompare(value: unknown): unknown {
   }
   return value;
 }
+
+export interface KlaviyoFlowTrigger {
+  id: string;
+  name: string;
+  status: 'live' | 'manual' | 'draft';
+  archived: boolean;
+}
+
+export function isFlowLiveAndActive(flows: KlaviyoFlowTrigger[]): boolean {
+  return flows.some((f) => f.status === "live" && !f.archived);
+}

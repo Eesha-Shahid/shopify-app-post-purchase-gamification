@@ -1,7 +1,8 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
 import db from "app/db.server";
-import { encrypt, fetchKlaviyoAccountName } from "app/utils/klaviyo-integration.server";
+import { encrypt } from "app/utils/klaviyo-integration.server";
+import { fetchKlaviyoAccountInfo, seedKlaviyoMetrics } from "app/api";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
@@ -56,8 +57,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
     const tokens = await tokenResponse.json();
     console.log("[klaviyo callback] got tokens, keys:", Object.keys(tokens));
+    console.log("[klaviyo callback] access token:", tokens.access_token);
 
-    const accountName = await fetchKlaviyoAccountName(tokens.access_token);
+    const accountInfo = await fetchKlaviyoAccountInfo(tokens.access_token);
 
     await db.integration.upsert({
       where: { shop_provider: { shop: stateRow.shop, provider: "KLAVIYO" } },
@@ -66,14 +68,19 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         provider: "KLAVIYO",
         accessTokenEncrypted: encrypt(tokens.access_token),
         refreshTokenEncrypted: encrypt(tokens.refresh_token),
-        accountName,
-        metadata: { eventPreferences: { credits_earned: true, prize_won: true } },
+        metadata: { accountInfo },
       },
       update: {
         accessTokenEncrypted: encrypt(tokens.access_token),
         refreshTokenEncrypted: encrypt(tokens.refresh_token),
+        metadata: { accountInfo },
       },
     });
+
+    // Fire placeholder events so both metrics exist immediately, so the
+    // merchant can select them as flow triggers right away instead of
+    // waiting for a real order or prize win.
+    await seedKlaviyoMetrics(tokens.access_token);
   
     // Send the browser back into the embedded app. Shopify's admin will
     // reload it inside the iframe correctly from this top-level URL.

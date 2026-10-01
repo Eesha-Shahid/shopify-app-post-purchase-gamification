@@ -13,6 +13,7 @@ import { HttpError } from "app/utils/error";
 import { GET_ORDER, GET_ORDERS_LIST } from "./shopify/query";
 import { addVariantsToOrder } from "./shopify/shopify.server";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
+import { unauthenticated } from "app/shopify.server";
 
 const getOrderByID = async (
   admin: AdminApiContext,
@@ -47,6 +48,33 @@ const getOrderByID = async (
     return prepareFailedResponse(error, `Failed to Fetch Order ${orderID}`);
   }
 };
+
+async function getCustomerDetails(
+  shop: string,
+  customerID: number,
+): Promise<{ email: string | null; name: string | null }> {
+  try {
+    const { admin } = await unauthenticated.admin(shop);
+    const response = await admin.graphql(
+      `#graphql
+      query GetCustomerDetails($id: ID!) {
+        customer(id: $id) {
+          email
+          firstName
+        }
+      }`,
+      { variables: { id: `gid://shopify/Customer/${customerID}` } },
+    );
+    const result = await response.json();
+    return {
+      email: result.data?.customer?.email ?? null,
+      name: result.data?.customer?.firstName ?? null,
+    };
+  } catch (err) {
+    console.error(`[shopify] Failed to fetch customer details for ${customerID}:`, err);
+    return { email: null, name: null };
+  }
+}
 
 const getOrdersList = async (
   admin: AdminApiContext,
@@ -211,4 +239,5 @@ export {
   getRevenueDistribution,
   getAverageOrderValue,
   addFreeProductsToOrder,
+  getCustomerDetails
 };

@@ -31,11 +31,6 @@ const ScratchGame: React.FC = () => {
     return () => window.removeEventListener("resize", setVH);
   }, []);
 
-  useEffect(() => {
-    console.log({ gameState, gameSession })
-  }, [gameState, gameSession])
-  
-
   const InstructionModal = () => (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-[300]">
       <div className="bg-[#232323] text-white p-10 rounded-2xl md:rounded-4xl max-w-lg w-full flex flex-col gap-3 max-h-[70vh] overflow-y-auto">

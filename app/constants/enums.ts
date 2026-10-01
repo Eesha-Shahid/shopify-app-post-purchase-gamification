@@ -355,3 +355,9 @@ export enum FilterType {
   Active = "active",
   Ended = "ended"
 }
+
+export enum KlaviyoFlowStatusType {
+  Live = 'live',
+  Draft = 'draft',
+  Manual = 'manual'
+}

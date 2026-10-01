@@ -1,14 +1,15 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
 import db from "app/db.server";
-import { generateCodeVerifier, generateCodeChallenge } from "app/utils/klaviyo-integration.server";
+import { generateCodeVerifier, generateCodeChallenge, verifyConnectToken } from "app/utils/klaviyo-integration.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const url = new URL(request.url);
   const shop = url.searchParams.get("shop");
+  const token = url.searchParams.get("token");
 
-  if (!shop) {
-    return new Response("Missing shop parameter", { status: 400 });
+  if (!shop || !token || !verifyConnectToken(shop, token)) {
+    return new Response("Invalid or expired connect request", { status: 403 });
   }
 
   // Confirm this shop actually has a real, installed session before
@@ -37,7 +38,10 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   authorizeUrl.searchParams.set("response_type", "code");
   authorizeUrl.searchParams.set("client_id", process.env.KLAVIYO_CLIENT_ID!);
   authorizeUrl.searchParams.set("redirect_uri", process.env.KLAVIYO_REDIRECT_URI!);
-  authorizeUrl.searchParams.set("scope", "accounts:read events:write profiles:read");
+  authorizeUrl.searchParams.set(
+    "scope",
+    "accounts:read events:write profiles:read metrics:read flows:read",
+  );
   authorizeUrl.searchParams.set("state", state);
   authorizeUrl.searchParams.set("code_challenge_method", "S256");
   authorizeUrl.searchParams.set("code_challenge", codeChallenge);
