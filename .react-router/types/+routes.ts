@@ -66,6 +66,9 @@ type Pages = {
       "*": string;
     };
   };
+  "/health": {
+    params: {};
+  };
   "/app": {
     params: {};
   };
@@ -192,6 +195,10 @@ type RouteFiles = {
   "routes/auth.$/route.tsx": {
     id: "routes/auth.$";
     page: "/auth/*";
+  };
+  "routes/health.tsx": {
+    id: "routes/health";
+    page: "/health";
   };
   "routes/_index/route.tsx": {
     id: "routes/_index";
