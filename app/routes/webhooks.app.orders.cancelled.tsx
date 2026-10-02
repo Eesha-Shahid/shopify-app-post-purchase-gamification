@@ -37,7 +37,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       },
     );
 
-    log(ctx, "Cancellation queued for processing", { shop, orderID });
+    log(ctx, "Cancellation queued for processing", { shop, orderID, orderNumber: payload.order_number });
     return new Response(null, { status: 200 });
   } catch (err) {
     error(ctx, "Failed to enqueue order cancellation", { err: String(err) });
