@@ -39,7 +39,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       },
     );
 
-    log(ctx, "Refund queued for processing", { shop, orderID });
+    log(ctx, "Refund queued for processing", { shop, orderID, orderNumber: payload.order_number });
     return new Response(null, { status: 200 });
   } catch (err) {
     error(ctx, "Failed to enqueue refund", { err: String(err) });
