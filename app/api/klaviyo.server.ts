@@ -4,8 +4,8 @@ import {
   encrypt,
   EVENT_TO_PREFERENCE_KEY,
   KlaviyoEventPayload,
-  KlaviyoFlowTrigger,
 } from "app/utils/klaviyo-integration.server";
+import { KlaviyoFlowTrigger } from "app/utils";
 
 const KLAVIYO_ENDPOINT = "https://a.klaviyo.com";
 const SETUP_PROFILE_EMAIL =
@@ -48,6 +48,11 @@ async function seedKlaviyoMetrics(accessToken: string): Promise<void> {
           // + metric, so calling this again on a reconnect is harmless
           // and won't create duplicate placeholder events.
           unique_id: `setup-${seed.metric.toLowerCase().replace(/\s+/g, "-")}`,
+          // This is a setup artifact, not a real customer action — it
+          // should create the metric and show up in reporting, but
+          // must never trigger a live flow, even if one already exists
+          // for this metric by the time the seed event is sent.
+          backfill: true,
           metric: {
             data: { type: "metric", attributes: { name: seed.metric } },
           },
