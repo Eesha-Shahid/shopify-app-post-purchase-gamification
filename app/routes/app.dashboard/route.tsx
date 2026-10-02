@@ -42,11 +42,12 @@ import {
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { billing, session } = await authenticate.admin(request);
   const shop = session.shop.replace(".myshopify.com", "");
+  const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
 
   return await billing.request({
     plan: PlanType.UsagePlan,
     isTest: true,
-    returnUrl: `https://admin.shopify.com/store/${shop}/apps/shopxr-gamification-staging/app/dashboard`,
+    returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/dashboard`,
   });
 };
 
@@ -60,11 +61,12 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     });
 
     if (!hasActivePayment) {
+      const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
       const shop = session.shop.replace(".myshopify.com", "");
       return await billing.request({
         plan: PlanType.UsagePlan,
         isTest: true,
-        returnUrl: `https://admin.shopify.com/store/${shop}/apps/shopxr-gamification-staging/app/dashboard`,
+        returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/dashboard`,
       });
     }
 
