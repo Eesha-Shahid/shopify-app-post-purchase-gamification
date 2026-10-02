@@ -100,11 +100,12 @@ export const loader: LoaderFunction = async ({
     });
 
     if (!hasActivePayment) {
+      const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
       const shop = session.shop.replace(".myshopify.com", "");
       return await billing.request({
         plan: PlanType.UsagePlan,
         isTest: true,
-        returnUrl: `https://admin.shopify.com/store/${shop}/apps/shopxr-gamification-staging/app/gamification-campaign/${id}`,
+        returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/gamification-campaign/${id}`,
       });
     }
 
@@ -177,11 +178,12 @@ export const action: ActionFunction = async ({
   const formAction = formData.get("formAction");
 
   if (formAction === "billing") {
+    const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
     const shop = session.shop.replace(".myshopify.com", "");
     return await billing.request({
       plan: PlanType.UsagePlan,
       isTest: true,
-      returnUrl: `https://admin.shopify.com/store/${shop}/apps/shopxr-gamification-staging/app/gamification-campaign/${id}`,
+      returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/gamification-campaign/${id}`,
     });
   }
 
