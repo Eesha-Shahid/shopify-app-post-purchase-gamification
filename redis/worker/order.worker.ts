@@ -13,9 +13,10 @@ import {
 
 import { log, error } from "app/utils/logger";
 import db from "app/db.server";
+import { QUEUE_SUFFIX } from "redis/queue-env";
 
 const worker = new Worker<OrderJobData>(
-  "orders",
+  `orders${QUEUE_SUFFIX}`,
   async (job: Job<OrderJobData>) => {
     const ctx = "worker/order.worker.ts";
     const {

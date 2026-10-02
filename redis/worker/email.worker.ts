@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { Worker, type Job } from "bullmq";
-import { Redis } from "ioredis";
+import { redis } from "../client";
 import { CustomPrize, DiscountCodePrize, EmailJobData } from "../types";
 import {
   getOrderByID,
@@ -9,13 +9,10 @@ import {
 } from "../api";
 import { sendGamificationCampaignLink, sendSupportRequest } from "redis/api/resend/resend.server";
 import { log } from "app/utils/logger";
-
-const connection = new Redis(process.env.REDIS_URL!, {
-  maxRetriesPerRequest: null,
-});
+import { QUEUE_SUFFIX } from "../queue-env";
 
 const worker = new Worker<EmailJobData>(
-  "emails",
+  `emails${QUEUE_SUFFIX}`,
   async (job: Job<EmailJobData>) => {
     const start = Date.now();
     const data = job.data;
@@ -76,7 +73,7 @@ const worker = new Worker<EmailJobData>(
       email,
     };
   },
-  { connection, concurrency: 5 },
+  { connection: redis, concurrency: 5 },
 );
 
 worker.on("completed", (job) => {
