@@ -89,7 +89,7 @@ function Extension() {
       <s-stack padding="base" border="base" borderRadius="base" background="base" gap="base">
         <s-text type="strong">🎉 Congratulations!</s-text>
         <s-text>
-          You earned <s-text type="strong">3 game credits</s-text> with your order.
+          You earned <s-text type="strong">3 game credits</s-text> with your order. 
           Play now to claim a free reward!
         </s-text>
         <s-button variant="primary" disabled>
@@ -106,12 +106,12 @@ function Extension() {
             src={gifSource}
             alt="Gamified reward preview"
             loading="lazy"
-            aspectRatio="1/1"
-            objectFit="cover"
+            aspectRatio="16/9"
+            objectFit="contain"
           />
         </s-stack>
         <s-banner tone="info">
-          Preview only. Actual credits and rewards depend on the customer&apos;s order and your
+          Preview only. Actual credits and rewards depend on the customer&apos;s order and your 
           campaign settings.
         </s-banner>
       </s-stack>
@@ -160,8 +160,8 @@ function Extension() {
             src={gifSource}
             alt="Gamified reward preview"
             loading="lazy"
-            aspectRatio="1/1"
-            objectFit="cover"
+            aspectRatio="16/9"
+            objectFit="contain"
           />
         </s-stack>
       )}

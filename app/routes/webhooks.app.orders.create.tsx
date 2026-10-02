@@ -47,7 +47,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       },
     );
 
-    log(ctx, "Order queued for processing", { shop, orderID });
+    log(ctx, "Order queued for processing", { shop, orderID, orderNumber: payload.order_number });
     return new Response(null, { status: 200 });
   } catch (err) {
     // Enqueue itself failed (e.g. Redis down) — this is the one case where
