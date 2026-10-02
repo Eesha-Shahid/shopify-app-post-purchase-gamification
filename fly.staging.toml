@@ -3,7 +3,7 @@ primary_region = 'sin'
 
 [env]
 	PORT = '3000'
-  SHOPIFY_APP_URL = 'https://shopify-app-post-purchase-gamification-staging.fly.dev'
+  SHOPIFY_APP_URL = 'https://shopify-app-post-purchase-gamification.fly.dev'
 	SCOPES = 'read_product_listings, write_products, read_files,read_products,write_app_proxy,write_files,write_products,write_themes,read_orders,write_orders,read_customers,write_customers,write_order_edits'
 
 [processes]
@@ -17,6 +17,13 @@ primary_region = 'sin'
   auto_start_machines = true
   min_machines_running = 1
   processes = ["app"]
+
+  [[http_service.checks]]
+    grace_period = "20s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/health"
 
 [[vm]]
   cpu_kind = "shared"

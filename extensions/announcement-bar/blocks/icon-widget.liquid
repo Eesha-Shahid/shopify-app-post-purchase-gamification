@@ -28,7 +28,7 @@
 <script>
   document.addEventListener('DOMContentLoaded', async () => {
     try {
-      const response = await fetch('/apps/gamification-staging?block=icon_widget');
+      const response = await fetch('/apps/proxy?block=icon_widget');
       const result = await response.json();
 
       if (!result.data) return;
