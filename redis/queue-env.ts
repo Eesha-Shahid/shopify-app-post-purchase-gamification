@@ -1,0 +1,1 @@
+export const QUEUE_SUFFIX = process.env.NODE_ENV === "production" ? "" : "-staging";

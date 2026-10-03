@@ -1,17 +1,14 @@
 import "dotenv/config";
 import { Worker, type Job } from "bullmq";
-import { Redis } from "ioredis";
+import { redis } from "../client";
 import { NoteJobData } from "../types";
 import { addPrizeNoteToOrder } from "redis/api";
 import { log } from "app/utils/logger";
 import { resolveAll } from "redis/utils";
-
-const connection = new Redis(process.env.REDIS_URL!, {
-  maxRetriesPerRequest: null,
-});
+import { QUEUE_SUFFIX } from "../queue-env";
 
 const worker = new Worker<NoteJobData>(
-  "notes",
+  `notes${QUEUE_SUFFIX}`,
   async (job: Job<NoteJobData>) => {
     const start = Date.now();
     const { context, orderID } = job.data;
@@ -22,7 +19,7 @@ const worker = new Worker<NoteJobData>(
     if (response.error) throw new Error(response.error);
     return { duration: Date.now() - start };
   },
-  { connection, concurrency: 5 },
+  { connection: redis, concurrency: 5 },
 );
 
 worker.on("completed", (job) => {
