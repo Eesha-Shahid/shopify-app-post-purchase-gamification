@@ -56,7 +56,7 @@ export const loader: LoaderFunction = async ({
   
   const { hasActivePayment } = await billing.check({
     plans: [PlanType.UsagePlan],
-    isTest: true,
+    isTest: process.env.NODE_ENV === "staging",
   });
 
   if (!hasActivePayment) {
@@ -64,7 +64,7 @@ export const loader: LoaderFunction = async ({
     const shop = session.shop.replace(".myshopify.com", "");
     return await billing.request({
       plan: PlanType.UsagePlan,
-      isTest: true,
+      isTest: process.env.NODE_ENV === "staging",
       returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/create-gamification-campaign`,
     });
   }
@@ -110,7 +110,7 @@ export const action: ActionFunction = async ({
     const shop = session.shop.replace(".myshopify.com", "");
     return await billing.request({
       plan: PlanType.UsagePlan,
-      isTest: true,
+      isTest: process.env.NODE_ENV === "staging",
       returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/create-gamification-campaign`,
     });
   }
