@@ -46,7 +46,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
   return await billing.request({
     plan: PlanType.UsagePlan,
-    isTest: true,
+    isTest: process.env.NODE_ENV === "staging",
     returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/dashboard`,
   });
 };
@@ -57,7 +57,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
     const { hasActivePayment } = await billing.check({
       plans: [PlanType.UsagePlan],
-      isTest: true,
+      isTest: process.env.NODE_ENV === "staging",
     });
 
     if (!hasActivePayment) {
@@ -65,7 +65,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       const shop = session.shop.replace(".myshopify.com", "");
       return await billing.request({
         plan: PlanType.UsagePlan,
-        isTest: true,
+        isTest: process.env.NODE_ENV === "staging",
         returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/dashboard`,
       });
     }
