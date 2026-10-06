@@ -29,13 +29,13 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, billing } = await authenticate.admin(request);
   const { hasActivePayment } = await billing.check({
     plans: [PlanType.UsagePlan],
-    isTest: true,
+    isTest: process.env.NODE_ENV === "staging",
   });
 
   // const subscription = appSubscriptions[0];
   // await billing.cancel({
   //   subscriptionId: subscription.id,
-  //   isTest: true,
+  //   isTest: process.env.NODE_ENV === "staging",
   //   prorate: true,
   // });
   // console.log("Subscription cancelled for testing purposes:", subscription);
