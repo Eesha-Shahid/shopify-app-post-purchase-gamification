@@ -51,6 +51,7 @@ import {
   extractUploadedFontNames,
 } from "app/utils/fonts";
 import { error, log } from "app/utils/logger";
+import { json } from "node_modules/zod/v4/classic/external.cjs";
 
 const stagedUploadsCreate = async (
   admin: AdminApiContext,
@@ -1180,6 +1181,31 @@ const getCurrentThemeId = async (admin: AdminApiContext) => {
   return result.data?.themes?.nodes?.[0]?.id ?? null;
 };
 
+async function isDevelopmentStore(admin: AdminApiContext): Promise<boolean> {
+  try {
+    const response = await admin.graphql(`#graphql
+      query GetShopPlan {
+        shop {
+          plan {
+            partnerDevelopment
+          }
+        }
+      }
+    `);
+
+    const data = await response.json();
+
+    if (!data.data?.shop?.plan) {
+      return false;
+    }
+
+    return data.data.shop.plan.partnerDevelopment === true;
+  } catch (err) {
+    console.error("[billing] isDevelopmentStore failed, defaulting to live:", err);
+    return false;
+  }
+}
+
 export {
   uploadToStorage,
   deleteFromStorage,
@@ -1190,5 +1216,6 @@ export {
   getShopDetails,
   getShopFonts,
   setAppBackendUrlMetafield,
-  getCurrentThemeId
+  getCurrentThemeId,
+  isDevelopmentStore
 };
