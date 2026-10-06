@@ -5,9 +5,10 @@ import { log, error } from "app/utils/logger";
 import { resolveAll } from "redis/utils";
 import { updateOrderStatus } from "redis/api/shopify/order.server";
 import { OrderStatusJobData } from "redis/types";
+import { QUEUE_SUFFIX } from "redis/queue-env";
 
 const worker = new Worker<OrderStatusJobData>(
-  "order-status",
+  `order-status${QUEUE_SUFFIX}`,
   async (job: Job<OrderStatusJobData>) => {
     const ctx = "worker/order-status.worker.ts";
     const { context, orderID, status } = job.data;

@@ -6,6 +6,7 @@ import { resolveAll } from "app/utils";
 import {
   getGamificationCampaigns,
   getOrdersAndPrizesByCampaignID,
+  isDevelopmentStore,
 } from "app/api";
 
 import {
@@ -40,13 +41,14 @@ import {
 import { boundary } from "@shopify/shopify-app-react-router/server";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
-  const { billing, session } = await authenticate.admin(request);
+  const { admin, billing, session } = await authenticate.admin(request);
   const shop = session.shop.replace(".myshopify.com", "");
   const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
+  const isTest = await isDevelopmentStore(admin);
 
   return await billing.request({
     plan: PlanType.UsagePlan,
-    isTest: true,
+    isTest,
     returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/orders`,
   });
 };
@@ -54,12 +56,12 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
     const { admin, billing, session } = await authenticate.admin(request);
-
     const shop = session.shop;
+    const isTest = await isDevelopmentStore(admin);
 
     const { hasActivePayment } = await billing.check({
       plans: [PlanType.UsagePlan],
-      isTest: true,
+      isTest
     });
 
     if (!hasActivePayment) {
@@ -67,7 +69,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       const shop = session.shop.replace(".myshopify.com", "");
       return await billing.request({
         plan: PlanType.UsagePlan,
-        isTest: true,
+        isTest,
         returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/orders`,
       });
     }

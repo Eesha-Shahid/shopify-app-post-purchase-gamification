@@ -14,6 +14,7 @@ import {
   deleteGamificationCampaign,
   updateGamificationCampaign,
   getGamificationCampaignById,
+  isDevelopmentStore,
 } from "app/api";
 
 import { capitalize, resolveAll, prepareFailedResponse, replaceFilesForCompare } from "app/utils";
@@ -94,9 +95,10 @@ export const loader: LoaderFunction = async ({
       throw new HttpError("Missing or Invalid Campaign ID", 400);
     }
 
+    const isTest = await isDevelopmentStore(admin);
     const { hasActivePayment } = await billing.check({
       plans: [PlanType.UsagePlan],
-      isTest: true,
+      isTest,
     });
 
     if (!hasActivePayment) {
@@ -104,7 +106,7 @@ export const loader: LoaderFunction = async ({
       const shop = session.shop.replace(".myshopify.com", "");
       return await billing.request({
         plan: PlanType.UsagePlan,
-        isTest: true,
+        isTest,
         returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/gamification-campaign/${id}`,
       });
     }
@@ -180,9 +182,11 @@ export const action: ActionFunction = async ({
   if (formAction === "billing") {
     const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
     const shop = session.shop.replace(".myshopify.com", "");
+    const isTest = await isDevelopmentStore(admin);
+    
     return await billing.request({
       plan: PlanType.UsagePlan,
-      isTest: true,
+      isTest,
       returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/gamification-campaign/${id}`,
     });
   }

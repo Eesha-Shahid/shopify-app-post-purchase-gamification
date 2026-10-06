@@ -4,7 +4,7 @@ import { authenticate } from "../shopify.server";
 import { resolveAll } from "app/utils";
 import { SEGMENT_OPTIONS } from "app/constants";
 import { SegmentedControl } from "app/components";
-import { getShopDetails } from "app/api";
+import { getShopDetails, isDevelopmentStore } from "app/api";
 import {
   Outlet,
   useLoaderData,
@@ -27,15 +27,17 @@ export type IRootData = {
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, billing } = await authenticate.admin(request);
+  const isTest = await isDevelopmentStore(admin);
+  
   const { hasActivePayment } = await billing.check({
     plans: [PlanType.UsagePlan],
-    isTest: true,
+    isTest,
   });
 
   // const subscription = appSubscriptions[0];
   // await billing.cancel({
   //   subscriptionId: subscription.id,
-  //   isTest: true,
+  //   isTest,
   //   prorate: true,
   // });
   // console.log("Subscription cancelled for testing purposes:", subscription);

@@ -35,7 +35,8 @@ import {
   deleteWebhookSubscription,
   getShopFonts,
   setAppBackendUrlMetafield,
-  getCurrentThemeId
+  getCurrentThemeId,
+  isDevelopmentStore
 } from "./shopify/shopify.server";
 
 import {
@@ -128,6 +129,7 @@ export {
   getShopFonts,
   setAppBackendUrlMetafield,
   getCurrentThemeId,
+  isDevelopmentStore,
 
   // Widget
   getWidgetSettings,

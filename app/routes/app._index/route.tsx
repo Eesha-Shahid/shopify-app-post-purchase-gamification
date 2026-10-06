@@ -14,13 +14,15 @@ import { authenticate } from "app/shopify.server";
 import { IRootData } from "../app";
 import { Typography } from "app/components";
 import { useState, useEffect } from "react";
+import { isDevelopmentStore } from "app/api";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { session, billing } = await authenticate.admin(request);
+  const { admin, session, billing } = await authenticate.admin(request);
+  const isTest = await isDevelopmentStore(admin);
 
   const { hasActivePayment } = await billing.check({
     plans: [PlanType.UsagePlan],
-    isTest: true,
+    isTest
   });
 
   if (!hasActivePayment) {
@@ -28,7 +30,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const shop = session.shop.replace(".myshopify.com", "");
     return await billing.request({
       plan: PlanType.UsagePlan,
-      isTest: true,
+      isTest,
       returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/dashboard`,
     });
   }
@@ -38,13 +40,14 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
-  const { billing, session } = await authenticate.admin(request);
+  const { admin, billing, session } = await authenticate.admin(request);
   const shop = session.shop.replace(".myshopify.com", "");
   const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
+  const isTest = await isDevelopmentStore(admin);
 
   return billing.request({
     plan: PlanType.UsagePlan,
-    isTest: true,
+    isTest,
     returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/dashboard`,
   });
 };
