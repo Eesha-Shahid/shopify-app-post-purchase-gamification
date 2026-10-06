@@ -1199,6 +1199,8 @@ async function isDevelopmentStore(admin: AdminApiContext): Promise<boolean> {
       return false;
     }
 
+    console.log({ isDev: data.data.shop.plan });
+
     return data.data.shop.plan.partnerDevelopment === true;
   } catch (err) {
     console.error("[billing] isDevelopmentStore failed, defaulting to live:", err);
