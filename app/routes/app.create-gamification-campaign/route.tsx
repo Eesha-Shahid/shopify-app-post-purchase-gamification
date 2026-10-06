@@ -10,6 +10,7 @@ import {
   getWidgetSettings,
   createGamificationCampaign,
   getShopFonts,
+  isDevelopmentStore,
 } from "app/api";
 
 import { resolveAll, prepareFailedResponse } from "app/utils";
@@ -53,10 +54,11 @@ export const loader: LoaderFunction = async ({
   request,
 }: LoaderFunctionArgs) => {
   const { admin, billing, session } = await authenticate.admin(request);
+  const isTest = await isDevelopmentStore(admin);
   
   const { hasActivePayment } = await billing.check({
     plans: [PlanType.UsagePlan],
-    isTest: process.env.NODE_ENV === "staging",
+    isTest,
   });
 
   if (!hasActivePayment) {
@@ -64,7 +66,7 @@ export const loader: LoaderFunction = async ({
     const shop = session.shop.replace(".myshopify.com", "");
     return await billing.request({
       plan: PlanType.UsagePlan,
-      isTest: process.env.NODE_ENV === "staging",
+      isTest,
       returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/create-gamification-campaign`,
     });
   }
@@ -108,9 +110,11 @@ export const action: ActionFunction = async ({
   if (formAction === "billing") {
     const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
     const shop = session.shop.replace(".myshopify.com", "");
+    const isTest = await isDevelopmentStore(admin);
+
     return await billing.request({
       plan: PlanType.UsagePlan,
-      isTest: process.env.NODE_ENV === "staging",
+      isTest,
       returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/create-gamification-campaign`,
     });
   }
