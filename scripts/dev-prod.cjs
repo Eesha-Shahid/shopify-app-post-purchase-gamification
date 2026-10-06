@@ -55,7 +55,9 @@ try {
   execSync("shopify app config use shopify.app.toml", {
     stdio: "inherit",
   });
-  execSync("shopify app dev --store shopxr-live-testing", { stdio: "inherit" });
+  execSync("shopify app dev --store shopxr-live-testing.myshopify.com", {
+    stdio: "inherit",
+  });
 } catch (err) {
   process.exitCode = 1;
 }
