@@ -369,6 +369,7 @@ export const GET_APP_USAGE_RECORDS = `
           node {
             id
             status
+            test
             lineItems {
               id
               usageRecords(first: $usageRecordsFirst) {

@@ -952,6 +952,15 @@ const getAppUsageRecords = async (
       for (const subEdge of allSubscriptions.edges) {
         const subscription = subEdge.node;
 
+        // In production: skip test subscriptions
+        // In non-production: include everything
+        if (
+          process.env.NODE_ENV === "production" &&
+          subscription.test
+        ) {
+          continue;
+        }
+
         for (const lineItem of subscription.lineItems) {
           const usageConnection = lineItem.usageRecords;
 
