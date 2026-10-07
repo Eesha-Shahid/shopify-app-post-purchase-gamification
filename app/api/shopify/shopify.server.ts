@@ -1186,6 +1186,7 @@ async function isDevelopmentStore(admin: AdminApiContext): Promise<boolean> {
     const response = await admin.graphql(`#graphql
       query GetShopPlan {
         shop {
+          myshopifyDomain
           plan {
             partnerDevelopment
           }
@@ -1199,9 +1200,10 @@ async function isDevelopmentStore(admin: AdminApiContext): Promise<boolean> {
       return false;
     }
 
-    console.log({ isDev: data.data.shop.plan });
+    const { myshopifyDomain, plan } = data.data.shop;
+    log(myshopifyDomain, `isDevelopmentStore: ${plan.partnerDevelopment}`);
 
-    return data.data.shop.plan.partnerDevelopment === true;
+    return plan.partnerDevelopment === true;
   } catch (err) {
     console.error("[billing] isDevelopmentStore failed, defaulting to live:", err);
     return false;

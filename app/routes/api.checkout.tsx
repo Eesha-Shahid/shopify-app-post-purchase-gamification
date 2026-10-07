@@ -12,8 +12,8 @@ import { HttpError } from "app/utils/error";
 import { error, log } from "app/utils/logger";
 
 export const loader = async ({ request }: { request: Request }) => {
-  const ctx = "api/checkout.tsx";
-  log(ctx, "Incoming Checkout Request", {
+  const baseCtx = "api/checkout.tsx";
+  log(baseCtx, "Incoming Checkout Request", {
     allowedOrigin: "https://extensions.shopifycdn.com",
     origin: request.headers.get("origin"),
   });
@@ -32,18 +32,28 @@ export const loader = async ({ request }: { request: Request }) => {
 
     // Authenticate checkout extension
     const { sessionToken } = await authenticate.public.checkout(request);
+    const shop = sessionToken.dest;
+    const ctx = `${baseCtx} [shop=${shop ?? "unknown"}]`;
+
+    console.log(ctx, "Authenticated Checkout Request", {
+      sessionTokenPresent: !!sessionToken,
+    });
     if (!sessionToken)
       throw new HttpError("Failed To Authenticate Checkout Request", 401);
 
     const url = new URL(request.url);
     const orderID = url.searchParams.get("orderID");
-    const shop = sessionToken.dest;
 
     if (!orderID)
       throw new HttpError("Missing Parameters In Checkout Request", 400);
 
     // Fetch active campaign
     const [campaign] = await resolveAll([getActiveGamificationCampaign(shop)]);
+    log(ctx, "getActiveGamificationCampaign result", {
+      orderID,
+      error: campaign.error ?? null,
+      hasData: !!campaign.data,
+    });
     if (campaign.error) throw new Error(campaign.error);
     if (!campaign.data) {
       log(ctx, "No Active Campaign Currently", orderID);
@@ -54,19 +64,26 @@ export const loader = async ({ request }: { request: Request }) => {
     }
 
     // Fetch order and prize
-    const [orderAndPrize] = await resolveAll([
-      getOrderAndPrizeByID(shop, Number(orderID)),
-    ]);
-    if (orderAndPrize.error) throw new Error(orderAndPrize.error);
-    const { remainingCredit, gameToken, hmac, gameType } = orderAndPrize.data;
+    const orderAndPrizeResponse = await getOrderAndPrizeByID(shop, Number(orderID));
+    const orderAndPrizeResult = await orderAndPrizeResponse.json();
+    log(ctx, "getOrderAndPrizeByID result", {
+      orderID,
+      error: orderAndPrizeResult.error ?? null,
+      hasData: !!orderAndPrizeResult.data,
+    });
 
+    if (!orderAndPrizeResponse.ok) {
+      throw new HttpError(orderAndPrizeResult.error, orderAndPrizeResponse.status);
+    }
+
+    const orderAndPrize = orderAndPrizeResult.data;
     const result =
-      orderAndPrize.data === null
+      orderAndPrize === null
         ? null
         : {
-            remainingCredit,
-            gameType,
-            link: buildGameLink(shop, gameToken, hmac),
+            remainingCredit: orderAndPrize.remainingCredit,
+            gameType: orderAndPrize.gameType,
+            link: buildGameLink(shop, orderAndPrize.gameToken, orderAndPrize.hmac),
           };
     log(ctx, "Checkout Request Completed Successfully", result);
 
@@ -77,9 +94,9 @@ export const loader = async ({ request }: { request: Request }) => {
   } catch (err) {
     const errMsg = "Failed to Complete Checkout Request";
 
-    if (err instanceof HttpError) {
+    if (err instanceof HttpError) {      
       error(
-        ctx,
+        baseCtx,
         errMsg,
         `${err.message} ${err.status} ${getStatusText(err.status)}`,
       );
@@ -92,7 +109,7 @@ export const loader = async ({ request }: { request: Request }) => {
     if (err instanceof Response) {
       const bodyText = await err.text().catch(() => "");
       error(
-        ctx,
+        baseCtx,
         errMsg,
         `Auth threw Response: ${err.status} ${getStatusText(err.status)} ${bodyText}`,
       );
@@ -106,7 +123,7 @@ export const loader = async ({ request }: { request: Request }) => {
       );
     }
 
-    error(ctx, errMsg, `${err} ${500} ${getStatusText(500)}`);
+    error(baseCtx, errMsg, `${err} ${500} ${getStatusText(500)}`);
     return await withCors(request, prepareFailedResponse(err, errMsg));
   }
 };
