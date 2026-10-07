@@ -86,6 +86,7 @@ const getOrdersAndPrizesByCampaignID = async (
   shop: string,
   campaignID: number,
 ): Promise<Response> => {
+  const ctx = "api/order-and-prize.server.ts";
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
     if (!campaignID) throw new HttpError("Missing Campaign ID", 400);
@@ -96,48 +97,60 @@ const getOrdersAndPrizesByCampaignID = async (
 
     const data = await Promise.all(
       ordersAndPrizes.map(async (orderAndPrize) => {
-        const [response] = await resolveAll([
-          getOrderByID(admin, Number(orderAndPrize.id)),
-        ]);
-        if (response.error) throw new Error(response.error);
-        const order = response.data as IOrder;
-        return {
-          id: Number(orderAndPrize.id),
-          orderNumber: Number(orderAndPrize.orderNumber),
-          customerID: Number(orderAndPrize.customerID),
-          status: orderAndPrize.status,
-          createdAt: orderAndPrize.createdAt,
-          order: {
-            spentAmount: order.spentAmount,
-            refundAmount: order.refundAmount,
-            customerName: order.customerName,
-          },
-          remainingCredit: orderAndPrize.remainingCredit,
-          gameLink:
-            orderAndPrize.gameToken && orderAndPrize.hmac
-              ? buildGameLink(shop, orderAndPrize.gameToken, orderAndPrize.hmac)
-              : null,
-          prizes: orderAndPrize.sessions
-            .filter((item) => {
-              if (!item.prizeID || item.status === "PENDING") return false;
+        try {
+          const [response] = await resolveAll([
+            getOrderByID(admin, Number(orderAndPrize.id)),
+          ]);
+          if (response.error) throw new Error(response.error);
+          const order = response.data as IOrder;
+          return {
+            id: Number(orderAndPrize.id),
+            orderNumber: Number(orderAndPrize.orderNumber),
+            customerID: Number(orderAndPrize.customerID),
+            status: orderAndPrize.status,
+            createdAt: orderAndPrize.createdAt,
+            order: {
+              spentAmount: order.spentAmount,
+              refundAmount: order.refundAmount,
+              customerName: order.customerName,
+            },
+            remainingCredit: orderAndPrize.remainingCredit,
+            gameLink:
+              orderAndPrize.gameToken && orderAndPrize.hmac
+                ? buildGameLink(shop, orderAndPrize.gameToken, orderAndPrize.hmac)
+                : null,
+            prizes: orderAndPrize.sessions
+              .filter((item) => {
+                if (!item.prizeID || item.status === "PENDING") return false;
 
-              const snapshot = item.prizeSnapshot as unknown as
-                | PrizeSnapshot
-                | undefined;
-              return snapshot?.type !== 4;
-            })
-            .map((item) => {
-              const snapshot = item.prizeSnapshot as unknown as
-                | PrizeSnapshot
-                | undefined;
-              return snapshot ? snapshot.name : item.prize?.name;
-            }),
-        } as unknown as Omit<IOrderAndPrize, "campaign">;
+                const snapshot = item.prizeSnapshot as unknown as
+                  | PrizeSnapshot
+                  | undefined;
+                return snapshot?.type !== 4;
+              })
+              .map((item) => {
+                const snapshot = item.prizeSnapshot as unknown as
+                  | PrizeSnapshot
+                  | undefined;
+                return snapshot ? snapshot.name : item.prize?.name;
+              }),
+          } as unknown as Omit<IOrderAndPrize, "campaign">;
+        } catch {
+          // Skip this order if fetch failed (deleted/invalid/)
+          error(ctx,
+            `Skipping orderAndPrize id=${orderAndPrize.id} (orderNumber=${orderAndPrize.orderNumber}) for campaignID=${campaignID}:`,
+            `Failed to fetch order details from Shopify`);
+          return null;
+        }
       }),
     );
 
+    const filteredData = data.filter(
+      (item): item is Omit<IOrderAndPrize, "campaign"> => item !== null,
+    );
+
     return prepareSuccessResponse(
-      data,
+      filteredData,
       "Orders And Prizes Fetched Successfully",
     );
   } catch (error) {

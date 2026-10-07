@@ -28,6 +28,10 @@ const getOrderByID = async (
     const body = response.data;
     const order = body.order as IShopifyOrder;
 
+    if (!order) {
+      throw new HttpError("Invalid or deleted Order ID", 400);
+    }
+
     const data = {
       id: order.id,
       orderNumber: Number(order.name.replace(/^#/, "")),
