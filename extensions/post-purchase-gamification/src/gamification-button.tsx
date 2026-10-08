@@ -61,7 +61,17 @@ function Extension() {
     const timer = setTimeout(() => {
       async function fetchGameDetails() {
         const token = await shopify.sessionToken.get();
-        const result = await getGameDetails(appUrl, token, Number(orderID));
+        let result = await getGameDetails(appUrl, token, Number(orderID));
+        let attempts = 1;
+        const maxAttempts = 5;
+
+        while (result.status === 404 && attempts < maxAttempts) {
+          const ctx = '[Checkout Extension]';
+          console.log(`${ctx} Order ${orderID} not ready yet, retry ${attempts}/${maxAttempts}`);
+          await new Promise((r) => setTimeout(r, 2000));
+          result = await getGameDetails(appUrl, token, Number(orderID));
+          attempts++;
+        }
 
         if (result.error) {
           setError(result.error);
@@ -86,11 +96,17 @@ function Extension() {
   if (isPreview) {
     const gifSource = `${DEFAULT_APP_URL}/${gifMap[1]}`;
     return (
-      <s-stack padding="base" border="base" borderRadius="base" background="base" gap="base">
+      <s-stack
+        padding="base"
+        border="base"
+        borderRadius="base"
+        background="base"
+        gap="base"
+      >
         <s-text type="strong">🎉 Congratulations!</s-text>
         <s-text>
-          You earned <s-text type="strong">3 game credits</s-text> with your order. 
-          Play now to claim a free reward!
+          You earned <s-text type="strong">3 game credits</s-text> with your
+          order. Play now to claim a free reward!
         </s-text>
         <s-button variant="primary" disabled>
           Play to Claim
@@ -111,8 +127,8 @@ function Extension() {
           />
         </s-stack>
         <s-banner tone="info">
-          Preview only. Actual credits and rewards depend on the customer&apos;s order and your 
-          campaign settings.
+          Preview only. Actual credits and rewards depend on the customer&apos;s
+          order and your campaign settings.
         </s-banner>
       </s-stack>
     );
@@ -120,23 +136,41 @@ function Extension() {
 
   if (loading) {
     return (
-      <s-stack padding="base" border="base" borderRadius="base" background="base" gap="base">
+      <s-stack
+        padding="base"
+        border="base"
+        borderRadius="base"
+        background="base"
+        gap="base"
+      >
         <s-skeleton-paragraph></s-skeleton-paragraph>
         <s-skeleton-paragraph></s-skeleton-paragraph>
       </s-stack>
     );
   }
 
-  if ((credits !== null && credits < 1) || expired || credits === null) return null;
+  if ((credits !== null && credits < 1) || expired || credits === null)
+    return null;
 
   if (error) {
-    return <s-banner heading="Error" tone="critical">{error ?? "Something's Wrong!"}</s-banner>;
+    return (
+      <s-banner heading="Error" tone="critical">
+        {error ?? "Something's Wrong!"}
+      </s-banner>
+    );
   }
 
-  const gifSource = gameType && gifMap[gameType] ? `${appUrl}/${gifMap[gameType]}` : null;
+  const gifSource =
+    gameType && gifMap[gameType] ? `${appUrl}/${gifMap[gameType]}` : null;
 
   return (
-    <s-stack padding="base" border="base" borderRadius="base" background="base" gap="base">
+    <s-stack
+      padding="base"
+      border="base"
+      borderRadius="base"
+      background="base"
+      gap="base"
+    >
       <s-text type="strong">🎉 Congratulations!</s-text>
       <s-text>
         You earned{" "}
