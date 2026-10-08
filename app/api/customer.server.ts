@@ -184,6 +184,8 @@ const getCustomerOrderTotals = async (
   try {
     if (!customerID) throw new HttpError("Missing Customer ID", 400);
 
+    const query = process.env.NODE_ENV === "production" ? "-test:true" : "test:true";
+
     let totalAmount = 0;
     let cursor: string | null = null;
     let hasNextPage = true;
@@ -194,6 +196,7 @@ const getCustomerOrderTotals = async (
           variables: {
             customerID,
             cursor,
+            query
           }
         }),
       ]);

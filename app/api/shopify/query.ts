@@ -301,7 +301,7 @@ export const GET_ORDERS_LIST = (
 };
 
 export const GET_CUSTOMER_ORDERS_TOTALS = `#graphql
-  query CustomerOrdersTotals($customerID: ID!, $cursor: String) {
+  query CustomerOrdersTotals($customerID: ID!, $cursor: String, $query: String) {
     customer(id: $customerID) {
       id
       firstName
@@ -311,7 +311,7 @@ export const GET_CUSTOMER_ORDERS_TOTALS = `#graphql
       updatedAt
       note
       lifetimeDuration
-      orders(first: 100, after: $cursor, sortKey: PROCESSED_AT) {
+      orders(first: 100, after: $cursor, sortKey: PROCESSED_AT, query: $query) {
         pageInfo {
           hasNextPage
           endCursor
@@ -331,7 +331,7 @@ export const GET_CUSTOMER_ORDERS_TOTALS = `#graphql
         }
       }
     }
-  }`
+  }`;
 
 export const GET_WEBHOOK_SUBSCRIPTIONS = `
   query {
