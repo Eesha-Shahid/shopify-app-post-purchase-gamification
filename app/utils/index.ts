@@ -5,6 +5,7 @@ import crypto from "node:crypto";
 import { HttpError } from "./error";
 import { cors } from "remix-utils/cors";
 import { error } from "./logger";
+import { log } from "node:console";
 
 export type ResponsePayload<T> = {
   data: T;
@@ -195,6 +196,7 @@ export async function authenticateExternal(request: Request): Promise<Response> 
     if (!shop || !hmac || !token) throw new HttpError("Missing Parameters In External Request", 400)
   
     const expectedHmac = signGameToken(token)
+    console.log("Expected HMAC:", expectedHmac, "Received HMAC:", hmac);
     if (expectedHmac !== hmac) throw new HttpError("Invalid HMAC", 401)
   
     return prepareSuccessResponse({ shop, token }, "External Request Authenticated")
@@ -224,6 +226,7 @@ export async function authenticateCron(request: Request): Promise<Response> {
 }
 
 export function signGameToken(token: string) {
+  log("utils/index.ts", "Signing game token", { token, shopifyApiSecretPresent: process.env.SHOPIFY_API_SECRET });
   return crypto
     .createHmac("sha256", process.env.SHOPIFY_API_SECRET!)
     .update(`token=${token}`)

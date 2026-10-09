@@ -46,7 +46,8 @@ const getOrdersAndPrizes = async (
         gte?: Date | undefined;
         lte?: Date | undefined;
       };
-    } = { shop, createdAt: {} };
+      isInternalTest: boolean;
+    } = { shop, createdAt: {}, isInternalTest: false };
 
     if (startDate && endDate) {
       where.createdAt = {
@@ -91,7 +92,7 @@ const getOrdersAndPrizesByCampaignID = async (
     if (!shop) throw new HttpError("Unauthorized Access", 401);
     if (!campaignID) throw new HttpError("Missing Campaign ID", 400);
     const ordersAndPrizes = await db.orderAndPrize.findMany({
-      where: { campaignID: campaignID, shop: shop },
+      where: { campaignID: campaignID, shop: shop, isInternalTest: false },
       include: { sessions: { include: { prize: { select: { name: true } } } } },
     });
 
@@ -169,7 +170,10 @@ const getOrderAndPrizeByID = async (
     if (!orderID) throw new HttpError("Missing Order ID", 400);
     const data = await db.orderAndPrize.findUnique({
       where: { id: orderID, shop: shop },
-      include: { campaign: true, sessions: { include: { prize: true } } },
+      include: {
+        campaign: { include: { generatedPreviewImage: true } },
+        sessions: { include: { prize: true } },
+      },
     });
     if (!data) throw new HttpError("Order And Prize Not Found", 404);
 

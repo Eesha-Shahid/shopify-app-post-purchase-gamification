@@ -49,6 +49,7 @@ import {
 } from "app/definitions/types";
 import { JAPANESE_FONTS, STANDARD_FONTS } from "app/constants/fonts";
 import { boundary } from "@shopify/shopify-app-react-router/server";
+import { previewGenerationQueue } from "redis/queue";
 
 export const loader: LoaderFunction = async ({
   request,
@@ -233,6 +234,22 @@ export const action: ActionFunction = async ({
 
     if (response.error) {
       throw new Error(response.error);
+    }
+
+    const createdCampaign = response.data as IGamificationCampaign;
+
+    // Fire-and-forget — generates a preview screenshot whenever visuals
+    // are enabled on a newly created campaign, not blocking the redirect.
+    if (resolvedGameVisuals.gameVisualsEnabled) {
+      await previewGenerationQueue.add(
+        "generate-preview",
+        { shop: session.shop, campaignId: createdCampaign.id },
+        {
+          jobId: `preview-${session.shop}-${createdCampaign.id}`,
+          attempts: 3,
+          backoff: { type: "exponential", delay: 5000 },
+        },
+      );
     }
 
     return redirect("/app/gamification-campaigns");

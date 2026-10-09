@@ -15,6 +15,7 @@ function Extension() {
   const [credits, setCredits] = useState<number | null>(null);
   const [gameLink, setGameLink] = useState<string | null>(null);
   const [gameType, setGameType] = useState<number | null>(null);
+  const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [expired, setExpired] = useState<boolean>(false);
@@ -73,6 +74,9 @@ function Extension() {
             setCredits(order.remainingCredit);
             setGameLink(order.link);
             setGameType(order.gameType);
+            setPreviewImageUrl(
+              (order as { previewImageUrl?: string }).previewImageUrl ?? null,
+            );
           }
         }
         setLoading(false);
@@ -86,11 +90,17 @@ function Extension() {
   if (isPreview) {
     const gifSource = `${DEFAULT_APP_URL}/${gifMap[1]}`;
     return (
-      <s-stack padding="base" border="base" borderRadius="base" background="base" gap="base">
+      <s-stack
+        padding="base"
+        border="base"
+        borderRadius="base"
+        background="base"
+        gap="base"
+      >
         <s-text type="strong">🎉 Congratulations!</s-text>
         <s-text>
-          You earned <s-text type="strong">3 game credits</s-text> with your order. 
-          Play now to claim a free reward!
+          You earned <s-text type="strong">3 game credits</s-text> with your
+          order. Play now to claim a free reward!
         </s-text>
         <s-button variant="primary" disabled>
           Play to Claim
@@ -111,8 +121,8 @@ function Extension() {
           />
         </s-stack>
         <s-banner tone="info">
-          Preview only. Actual credits and rewards depend on the customer&apos;s order and your 
-          campaign settings.
+          Preview only. Actual credits and rewards depend on the customer&apos;s
+          order and your campaign settings.
         </s-banner>
       </s-stack>
     );
@@ -120,23 +130,46 @@ function Extension() {
 
   if (loading) {
     return (
-      <s-stack padding="base" border="base" borderRadius="base" background="base" gap="base">
+      <s-stack
+        padding="base"
+        border="base"
+        borderRadius="base"
+        background="base"
+        gap="base"
+      >
         <s-skeleton-paragraph></s-skeleton-paragraph>
         <s-skeleton-paragraph></s-skeleton-paragraph>
       </s-stack>
     );
   }
 
-  if ((credits !== null && credits < 1) || expired || credits === null) return null;
+  if ((credits !== null && credits < 1) || expired || credits === null)
+    return null;
 
   if (error) {
-    return <s-banner heading="Error" tone="critical">{error ?? "Something's Wrong!"}</s-banner>;
+    return (
+      <s-banner heading="Error" tone="critical">
+        {error ?? "Something's Wrong!"}
+      </s-banner>
+    );
   }
 
-  const gifSource = gameType && gifMap[gameType] ? `${appUrl}/${gifMap[gameType]}` : null;
+  // Generated, campaign-specific preview takes priority when available;
+  // falls back to the default static asset for this game type otherwise.
+  const gifSource = previewImageUrl
+    ? previewImageUrl
+    : gameType && gifMap[gameType]
+      ? `${appUrl}/${gifMap[gameType]}`
+      : null;
 
   return (
-    <s-stack padding="base" border="base" borderRadius="base" background="base" gap="base">
+    <s-stack
+      padding="base"
+      border="base"
+      borderRadius="base"
+      background="base"
+      gap="base"
+    >
       <s-text type="strong">🎉 Congratulations!</s-text>
       <s-text>
         You earned{" "}

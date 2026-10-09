@@ -80,6 +80,7 @@ const DEFAULT_GAME_VISUALS: IGameVisuals = {
   playAgainButtonBorderColor: null,
 };
 import { boundary } from "@shopify/shopify-app-react-router/server";
+import { previewGenerationQueue } from "redis/queue";
 
 export const loader: LoaderFunction = async ({
   params,
@@ -245,7 +246,7 @@ export const action: ActionFunction = async ({
           throw new HttpError("Missing or Invalid Campaign ID", 400);
         }
         const [deleteResponse] = await resolveAll([
-          deleteGamificationCampaign(session.shop, numericId),
+          deleteGamificationCampaign(admin, session.shop, numericId),
         ]);
         if (deleteResponse?.error) throw new Error(deleteResponse.error);
         return redirect("/app/gamification-campaigns");
@@ -310,6 +311,23 @@ export const action: ActionFunction = async ({
           }),
         ]);
         if (updateResponse?.error) throw new Error(updateResponse.error);
+
+        // Fire-and-forget — generates a preview screenshot whenever visuals
+        // are enabled, not blocking the save response. The worker checks
+        // for the campaign itself and skips cleanly if it's gone by the
+        // time the job runs.
+        if (resolvedGameVisuals.gameVisualsEnabled) {
+          await previewGenerationQueue.add(
+            "generate-preview",
+            { shop: session.shop, campaignId: numericId },
+            {
+              jobId: `preview-${session.shop}-${numericId}`,
+              attempts: 3,
+              backoff: { type: "exponential", delay: 5000 },
+            },
+          );
+        }
+
         return {
           success: true,
           message: updateResponse?.message,

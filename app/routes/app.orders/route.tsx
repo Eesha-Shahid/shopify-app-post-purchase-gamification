@@ -102,6 +102,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       const [ordersResult] = await resolveAll([
         getOrdersAndPrizesByCampaignID(admin, shop, Number(targetCampaignId)),
       ]);
+      console.log({ ordersResult });
       if (ordersResult.error) throw new Error(ordersResult.error);
       orders = ordersResult.data;
     }
