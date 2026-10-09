@@ -1,10 +1,5 @@
 import { ButtonVariant, ToneValue } from "app/constants/enums";
-
-const FLOW_MISSING_MESSAGE: Record<string, string> = {
-  "Credits Earned":
-    "Customers won't get an email when they earn game credits from an order",
-  "Prize Won": "Customers won't get an email when they win a prize",
-};
+import { Typography } from "../common";
 
 const BuildingIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
@@ -39,6 +34,19 @@ const CheckIcon = () => (
   </svg>
 );
 
+const CrossIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+    <circle cx="9" cy="9" r="9" fill="#D82C0D" />
+    <path
+      d="M6 6L12 12M12 6L6 12"
+      stroke="#fff"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
 const DisconnectIcon = () => (
   <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
     <path
@@ -51,6 +59,8 @@ const DisconnectIcon = () => (
     />
   </svg>
 );
+
+const KLAVIYO_FLOWS_URL = "https://www.klaviyo.com/library/flows";
 
 interface KlaviyoSettingsProps {
   organizationName: string | null;
@@ -102,7 +112,7 @@ export function KlaviyoSettings({
               </s-stack>
             </s-box>
             <s-stack direction="block" gap="none">
-              <text style={{ fontWeight: "bold" }}>{organizationName}</text>
+              <Typography type="heading" text={organizationName} size="sm" />
               <s-text color="subdued">{contactEmail}</s-text>
             </s-stack>
           </s-stack>
@@ -111,39 +121,16 @@ export function KlaviyoSettings({
       </s-box>
 
       {needsFlowSetup && (
-        <s-banner
-          tone="warning"
-          heading={
-            problemFlows.length === 2
-              ? "Set up your email flows"
-              : `Set up your ${problemFlows[0]} flow`
-          }
-        >
-          <s-stack direction="block" gap="small">
-            <s-stack direction="block" gap="none">
-              {problemFlows.map((name) => (
-                <s-text key={name}>
-                  <strong>{name}</strong> isn&apos;t set up yet in Klaviyo.{" "}
-                  {FLOW_MISSING_MESSAGE[name]} until you set it up.
-                </s-text>
-              ))}
-            </s-stack>
-            <s-box>
-              <s-button
-                variant={ButtonVariant.Secondary}
-                onClick={() =>
-                  window.open("https://www.klaviyo.com/library/flows", "_blank")
-                }
-              >
-                Set up flows in Klaviyo
-              </s-button>
-            </s-box>
-          </s-stack>
+        <s-banner tone="warning" heading="Warning">
+          <s-text>
+            Some steps below still need to be completed before customers can
+            receive these emails.
+          </s-text>
         </s-banner>
       )}
 
       <s-stack direction="block" gap="small">
-        <text style={{ fontWeight: "bold" }}>Events sent automatically</text>
+        <Typography type="heading" text="Events sent automatically" size="sm" />
 
         <s-box
           padding="none"
@@ -153,46 +140,78 @@ export function KlaviyoSettings({
           overflow="hidden"
         >
           <s-stack direction="block" gap="none">
-            <s-box padding="base">
-              <s-stack
-                direction="inline"
-                alignItems="center"
-                justifyContent="space-between"
-                gap="base"
-              >
-                <s-stack direction="inline" alignItems="center" gap="base">
-                  <CheckIcon />
-                  <s-stack direction="block" gap="none">
-                    <s-text>Credits Earned</s-text>
-                    <s-text color="subdued">
-                      Sent when a customer earns game credits from an order.
-                    </s-text>
+            <s-box
+              padding="base"
+              background={creditsEarnedInstalled ? "base" : "subdued"}
+            >
+              <s-stack direction="block" gap="small">
+                <s-stack
+                  direction="inline"
+                  alignItems="center"
+                  justifyContent="space-between"
+                  gap="base"
+                >
+                  <s-stack direction="inline" alignItems="center" gap="base">
+                    {creditsEarnedInstalled ? <CheckIcon /> : <CrossIcon />}
+                    <s-stack direction="block" gap="none">
+                      <Typography type="paragraph" text="Credits Earned" size="sm" />
+                      <s-text color="subdued">
+                        Sent when a customer earns game credits from an order.
+                      </s-text>
+                    </s-stack>
                   </s-stack>
+                  <s-badge
+                    tone={creditsEarnedInstalled ? "success" : "warning"}
+                  >
+                    {creditsEarnedInstalled ? "Live" : "Not set up"}
+                  </s-badge>
                 </s-stack>
                 {!creditsEarnedInstalled && (
-                  <s-badge tone="warning">Flow not set up</s-badge>
+                  <s-box>
+                    <s-button
+                      variant={ButtonVariant.Secondary}
+                      onClick={() => window.open(KLAVIYO_FLOWS_URL, "_blank")}
+                    >
+                      Set up Credits Earned flow
+                    </s-button>
+                  </s-box>
                 )}
               </s-stack>
             </s-box>
             <s-divider />
-            <s-box padding="base">
-              <s-stack
-                direction="inline"
-                alignItems="center"
-                justifyContent="space-between"
-                gap="base"
-              >
-                <s-stack direction="inline" alignItems="center" gap="base">
-                  <CheckIcon />
-                  <s-stack direction="block" gap="none">
-                    <s-text>Prize Won</s-text>
-                    <s-text color="subdued">
-                      Sent when a customer wins a prize while playing.
-                    </s-text>
+            <s-box
+              padding="base"
+              background={prizeWonInstalled ? "base" : "subdued"}
+            >
+              <s-stack direction="block" gap="small">
+                <s-stack
+                  direction="inline"
+                  alignItems="center"
+                  justifyContent="space-between"
+                  gap="base"
+                >
+                  <s-stack direction="inline" alignItems="center" gap="base">
+                    {prizeWonInstalled ? <CheckIcon /> : <CrossIcon />}
+                    <s-stack direction="block" gap="none">
+                      <Typography type="paragraph" text="Prize Won" size="sm" />
+                      <s-text color="subdued">
+                        Sent when a customer wins a prize while playing.
+                      </s-text>
+                    </s-stack>
                   </s-stack>
+                  <s-badge tone={prizeWonInstalled ? "success" : "warning"}>
+                    {prizeWonInstalled ? "Live" : "Not set up"}
+                  </s-badge>
                 </s-stack>
                 {!prizeWonInstalled && (
-                  <s-badge tone="warning">Flow not set up</s-badge>
+                  <s-box>
+                    <s-button
+                      variant={ButtonVariant.Secondary}
+                      onClick={() => window.open(KLAVIYO_FLOWS_URL, "_blank")}
+                    >
+                      Set up Prize Won flow
+                    </s-button>
+                  </s-box>
                 )}
               </s-stack>
             </s-box>
@@ -204,6 +223,7 @@ export function KlaviyoSettings({
         variant={ButtonVariant.Secondary}
         tone={ToneValue.Critical}
         onClick={onDisconnect}
+        loading={isDisconnecting}
         disabled={isDisconnecting}
       >
         <s-stack direction="inline" alignItems="center" gap="small">
