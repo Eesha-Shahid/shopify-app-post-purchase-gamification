@@ -543,6 +543,14 @@ const updateGamificationCampaign = async (
         existingCampaign.data.gameType === 2);
       
     const gameTypeChanged = campaign.gameType !== existingCampaign.data.gameType;
+    const becameIneligible = wasEligible && !eligible;
+
+    if (
+      (gameTypeChanged || becameIneligible) &&
+      existingCampaign.data.generatedPreviewImageID
+    ) {
+      fileIdsToDelete.push(existingCampaign.data.generatedPreviewImageID);
+    }
 
     const visualsRelevantToPreviewChanged =
       (eligible && !wasEligible) || // newly enabled/eligible
@@ -566,7 +574,7 @@ const updateGamificationCampaign = async (
           update: [...toUpdate, ...toSoftDelete],
         },
         gameVisualsEnabled: visuals.gameVisualsEnabled,
-        generatedPreviewImage: gameTypeChanged 
+        generatedPreviewImage: gameTypeChanged || becameIneligible 
           ? { disconnect: true } 
           : undefined,
         backgroundImage: bgResult.connect
