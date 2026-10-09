@@ -544,13 +544,10 @@ const updateGamificationCampaign = async (
       
     const gameTypeChanged = campaign.gameType !== existingCampaign.data.gameType;
 
-    if (gameTypeChanged && existingCampaign.data.generatedPreviewImageID) {
-      fileIdsToDelete.push(existingCampaign.data.generatedPreviewImageID);
-    }
-
     const visualsRelevantToPreviewChanged =
       (eligible && !wasEligible) || // newly enabled/eligible
       becameActive ||
+      gameTypeChanged ||
       Boolean(bgResult.connect || bgResult.disconnect) ||
       Boolean(closedResult.connect || closedResult.disconnect) ||
       visuals.textFont !== existingCampaign.data.textFont;
@@ -569,6 +566,9 @@ const updateGamificationCampaign = async (
           update: [...toUpdate, ...toSoftDelete],
         },
         gameVisualsEnabled: visuals.gameVisualsEnabled,
+        generatedPreviewImage: gameTypeChanged 
+          ? { disconnect: true } 
+          : undefined,
         backgroundImage: bgResult.connect
           ? { connect: bgResult.connect }
           : bgResult.disconnect
