@@ -51,7 +51,6 @@ import {
   extractUploadedFontNames,
 } from "app/utils/fonts";
 import { error, log } from "app/utils/logger";
-import { json } from "node_modules/zod/v4/classic/external.cjs";
 
 const stagedUploadsCreate = async (
   admin: AdminApiContext,
@@ -952,6 +951,15 @@ const getAppUsageRecords = async (
       for (const subEdge of allSubscriptions.edges) {
         const subscription = subEdge.node;
 
+        // In production: skip test subscriptions
+        // In non-production: include everything
+        if (
+          process.env.NODE_ENV === "production" &&
+          subscription.test
+        ) {
+          continue;
+        }
+
         for (const lineItem of subscription.lineItems) {
           const usageConnection = lineItem.usageRecords;
 
@@ -1186,6 +1194,7 @@ async function isDevelopmentStore(admin: AdminApiContext): Promise<boolean> {
     const response = await admin.graphql(`#graphql
       query GetShopPlan {
         shop {
+          myshopifyDomain
           plan {
             partnerDevelopment
           }
@@ -1199,9 +1208,10 @@ async function isDevelopmentStore(admin: AdminApiContext): Promise<boolean> {
       return false;
     }
 
-    console.log({ isDev: data.data.shop.plan });
+    const { myshopifyDomain, plan } = data.data.shop;
+    log(myshopifyDomain, `isDevelopmentStore: ${plan.partnerDevelopment}`);
 
-    return data.data.shop.plan.partnerDevelopment === true;
+    return plan.partnerDevelopment === true;
   } catch (err) {
     console.error("[billing] isDevelopmentStore failed, defaulting to live:", err);
     return false;

@@ -234,16 +234,16 @@ export const GET_ORDERS_LIST = (
   endDate?: string,
 ) => {
   const after = endCursor ? `, after: "${endCursor}"` : "";
-  let query = "";
-  if (startDate && endDate) {
-    query = `, query: "created_at:>=${startDate}T00:00:00Z AND created_at:<=${endDate}T23:59:59Z"`;
-  } else if (startDate) {
-    query = `, query: "created_at:>=${startDate}T00:00:00Z"`;
-  } else if (endDate) {
-    query = `, query: "created_at:<=${endDate}T23:59:59Z"`;
-  }
 
-  // Add -test:true to remove test orders
+  const filters: string[] = [];
+  if (startDate) filters.push(`created_at:>=${startDate}T00:00:00Z`);
+  if (endDate) filters.push(`created_at:<=${endDate}T23:59:59Z`);
+
+  // Production analytics should reflect real customer orders only.
+  // Staging/dev stores only ever produce test orders
+  filters.push(process.env.NODE_ENV === "production" ? "-test:true" : "test:true");
+
+  const query = filters.length ? `, query: "${filters.join(" AND ")}"` : "";
 
   return `
     query {
@@ -301,7 +301,7 @@ export const GET_ORDERS_LIST = (
 };
 
 export const GET_CUSTOMER_ORDERS_TOTALS = `#graphql
-  query CustomerOrdersTotals($customerID: ID!, $cursor: String) {
+  query CustomerOrdersTotals($customerID: ID!, $cursor: String, $query: String) {
     customer(id: $customerID) {
       id
       firstName
@@ -311,7 +311,7 @@ export const GET_CUSTOMER_ORDERS_TOTALS = `#graphql
       updatedAt
       note
       lifetimeDuration
-      orders(first: 100, after: $cursor, sortKey: PROCESSED_AT) {
+      orders(first: 100, after: $cursor, sortKey: PROCESSED_AT, query: $query) {
         pageInfo {
           hasNextPage
           endCursor
@@ -331,7 +331,7 @@ export const GET_CUSTOMER_ORDERS_TOTALS = `#graphql
         }
       }
     }
-  }`
+  }`;
 
 export const GET_WEBHOOK_SUBSCRIPTIONS = `
   query {
@@ -369,6 +369,7 @@ export const GET_APP_USAGE_RECORDS = `
           node {
             id
             status
+            test
             lineItems {
               id
               usageRecords(first: $usageRecordsFirst) {

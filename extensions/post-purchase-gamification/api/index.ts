@@ -3,7 +3,7 @@ async function fetchWithSessionToken<T = any>(
   path: string,
   sessionToken: string,
   params: Record<string, string | number> = {},
-): Promise<T> {
+): Promise<T & { status: number }> {
   const query = Object.keys(params).length
     ? `?${new URLSearchParams(params as Record<string, string>).toString()}`
     : "";
@@ -13,7 +13,8 @@ async function fetchWithSessionToken<T = any>(
       Authorization: `Bearer ${sessionToken}`,
     },
   });
-  return await response.json();
+  const body = await response.json();
+  return { ...body, status: response.status };
 }
 
 const getGameDetails = (appUrl: string, sessionToken: string, orderID: number, ) =>
