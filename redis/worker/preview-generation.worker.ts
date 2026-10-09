@@ -57,7 +57,9 @@ const worker = new Worker<PreviewGenerationJobData>(
 
     let succeeded = false;
 
-    const browser = await chromium.launch();
+    const browser = await chromium.launch({
+      args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
+    });
     try {
       const context = await browser.newContext({
         viewport: { width: 1100, height: 650 },
