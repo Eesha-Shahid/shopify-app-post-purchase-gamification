@@ -541,6 +541,12 @@ const updateGamificationCampaign = async (
       existingCampaign.data.gameVisualsEnabled &&
       (existingCampaign.data.gameType === 1 ||
         existingCampaign.data.gameType === 2);
+      
+    const gameTypeChanged = campaign.gameType !== existingCampaign.data.gameType;
+
+    if (gameTypeChanged && existingCampaign.data.generatedPreviewImageID) {
+      fileIdsToDelete.push(existingCampaign.data.generatedPreviewImageID);
+    }
 
     const visualsRelevantToPreviewChanged =
       (eligible && !wasEligible) || // newly enabled/eligible
