@@ -30,3 +30,7 @@ export const orderStatusQueue = new Queue(`order-status${QUEUE_SUFFIX}`, {
   connection: redis,
   defaultJobOptions: DEFAULT_JOB_OPTIONS,
 });
+export const previewGenerationQueue = new Queue(`preview-generation${QUEUE_SUFFIX}`, {
+  connection: redis,
+  defaultJobOptions: DEFAULT_JOB_OPTIONS,
+});

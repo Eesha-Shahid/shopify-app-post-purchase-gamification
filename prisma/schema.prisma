@@ -38,6 +38,7 @@ model File {
   campaignBackgroundMobile GamificationCampaign? @relation("CampaignBackgroundImageMobile")
   campaignGiftBoxClosed    GamificationCampaign? @relation("CampaignGiftBoxClosedImage")
   campaignGiftBoxOpen      GamificationCampaign? @relation("CampaignGiftBoxOpenImage")
+  campaignGeneratedPreview GamificationCampaign? @relation("CampaignGeneratedPreviewImage")
 }
 
 model Prize {
@@ -131,6 +132,9 @@ model GamificationCampaign {
   playAgainButtonBorderColorEnabled Boolean @default(false)
   playAgainButtonBorderColor        String?
 
+  generatedPreviewImageID String? @unique
+  generatedPreviewImage   File?   @relation("CampaignGeneratedPreviewImage", fields: [generatedPreviewImageID], references: [id])
+
   prizes          Prize[]
   ordersAndPrizes OrderAndPrize[]
 }
@@ -148,6 +152,7 @@ model OrderAndPrize {
   createdAt       DateTime @default(now())
   status          Int      @default(0) // 0 = active, 1 = cancelled, 2 = refunded, 3 = partially refunded
   usageChargeId   String?
+  isInternalTest  Boolean  @default(false)
 
   sessions GameSession[]
 

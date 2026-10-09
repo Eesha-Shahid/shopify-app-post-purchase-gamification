@@ -2,25 +2,19 @@
 
 import type { GetInfo, GetAnnotations } from "react-router/internal";
 
-type Module = typeof import("../route.js")
+type Module = typeof import("../api.cron.backfill-previews.js")
 
 type Info = GetInfo<{
-  file: "routes/app.integrations.klaviyo.sync/route.tsx",
+  file: "routes/api.cron.backfill-previews.tsx",
   module: Module
 }>
 
 type Matches = [{
   id: "root";
-  module: typeof import("../../../root.js");
+  module: typeof import("../../root.js");
 }, {
-  id: "routes/app";
-  module: typeof import("../../app.js");
-}, {
-  id: "routes/app.integrations";
-  module: typeof import("../../app.integrations/route.js");
-}, {
-  id: "routes/app.integrations.klaviyo.sync";
-  module: typeof import("../route.js");
+  id: "routes/api.cron.backfill-previews";
+  module: typeof import("../api.cron.backfill-previews.js");
 }];
 
 type Annotations = GetAnnotations<Info & { module: Module, matches: Matches }, false>;

@@ -1,0 +1,26 @@
+name: Backfill Campaign Previews (one-time)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  backfill-previews:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger preview backfill
+        run: |
+          HTTP_STATUS=$(curl -s -o response.json -w "%{http_code}" -X POST \
+            "${{ secrets.SHOPIFY_APP_URL }}/api/cron/backfill-previews" \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
+            -H "Content-Type: application/json")
+
+          echo "HTTP $HTTP_STATUS"
+          cat response.json
+          echo ""
+
+          if [ "$HTTP_STATUS" -ge 300 ]; then
+            echo "Backfill request failed"
+            exit 1
+          fi
+
+          echo "Backfill queued. Check your preview-generation worker's logs for actual progress."
