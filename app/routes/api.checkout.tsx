@@ -10,6 +10,7 @@ import { getActiveGamificationCampaign, getOrderAndPrizeByID } from "app/api";
 import { authenticate } from "../shopify.server";
 import { HttpError } from "app/utils/error";
 import { error, log } from "app/utils/logger";
+import { getFileUrl } from "app/utils/file";
 
 export const loader = async ({ request }: { request: Request }) => {
   const baseCtx = "api/checkout.tsx";
@@ -84,6 +85,9 @@ export const loader = async ({ request }: { request: Request }) => {
             remainingCredit: orderAndPrize.remainingCredit,
             gameType: orderAndPrize.gameType,
             link: buildGameLink(shop, orderAndPrize.gameToken, orderAndPrize.hmac),
+            previewImageUrl: orderAndPrize.campaign?.generatedPreviewImage
+              ? getFileUrl(orderAndPrize.campaign.generatedPreviewImage)
+              : null,
           };
     log(ctx, "Checkout Request Completed Successfully", result);
 
@@ -94,7 +98,7 @@ export const loader = async ({ request }: { request: Request }) => {
   } catch (err) {
     const errMsg = "Failed to Complete Checkout Request";
 
-    if (err instanceof HttpError) {      
+    if (err instanceof HttpError) {
       error(
         baseCtx,
         errMsg,

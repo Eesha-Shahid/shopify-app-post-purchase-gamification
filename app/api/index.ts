@@ -18,6 +18,7 @@ import {
   handlePrizeFullfilment,
   getOrdersAndPrizesByCampaignID,
   updateOrderStatus,
+  buildGameVisualsPayload,
 } from "./order-and-prize.server";
 
 import {
@@ -87,6 +88,7 @@ export {
   startGameSession,
   updateOrderStatus,
   handlePrizeFullfilment,
+  buildGameVisualsPayload,
 
   // Prize
   getPrizeByID,

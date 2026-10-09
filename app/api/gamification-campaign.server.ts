@@ -18,6 +18,7 @@ import {
   IGamificationCampaign,
   IPrize,
 } from "app/definitions/types";
+import { error, log } from "app/utils/logger";
 
 const getGamificationCampaigns = async (
   shop: string,
@@ -253,12 +254,13 @@ const createGamificationCampaign = async (
       return uploaded.data as { id: string; url: string };
     };
 
-    const [uploadedBg, uploadedBgMobile, uploadedClosed, uploadedOpen] = await Promise.all([
-      uploadIfEligible(visuals.backgroundImage),
-      uploadIfEligible(visuals.backgroundImageMobile),
-      uploadIfEligible(visuals.giftBoxClosedImage),
-      uploadIfEligible(visuals.giftBoxOpenImage),
-    ]);
+    const [uploadedBg, uploadedBgMobile, uploadedClosed, uploadedOpen] =
+      await Promise.all([
+        uploadIfEligible(visuals.backgroundImage),
+        uploadIfEligible(visuals.backgroundImageMobile),
+        uploadIfEligible(visuals.giftBoxClosedImage),
+        uploadIfEligible(visuals.giftBoxOpenImage),
+      ]);
 
     const result = await db.gamificationCampaign.create({
       data: {
@@ -273,10 +275,18 @@ const createGamificationCampaign = async (
         ordersAndPrizes: { create: [] },
 
         gameVisualsEnabled: visuals.gameVisualsEnabled,
-        backgroundImage: uploadedBg ? { connect: { id: uploadedBg.id } } : undefined,
-        backgroundImageMobile: uploadedBgMobile ? { connect: { id: uploadedBgMobile.id } } : undefined,
-        giftBoxClosedImage: uploadedClosed ? { connect: { id: uploadedClosed.id } } : undefined,
-        giftBoxOpenImage: uploadedOpen ? { connect: { id: uploadedOpen.id } } : undefined,
+        backgroundImage: uploadedBg
+          ? { connect: { id: uploadedBg.id } }
+          : undefined,
+        backgroundImageMobile: uploadedBgMobile
+          ? { connect: { id: uploadedBgMobile.id } }
+          : undefined,
+        giftBoxClosedImage: uploadedClosed
+          ? { connect: { id: uploadedClosed.id } }
+          : undefined,
+        giftBoxOpenImage: uploadedOpen
+          ? { connect: { id: uploadedOpen.id } }
+          : undefined,
         textFont: visuals.textFont,
         buttonTextFont: visuals.buttonTextFont,
         congratsMessageColorEnabled: visuals.congratsMessageColorEnabled,
@@ -285,7 +295,8 @@ const createGamificationCampaign = async (
         playAgainTextColor: visuals.playAgainTextColor,
         playAgainButtonColorEnabled: visuals.playAgainButtonColorEnabled,
         playAgainButtonColor: visuals.playAgainButtonColor,
-        playAgainButtonBorderColorEnabled: visuals.playAgainButtonBorderColorEnabled,
+        playAgainButtonBorderColorEnabled:
+          visuals.playAgainButtonBorderColorEnabled,
         playAgainButtonBorderColor: visuals.playAgainButtonBorderColor,
       },
     });
@@ -477,7 +488,12 @@ const updateGamificationCampaign = async (
       if (incoming?.url instanceof File) {
         if (existingId) visualFileIdsToDelete.push(existingId);
         const [uploaded] = await resolveAll([
-          uploadFile(admin, incoming.url as File, "Image File", FileUploadType.Image),
+          uploadFile(
+            admin,
+            incoming.url as File,
+            "Image File",
+            FileUploadType.Image,
+          ),
         ]);
         if (uploaded.error) throw new Error(uploaded.error);
         return { connect: { id: uploaded.data.id }, disconnect: false };
@@ -491,12 +507,47 @@ const updateGamificationCampaign = async (
       return { connect: undefined, disconnect: false };
     };
 
-    const [bgResult, bgMobileResult, closedResult, openResult] = await Promise.all([
-      uploadOrKeepIfEligible(visuals.backgroundImage, existingCampaign.data.backgroundImage?.id),
-      uploadOrKeepIfEligible(visuals.backgroundImageMobile, existingCampaign.data.backgroundImageMobile?.id),
-      uploadOrKeepIfEligible(visuals.giftBoxClosedImage, existingCampaign.data.giftBoxClosedImage?.id),
-      uploadOrKeepIfEligible(visuals.giftBoxOpenImage, existingCampaign.data.giftBoxOpenImage?.id),
-    ]);
+    const [bgResult, bgMobileResult, closedResult, openResult] =
+      await Promise.all([
+        uploadOrKeepIfEligible(
+          visuals.backgroundImage,
+          existingCampaign.data.backgroundImage?.id,
+        ),
+        uploadOrKeepIfEligible(
+          visuals.backgroundImageMobile,
+          existingCampaign.data.backgroundImageMobile?.id,
+        ),
+        uploadOrKeepIfEligible(
+          visuals.giftBoxClosedImage,
+          existingCampaign.data.giftBoxClosedImage?.id,
+        ),
+        uploadOrKeepIfEligible(
+          visuals.giftBoxOpenImage,
+          existingCampaign.data.giftBoxOpenImage?.id,
+        ),
+      ]);
+
+    const previousRawStatus = (
+      await db.gamificationCampaign.findUnique({
+        where: { id: campaign.id },
+        select: { status: true },
+      })
+    )?.status;
+
+    const becameActive =
+      campaign.status === 1 && existingCampaign.data.status !== 1;
+
+    const wasEligible =
+      existingCampaign.data.gameVisualsEnabled &&
+      (existingCampaign.data.gameType === 1 ||
+        existingCampaign.data.gameType === 2);
+
+    const visualsRelevantToPreviewChanged =
+      (eligible && !wasEligible) || // newly enabled/eligible
+      becameActive ||
+      Boolean(bgResult.connect || bgResult.disconnect) ||
+      Boolean(closedResult.connect || closedResult.disconnect) ||
+      visuals.textFont !== existingCampaign.data.textFont;
 
     const result = await db.gamificationCampaign.update({
       where: { id: campaign.id, deletedAt: null },
@@ -540,7 +591,8 @@ const updateGamificationCampaign = async (
         playAgainTextColor: visuals.playAgainTextColor,
         playAgainButtonColorEnabled: visuals.playAgainButtonColorEnabled,
         playAgainButtonColor: visuals.playAgainButtonColor,
-        playAgainButtonBorderColorEnabled: visuals.playAgainButtonBorderColorEnabled,
+        playAgainButtonBorderColorEnabled:
+          visuals.playAgainButtonBorderColorEnabled,
         playAgainButtonBorderColor: visuals.playAgainButtonBorderColor,
       },
     });
@@ -556,7 +608,7 @@ const updateGamificationCampaign = async (
     if (deleteResponse.error) throw new Error(deleteResponse.error);
 
     return prepareSuccessResponse(
-      result,
+      { ...result, visualsRelevantToPreviewChanged },
       "Gamification Campaign Updated Successfully",
     );
   } catch (error: unknown) {
@@ -577,14 +629,82 @@ const updateGamificationCampaign = async (
 };
 
 const deleteGamificationCampaign = async (
+  admin: AdminApiContext,
   shop: string,
   campaignID: number,
 ): Promise<Response> => {
+  const ctx = "gamification-campaign.server.ts > deleteGamificationCampaign";
   try {
+    log(ctx, "Deleting gamification campaign", { shop, campaignID });
     const [campaign] = await resolveAll([
       getGamificationCampaignById(shop, campaignID),
     ]);
-    if (campaign.error) throw new Error(campaign.error);
+    if (campaign.error) {
+      error(ctx, "Failed to fetch campaign for deletion", {
+        shop,
+        campaignID,
+        error: campaign.error,
+      });
+      throw new Error(campaign.error);
+    }
+
+    const campaignData = campaign.data as IGamificationCampaign & {
+      generatedPreviewImageID?: string | null;
+    };
+
+    const fileIdsToDelete: string[] = [];
+
+    for (const prize of campaignData.prizes as IPrize[]) {
+      if (prize.imageFile?.id) {
+        log(ctx, "Marking prize image for deletion", {
+          shop,
+          campaignID,
+          fileId: prize.imageFile.id,
+        });
+        fileIdsToDelete.push(prize.imageFile.id);
+      }
+    }
+
+    if (campaignData.backgroundImage?.id) {
+      log(ctx, "Marking background image for deletion", {
+        shop,
+        campaignID,
+        fileId: campaignData.backgroundImage.id,
+      });
+      fileIdsToDelete.push(campaignData.backgroundImage.id);
+    }
+    if (campaignData.backgroundImageMobile?.id) {
+      log(ctx, "Marking background image for deletion", {
+        shop,
+        campaignID,
+        fileId: campaignData.backgroundImageMobile.id,
+      });
+      fileIdsToDelete.push(campaignData.backgroundImageMobile.id);
+    }
+    if (campaignData.giftBoxClosedImage?.id) {
+      log(ctx, "Marking gift box closed image for deletion", {
+        shop,
+        campaignID,
+        fileId: campaignData.giftBoxClosedImage.id,
+      });
+      fileIdsToDelete.push(campaignData.giftBoxClosedImage.id);
+    }
+    if (campaignData.giftBoxOpenImage?.id) {
+      log(ctx, "Marking gift box open image for deletion", {
+        shop,
+        campaignID,
+        fileId: campaignData.giftBoxOpenImage.id,
+      });
+      fileIdsToDelete.push(campaignData.giftBoxOpenImage.id);
+    }
+    if (campaignData.generatedPreviewImageID) {
+      log(ctx, "Marking generated preview image for deletion", {
+        shop,
+        campaignID,
+        fileId: campaignData.generatedPreviewImageID,
+      });
+      fileIdsToDelete.push(campaignData.generatedPreviewImageID);
+    }
 
     const response = await db.gamificationCampaign.update({
       where: { id: campaignID },
@@ -592,6 +712,23 @@ const deleteGamificationCampaign = async (
         deletedAt: new Date(),
       },
     });
+
+    if (fileIdsToDelete.length > 0) {
+      const [deleteResponse] = await resolveAll([
+        deleteFiles(admin, fileIdsToDelete, {
+          deleteFromDb: false,
+          deleteFromStorage: true,
+        }),
+      ]);
+      if (deleteResponse.error) {
+        error(ctx, "Failed to delete files", {
+          shop,
+          campaignID,
+          error: deleteResponse.error,
+        });
+        throw new Error(deleteResponse.error);
+      }
+    }
 
     return prepareSuccessResponse(
       response,
@@ -633,7 +770,12 @@ const checkGamificationCampaignExpiryStatus = async (
     );
     const expired = campaignStatus === 2 || campaign?.deletedAt != null;
     return prepareSuccessResponse(
-      { id: campaign.id, expired, playCount: campaign.playCount, gameType: campaign.gameType },
+      {
+        id: campaign.id,
+        expired,
+        playCount: campaign.playCount,
+        gameType: campaign.gameType,
+      },
       "Expiry Status of Gamification Campaign Checked Successfully",
     );
   } catch (error: unknown) {

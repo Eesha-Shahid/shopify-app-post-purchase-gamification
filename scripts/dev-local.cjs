@@ -55,7 +55,10 @@ try {
   execSync("shopify app config use shopify.app.staging.toml", {
     stdio: "inherit",
   });
-  execSync("shopify app dev", { stdio: "inherit" });
+  execSync(
+    "shopify app dev --store shopxr-post-purchase-games-staging.myshopify.com",
+    { stdio: "inherit" },
+  );
 } catch (err) {
   process.exitCode = 1;
 }

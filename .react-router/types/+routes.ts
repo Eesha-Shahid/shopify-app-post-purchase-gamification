@@ -22,6 +22,9 @@ type Pages = {
   "/webhooks/app/refunds/create": {
     params: {};
   };
+  "/api/cron/backfill-previews": {
+    params: {};
+  };
   "/webhooks/app/orders/create": {
     params: {};
   };
@@ -98,9 +101,6 @@ type Pages = {
   "/app/integrations/klaviyo/connect": {
     params: {};
   };
-  "/app/integrations/klaviyo/sync": {
-    params: {};
-  };
   "/app/dashboard": {
     params: {};
   };
@@ -126,7 +126,7 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/webhooks/customers/data_request" | "/webhooks/app/orders/cancelled" | "/webhooks/app/refunds/create" | "/webhooks/app/orders/create" | "/webhooks/app/scopes_update" | "/webhooks/customers/redact" | "/webhooks/app/uninstalled" | "/api/cron/sync-analytics" | "/api/checkout-progress" | "/auth/klaviyo/callback" | "/webhooks/shop/redact" | "/api/game/claim" | "/api/game/start" | "/api/game/play" | "/api/checkout" | "/auth/login" | "/auth/*" | "/health" | "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/gamification-staging" | "/app/integrations" | "/app/integrations/klaviyo/check-flows" | "/app/integrations/klaviyo/disconnect" | "/app/integrations/klaviyo/connect" | "/app/integrations/klaviyo/sync" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy" | "/app/*";
+    page: "/" | "/webhooks/customers/data_request" | "/webhooks/app/orders/cancelled" | "/webhooks/app/refunds/create" | "/api/cron/backfill-previews" | "/webhooks/app/orders/create" | "/webhooks/app/scopes_update" | "/webhooks/customers/redact" | "/webhooks/app/uninstalled" | "/api/cron/sync-analytics" | "/api/checkout-progress" | "/auth/klaviyo/callback" | "/webhooks/shop/redact" | "/api/game/claim" | "/api/game/start" | "/api/game/play" | "/api/checkout" | "/auth/login" | "/auth/*" | "/health" | "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/gamification-staging" | "/app/integrations" | "/app/integrations/klaviyo/check-flows" | "/app/integrations/klaviyo/disconnect" | "/app/integrations/klaviyo/connect" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy" | "/app/*";
   };
   "routes/webhooks.customers.data_request.tsx": {
     id: "routes/webhooks.customers.data_request";
@@ -139,6 +139,10 @@ type RouteFiles = {
   "routes/webhooks.app.refunds.create.tsx": {
     id: "routes/webhooks.app.refunds.create";
     page: "/webhooks/app/refunds/create";
+  };
+  "routes/api.cron.backfill-previews.tsx": {
+    id: "routes/api.cron.backfill-previews";
+    page: "/api/cron/backfill-previews";
   };
   "routes/webhooks.app.orders.create.tsx": {
     id: "routes/webhooks.app.orders.create";
@@ -206,7 +210,7 @@ type RouteFiles = {
   };
   "routes/app.tsx": {
     id: "routes/app";
-    page: "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/gamification-staging" | "/app/integrations" | "/app/integrations/klaviyo/check-flows" | "/app/integrations/klaviyo/disconnect" | "/app/integrations/klaviyo/connect" | "/app/integrations/klaviyo/sync" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy" | "/app/*";
+    page: "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/gamification-staging" | "/app/integrations" | "/app/integrations/klaviyo/check-flows" | "/app/integrations/klaviyo/disconnect" | "/app/integrations/klaviyo/connect" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy" | "/app/*";
   };
   "routes/app.create-gamification-campaign/route.tsx": {
     id: "routes/app.create-gamification-campaign";
@@ -226,7 +230,7 @@ type RouteFiles = {
   };
   "routes/app.integrations/route.tsx": {
     id: "routes/app.integrations";
-    page: "/app/integrations" | "/app/integrations/klaviyo/check-flows" | "/app/integrations/klaviyo/disconnect" | "/app/integrations/klaviyo/connect" | "/app/integrations/klaviyo/sync";
+    page: "/app/integrations" | "/app/integrations/klaviyo/check-flows" | "/app/integrations/klaviyo/disconnect" | "/app/integrations/klaviyo/connect";
   };
   "routes/app.integrations.klaviyo.check-flows/route.tsx": {
     id: "routes/app.integrations.klaviyo.check-flows";
@@ -239,10 +243,6 @@ type RouteFiles = {
   "routes/app.integrations.klaviyo.connect/route.tsx": {
     id: "routes/app.integrations.klaviyo.connect";
     page: "/app/integrations/klaviyo/connect";
-  };
-  "routes/app.integrations.klaviyo.sync/route.tsx": {
-    id: "routes/app.integrations.klaviyo.sync";
-    page: "/app/integrations/klaviyo/sync";
   };
   "routes/app.dashboard/route.tsx": {
     id: "routes/app.dashboard";

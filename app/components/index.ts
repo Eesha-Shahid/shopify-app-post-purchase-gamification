@@ -21,17 +21,20 @@ import {
 import { WelcomeMessage } from "./dashboard";
 
 import {
+  BoxMain,
+  BoxMainGame,
   BlindBox,
   BlindBoxIcon,
-  BoxMain,
+  BlindBoxGame,
+  TreasureBoxGame,
+  TreasureBoxIcon,
+  ScratchGame,
+  ScratchCardIcon,
+  GachaponGame,
   ClawGame,
   Flappy,
   Lane3D,
-  ScratchGame,
-  TreasureBoxGame,
   WhackAMole,
-  TreasureBoxIcon,
-  ScratchCardIcon,
 } from "./games";
 
 import {
@@ -95,15 +98,18 @@ export {
 
   // Games
   BoxMain,
-  Lane3D,
+  BoxMainGame,
   BlindBox,
+  BlindBoxGame,
   BlindBoxIcon,
-  ClawGame,
-  Flappy,
   ScratchGame,
   ScratchCardIcon,
   TreasureBoxGame,
   TreasureBoxIcon,
+  GachaponGame,
+  Lane3D,
+  ClawGame,
+  Flappy,
   WhackAMole,
 
   // Settings

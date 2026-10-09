@@ -23,6 +23,7 @@ function TreasureBox({
   return (
     <div
       ref={boxRef}
+      data-testid="blind-box"
       className={`cursor-pointer transition-transform duration-200 hover:scale-135 ${tiltDirection}
                  ${disabled ? "cursor-not-allowed opacity-50" : ""}
                  ${isSelected ? "z-20" : "z-10"}`}
