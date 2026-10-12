@@ -98,6 +98,7 @@ model GamificationCampaign {
   end             DateTime?
   gameType        Int
   creditPerAmount Int
+  scopedResources Json? // [{ type: "COLLECTION" | "PRODUCT", id: "gid://shopify/...", title: "..." }]
   playCount       Int       @default(0)
   createdAt       DateTime  @default(now())
   deletedAt       DateTime?
@@ -178,27 +179,27 @@ enum IntegrationProvider {
 }
 
 model Integration {
-  id       Int                  @id @default(autoincrement())
+  id       Int                 @id @default(autoincrement())
   shop     String
   provider IntegrationProvider
 
   accessTokenEncrypted  String
   refreshTokenEncrypted String?
-  metadata               Json?
+  metadata              Json?
 
-  connectedAt DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  connectedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   @@unique([shop, provider])
   @@index([shop])
 }
 
 model IntegrationOAuthState {
-  id           String               @id @default(cuid())
+  id           String              @id @default(cuid())
   shop         String
   provider     IntegrationProvider
   codeVerifier String
-  createdAt    DateTime             @default(now())
+  createdAt    DateTime            @default(now())
   expiresAt    DateTime
 
   @@index([expiresAt])
