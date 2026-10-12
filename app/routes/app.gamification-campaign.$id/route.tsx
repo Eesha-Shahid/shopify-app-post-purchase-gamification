@@ -193,7 +193,7 @@ export const action: ActionFunction = async ({
 
   const campaign: Record<string, unknown> = {};
   for (const [key, value] of formData.entries()) {
-    if (key === "prizes" || key === "gameVisuals") {
+    if (key === "prizes" || key === "gameVisuals" || key === "scopedResources") {
       campaign[key] = JSON.parse(value as string);
     } else if (["id", "status", "gameType", "creditPerAmount"].includes(key)) {
       campaign[key] = Number(value);
@@ -483,7 +483,7 @@ export default function GamificationCampaign() {
     for (const [key, value] of Object.entries(
       editedData as GamificationCampaignFormState,
     )) {
-      if (key === "gameVisuals") continue; // handled separately below
+      if (key === "gameVisuals" || key === "scopedResources") continue; // handled separately below
       if (value instanceof File) {
         formData.append(
           key,
@@ -505,6 +505,7 @@ export default function GamificationCampaign() {
       ...gameVisualsRest
     } = editedData!.gameVisuals;
     formData.append("gameVisuals", JSON.stringify(gameVisualsRest));
+    formData.append("scopedResources", JSON.stringify(editedData!.scopedResources ?? []));
 
     const appendVisualImage = (fieldKey: string, image: CustomFile | null) => {
       if (!image || !image.url) return; // removed/never set -> absent, resolves to null server-side

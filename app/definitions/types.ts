@@ -130,6 +130,12 @@ export interface IAddress {
   name: string;
 }
 
+export interface IOrderLineItem {
+  productID: string;
+  amount: number;
+  collectionIDs: string[];
+}
+
 export interface IOrder {
   id: number;
   orderNumber: number;
@@ -144,6 +150,7 @@ export interface IOrder {
   customerName: string;
   customerEmail: string | null;
   customerPhone: string | null;
+  lineItems: IOrderLineItem[];
 }
 
 export interface IOrderAndPrize {

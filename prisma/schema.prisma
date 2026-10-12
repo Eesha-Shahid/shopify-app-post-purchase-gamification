@@ -97,6 +97,7 @@ model GamificationCampaign {
   end             DateTime?
   gameType        Int
   creditPerAmount Int
+  scopedResources Json? // [{ type: "COLLECTION" | "PRODUCT", id: "gid://shopify/...", title: "..." }]
   playCount       Int       @default(0)
   createdAt       DateTime  @default(now())
   deletedAt       DateTime?

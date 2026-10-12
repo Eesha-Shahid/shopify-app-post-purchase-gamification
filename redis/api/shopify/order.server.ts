@@ -45,6 +45,24 @@ const getOrderByID = async (
     return null;
   }
 
+  const lineItems = (order.lineItems?.edges ?? []).map(
+    (edge: {
+      node: {
+        discountedTotalSet: { shopMoney: { amount: string } };
+        product: {
+          id: string;
+          collections: { edges: { node: { id: string } }[] };
+        } | null;
+      };
+    }) => ({
+      productID: edge.node.product?.id ?? "",
+      amount: Number(edge.node.discountedTotalSet.shopMoney.amount),
+      collectionIDs: (edge.node.product?.collections.edges ?? []).map(
+        (c) => c.node.id,
+      ),
+    }),
+  );
+
   const data = {
     id: order.id,
     orderNumber: Number(order.name.replace(/^#/, "")),
@@ -54,7 +72,8 @@ const getOrderByID = async (
     customerName: order.customer.displayName,
     customerEmail: order.customer.defaultEmailAddress?.emailAddress,
     customerPhone: order.customer.defaultPhoneNumber?.phoneNumber,
-    note: order.note
+    note: order.note,
+    lineItems,
   };
 
   return data as IOrder & { note: string };

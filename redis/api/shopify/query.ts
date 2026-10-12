@@ -4,35 +4,25 @@ export const GET_ORDER = `
       id
       name
       note
-      customer {
-        displayName
-        defaultEmailAddress {
-          emailAddress
-        }
-        defaultPhoneNumber {
-          phoneNumber
-        }
-      }
-      totalPriceSet {
-        shopMoney {
-          amount
-        }
-      }
-      subtotalPriceSet {
-        shopMoney {
-          amount
-        }
-      }
-      totalRefundedSet {
-        shopMoney {
-          amount
-          currencyCode
-        }
-      }
-      netPaymentSet {
-        shopMoney {
-          amount
-          currencyCode
+      customer { ... }
+      totalPriceSet { shopMoney { amount } }
+      subtotalPriceSet { shopMoney { amount } }
+      totalRefundedSet { shopMoney { amount currencyCode } }
+      netPaymentSet { shopMoney { amount currencyCode } }
+      lineItems(first: 250) {
+        edges {
+          node {
+            id
+            quantity
+            originalTotalSet { shopMoney { amount } }
+            discountedTotalSet { shopMoney { amount } }
+            product {
+              id
+              collections(first: 50) {
+                edges { node { id } }
+              }
+            }
+          }
         }
       }
     }

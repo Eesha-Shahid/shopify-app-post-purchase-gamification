@@ -4,6 +4,8 @@ import { prepareFailedResponse, prepareSuccessResponse } from "app/utils";
 import { HttpError } from "app/utils/error";
 import { resolveAll } from "redis/utils";
 import db from "app/db.server";
+import { log } from "app/utils/logger";
+import { calculateScopedSpentAmount } from "redis/utils/scoped-credit";
 
 const getOrderAndPrizeByID = async (
   shop: string,
@@ -72,10 +74,17 @@ const createOrderAndPrize = async (
     if (orderAndPrizeResult.error && orderAndPrizeResponse.status !== 404)
       throw new Error(orderAndPrizeResult.error);
 
-    const credit = Math.floor(
-      Number(order.spentAmount) /
-        (campaign.data as IGamificationCampaign).creditPerAmount!,
-    );
+    const campaignData = campaign.data as IGamificationCampaign;
+    const scopedResources = campaignData.scopedResources as
+      | { type: "COLLECTION" | "PRODUCT"; id: string; title: string }[]
+      | null;
+
+    const spentAmount =
+      scopedResources && scopedResources.length > 0
+        ? calculateScopedSpentAmount(order.lineItems, scopedResources)
+        : Number(order.spentAmount);
+
+    const credit = Math.floor(spentAmount / campaignData.creditPerAmount!);
 
     if (orderAndPrizeResult.data) {
       return prepareSuccessResponse(
