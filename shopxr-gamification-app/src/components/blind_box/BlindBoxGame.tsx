@@ -544,7 +544,7 @@ export default function BlindBoxGame(): JSX.Element {
       style={{
         ...(hasResponsiveBg
           ? {}
-          : { backgroundImage: 'url("/game_assets/blind_box/blind_bg.webp")' }),
+          : { backgroundImage: `url("${desktopBg}")` }),
         backgroundSize: "cover",
         backgroundPosition: "center",
         backgroundRepeat: "no-repeat",
