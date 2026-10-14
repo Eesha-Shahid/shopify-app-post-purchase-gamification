@@ -17,7 +17,19 @@ export function getScopedLineItems(
   lineItems: IOrderLineItem[],
   scopedResources: IScopedResource[] | null | undefined,
 ): IScopedLineItemSnapshot[] {
-  if (!scopedResources || scopedResources.length === 0) return [];
+  if (scopedResources == null) {
+    // "All products" — every line item counts.
+    return lineItems.map((item) => ({
+      lineItemID: item.lineItemID,
+      productID: item.productID,
+      amount: item.amount,
+    }));
+  }
+
+  if (scopedResources.length === 0) {
+    // "Specific" mode chosen, but nothing selected — nothing counts.
+    return [];
+  }
 
   const scopedCollectionIDs = new Set(
     scopedResources.filter((r) => r.type === "COLLECTION").map((r) => r.id),

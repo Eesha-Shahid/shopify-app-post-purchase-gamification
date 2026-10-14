@@ -28,10 +28,13 @@ import {
   createGameSession,
   getActiveGamificationCampaign,
   checkGamificationCampaignExpiryStatus,
+  getGamificationCampaignById,
 } from "app/api";
 import { emailQueue, cartQueue, noteQueue } from "redis/queue";
 import { CartJobData, EmailJobData, NoteJobData } from "redis/types";
 import { SHOP_SHOW } from "./shopify/query";
+import { calculateScopedSpentAmount } from "redis/utils/scoped-credit";
+import { unauthenticated } from "app/shopify.server";
 
 const getOrdersAndPrizes = async (
   shop: string,
@@ -262,6 +265,29 @@ const getOrderAndPrizeByToken = async (shop: string, token: string) => {
   }
 };
 
+async function getProductCollectionMap(admin: any, productGIDs: string[]): Promise<Map<string, string[]>> {
+  const map = new Map<string, string[]>();
+  if (productGIDs.length === 0) return map;
+  const response = await admin.graphql(
+    `#graphql
+    query GetProductCollections($ids: [ID!]!) {
+      nodes(ids: $ids) {
+        ... on Product {
+          id
+          collections(first: 50) { edges { node { id } } }
+        }
+      }
+    }`,
+    { variables: { ids: productGIDs } },
+  );
+  const body = await response.json();
+  for (const node of body.data?.nodes ?? []) {
+    if (!node) continue;
+    map.set(node.id, (node.collections?.edges ?? []).map((e: any) => e.node.id));
+  }
+  return map;
+}
+
 const createOrderAndPrize = async (
   shop: string,
   order: Omit<
@@ -282,15 +308,22 @@ const createOrderAndPrize = async (
       return prepareSuccessResponse(null, "No Active Campaign Currently");
     }
 
+    // getActiveGamificationCampaign is a lighter lookup that doesn't
+    // carry scopedResources — fetch the full record before reading it,
+    // same fix as the cart-progress and icon-widget paths.
+    const [fullCampaignResponse] = await resolveAll([
+      getGamificationCampaignById(shop, campaign.data.id),
+    ]);
+    if (fullCampaignResponse.error) throw new Error(fullCampaignResponse.error);
+    if (!fullCampaignResponse.data) {
+      return prepareSuccessResponse(null, "No Active Campaign Currently");
+    }
+    const fullCampaign = fullCampaignResponse.data as IGamificationCampaign;
+
     const orderAndPrizeResponse = await getOrderAndPrizeByID(shop, order.id);
     const orderAndPrizeResult = await orderAndPrizeResponse.json();
     if (orderAndPrizeResult.error && orderAndPrizeResponse.status !== 404)
       throw new Error(orderAndPrizeResult.error);
-
-    const credit = Math.floor(
-      Number(order.spentAmount) /
-        (campaign.data as IGamificationCampaign).creditPerAmount!,
-    );
 
     if (orderAndPrizeResult.data) {
       return prepareSuccessResponse(
@@ -302,7 +335,31 @@ const createOrderAndPrize = async (
         "Order And Prize Already Exists",
       );
     }      
-    else if (credit <= 0)
+
+    // Only resolve collection membership (an extra Admin API call) when
+    // the campaign actually scopes by collection — most campaigns won't.
+    const scopedResources = fullCampaign.scopedResources;
+    let scopedSpentAmount = Number(order.spentAmount);
+    if (scopedResources != null) {
+      const scopesByCollection = scopedResources.some((r) => r.type === "COLLECTION");
+      let lineItems = order.lineItems;
+      if (scopesByCollection) {
+        const { admin } = await unauthenticated.admin(shop);
+        const collectionMap = await getProductCollectionMap(
+          admin,
+          [...new Set(order.lineItems.map((i) => i.productID).filter(Boolean))],
+        );
+        lineItems = order.lineItems.map((item) => ({
+          ...item,
+          collectionIDs: collectionMap.get(item.productID) ?? [],
+        }));
+      }
+      scopedSpentAmount = calculateScopedSpentAmount(lineItems, scopedResources);
+    }
+
+    const credit = Math.floor(scopedSpentAmount / fullCampaign.creditPerAmount!);
+
+    if (credit <= 0)
       throw new HttpError("Credit Not Sufficient Enough To Store", 422);
 
     const orderAndPrize = await db.orderAndPrize.create({
@@ -317,7 +374,7 @@ const createOrderAndPrize = async (
         remainingCredit: credit,
         creditUsage: 0,
         campaign: {
-          connect: { id: (campaign.data as IGamificationCampaign).id },
+          connect: { id: fullCampaign.id },
         },
       },
     });

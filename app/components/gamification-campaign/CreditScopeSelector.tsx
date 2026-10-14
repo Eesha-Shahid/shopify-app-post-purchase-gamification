@@ -12,7 +12,7 @@ export interface IScopedResource {
 
 interface CreditScopeSelectorProps {
   scopedResources: IScopedResource[] | null | undefined;
-  onChange: (resources: IScopedResource[]) => void;
+  onChange: (resources: IScopedResource[] | null) => void;
 }
 
 const CreditScopeSelector = ({
@@ -24,13 +24,21 @@ const CreditScopeSelector = ({
   const productResources = resources.filter((r) => r.type === "PRODUCT");
 
   const [mode, setMode] = useState<"all" | "specific">(
-    resources.length > 0 ? "specific" : "all",
+    // Distinguish on the raw prop, not the defaulted `resources` — an
+    // explicit [] (Specific chosen, nothing picked) must still reopen
+    // as "specific", not fall back to "all".
+    scopedResources != null ? "specific" : "all",
   );
 
   const handleModeChange = (e: { currentTarget: { values: string[] } }) => {
     const selected = e.currentTarget.values[0] as "all" | "specific";
     setMode(selected);
     if (selected === "all") {
+      onChange(null);
+    } else if (resources.length === 0) {
+      // Mark "specific, nothing chosen yet" explicitly so it's saved as
+      // [] rather than left as whatever null/undefined it was before —
+      // that's what makes it mean "nothing counts" instead of "everything counts".
       onChange([]);
     }
   };
@@ -91,49 +99,49 @@ const CreditScopeSelector = ({
   };
 
   const renderResourceList = (label: string, items: IScopedResource[]) => (
-  <s-stack rowGap="small-100">
-    <s-text color="subdued">{label}</s-text>
-    <s-stack direction="block" gap="small-200">
-      {items.map((resource) => (
-        <s-box
-          key={resource.id}
-          padding="small-300"
-          background="subdued"
-          borderRadius="base"
-        >
-          <s-stack
-            direction="inline"
-            alignItems="center"
-            justifyContent="space-between"
-            gap="base"
+    <s-stack rowGap="small-100">
+      <s-text color="subdued">{label}</s-text>
+      <s-stack direction="block" gap="small-200">
+        {items.map((resource) => (
+          <s-box
+            key={resource.id}
+            padding="small-300"
+            background="subdued"
+            borderRadius="base"
           >
-            <s-stack direction="inline" alignItems="center" gap="small-200">
-              <s-thumbnail
-                src={resource.image ?? undefined}
-                alt={resource.title}
-                size="small"
-              />
-              <s-stack direction="block" gap="none">
-                <s-text>{resource.title}</s-text>
-                {resource.variantTitles && (
-                  <s-text color="subdued">
-                    {resource.variantTitles.join(", ")}
-                  </s-text>
-                )}
+            <s-stack
+              direction="inline"
+              alignItems="center"
+              justifyContent="space-between"
+              gap="base"
+            >
+              <s-stack direction="inline" alignItems="center" gap="small-200">
+                <s-thumbnail
+                  src={resource.image ?? undefined}
+                  alt={resource.title}
+                  size="small"
+                />
+                <s-stack direction="block" gap="none">
+                  <s-text>{resource.title}</s-text>
+                  {resource.variantTitles && (
+                    <s-text color="subdued">
+                      {resource.variantTitles.join(", ")}
+                    </s-text>
+                  )}
+                </s-stack>
               </s-stack>
+              <s-button
+                variant="tertiary"
+                icon="x"
+                accessibilityLabel={`Remove ${resource.title}`}
+                onClick={() => removeResource(resource.id)}
+              />
             </s-stack>
-            <s-button
-              variant="tertiary"
-              icon="x"
-              accessibilityLabel={`Remove ${resource.title}`}
-              onClick={() => removeResource(resource.id)}
-            />
-          </s-stack>
-        </s-box>
-      ))}
+          </s-box>
+        ))}
+      </s-stack>
     </s-stack>
-  </s-stack>
-);
+  );
 
   return (
     <s-stack rowGap="large-100">
@@ -195,8 +203,8 @@ const CreditScopeSelector = ({
 
           {resources.length === 0 ? (
             <s-text color="subdued">
-              No products or collections added yet — all products currently
-              count toward credit.
+              No products or collections added yet — nothing will count toward
+              credit until you add some.
             </s-text>
           ) : (
             <s-stack rowGap="base">

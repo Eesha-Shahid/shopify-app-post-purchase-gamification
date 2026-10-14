@@ -156,8 +156,13 @@
       });
 
       // Credit text
+      const scopedTitles = (gameDetails.scopedResources ?? []).map((r) => r.title);
+      const scopeText = scopedTitles.length > 0
+        ? ` on <strong>${scopedTitles.join(', ')}</strong>`
+        : '';
+
       document.getElementById('credit-text').innerHTML = `
-        For every <strong>$${gameDetails.creditPerAmount} spent</strong>, you'll earn <strong>1 Game Credit</strong>. Use your Game Credits to unlock exciting games and stand a chance to win exclusive prizes with every play.
+        <strong>$${gameDetails.creditPerAmount} spent</strong>${scopeText} earns you <strong>1 Game Credit</strong>. Use your Game Credits to unlock exciting games and stand a chance to win exclusive prizes with every play.
       `;
 
       // Popup functionality
@@ -178,7 +183,7 @@
       widget.addEventListener('click', openPopup);
       closeBtn.addEventListener('click', closePopup);
       overlay.addEventListener('click', closePopup);
-    } catch {
+    } catch (err) {
       console.error('Icon widget fetch failed', err);
     }
   });
