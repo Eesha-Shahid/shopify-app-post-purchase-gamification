@@ -121,7 +121,12 @@ export interface IGamificationCampaign extends IGameVisuals {
   gameType: number;
   playCount: number;
   creditPerAmount: number | null;
-  scopedResources?: { type: "COLLECTION" | "PRODUCT"; id: string; title: string }[] | null;
+  scopedResources?: {
+    type: "COLLECTION" | "PRODUCT";
+    id: string;
+    title: string;
+    variantIds?: string[];
+  }[] | null;
   prizes: IPrize[];
   ordersAndPrizes: IOrderAndPrize[];
   deletedAt?: string | null;
@@ -134,6 +139,7 @@ export interface IAddress {
 export interface IOrderLineItem {
   lineItemID: string;
   productID: string;
+  variantID: string | null;
   amount: number;
   collectionIDs: string[];
 }

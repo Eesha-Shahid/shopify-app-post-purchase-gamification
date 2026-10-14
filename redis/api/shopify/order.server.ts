@@ -51,6 +51,7 @@ const getOrderByID = async (
       node: {
         id: string;
         discountedTotalSet: { shopMoney: { amount: string } };
+        variant: { id: string } | null;
         product: {
           id: string;
           collections: { edges: { node: { id: string } }[] };
@@ -59,6 +60,7 @@ const getOrderByID = async (
     }) => ({
       lineItemID: edge.node.id,
       productID: edge.node.product?.id ?? "",
+      variantID: edge.node.variant?.id ?? null,
       amount: Number(edge.node.discountedTotalSet.shopMoney.amount),
       collectionIDs: (edge.node.product?.collections.edges ?? []).map(
         (c) => c.node.id,

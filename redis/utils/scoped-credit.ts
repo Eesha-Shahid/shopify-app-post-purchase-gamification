@@ -4,6 +4,7 @@ export interface IScopedResource {
   type: "COLLECTION" | "PRODUCT";
   id: string;
   title: string;
+  variantIds?: string[];
 }
 
 export interface IScopedLineItemSnapshot {
@@ -18,17 +19,28 @@ export function getScopedLineItems(
 ): IScopedLineItemSnapshot[] {
   if (!scopedResources || scopedResources.length === 0) return [];
 
-  const scopedProductIDs = new Set(
-    scopedResources.filter((r) => r.type === "PRODUCT").map((r) => r.id),
-  );
   const scopedCollectionIDs = new Set(
     scopedResources.filter((r) => r.type === "COLLECTION").map((r) => r.id),
+  );
+  // Whole-product scoping: a PRODUCT entry with no variantIds restricts
+  // nothing further — any variant of that product counts.
+  const scopedWholeProductIDs = new Set(
+    scopedResources
+      .filter((r) => r.type === "PRODUCT" && !r.variantIds?.length)
+      .map((r) => r.id),
+  );
+  // Variant-level scoping: only these specific variants count.
+  const scopedVariantIDs = new Set(
+    scopedResources
+      .filter((r) => r.type === "PRODUCT" && r.variantIds?.length)
+      .flatMap((r) => r.variantIds as string[]),
   );
 
   return lineItems
     .filter(
       (item) =>
-        scopedProductIDs.has(item.productID) ||
+        scopedWholeProductIDs.has(item.productID) ||
+        (item.variantID != null && scopedVariantIDs.has(item.variantID)) ||
         item.collectionIDs.some((id) => scopedCollectionIDs.has(id)),
     )
     .map((item) => ({

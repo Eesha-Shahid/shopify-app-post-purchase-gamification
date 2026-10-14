@@ -16,6 +16,9 @@ export const GET_ORDER = `
             quantity
             originalTotalSet { shopMoney { amount } }
             discountedTotalSet { shopMoney { amount } }
+            variant {
+              id
+            }
             product {
               id
               collections(first: 50) {

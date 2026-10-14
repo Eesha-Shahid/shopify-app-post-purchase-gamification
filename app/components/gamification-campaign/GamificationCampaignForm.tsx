@@ -181,6 +181,17 @@ const GamificationCampaignForm = ({
     />
   </s-stack>
 </SectionLayout>
+<s-button
+        onClick={async () => {
+          const result = await shopify.resourcePicker({
+            type: "product",
+            multiple: true,
+          });
+          console.log("resourcePicker result:", result);
+        }}
+      >
+        Test picker
+      </s-button>
       <s-stack rowGap="small">
         <PrizeList
           prizes={data.prizes}
