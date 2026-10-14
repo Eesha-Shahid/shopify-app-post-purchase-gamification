@@ -11,6 +11,7 @@ import { addVariantsToOrder } from "app/api/shopify/shopify.server";
 import { OrderStatus } from "redis/constants/enum";
 import { HttpError } from "app/utils/error";
 import db from "app/db.server";
+import { IScopedLineItemSnapshot } from "redis/utils/scoped-credit";
 
 const getOrderByID = async (
   context: ShopContext,
@@ -48,6 +49,7 @@ const getOrderByID = async (
   const lineItems = (order.lineItems?.edges ?? []).map(
     (edge: {
       node: {
+        id: string;
         discountedTotalSet: { shopMoney: { amount: string } };
         product: {
           id: string;
@@ -55,12 +57,29 @@ const getOrderByID = async (
         } | null;
       };
     }) => ({
+      lineItemID: edge.node.id,
       productID: edge.node.product?.id ?? "",
       amount: Number(edge.node.discountedTotalSet.shopMoney.amount),
       collectionIDs: (edge.node.product?.collections.edges ?? []).map(
         (c) => c.node.id,
       ),
     }),
+  );
+
+  const refundedByLineItem = new Map<string, number>();
+  for (const refundEdge of order.refunds?.edges ?? []) {
+    for (const lineItemEdge of refundEdge.node.refundLineItems?.edges ?? []) {
+      const lineItemID = lineItemEdge.node.lineItem.id;
+      const amount = Number(lineItemEdge.node.subtotalSet.shopMoney.amount);
+      refundedByLineItem.set(
+        lineItemID,
+        (refundedByLineItem.get(lineItemID) ?? 0) + amount,
+      );
+    }
+  }
+  const refundedLineItems = Array.from(
+    refundedByLineItem,
+    ([lineItemID, refundedAmount]) => ({ lineItemID, refundedAmount }),
   );
 
   const data = {
@@ -74,6 +93,7 @@ const getOrderByID = async (
     customerPhone: order.customer.defaultPhoneNumber?.phoneNumber,
     note: order.note,
     lineItems,
+    refundedLineItems,
   };
 
   return data as IOrder & { note: string };
@@ -161,23 +181,46 @@ const updateOrderStatus = async (
     if (status === OrderStatus.Cancelled) {
       remainingCredit = 0;
     } else if (status === OrderStatus.Refunded) {
-      // fetch order directly (getOrderByID returns IOrder | null)
-      const responseOrder = await getOrderByID(context, Number(result.id));
-      if (!responseOrder) throw new Error("Failed to fetch order from Shopify");
+      const { campaign, creditUsage, scopedLineItems } = result;
 
-      const { refundAmount, spentAmount, netAmount } = responseOrder as IOrder;
+      if (campaign && scopedLineItems) {
+        // New orders: recompute from the frozen snapshot + per-line-item refund data
+        const responseOrder = await getOrderByID(context, Number(result.id));
+        const { refundedLineItems } = responseOrder as IOrder;
+        const refundedByLineItem = new Map(
+          refundedLineItems.map((r) => [r.lineItemID, r.refundedAmount]),
+        );
 
-      if (result.campaign && refundAmount < spentAmount) {
-        // Update order status
-        newStatus = OrderStatus.PartiallyRefunded;
+        const remainingScopedAmount = (
+          scopedLineItems as IScopedLineItemSnapshot[]
+        ).reduce((sum, item) => {
+          const refunded = refundedByLineItem.get(item.lineItemID) ?? 0;
+          return sum + Math.max(item.amount - refunded, 0);
+        }, 0);
 
-        // Calculate new credits
-        const { campaign, creditUsage } = result;
-        const { creditPerAmount } = campaign;
-        const newCredit = Math.max(Math.floor(netAmount / creditPerAmount), 0);
-        remainingCredit = Math.max(newCredit - creditUsage, 0);
+        if (remainingScopedAmount > 0) {
+          newStatus = OrderStatus.PartiallyRefunded;
+          const { creditPerAmount } = campaign;
+          const newCredit = Math.max(
+            Math.floor(remainingScopedAmount / creditPerAmount),
+            0,
+          );
+          remainingCredit = Math.max(newCredit - creditUsage, 0);
+        } else {
+          remainingCredit = 0;
+        }
       } else {
-        remainingCredit = 0;
+        // Legacy orders (placed before this feature): unchanged
+        const responseOrder = await getOrderByID(context, Number(result.id));
+        const { refundAmount, spentAmount, netAmount } = responseOrder as IOrder;
+        if (campaign && refundAmount < spentAmount) {
+          newStatus = OrderStatus.PartiallyRefunded;
+          const { creditPerAmount } = campaign;
+          const newCredit = Math.max(Math.floor(netAmount / creditPerAmount), 0);
+          remainingCredit = Math.max(newCredit - creditUsage, 0);
+        } else {
+          remainingCredit = 0;
+        }
       }
     }
 

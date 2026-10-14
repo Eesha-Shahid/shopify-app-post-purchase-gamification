@@ -8,13 +8,13 @@ function getCurrentBranch() {
 
 const branch = getCurrentBranch();
 
-// if (!branch.includes("staging")) {
-//   console.error(
-//     `\n❌ You're on branch "${branch}", not a staging branch.\n` +
-//       `   Switch to your staging branch first: git checkout staging\n`,
-//   );
-//   process.exit(1);
-// }
+if (!branch.includes("staging")) {
+  console.error(
+    `\n❌ You're on branch "${branch}", not a staging branch.\n` +
+      `   Switch to your staging branch first: git checkout staging\n`,
+  );
+  process.exit(1);
+}
 
 const rootDir = process.cwd();
 const stagingEnvPath = path.join(rootDir, ".env.staging");

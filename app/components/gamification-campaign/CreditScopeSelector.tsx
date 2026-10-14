@@ -1,5 +1,3 @@
-import { SectionLayout } from "app/components";
-
 export interface IScopedResource {
   type: "COLLECTION" | "PRODUCT";
   id: string;
@@ -62,41 +60,31 @@ const CreditScopeSelector = ({
   };
 
   return (
-    <SectionLayout title="Credit Scope">
-      <s-stack rowGap="small-300">
-        <s-text tone="neutral">
-          Only orders containing the products or collections selected below
-          will count toward game credit. Leave empty and no orders will earn
-          credit.
-        </s-text>
-        <s-stack direction="inline" gap="small-200">
-          <s-button onClick={addCollections}>Add collections</s-button>
-          <s-button onClick={addProducts}>Add products</s-button>
-        </s-stack>
-        {resources.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {resources.map((resource) => (
-              <s-box
-                key={resource.id}
-                padding="small-100"
-                background="subdued"
-                borderRadius="small"
-              >
-                <s-stack direction="inline" gap="small-100" alignItems="center">
-                  <s-text>{resource.title}</s-text>
-                  <s-button
-                    variant="tertiary"
-                    icon="x"
-                    accessibilityLabel={`Remove ${resource.title}`}
-                    onClick={() => removeResource(resource.id)}
-                  />
-                </s-stack>
-              </s-box>
-            ))}
-          </div>
-        )}
+    <s-stack rowGap="small-300">
+      <s-text tone="neutral">
+        Only orders containing the products or collections selected below
+        will count toward game credit. Leave empty and all orders earn
+        credit.
+      </s-text>
+      <s-stack direction="inline" gap="small-200">
+        <s-button onClick={addCollections}>Add collections</s-button>
+        <s-button onClick={addProducts}>Add products</s-button>
       </s-stack>
-    </SectionLayout>
+      {resources.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {resources.map((resource) => (
+            <s-clickable-chip
+              key={resource.id}
+              removable
+              accessibilityLabel={`Remove ${resource.title}`}
+              onRemove={() => removeResource(resource.id)}
+            >
+              {resource.title}
+            </s-clickable-chip>
+          ))}
+        </div>
+      )}
+    </s-stack>
   );
 };
 

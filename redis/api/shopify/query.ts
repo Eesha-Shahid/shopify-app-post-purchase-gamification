@@ -25,6 +25,20 @@ export const GET_ORDER = `
           }
         }
       }
+      refunds(first: 50) {
+        edges {
+          node {
+            refundLineItems(first: 250) {
+              edges {
+                node {
+                  lineItem { id }
+                  subtotalSet { shopMoney { amount } }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 `;

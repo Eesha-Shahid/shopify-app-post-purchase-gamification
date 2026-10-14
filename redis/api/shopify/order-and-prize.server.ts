@@ -4,8 +4,7 @@ import { prepareFailedResponse, prepareSuccessResponse } from "app/utils";
 import { HttpError } from "app/utils/error";
 import { resolveAll } from "redis/utils";
 import db from "app/db.server";
-import { log } from "app/utils/logger";
-import { calculateScopedSpentAmount } from "redis/utils/scoped-credit";
+import { calculateScopedSpentAmount, getScopedLineItems, IScopedResource } from "redis/utils/scoped-credit";
 
 const getOrderAndPrizeByID = async (
   shop: string,
@@ -75,15 +74,9 @@ const createOrderAndPrize = async (
       throw new Error(orderAndPrizeResult.error);
 
     const campaignData = campaign.data as IGamificationCampaign;
-    const scopedResources = campaignData.scopedResources as
-      | { type: "COLLECTION" | "PRODUCT"; id: string; title: string }[]
-      | null;
-
-    const spentAmount =
-      scopedResources && scopedResources.length > 0
-        ? calculateScopedSpentAmount(order.lineItems, scopedResources)
-        : Number(order.spentAmount);
-
+    const scopedResources = campaignData.scopedResources as IScopedResource[] | null;
+    const spentAmount = calculateScopedSpentAmount(order.lineItems, scopedResources ?? []);
+    const scopedLineItems = getScopedLineItems(order.lineItems, scopedResources ?? []);
     const credit = Math.floor(spentAmount / campaignData.creditPerAmount!);
 
     if (orderAndPrizeResult.data) {
@@ -107,6 +100,7 @@ const createOrderAndPrize = async (
         customerID: order.customerID,
         gameToken: order.gameToken,
         hmac: order.hmac,
+        scopedLineItems,
         originalCredit: credit,
         remainingCredit: credit,
         creditUsage: 0,

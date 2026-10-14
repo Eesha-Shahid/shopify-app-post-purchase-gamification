@@ -507,6 +507,7 @@ const updateGamificationCampaign = async (
         gameType: campaign.gameType,
         status: campaign.status,
         creditPerAmount: campaign.creditPerAmount as number,
+        scopedResources: campaign.scopedResources ?? [],
         prizes: {
           create: toCreate,
           update: [...toUpdate, ...toSoftDelete],
