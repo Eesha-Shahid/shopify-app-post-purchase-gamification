@@ -22,6 +22,9 @@ type Pages = {
   "/webhooks/app/refunds/create": {
     params: {};
   };
+  "/api/cron/backfill-previews": {
+    params: {};
+  };
   "/webhooks/app/orders/create": {
     params: {};
   };
@@ -108,7 +111,7 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/webhooks/customers/data_request" | "/webhooks/app/orders/cancelled" | "/webhooks/app/refunds/create" | "/webhooks/app/orders/create" | "/webhooks/app/scopes_update" | "/webhooks/customers/redact" | "/webhooks/app/uninstalled" | "/api/cron/sync-analytics" | "/api/checkout-progress" | "/webhooks/shop/redact" | "/api/game/claim" | "/api/game/start" | "/api/game/play" | "/api/checkout" | "/auth/login" | "/auth/*" | "/health" | "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/gamification-staging" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy" | "/app/*";
+    page: "/" | "/webhooks/customers/data_request" | "/webhooks/app/orders/cancelled" | "/webhooks/app/refunds/create" | "/api/cron/backfill-previews" | "/webhooks/app/orders/create" | "/webhooks/app/scopes_update" | "/webhooks/customers/redact" | "/webhooks/app/uninstalled" | "/api/cron/sync-analytics" | "/api/checkout-progress" | "/webhooks/shop/redact" | "/api/game/claim" | "/api/game/start" | "/api/game/play" | "/api/checkout" | "/auth/login" | "/auth/*" | "/health" | "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/gamification-staging" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy" | "/app/*";
   };
   "routes/webhooks.customers.data_request.tsx": {
     id: "routes/webhooks.customers.data_request";
@@ -121,6 +124,10 @@ type RouteFiles = {
   "routes/webhooks.app.refunds.create.tsx": {
     id: "routes/webhooks.app.refunds.create";
     page: "/webhooks/app/refunds/create";
+  };
+  "routes/api.cron.backfill-previews.tsx": {
+    id: "routes/api.cron.backfill-previews";
+    page: "/api/cron/backfill-previews";
   };
   "routes/webhooks.app.orders.create.tsx": {
     id: "routes/webhooks.app.orders.create";

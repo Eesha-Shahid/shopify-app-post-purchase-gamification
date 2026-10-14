@@ -528,6 +528,7 @@ const TreasureBoxGame = () => {
               {[0, 1, 2].map((boxIndex) => (
                 <div
                   key={boxIndex}
+                  data-testid="treasure-box"
                   className="treasure-box cursor-pointer"
                   onClick={() => handleBoxClick(boxIndex)}
                   onMouseEnter={handleBoxMouseEnter}

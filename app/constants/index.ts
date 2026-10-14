@@ -217,3 +217,11 @@ export const SORT_MAP: Record<"date" | "string" | "numeric" | "default", { value
     { value: SortType.Descending, label: "Descending" },
   ],
 };
+
+export const SUPPORTED_PREVIEW_GAME_TYPES: Record<
+  number,
+  { boxSelector: string; containerSelector: string }
+> = {
+  1: { boxSelector: '[data-testid="treasure-box"]', containerSelector: "#treasure-box-game-root" },
+  2: { boxSelector: '[data-testid="blind-box"]', containerSelector: "#blind-box-game-root" },
+};

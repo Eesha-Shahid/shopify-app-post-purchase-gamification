@@ -1,0 +1,38 @@
+name: Backfill Campaign Previews (one-time)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Which environment to backfill"
+        required: true
+        type: choice
+        options:
+          - production
+          - staging
+
+jobs:
+  backfill-previews:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger preview backfill (production)
+        if: inputs.environment == 'production'
+        run: |
+          HTTP_STATUS=$(curl -s -o response.json -w "%{http_code}" -X POST \
+            "${{ vars.VITE_SHOPIFY_APP_URL }}/api/cron/backfill-previews" \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
+            -H "Content-Type: application/json")
+          echo "HTTP $HTTP_STATUS"
+          cat response.json
+          if [ "$HTTP_STATUS" -ge 300 ]; then exit 1; fi
+
+      - name: Trigger preview backfill (staging)
+        if: inputs.environment == 'staging'
+        run: |
+          HTTP_STATUS=$(curl -s -o response.json -w "%{http_code}" -X POST \
+            "${{ vars.STAGING_VITE_SHOPIFY_APP_URL }}/api/cron/backfill-previews" \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
+            -H "Content-Type: application/json")
+          echo "HTTP $HTTP_STATUS"
+          cat response.json
+          if [ "$HTTP_STATUS" -ge 300 ]; then exit 1; fi

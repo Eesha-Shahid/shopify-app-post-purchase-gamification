@@ -23,6 +23,7 @@ function TreasureBox({
   return (
     <div
       ref={boxRef}
+      data-testid="blind-box"
       className={`cursor-pointer transition-transform duration-200 hover:scale-135 ${tiltDirection}
                  ${disabled ? "cursor-not-allowed opacity-50" : ""}
                  ${isSelected ? "z-20" : "z-10"}`}
@@ -543,7 +544,7 @@ export default function BlindBoxGame(): JSX.Element {
       style={{
         ...(hasResponsiveBg
           ? {}
-          : { backgroundImage: 'url("/game_assets/blind_box/blind_bg.webp")' }),
+          : { backgroundImage: `url("${desktopBg}")` }),
         backgroundSize: "cover",
         backgroundPosition: "center",
         backgroundRepeat: "no-repeat",

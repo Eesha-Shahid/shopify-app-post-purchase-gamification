@@ -49,6 +49,9 @@ import {
 } from "app/definitions/types";
 import { JAPANESE_FONTS, STANDARD_FONTS } from "app/constants/fonts";
 import { boundary } from "@shopify/shopify-app-react-router/server";
+import { previewGenerationQueue } from "redis/queue";
+import { log } from "app/utils/logger";
+import { SUPPORTED_PREVIEW_GAME_TYPES } from "app/constants";
 
 export const loader: LoaderFunction = async ({
   request,
@@ -102,6 +105,7 @@ export const loader: LoaderFunction = async ({
 export const action: ActionFunction = async ({
   request,
 }: LoaderFunctionArgs) => {
+  const ctx = "create-gamification-campaign: action";
   const { admin, billing, redirect, session } = await authenticate.admin(request);
 
   const formData = await request.formData();
@@ -233,6 +237,28 @@ export const action: ActionFunction = async ({
 
     if (response.error) {
       throw new Error(response.error);
+    }
+
+    const createdCampaign = response.data as IGamificationCampaign;
+
+    // Fire-and-forget — generates a preview screenshot whenever visuals
+    // are enabled on a newly created campaign, not blocking the redirect.
+    if (
+      resolvedGameVisuals.gameVisualsEnabled && 
+      createdCampaign.gameType in SUPPORTED_PREVIEW_GAME_TYPES &&
+      createdCampaign.status === 1
+    ) {
+      log(ctx, `Enqueuing preview generation for campaign ${createdCampaign.id}`);
+      await previewGenerationQueue.add(
+        "generate-preview",
+        { shop: session.shop, campaignId: createdCampaign.id },
+        {
+          jobId: `preview-${session.shop}-${createdCampaign.id}-${Date.now()}`,
+          attempts: 3,
+          backoff: { type: "exponential", delay: 5000 },
+        },
+      );
+      log(ctx, `Enqueued preview generation for campaign ${createdCampaign.id}`);
     }
 
     return redirect("/app/gamification-campaigns");
