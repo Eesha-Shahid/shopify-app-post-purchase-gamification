@@ -3,7 +3,7 @@ import { HttpError } from "app/utils/error";
 import { getFileUrl } from "app/utils/file";
 import { error, log } from "app/utils/logger";
 import { OrderStatus } from "app/constants/enums";
-import { GamePlayStatus, OrderAndPrize, Prize } from "@prisma/client";
+import { GamePlayStatus, OrderAndPrize, Prisma, Prize } from "@prisma/client";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import {
   unwrap,
@@ -30,10 +30,14 @@ import {
   checkGamificationCampaignExpiryStatus,
   getCustomerDetails,
   sendKlaviyoEvent
+  getGamificationCampaignById,
+  getProductCollectionMap,
 } from "app/api";
 import { emailQueue, cartQueue, noteQueue } from "redis/queue";
 import { CartJobData, EmailJobData, NoteJobData } from "redis/types";
 import { SHOP_SHOW } from "./shopify/query";
+import { calculateScopedSpentAmount, getScopedLineItems } from "redis/utils/scoped-credit";
+import { unauthenticated } from "app/shopify.server";
 
 const getOrdersAndPrizes = async (
   shop: string,
@@ -289,15 +293,19 @@ const createOrderAndPrize = async (
       return prepareSuccessResponse(null, "No Active Campaign Currently");
     }
 
+    const [fullCampaignResponse] = await resolveAll([
+      getGamificationCampaignById(shop, campaign.data.id),
+    ]);
+    if (fullCampaignResponse.error) throw new Error(fullCampaignResponse.error);
+    if (!fullCampaignResponse.data) {
+      return prepareSuccessResponse(null, "No Active Campaign Currently");
+    }
+    const fullCampaign = fullCampaignResponse.data as IGamificationCampaign;
+
     const orderAndPrizeResponse = await getOrderAndPrizeByID(shop, order.id);
     const orderAndPrizeResult = await orderAndPrizeResponse.json();
     if (orderAndPrizeResult.error && orderAndPrizeResponse.status !== 404)
       throw new Error(orderAndPrizeResult.error);
-
-    const credit = Math.floor(
-      Number(order.spentAmount) /
-        (campaign.data as IGamificationCampaign).creditPerAmount!,
-    );
 
     if (orderAndPrizeResult.data) {
       return prepareSuccessResponse(
@@ -309,7 +317,31 @@ const createOrderAndPrize = async (
         "Order And Prize Already Exists",
       );
     }      
-    else if (credit <= 0)
+
+    // Only resolve collection membership when
+    // the campaign actually scopes by collection — most campaigns won't.
+    const scopedResources = fullCampaign.scopedResources;
+    
+    const scopesByCollection = scopedResources?.some((r) => r.type === "COLLECTION") ?? false;
+    let lineItemsForMatching = order.lineItems;
+    if (scopesByCollection) {
+      const { admin } = await unauthenticated.admin(shop);
+      const collectionMap = await getProductCollectionMap(
+        admin,
+        [...new Set(order.lineItems.map((i) => i.productID).filter(Boolean))],
+      );
+      lineItemsForMatching = order.lineItems.map((item) => ({
+        ...item,
+        collectionIDs: collectionMap.get(item.productID) ?? [],
+      }));
+    }
+
+    const scopedLineItemsSnapshot = getScopedLineItems(lineItemsForMatching, scopedResources);
+    const scopedSpentAmount = scopedLineItemsSnapshot.reduce((sum, item) => sum + item.amount, 0)
+
+    const credit = Math.floor(scopedSpentAmount / fullCampaign.creditPerAmount!);
+
+    if (credit <= 0)
       throw new HttpError("Credit Not Sufficient Enough To Store", 422);
 
     const orderAndPrize = await db.orderAndPrize.create({
@@ -323,8 +355,11 @@ const createOrderAndPrize = async (
         originalCredit: credit,
         remainingCredit: credit,
         creditUsage: 0,
+        scopedLineItems: scopedLineItemsSnapshot.length
+          ? (scopedLineItemsSnapshot as unknown as Prisma.InputJsonValue)
+          : Prisma.JsonNull,
         campaign: {
-          connect: { id: (campaign.data as IGamificationCampaign).id },
+          connect: { id: fullCampaign.id },
         },
       },
     });

@@ -13,6 +13,7 @@ import {
   getCustomerGameData,
   getGamificationCampaignById,
   getActiveGamificationCampaign,
+  calculateScopedCartProgress
 } from "app/api";
 import { BlockHandle } from "app/constants/enums";
 import { error, log } from "app/utils/logger";
@@ -22,7 +23,7 @@ export const loader: LoaderFunction = async ({
   request,
 }: LoaderFunctionArgs) => {
   const ctx = "proxy.tsx";
-  const { session, storefront } = await authenticate.public.appProxy(request);
+  const { admin, session, storefront } = await authenticate.public.appProxy(request);
   log(ctx, "Incoming App Proxy Request", {
     shop: session?.shop,
     host: request.headers.get("host"),
@@ -81,6 +82,7 @@ export const loader: LoaderFunction = async ({
             {
               gameDetails: {
                 creditPerAmount: campaign.data.creditPerAmount,
+                scopedResources: campaign.data.scopedResources ?? null,
                 prizes: campaign.data.prizes.map((prize: IPrize) => ({
                   id: prize.id,
                   name: prize.name,
@@ -106,6 +108,30 @@ export const loader: LoaderFunction = async ({
 
         if (!activeCampaign.data) {
           return prepareSuccessResponse(null, "No Active Campaign Currently");
+        }
+
+        const lineItemsParam = url.searchParams.get("lineItems");
+        if (lineItemsParam) {
+          if (!admin) {
+            return prepareFailedResponse("You are not authorized", null, 401);
+          }
+
+          let lineItems;
+          try {
+            lineItems = JSON.parse(lineItemsParam);
+          } catch {
+            return prepareFailedResponse("Invalid lineItems", null, 400);
+          }
+
+          const progress = await calculateScopedCartProgress(
+            admin,
+            session.shop,
+            lineItems,
+          );
+          return prepareSuccessResponse(
+            progress,
+            "Cart Progress Calculated Successfully",
+          );
         }
 
         return prepareSuccessResponse(

@@ -23,6 +23,7 @@ import {
   CustomInlineError,
   GameVisualsCustomization,
 } from "app/components";
+import CreditScopeSelector from "./CreditScopeSelector";
 
 const GamificationCampaignForm = ({
   data,
@@ -152,26 +153,45 @@ const GamificationCampaignForm = ({
         />
       </SectionLayout>
       <SectionLayout title="Game Credit System">
-        <CustomTextfield
-          id={ColumnKey.CreditPerAmount}
-          type="number"
-          size="small"
-          label="Every $XX Spend = 1 Game Credit"
-          min={0}
-          currentValue={(data.creditPerAmount as number)?.toString()}
-          prefix="$"
-          onInput={(value) =>
-            setData((prev) =>
-              updateState(prev, ColumnKey.CreditPerAmount, value),
-            )
-          }
-          error={
-            errorPayload && errorPayload.key === ColumnKey.CreditPerAmount
-              ? errorPayload.error
-              : undefined
-          }
-        />
-      </SectionLayout>
+  <s-stack rowGap="base">
+    <CustomTextfield
+      id={ColumnKey.CreditPerAmount}
+      type="number"
+      size="small"
+      label="Every $XX Spend = 1 Game Credit"
+      min={0}
+      currentValue={(data.creditPerAmount as number)?.toString()}
+      prefix="$"
+      onInput={(value) =>
+        setData((prev) =>
+          updateState(prev, ColumnKey.CreditPerAmount, value),
+        )
+      }
+      error={
+        errorPayload && errorPayload.key === ColumnKey.CreditPerAmount
+          ? errorPayload.error
+          : undefined
+      }
+    />
+    <CreditScopeSelector
+      scopedResources={data.scopedResources}
+      onChange={(resources) =>
+        setData((prev) => updateState(prev, "scopedResources", resources))
+      }
+    />
+  </s-stack>
+</SectionLayout>
+<s-button
+        onClick={async () => {
+          const result = await shopify.resourcePicker({
+            type: "product",
+            multiple: true,
+          });
+          console.log("resourcePicker result:", result);
+        }}
+      >
+        Test picker
+      </s-button>
       <s-stack rowGap="small">
         <PrizeList
           prizes={data.prizes}
