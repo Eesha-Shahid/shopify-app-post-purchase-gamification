@@ -147,7 +147,7 @@ export {
   sendKlaviyoEvent,
   seedKlaviyoMetrics,
   getKlaviyoMetricIds,
-  getFlowInstallStatus
+  getFlowInstallStatus,
 
   // Cart Progress
   getProductCollectionMap,
