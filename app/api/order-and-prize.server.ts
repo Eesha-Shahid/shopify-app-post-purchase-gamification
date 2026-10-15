@@ -29,14 +29,14 @@ import {
   getActiveGamificationCampaign,
   checkGamificationCampaignExpiryStatus,
   getCustomerDetails,
-  sendKlaviyoEvent
+  sendKlaviyoEvent,
   getGamificationCampaignById,
   getProductCollectionMap,
 } from "app/api";
 import { emailQueue, cartQueue, noteQueue } from "redis/queue";
 import { CartJobData, EmailJobData, NoteJobData } from "redis/types";
 import { SHOP_SHOW } from "./shopify/query";
-import { calculateScopedSpentAmount, getScopedLineItems } from "redis/utils/scoped-credit";
+import { getScopedLineItems } from "redis/utils/scoped-credit";
 import { unauthenticated } from "app/shopify.server";
 
 const getOrdersAndPrizes = async (
