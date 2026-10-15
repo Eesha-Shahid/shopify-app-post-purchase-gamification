@@ -13,12 +13,14 @@ export const loader = ({ request }: LoaderFunctionArgs) =>
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/orders.create.tsx";
-  console.log("inside webhook..")
+  log(ctx, "Starting webhook..")
   try {
     const { payload, shop, session } = await authenticate.webhook(request);
-
+    
     const orderID = payload.admin_graphql_api_id?.split("/").pop();
     const customerID = payload.customer?.admin_graphql_api_id?.split("/").pop();
+
+    log(ctx, "Incoming webhook request: ", { payload, shop, session, orderID, customerID })
 
     if (!orderID) {
       log(ctx, "Skipped: order has no id (draft/POS/API order)", { shop });
@@ -30,7 +32,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     }
 
     const lineItems: IOrderLineItem[] = (payload.line_items ?? []).map((item: any) => ({
-      lineItemID: String(item.id),
+      lineItemID: `gid://shopify/LineItem/${item.id}`,
       productID: item.product_id != null ? `gid://shopify/Product/${item.product_id}` : "",
       variantID: item.variant_id != null ? `gid://shopify/ProductVariant/${item.variant_id}` : null,
       // Collection membership isn't in the webhook payload — resolved
@@ -39,6 +41,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       collectionIDs: [],
       amount: Number(item.price) * item.quantity - Number(item.total_discount ?? 0),
     }));
+    log(ctx, "Processed line items..", lineItems)
 
     await orderQueue.add(
       "process-order",

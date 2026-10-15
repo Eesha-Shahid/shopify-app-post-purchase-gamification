@@ -122,7 +122,7 @@ export const action: ActionFunction = async ({
   try {
     const campaign: Record<string, unknown> = {};
     for (const [key, value] of formData.entries()) {
-      if (key === "prizes" || key === "gameVisuals") {
+      if (key === "prizes" || key === "gameVisuals" || key === "scopedResources") {
         campaign[key] = JSON.parse(value as string);
       } else if (["status", "gameType", "creditPerAmount"].includes(key)) {
         campaign[key] = Number(value);

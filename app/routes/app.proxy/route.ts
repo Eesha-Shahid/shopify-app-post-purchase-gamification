@@ -13,11 +13,11 @@ import {
   getCustomerGameData,
   getGamificationCampaignById,
   getActiveGamificationCampaign,
+  calculateScopedCartProgress
 } from "app/api";
 import { BlockHandle } from "app/constants/enums";
 import { error, log } from "app/utils/logger";
 import { IPrize } from "app/definitions/types";
-import { calculateScopedCartProgress } from "app/api/cart-progress.server";
 
 export const loader: LoaderFunction = async ({
   request,

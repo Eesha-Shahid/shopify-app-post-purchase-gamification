@@ -108,6 +108,13 @@ export interface IGameVisuals {
   playAgainButtonBorderColor: string | null;
 }
 
+export interface IScopedResource {
+  type: "COLLECTION" | "PRODUCT";
+  id: string;
+  title: string;
+  variantIds?: string[];
+}
+
 export interface IGamificationCampaign extends IGameVisuals {
   id: number;
   name: string;
@@ -121,12 +128,7 @@ export interface IGamificationCampaign extends IGameVisuals {
   gameType: number;
   playCount: number;
   creditPerAmount: number | null;
-  scopedResources?: {
-    type: "COLLECTION" | "PRODUCT";
-    id: string;
-    title: string;
-    variantIds?: string[];
-  }[] | null;
+  scopedResources?: IScopedResource[] | null;
   prizes: IPrize[];
   ordersAndPrizes: IOrderAndPrize[];
   deletedAt?: string | null;

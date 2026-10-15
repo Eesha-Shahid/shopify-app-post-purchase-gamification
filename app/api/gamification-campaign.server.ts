@@ -18,6 +18,7 @@ import {
   IGamificationCampaign,
   IPrize,
 } from "app/definitions/types";
+import { Prisma } from "@prisma/client";
 
 const getGamificationCampaigns = async (
   shop: string,
@@ -271,7 +272,10 @@ const createGamificationCampaign = async (
         creditPerAmount: campaign.creditPerAmount as number,
         prizes: { create: processedPrizes },
         ordersAndPrizes: { create: [] },
-
+        scopedResources:
+          campaign.scopedResources == null
+            ? Prisma.JsonNull
+            : (campaign.scopedResources as unknown as Prisma.InputJsonValue),
         gameVisualsEnabled: visuals.gameVisualsEnabled,
         backgroundImage: uploadedBg ? { connect: { id: uploadedBg.id } } : undefined,
         backgroundImageMobile: uploadedBgMobile ? { connect: { id: uploadedBgMobile.id } } : undefined,
@@ -507,7 +511,10 @@ const updateGamificationCampaign = async (
         gameType: campaign.gameType,
         status: campaign.status,
         creditPerAmount: campaign.creditPerAmount as number,
-        scopedResources: campaign.scopedResources ?? [],
+        scopedResources:
+          campaign.scopedResources == null
+            ? Prisma.JsonNull
+            : (campaign.scopedResources as unknown as Prisma.InputJsonValue),
         prizes: {
           create: toCreate,
           update: [...toUpdate, ...toSoftDelete],

@@ -55,7 +55,7 @@ function buildScopeLabel(titles: string[]): string {
   return `${titles.slice(0, 2).join(", ")} and ${titles.length - 2} more`;
 }
 
-export async function calculateScopedCartProgress(
+async function calculateScopedCartProgress(
   admin: AdminApiContext,
   shop: string,
   lineItems: CartLineItemInput[],
@@ -138,4 +138,9 @@ export async function calculateScopedCartProgress(
     isScoped: true,
     scopeLabel: buildScopeLabel(scopedResources.map((r) => r.title)),
   };
+}
+
+export {
+  getProductCollectionMap,
+  calculateScopedCartProgress
 }

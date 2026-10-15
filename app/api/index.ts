@@ -61,6 +61,7 @@ import { getDashboardMetrics } from "./analytics.server";
 import { deleteFiles, uploadFile } from "./file.server";
 import { getPrizeByID, getPrizesByCampaignID } from "./prize.server";
 import { initializeWebhooks } from "./webhooks.server";
+import { calculateScopedCartProgress, getProductCollectionMap } from "./cart-progress.server";
 
 export {
   // Product
@@ -132,4 +133,8 @@ export {
   getWidgetSettings,
   createWidgetSettings,
   updateWidgetSettings,
+
+  // Cart Progress
+  getProductCollectionMap,
+  calculateScopedCartProgress
 };

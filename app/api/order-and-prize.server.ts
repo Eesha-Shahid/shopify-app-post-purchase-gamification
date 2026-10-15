@@ -3,7 +3,7 @@ import { HttpError } from "app/utils/error";
 import { getFileUrl } from "app/utils/file";
 import { error, log } from "app/utils/logger";
 import { OrderStatus } from "app/constants/enums";
-import { GamePlayStatus, OrderAndPrize, Prize } from "@prisma/client";
+import { GamePlayStatus, OrderAndPrize, Prisma, Prize } from "@prisma/client";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import {
   unwrap,
@@ -29,11 +29,12 @@ import {
   getActiveGamificationCampaign,
   checkGamificationCampaignExpiryStatus,
   getGamificationCampaignById,
+  getProductCollectionMap,
 } from "app/api";
 import { emailQueue, cartQueue, noteQueue } from "redis/queue";
 import { CartJobData, EmailJobData, NoteJobData } from "redis/types";
 import { SHOP_SHOW } from "./shopify/query";
-import { calculateScopedSpentAmount } from "redis/utils/scoped-credit";
+import { calculateScopedSpentAmount, getScopedLineItems } from "redis/utils/scoped-credit";
 import { unauthenticated } from "app/shopify.server";
 
 const getOrdersAndPrizes = async (
@@ -265,29 +266,6 @@ const getOrderAndPrizeByToken = async (shop: string, token: string) => {
   }
 };
 
-async function getProductCollectionMap(admin: any, productGIDs: string[]): Promise<Map<string, string[]>> {
-  const map = new Map<string, string[]>();
-  if (productGIDs.length === 0) return map;
-  const response = await admin.graphql(
-    `#graphql
-    query GetProductCollections($ids: [ID!]!) {
-      nodes(ids: $ids) {
-        ... on Product {
-          id
-          collections(first: 50) { edges { node { id } } }
-        }
-      }
-    }`,
-    { variables: { ids: productGIDs } },
-  );
-  const body = await response.json();
-  for (const node of body.data?.nodes ?? []) {
-    if (!node) continue;
-    map.set(node.id, (node.collections?.edges ?? []).map((e: any) => e.node.id));
-  }
-  return map;
-}
-
 const createOrderAndPrize = async (
   shop: string,
   order: Omit<
@@ -308,9 +286,6 @@ const createOrderAndPrize = async (
       return prepareSuccessResponse(null, "No Active Campaign Currently");
     }
 
-    // getActiveGamificationCampaign is a lighter lookup that doesn't
-    // carry scopedResources — fetch the full record before reading it,
-    // same fix as the cart-progress and icon-widget paths.
     const [fullCampaignResponse] = await resolveAll([
       getGamificationCampaignById(shop, campaign.data.id),
     ]);
@@ -336,26 +311,26 @@ const createOrderAndPrize = async (
       );
     }      
 
-    // Only resolve collection membership (an extra Admin API call) when
+    // Only resolve collection membership when
     // the campaign actually scopes by collection — most campaigns won't.
     const scopedResources = fullCampaign.scopedResources;
-    let scopedSpentAmount = Number(order.spentAmount);
-    if (scopedResources != null) {
-      const scopesByCollection = scopedResources.some((r) => r.type === "COLLECTION");
-      let lineItems = order.lineItems;
-      if (scopesByCollection) {
-        const { admin } = await unauthenticated.admin(shop);
-        const collectionMap = await getProductCollectionMap(
-          admin,
-          [...new Set(order.lineItems.map((i) => i.productID).filter(Boolean))],
-        );
-        lineItems = order.lineItems.map((item) => ({
-          ...item,
-          collectionIDs: collectionMap.get(item.productID) ?? [],
-        }));
-      }
-      scopedSpentAmount = calculateScopedSpentAmount(lineItems, scopedResources);
+    
+    const scopesByCollection = scopedResources?.some((r) => r.type === "COLLECTION") ?? false;
+    let lineItemsForMatching = order.lineItems;
+    if (scopesByCollection) {
+      const { admin } = await unauthenticated.admin(shop);
+      const collectionMap = await getProductCollectionMap(
+        admin,
+        [...new Set(order.lineItems.map((i) => i.productID).filter(Boolean))],
+      );
+      lineItemsForMatching = order.lineItems.map((item) => ({
+        ...item,
+        collectionIDs: collectionMap.get(item.productID) ?? [],
+      }));
     }
+
+    const scopedLineItemsSnapshot = getScopedLineItems(lineItemsForMatching, scopedResources);
+    const scopedSpentAmount = scopedLineItemsSnapshot.reduce((sum, item) => sum + item.amount, 0)
 
     const credit = Math.floor(scopedSpentAmount / fullCampaign.creditPerAmount!);
 
@@ -373,6 +348,9 @@ const createOrderAndPrize = async (
         originalCredit: credit,
         remainingCredit: credit,
         creditUsage: 0,
+        scopedLineItems: scopedLineItemsSnapshot.length
+          ? (scopedLineItemsSnapshot as unknown as Prisma.InputJsonValue)
+          : Prisma.JsonNull,
         campaign: {
           connect: { id: fullCampaign.id },
         },
