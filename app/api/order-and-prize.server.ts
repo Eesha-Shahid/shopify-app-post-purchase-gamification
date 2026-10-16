@@ -2,8 +2,7 @@ import db from "app/db.server";
 import { HttpError } from "app/utils/error";
 import { getFileUrl } from "app/utils/file";
 import { error, log } from "app/utils/logger";
-import { OrderStatus } from "app/constants/enums";
-import { GamePlayStatus, OrderAndPrize, Prisma, Prize } from "@prisma/client";
+import { GamePlayStatus, OrderAndPrize, Prize } from "@prisma/client";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import {
   unwrap,
@@ -19,25 +18,19 @@ import {
   IPrize,
   PrizeSnapshot,
   IOrderAndPrize,
-  IGamificationCampaign,
   ShopContext,
 } from "app/definitions/types";
 import {
   getOrderByID,
   getGameSession,
   createGameSession,
-  getActiveGamificationCampaign,
   checkGamificationCampaignExpiryStatus,
   getCustomerDetails,
   sendKlaviyoEvent,
-  getGamificationCampaignById,
-  getProductCollectionMap,
 } from "app/api";
 import { emailQueue, cartQueue, noteQueue } from "redis/queue";
 import { CartJobData, EmailJobData, NoteJobData } from "redis/types";
 import { SHOP_SHOW } from "./shopify/query";
-import { getScopedLineItems } from "redis/utils/scoped-credit";
-import { unauthenticated } from "app/shopify.server";
 
 const getOrdersAndPrizes = async (
   shop: string,
@@ -249,6 +242,8 @@ const getOrderAndPrizeByToken = async (shop: string, token: string) => {
         customerID: Number(data.customerID),
         campaignID: data.campaignID,
         creditPerAmount: data.campaign?.creditPerAmount,
+        scopeType: data.campaign?.scopeType ?? "ALL",
+        scopedResources: data.campaign?.scopedResources ?? null,
         selectedGame: data.campaign?.gameType,
         playCount: data.campaign?.playCount,
         prizes: data.campaign?.prizes.map((prize) => ({
@@ -270,110 +265,6 @@ const getOrderAndPrizeByToken = async (shop: string, token: string) => {
       return prepareFailedResponse(error.message, null, error.status);
     }
     return prepareFailedResponse(error, "Failed to Fetch Order And Prizes By Token");
-  }
-};
-
-const createOrderAndPrize = async (
-  shop: string,
-  order: Omit<
-    IOrder,
-    | "customerName"
-    | "customerEmail"
-    | "customerPhone"
-    | "refundAmount"
-    | "netAmount"
-    | "remainingCredit"
-    | "gameLink"
-  >,
-): Promise<Response> => {
-  try {
-    const [campaign] = await resolveAll([getActiveGamificationCampaign(shop)]);
-    if (campaign.error) throw new Error(campaign.error);
-    else if (!campaign.data) {
-      return prepareSuccessResponse(null, "No Active Campaign Currently");
-    }
-
-    const [fullCampaignResponse] = await resolveAll([
-      getGamificationCampaignById(shop, campaign.data.id),
-    ]);
-    if (fullCampaignResponse.error) throw new Error(fullCampaignResponse.error);
-    if (!fullCampaignResponse.data) {
-      return prepareSuccessResponse(null, "No Active Campaign Currently");
-    }
-    const fullCampaign = fullCampaignResponse.data as IGamificationCampaign;
-
-    const orderAndPrizeResponse = await getOrderAndPrizeByID(shop, order.id);
-    const orderAndPrizeResult = await orderAndPrizeResponse.json();
-    if (orderAndPrizeResult.error && orderAndPrizeResponse.status !== 404)
-      throw new Error(orderAndPrizeResult.error);
-
-    if (orderAndPrizeResult.data) {
-      return prepareSuccessResponse(
-        {
-          alreadyExisted: true,
-          remainingCredit: orderAndPrizeResult.data.remainingCredit,
-          usageChargeId: orderAndPrizeResult.data.usageChargeId ?? null,
-        },
-        "Order And Prize Already Exists",
-      );
-    }      
-
-    // Only resolve collection membership when
-    // the campaign actually scopes by collection — most campaigns won't.
-    const scopedResources = fullCampaign.scopedResources;
-    
-    const scopesByCollection = scopedResources?.some((r) => r.type === "COLLECTION") ?? false;
-    let lineItemsForMatching = order.lineItems;
-    if (scopesByCollection) {
-      const { admin } = await unauthenticated.admin(shop);
-      const collectionMap = await getProductCollectionMap(
-        admin,
-        [...new Set(order.lineItems.map((i) => i.productID).filter(Boolean))],
-      );
-      lineItemsForMatching = order.lineItems.map((item) => ({
-        ...item,
-        collectionIDs: collectionMap.get(item.productID) ?? [],
-      }));
-    }
-
-    const scopedLineItemsSnapshot = getScopedLineItems(lineItemsForMatching, scopedResources);
-    const scopedSpentAmount = scopedLineItemsSnapshot.reduce((sum, item) => sum + item.amount, 0)
-
-    const credit = Math.floor(scopedSpentAmount / fullCampaign.creditPerAmount!);
-
-    if (credit <= 0)
-      throw new HttpError("Credit Not Sufficient Enough To Store", 422);
-
-    const orderAndPrize = await db.orderAndPrize.create({
-      data: {
-        id: order.id,
-        shop: shop,
-        orderNumber: order.orderNumber,
-        customerID: order.customerID,
-        gameToken: order.gameToken,
-        hmac: order.hmac,
-        originalCredit: credit,
-        remainingCredit: credit,
-        creditUsage: 0,
-        scopedLineItems: scopedLineItemsSnapshot.length
-          ? (scopedLineItemsSnapshot as unknown as Prisma.InputJsonValue)
-          : Prisma.JsonNull,
-        campaign: {
-          connect: { id: fullCampaign.id },
-        },
-      },
-    });
-    return prepareSuccessResponse(
-      {
-        remainingCredit: orderAndPrize.remainingCredit,
-      },
-      "Order And Prize Created Successfully",
-    );
-  } catch (error) {
-    if (error instanceof HttpError) {
-      return prepareFailedResponse(error.message, null, error.status);
-    }
-    return prepareFailedResponse(error, "Failed to Create Order And Prize");
   }
 };
 
@@ -913,117 +804,6 @@ const handlePrizeFullfilment = async (
   }
 };
 
-const updateOrderStatus = async (
-  admin: AdminApiContext,
-  shop: string,
-  orderID: number,
-  status: OrderStatus.Refunded | OrderStatus.Cancelled,
-) => {
-  try {
-    if (!shop) throw new HttpError("Unauthorized Access", 401);
-    if (!orderID) throw new HttpError("Missing Order ID", 400);
-
-    const result = await db.orderAndPrize.findUnique({
-      where: { id: orderID, shop },
-      include: { campaign: true },
-    });
-
-    if (!result) {
-      // Not every order gets a row here — only ones that earned credit.
-      // A cancel/refund on an order that never qualified is expected,
-      // not an error.
-      return prepareSuccessResponse(
-        { skipped: true },
-        "No credit-bearing order found for this ID — nothing to update",
-      );
-    }
-
-    let remainingCredit = result.remainingCredit ?? 0;
-    let newStatus: OrderStatus = status;
-
-    if (status === OrderStatus.Cancelled) {
-      remainingCredit = 0;
-    } else if (status === OrderStatus.Refunded) {
-      const [response] = await resolveAll([
-        getOrderByID(admin, Number(result.id)),
-      ]);
-
-      if (response.error) throw new Error(response.error);
-
-      const { refundAmount, spentAmount, netAmount } = response.data as IOrder;
-
-      if (result.campaign && refundAmount < spentAmount) {
-        // Update order status
-        newStatus = OrderStatus.PartiallyRefunded;
-
-        // Calculate new credits
-        const { campaign, creditUsage } = result;
-        const { creditPerAmount } = campaign;
-        const newCredit = Math.max(Math.floor(netAmount / creditPerAmount), 0);
-        remainingCredit = Math.max(newCredit - creditUsage, 0);
-      } else {
-        remainingCredit = 0;
-      }
-    }
-
-    const updated = await db.orderAndPrize.updateMany({
-      where: {
-        id: orderID,
-        shop,
-
-        // 👇 prevent overwrite if already cancelled
-        NOT: {
-          status: OrderStatus.Cancelled,
-        },
-      },
-      data: {
-        remainingCredit,
-        status: newStatus,
-      },
-    });
-
-    // ✅ If nothing updated → race condition avoided
-    if (updated.count === 0) {
-      const current = await db.orderAndPrize.findUnique({
-        where: { id: orderID, shop },
-      });
-
-      return prepareSuccessResponse(
-        {
-          remainingCredit: current?.remainingCredit,
-          status: current?.status,
-        },
-        "Skipped due to concurrent update",
-      );
-    }
-
-    // ✅ Fetch updated row (since updateMany doesn't return it)
-    const updatedOrder = await db.orderAndPrize.findUnique({
-      where: { id: orderID, shop },
-    });
-
-    const message =
-      status === OrderStatus.Cancelled
-        ? "cancelled"
-        : newStatus === OrderStatus.PartiallyRefunded
-          ? "partially refunded"
-          : "refunded";
-
-    return prepareSuccessResponse(
-      {
-        remainingCredit: updatedOrder?.remainingCredit,
-        status: updatedOrder?.status,
-      },
-      `Order ${message} successfully`,
-    );
-  } catch (error) {
-    if (error instanceof HttpError) {
-      return prepareFailedResponse(error.message, null, error.status);
-    }
-    return prepareFailedResponse(error, "Failed to update order status");
-  }
-};
-
 const ELIGIBLE_GAME_VISUALS_TYPES = [1, 2];
 
 const buildGameVisualsPayload = (campaign: {
@@ -1076,10 +856,7 @@ export {
   getOrderAndPrizeByID,
   getOrderAndPrizeByToken,
   startGameSession,
-  createOrderAndPrize,
-  // addPrizeToOrderAndPrize,
   claimGamePrize,
   handlePrizeFullfilment,
-  updateOrderStatus,
   buildGameVisualsPayload
 };

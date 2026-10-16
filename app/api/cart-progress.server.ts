@@ -1,6 +1,6 @@
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import { getActiveGamificationCampaign, getGamificationCampaignById } from "app/api";
-import { IGamificationCampaign } from "app/definitions/types";
+import { IGamificationCampaign, IScopedResource } from "app/definitions/types";
 import { resolveAll } from "redis/utils";
 
 interface CartLineItemInput {
@@ -50,7 +50,10 @@ async function getProductCollectionMap(
   return map;
 }
 
-function buildScopeLabel(titles: string[]): string {
+function buildScopeLabel(resources: Pick<IScopedResource, "title" | "variantTitles">[]): string {
+  const titles = resources.map((r) =>
+    r.variantTitles?.length ? `${r.title} (${r.variantTitles.join(", ")})` : r.title,
+  );
   if (titles.length <= 2) return titles.join(" and ");
   return `${titles.slice(0, 2).join(", ")} and ${titles.length - 2} more`;
 }
@@ -65,10 +68,7 @@ async function calculateScopedCartProgress(
   if (!activeCampaign.data) return null;
 
   // getActiveGamificationCampaign is a lighter lookup used just to find
-  // the active campaign's id — it doesn't carry scopedResources. Fetch
-  // the full record (same call the IconWidget block makes) so scoping
-  // actually gets applied here instead of silently falling back to
-  // "all products".
+  // the active campaign's id — it doesn't carry scopedResources.
   const [fullCampaign] = await resolveAll([
     getGamificationCampaignById(shop, activeCampaign.data.id),
   ]);
@@ -77,9 +77,10 @@ async function calculateScopedCartProgress(
 
   const campaign = fullCampaign.data as IGamificationCampaign;
   const scopedResources = campaign.scopedResources;
+  const scopeType = campaign.scopeType;
   const cartTotal = lineItems.reduce((sum, i) => sum + i.linePrice, 0) / 100;
 
-  if (scopedResources == null) {
+  if (scopeType === "ALL") {
     return {
       creditPerAmount: campaign.creditPerAmount!,
       scopedSubtotal: cartTotal,
@@ -89,7 +90,7 @@ async function calculateScopedCartProgress(
     };
   }
 
-  if (scopedResources.length === 0) {
+  if (!scopedResources || scopedResources.length === 0) {
     return {
       creditPerAmount: campaign.creditPerAmount!,
       scopedSubtotal: 0,
@@ -119,6 +120,18 @@ async function calculateScopedCartProgress(
         )
       : new Map<string, string[]>();
 
+  console.log("[cart-progress.server.ts] matching:", {
+    scopeType,
+    scopedWholeProductIDs: [...scopedWholeProductIDs],
+    scopedVariantIDs: [...scopedVariantIDs],
+    scopedCollectionIDs: [...scopedCollectionIDs],
+    lineItems: lineItems.map((i) => ({
+      productGID: toProductGID(i.productID),
+      variantGID: toVariantGID(i.variantID),
+      linePrice: i.linePrice,
+    })),
+  });
+
   let scopedSubtotal = 0;
   for (const item of lineItems) {
     const productGID = toProductGID(item.productID);
@@ -136,7 +149,7 @@ async function calculateScopedCartProgress(
     scopedSubtotal,
     cartTotal,
     isScoped: true,
-    scopeLabel: buildScopeLabel(scopedResources.map((r) => r.title)),
+    scopeLabel: buildScopeLabel(scopedResources),
   };
 }
 

@@ -4,8 +4,11 @@ import { prepareFailedResponse, prepareSuccessResponse } from "app/utils";
 import { HttpError } from "app/utils/error";
 import { resolveAll, signGameToken } from "redis/utils";
 import db from "app/db.server";
+import { getScopedLineItems } from "redis/utils/scoped-credit";
+import { getGamificationCampaignById, getProductCollectionMap } from "app/api";
+import { unauthenticated } from "app/shopify.server";
 import { log } from "app/utils/logger";
-import { calculateScopedSpentAmount, getScopedLineItems, IScopedResource } from "redis/utils/scoped-credit";
+import { Prisma } from "@prisma/client";
 
 const getOrderAndPrizeByID = async (
   shop: string,
@@ -62,6 +65,7 @@ const createOrderAndPrize = async (
     | "gameLink"
   >,
 ): Promise<Response> => {
+  const ctx = "order-and-prize.server.ts (createOrderAndPrize)"
   try {
     const [campaign] = await resolveAll([getActiveGamificationCampaign(shop)]);
     if (campaign.error) throw new Error(campaign.error);
@@ -69,16 +73,19 @@ const createOrderAndPrize = async (
       return prepareSuccessResponse(null, "No Active Campaign Currently");
     }
 
+    const [fullCampaignResponse] = await resolveAll([
+      getGamificationCampaignById(shop, campaign.data.id),
+    ]);
+    if (fullCampaignResponse.error) throw new Error(fullCampaignResponse.error);
+    if (!fullCampaignResponse.data) {
+      return prepareSuccessResponse(null, "No Active Campaign Currently");
+    }
+    const fullCampaign = fullCampaignResponse.data as IGamificationCampaign;
+
     const orderAndPrizeResponse = await getOrderAndPrizeByID(shop, order.id);
     const orderAndPrizeResult = await orderAndPrizeResponse.json();
     if (orderAndPrizeResult.error && orderAndPrizeResponse.status !== 404)
       throw new Error(orderAndPrizeResult.error);
-
-    const campaignData = campaign.data as IGamificationCampaign;
-    const scopedResources = campaignData.scopedResources as IScopedResource[] | null;
-    const spentAmount = calculateScopedSpentAmount(order.lineItems, scopedResources ?? []);
-    const scopedLineItems = getScopedLineItems(order.lineItems, scopedResources ?? []);
-    const credit = Math.floor(spentAmount / campaignData.creditPerAmount!);
 
     if (orderAndPrizeResult.data) {
       return prepareSuccessResponse(
@@ -90,7 +97,42 @@ const createOrderAndPrize = async (
         "Order And Prize Already Exists",
       );
     }      
-    else if (credit <= 0)
+    
+    // Only resolve collection membership when
+    // the campaign actually scopes by collection — most campaigns won't.
+    const scopedResources = fullCampaign.scopedResources;
+    const scopeType = fullCampaign.scopeType;
+    const scopesByCollection =
+            scopeType === "SPECIFIC" &&
+            (scopedResources?.some((r) => r.type === "COLLECTION") ?? false);
+    let lineItemsForMatching = order.lineItems;
+    if (scopesByCollection) {
+      const { admin } = await unauthenticated.admin(shop);
+      const collectionMap = await getProductCollectionMap(
+        admin,
+        [...new Set(order.lineItems.map((i) => i.productID).filter(Boolean))],
+      );
+      lineItemsForMatching = order.lineItems.map((item) => ({
+        ...item,
+        collectionIDs: collectionMap.get(item.productID) ?? [],
+      }));
+    }
+
+    const scopedLineItemsSnapshot = getScopedLineItems(lineItemsForMatching, scopeType, scopedResources);
+    const scopedSpentAmount = scopedLineItemsSnapshot.reduce((sum, item) => sum + item.amount, 0)
+
+    const credit = Math.floor(scopedSpentAmount / fullCampaign.creditPerAmount!);
+
+    log(ctx, "Computing scoped credit", {
+      orderID: order.id,
+      scopedResources,
+      lineItemsForMatching,
+      scopedSpentAmount,
+      creditPerAmount: fullCampaign.creditPerAmount,
+      credit,
+    });
+    
+    if (credit <= 0)
       throw new HttpError("Credit Not Sufficient Enough To Store", 422);
 
     const orderAndPrize = await db.orderAndPrize.create({
@@ -101,12 +143,14 @@ const createOrderAndPrize = async (
         customerID: order.customerID,
         gameToken: order.gameToken,
         hmac: order.hmac,
-        scopedLineItems,
+        scopedLineItems: scopedLineItemsSnapshot.length
+          ? (scopedLineItemsSnapshot as unknown as Prisma.InputJsonValue)
+          : Prisma.JsonNull,
         originalCredit: credit,
         remainingCredit: credit,
         creditUsage: 0,
         campaign: {
-          connect: { id: (campaign.data as IGamificationCampaign).id },
+          connect: { id: fullCampaign.id },
         },
       },
     });

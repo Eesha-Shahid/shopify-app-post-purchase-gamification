@@ -8,13 +8,13 @@ function getCurrentBranch() {
 
 const branch = getCurrentBranch();
 
-// if (!branch.includes("main")) {
-//   console.error(
-//     `\n❌ You're on branch "${branch}", not a main branch.\n` +
-//       `   Switch to your main branch first: git checkout main\n`,
-//   );
-//   process.exit(1);
-// }
+if (!branch.includes("main")) {
+  console.error(
+    `\n❌ You're on branch "${branch}", not a main branch.\n` +
+      `   Switch to your main branch first: git checkout main\n`,
+  );
+  process.exit(1);
+}
 
 const rootDir = process.cwd();
 const prodEnvPath = path.join(rootDir, ".env.production");

@@ -1,7 +1,6 @@
 import { ICouponPrize, INoPrize, IPrize } from "app/definitions/types";
-import React, { createContext, useContext, useState, ReactNode } from "react";
-import { GameState, PrizeDisplay, ScratchGameContextType } from "./types";
-import { IWidgetSettings } from "../types";
+import React, { createContext, useContext, useState } from "react";
+import { GameState, PrizeDisplay, ScratchGameContextType, ScratchGameProviderProps } from "./types";
 import { getPrizeMessage } from "app/utils/game";
 
 //* Prize Logic
@@ -86,13 +85,6 @@ const getRandomPrize = (prizes: IPrize[], playCount: number): PrizeDisplay => {
 export const ScratchGameContext = createContext<
   ScratchGameContextType | undefined
 >(undefined);
-
-interface ScratchGameProviderProps {
-  children: ReactNode;
-  prizes: IPrize[];
-  playCount: number;
-  widgetSettings: (IWidgetSettings & { creditPerAmount: number }) | null;
-}
 
 export const ScratchGameProvider: React.FC<ScratchGameProviderProps> = ({
   children,

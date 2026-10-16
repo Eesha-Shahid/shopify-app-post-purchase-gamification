@@ -296,8 +296,17 @@ const TreasureBoxGame: React.FC<TreasureBoxGameProps> = ({
             </span>
             <span className="text-md" style={textFontStyle}>
               For every{" "}
-              <strong>${widgetSettings?.creditPerAmount} spent</strong>, you'll
-              earn <strong>1 Game Credit</strong>. Use your Game Credits to
+              <strong>${widgetSettings?.creditPerAmount} spent</strong>
+              {widgetSettings?.scopeType === "SPECIFIC" &&
+               widgetSettings.scopedResources &&
+               widgetSettings.scopedResources.length > 0 && (
+                <> on <strong>
+                  {widgetSettings.scopedResources.map((r: any) =>
+                    r.variantTitles?.length ? `${r.title} (${r.variantTitles.join(', ')})` : r.title
+                  ).join(', ')}
+                </strong></>
+              )}
+              , you&apos;ll earn <strong>1 Game Credit</strong>. Use your Game Credits to
               unlock exciting games and stand a chance to win exclusive prizes
               with every play.
             </span>

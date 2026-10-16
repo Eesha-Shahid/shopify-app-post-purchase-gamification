@@ -126,7 +126,7 @@ export const action: ActionFunction = async ({
   try {
     const campaign: Record<string, unknown> = {};
     for (const [key, value] of formData.entries()) {
-      if (key === "prizes" || key === "gameVisuals" || key === "scopedResources") {
+      if (key === "prizes" || key === "gameVisuals" || key === "scopedResources" || key === "scopeType") {
         campaign[key] = JSON.parse(value as string);
       } else if (["status", "gameType", "creditPerAmount"].includes(key)) {
         campaign[key] = Number(value);
@@ -303,6 +303,7 @@ export default function CreateGammifcationCampaign() {
     endTime: now.timeStr,
     setEndDate: false,
     playCount: 0,
+    scopeType: "ALL",
     prizes: [
       {
         id: 1,
@@ -410,7 +411,7 @@ export default function CreateGammifcationCampaign() {
     formData.append("ianaTimezone", ianaTimezone);
 
     for (const [key, value] of Object.entries(formState)) {
-      if (key === "gameVisuals") continue; // handled separately below
+      if (key === "gameVisuals" || key === "scopedResources" || key === "scopeType") continue; // handled separately below
       if (value === null || value === undefined) {
         formData.append(key, "null");
       } else if (typeof value === "object" && !Array.isArray(value)) {
@@ -430,6 +431,9 @@ export default function CreateGammifcationCampaign() {
       ...gameVisualsRest
     } = formState.gameVisuals;
     formData.append("gameVisuals", JSON.stringify(gameVisualsRest));
+
+    formData.append("scopeType", JSON.stringify(formState.scopeType ?? "ALL"));
+    formData.append("scopedResources", JSON.stringify(formState.scopedResources ?? null));
 
     if (backgroundImage?.url instanceof File)
       formData.append("gameVisualsBackgroundImage", backgroundImage.url);

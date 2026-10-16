@@ -1,4 +1,3 @@
-// app/routes/webhooks.app.orders.create.tsx
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
 import { prepareFailedResponse } from "app/utils";
@@ -13,14 +12,14 @@ export const loader = ({ request }: LoaderFunctionArgs) =>
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/orders.create.tsx";
-  log(ctx, "Starting webhook..")
+  // log(ctx, "Starting webhook..")
   try {
     const { payload, shop, session } = await authenticate.webhook(request);
     
     const orderID = payload.admin_graphql_api_id?.split("/").pop();
     const customerID = payload.customer?.admin_graphql_api_id?.split("/").pop();
 
-    log(ctx, "Incoming webhook request: ", { payload, shop, session, orderID, customerID })
+    log(ctx, "Incoming webhook request: ", { shop, orderID, customerID });
 
     if (!orderID) {
       log(ctx, "Skipped: order has no id (draft/POS/API order)", { shop });

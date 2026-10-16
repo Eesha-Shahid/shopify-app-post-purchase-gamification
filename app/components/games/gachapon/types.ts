@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { IPrize } from "app/definitions/types";
+import { IPrize, IScopedResource } from "app/definitions/types";
 import { IWidgetSettings } from "../types";
 
 export type GameState = 'idle' | 'spinning' | 'opening' | "reward";
@@ -11,7 +11,11 @@ export interface GameContextType {
   initialized: boolean;
   setGameState: (state: GameState) => void;
   
-  widgetSettings: (IWidgetSettings & { creditPerAmount: number }) | null;
+  widgetSettings: (IWidgetSettings & { 
+    creditPerAmount: number;
+    scopeType?: "ALL" | "SPECIFIC";
+    scopedResources?: IScopedResource[] | null;
+  }) | null;
   prizes: IPrize[];
 
   // Prize states
@@ -28,7 +32,11 @@ export interface GachaponProviderProps {
   children: ReactNode;
   prizes: IPrize[];
   playCount: number;
-  widgetSettings: (IWidgetSettings & { creditPerAmount: number }) | null;
+  widgetSettings: (IWidgetSettings & { 
+    creditPerAmount: number;
+    scopeType?: "ALL" | "SPECIFIC";
+    scopedResources?: IScopedResource[] | null;
+  }) | null;
 }
 
 export interface PrizeDetail {

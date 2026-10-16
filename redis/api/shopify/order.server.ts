@@ -186,8 +186,26 @@ const updateOrderStatus = async (
     } else if (status === OrderStatus.Refunded) {
       const { campaign, creditUsage, scopedLineItems } = result;
 
-      if (campaign && scopedLineItems) {
-        // New orders: recompute from the frozen snapshot + per-line-item refund data
+      if (campaign && campaign.scopeType === "ALL") {
+        // All products scoped — this correctly
+        // captures amount-based refunds too.
+        const responseOrder = await getOrderByID(context, Number(result.id));
+        const { refundAmount, spentAmount, netAmount } = responseOrder as IOrder;
+        log(ctx, "All-products scope, using order-level totals", { orderID, refundAmount, spentAmount, netAmount });
+        if (refundAmount < spentAmount) {
+          newStatus = OrderStatus.PartiallyRefunded;
+          const { creditPerAmount } = campaign;
+          const newCredit = Math.max(Math.floor(netAmount / creditPerAmount), 0);
+          remainingCredit = Math.max(newCredit - creditUsage, 0);
+        } else {
+          remainingCredit = 0;
+        }
+      }
+      else if (campaign && scopedLineItems) {
+        // Specific products/collections scoped — only quantity-based
+        // refundLineItems are matched. Amount-based refunds are
+        // intentionally ignored here since we can't tell what they
+        // came from; this is a documented limitation.
         const responseOrder = await getOrderByID(context, Number(result.id));
         const { refundedLineItems } = responseOrder as IOrder;
 

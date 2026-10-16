@@ -83,6 +83,7 @@ export const loader: LoaderFunction = async ({
               gameDetails: {
                 creditPerAmount: campaign.data.creditPerAmount,
                 scopedResources: campaign.data.scopedResources ?? null,
+                scopeType: campaign.data.scopeType,
                 prizes: campaign.data.prizes.map((prize: IPrize) => ({
                   id: prize.id,
                   name: prize.name,

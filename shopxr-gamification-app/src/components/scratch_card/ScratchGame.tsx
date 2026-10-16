@@ -78,8 +78,17 @@ const ScratchGame: React.FC = () => {
               The more you shop, the more chances you get to win!
             </span>
             <span className="text-lg">
-              For every <strong>${widgetSettings?.creditPerAmount} spent</strong>,
-              you’ll earn <strong>1 Game Credit</strong>. Use your Game Credits to
+              <strong>${widgetSettings?.creditPerAmount} spent</strong>
+              {widgetSettings?.scopeType === "SPECIFIC" &&
+               widgetSettings.scopedResources &&
+               widgetSettings.scopedResources.length > 0 && (
+                 <> on <strong>
+                   {widgetSettings.scopedResources.map((r) =>
+                     r.variantTitles?.length ? `${r.title} (${r.variantTitles.join(', ')})` : r.title
+                   ).join(', ')}
+                 </strong></>
+               )}
+              , you'll earn <strong>1 Game Credit</strong>. Use your Game Credits to
               unlock exciting games and stand a chance to win exclusive prizes
               with every play.
             </span>
