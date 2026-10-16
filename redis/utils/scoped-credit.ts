@@ -1,12 +1,4 @@
-import { IOrderLineItem } from "app/definitions/types";
-
-export interface IScopedResource {
-  type: "COLLECTION" | "PRODUCT";
-  id: string;
-  title: string;
-  variantIds?: string[];
-}
-
+import { IOrderLineItem, IScopedResource } from "app/definitions/types";
 export interface IScopedLineItemSnapshot {
   lineItemID: string;
   productID: string;
@@ -15,9 +7,10 @@ export interface IScopedLineItemSnapshot {
 
 export function getScopedLineItems(
   lineItems: IOrderLineItem[],
+  scopeType: "ALL" | "SPECIFIC",
   scopedResources: IScopedResource[] | null | undefined,
 ): IScopedLineItemSnapshot[] {
-  if (scopedResources == null) {
+  if (scopeType === "ALL") {
     // "All products" — every line item counts.
     return lineItems.map((item) => ({
       lineItemID: item.lineItemID,
@@ -26,7 +19,7 @@ export function getScopedLineItems(
     }));
   }
 
-  if (scopedResources.length === 0) {
+  if (!scopedResources || scopedResources.length === 0) {
     // "Specific" mode chosen, but nothing selected — nothing counts.
     return [];
   }
@@ -64,9 +57,10 @@ export function getScopedLineItems(
 
 export function calculateScopedSpentAmount(
   lineItems: IOrderLineItem[],
+  scopeType: "ALL" | "SPECIFIC",
   scopedResources: IScopedResource[] | null | undefined,
 ): number {
-  return getScopedLineItems(lineItems, scopedResources).reduce(
+  return getScopedLineItems(lineItems, scopeType, scopedResources).reduce(
     (sum, item) => sum + item.amount,
     0,
   );

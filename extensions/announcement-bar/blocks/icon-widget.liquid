@@ -156,9 +156,15 @@
       });
 
       // Credit text
-      const scopedTitles = (gameDetails.scopedResources ?? []).map((r) => r.title);
-      const scopeText = scopedTitles.length > 0
-        ? ` on <strong>${scopedTitles.join(', ')}</strong>`
+      const scopedTitles = (gameDetails.scopedResources ?? []).map((r) =>
+        r.variantTitles && r.variantTitles.length > 0
+          ? `${r.title} (${r.variantTitles.join(', ')})`
+          : r.title
+      );
+      const scopeText = gameDetails.scopeType === 'SPECIFIC' && (gameDetails.scopedResources ?? []).length > 0
+        ? ` on <strong>${(gameDetails.scopedResources ?? []).map((r) =>
+            r.variantTitles?.length ? `${r.title} (${r.variantTitles.join(', ')})` : r.title
+          ).join(', ')}</strong>`
         : '';
 
       document.getElementById('credit-text').innerHTML = `

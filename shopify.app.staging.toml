@@ -6,7 +6,7 @@ application_url = "https://shopify-app-post-purchase-gamification-staging.fly.de
 embedded = true
 
 [webhooks]
-api_version = "2025-07"
+api_version = "2026-07"
 
   [[webhooks.subscriptions]]
   uri = "/webhooks/customers/data_request"

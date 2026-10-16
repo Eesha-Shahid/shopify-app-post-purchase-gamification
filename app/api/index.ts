@@ -11,13 +11,11 @@ import {
 import {
   startGameSession,
   getOrdersAndPrizes,
-  createOrderAndPrize,
   getOrderAndPrizeByID,
   getOrderAndPrizeByToken,
   claimGamePrize,
   handlePrizeFullfilment,
   getOrdersAndPrizesByCampaignID,
-  updateOrderStatus,
 } from "./order-and-prize.server";
 
 import {
@@ -78,13 +76,11 @@ export {
 
   // Orders And Prizes
   getOrdersAndPrizes,
-  createOrderAndPrize,
   getOrdersAndPrizesByCampaignID,
   claimGamePrize,
   getOrderAndPrizeByToken,
   getOrderAndPrizeByID,
   startGameSession,
-  updateOrderStatus,
   handlePrizeFullfilment,
 
   // Prize

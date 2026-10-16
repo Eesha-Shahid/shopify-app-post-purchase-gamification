@@ -276,6 +276,7 @@ const createGamificationCampaign = async (
           campaign.scopedResources == null
             ? Prisma.JsonNull
             : (campaign.scopedResources as unknown as Prisma.InputJsonValue),
+        scopeType: campaign.scopeType ?? "ALL",
         gameVisualsEnabled: visuals.gameVisualsEnabled,
         backgroundImage: uploadedBg ? { connect: { id: uploadedBg.id } } : undefined,
         backgroundImageMobile: uploadedBgMobile ? { connect: { id: uploadedBgMobile.id } } : undefined,
@@ -511,6 +512,7 @@ const updateGamificationCampaign = async (
         gameType: campaign.gameType,
         status: campaign.status,
         creditPerAmount: campaign.creditPerAmount as number,
+        scopeType: campaign.scopeType ?? "ALL",
         scopedResources:
           campaign.scopedResources == null
             ? Prisma.JsonNull

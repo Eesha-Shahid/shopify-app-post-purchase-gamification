@@ -8,6 +8,11 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum CreditScopeType {
+  ALL
+  SPECIFIC
+}
+
 model Session {
   id                  String    @id
   shop                String
@@ -97,6 +102,7 @@ model GamificationCampaign {
   end             DateTime?
   gameType        Int
   creditPerAmount Int
+  scopeType       CreditScopeType @default(ALL)
   scopedResources Json? // [{ type: "COLLECTION" | "PRODUCT", id: "gid://shopify/...", title: "..." }]
   playCount       Int       @default(0)
   createdAt       DateTime  @default(now())

@@ -1,22 +1,15 @@
 import { useState } from "react";
 import { Typography } from "app/components";
-
-export interface IScopedResource {
-  type: "COLLECTION" | "PRODUCT";
-  id: string;
-  title: string;
-  image?: string | null;
-  variantIds?: string[];
-  variantTitles?: string[];
-}
-
+import { IScopedResource } from "app/definitions/types";
 interface CreditScopeSelectorProps {
   scopedResources: IScopedResource[] | null | undefined;
-  onChange: (resources: IScopedResource[] | null) => void;
+  scopeType: "ALL" | "SPECIFIC";
+  onChange: (scopeType: "ALL" | "SPECIFIC", resources: IScopedResource[] | null) => void;
 }
 
 const CreditScopeSelector = ({
   scopedResources,
+  scopeType,
   onChange,
 }: CreditScopeSelectorProps) => {
   const resources = scopedResources ?? [];
@@ -24,22 +17,16 @@ const CreditScopeSelector = ({
   const productResources = resources.filter((r) => r.type === "PRODUCT");
 
   const [mode, setMode] = useState<"all" | "specific">(
-    // Distinguish on the raw prop, not the defaulted `resources` — an
-    // explicit [] (Specific chosen, nothing picked) must still reopen
-    // as "specific", not fall back to "all".
-    scopedResources != null ? "specific" : "all",
+    scopeType === "SPECIFIC" ? "specific" : "all",
   );
 
   const handleModeChange = (e: { currentTarget: { values: string[] } }) => {
     const selected = e.currentTarget.values[0] as "all" | "specific";
     setMode(selected);
     if (selected === "all") {
-      onChange(null);
+      onChange("ALL", null);
     } else if (resources.length === 0) {
-      // Mark "specific, nothing chosen yet" explicitly so it's saved as
-      // [] rather than left as whatever null/undefined it was before —
-      // that's what makes it mean "nothing counts" instead of "everything counts".
-      onChange([]);
+      onChange("SPECIFIC", []);
     }
   };
 
@@ -58,7 +45,7 @@ const CreditScopeSelector = ({
       title: item.title,
       image: item.image?.originalSrc ?? null,
     }));
-    onChange([...productResources, ...newEntries]);
+    onChange("SPECIFIC", [...productResources, ...newEntries]);
   };
 
   const addProducts = async () => {
@@ -91,11 +78,11 @@ const CreditScopeSelector = ({
           : undefined,
       };
     });
-    onChange([...collectionResources, ...newEntries]);
+    onChange("SPECIFIC", [...collectionResources, ...newEntries]);
   };
 
   const removeResource = (id: string) => {
-    onChange(resources.filter((r) => r.id !== id));
+    onChange("SPECIFIC", resources.filter((r) => r.id !== id));
   };
 
   const renderResourceList = (label: string, items: IScopedResource[]) => (

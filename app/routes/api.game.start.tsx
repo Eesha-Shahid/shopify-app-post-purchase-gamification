@@ -112,10 +112,12 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
           widgetSettings: {
             ...widgetResponse.data,
             creditPerAmount: orderAndPrize.creditPerAmount,
+            scopedResources: orderAndPrize.scopedResources ?? null,
+            scopeType: orderAndPrize.scopeType,
             iconDisplay:
               !orderAndPrize.expired &&
               widgetResponse.data.iconDisplay === "enabled",
-          },
+          }, 
           session: sessionResult.data,
         },
         "Game Details Fetched Successfully.",

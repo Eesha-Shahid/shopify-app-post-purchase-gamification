@@ -112,7 +112,9 @@ export interface IScopedResource {
   type: "COLLECTION" | "PRODUCT";
   id: string;
   title: string;
+  image?: string | null;
   variantIds?: string[];
+  variantTitles?: string[];
 }
 
 export interface IGamificationCampaign extends IGameVisuals {
@@ -128,6 +130,7 @@ export interface IGamificationCampaign extends IGameVisuals {
   gameType: number;
   playCount: number;
   creditPerAmount: number | null;
+  scopeType: "ALL" | "SPECIFIC";
   scopedResources?: IScopedResource[] | null;
   prizes: IPrize[];
   ordersAndPrizes: IOrderAndPrize[];
