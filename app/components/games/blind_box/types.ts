@@ -1,4 +1,4 @@
-import { IPrize } from "app/definitions/types";
+import { IPrize, IScopedResource } from "app/definitions/types";
 import { ReactNode } from "react";
 import { IWidgetSettings } from "../types";
 
@@ -36,7 +36,11 @@ export type GameAction =
 export interface BlindBoxContextType extends GameState {
   PRIZE_DETAILS: Record<number, PrizeDetail>;
   prizes: IPrize[];
-  widgetSettings: (IWidgetSettings & { creditPerAmount: number }) | null;
+  widgetSettings: (IWidgetSettings & { 
+    creditPerAmount: number;
+    scopeType?: "ALL" | "SPECIFIC";
+    scopedResources?: IScopedResource[] | null;
+  }) | null;
   selectBox: (boxIndex: number) => void;
   revealPrize: () => void;
   playAgain: () => void;
@@ -50,7 +54,11 @@ export interface BlindBoxProviderProps {
   children: ReactNode;
   prizes: IPrize[];
   playCount: number;
-  widgetSettings: IWidgetSettings & { creditPerAmount: number } | null;
+  widgetSettings: IWidgetSettings & { 
+    creditPerAmount: number;
+    scopeType?: "ALL" | "SPECIFIC";
+    scopedResources?: IScopedResource[] | null;
+  } | null;
 }
 
 export interface BlindBoxProps {

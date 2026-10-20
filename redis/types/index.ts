@@ -1,4 +1,4 @@
-import { ShopContext } from "app/definitions/types";
+import { IOrderLineItem, IOrderRefundedLineItem, ShopContext } from "app/definitions/types";
 import { OrderStatus } from "redis/constants/enum";
 
 export type EmailData = {
@@ -85,6 +85,8 @@ export type OrderJobData = {
   gameToken: string;
   contactEmail?: string;
   billingName?: string;
+  lineItems: IOrderLineItem[];
+  refundedLineItems: IOrderRefundedLineItem[];
   subtotalPriceSet: {
     shop_money: { amount: string; currency_code: string };
     presentment_money: { amount: string; currency_code: string };

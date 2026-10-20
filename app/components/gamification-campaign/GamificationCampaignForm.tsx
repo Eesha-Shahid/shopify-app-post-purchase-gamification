@@ -23,6 +23,7 @@ import {
   CustomInlineError,
   GameVisualsCustomization,
 } from "app/components";
+import CreditScopeSelector from "./CreditScopeSelector";
 
 const GamificationCampaignForm = ({
   data,
@@ -152,25 +153,34 @@ const GamificationCampaignForm = ({
         />
       </SectionLayout>
       <SectionLayout title="Game Credit System">
-        <CustomTextfield
-          id={ColumnKey.CreditPerAmount}
-          type="number"
-          size="small"
-          label="Every $XX Spend = 1 Game Credit"
-          min={0}
-          currentValue={(data.creditPerAmount as number)?.toString()}
-          prefix="$"
-          onInput={(value) =>
-            setData((prev) =>
-              updateState(prev, ColumnKey.CreditPerAmount, value),
-            )
-          }
-          error={
-            errorPayload && errorPayload.key === ColumnKey.CreditPerAmount
-              ? errorPayload.error
-              : undefined
-          }
-        />
+        <s-stack rowGap="base">
+          <CustomTextfield
+            id={ColumnKey.CreditPerAmount}
+            type="number"
+            size="small"
+            label="Every $XX Spend = 1 Game Credit"
+            min={0}
+            currentValue={(data.creditPerAmount as number)?.toString()}
+            prefix="$"
+            onInput={(value) =>
+              setData((prev) =>
+                updateState(prev, ColumnKey.CreditPerAmount, value),
+              )
+            }
+            error={
+              errorPayload && errorPayload.key === ColumnKey.CreditPerAmount
+                ? errorPayload.error
+                : undefined
+            }
+          />
+          <CreditScopeSelector
+            scopedResources={data.scopedResources}
+            scopeType={data.scopeType}
+            onChange={(scopeType, resources) =>
+              setData((prev) => ({ ...prev, scopeType, scopedResources: resources }))
+            }
+          />
+        </s-stack>
       </SectionLayout>
       <s-stack rowGap="small">
         <PrizeList
@@ -312,6 +322,8 @@ const GamificationCampaignForm = ({
             prizes={data.prizes}
             settings={settings}
             creditPerAmount={data.creditPerAmount as number}
+            scopeType={data.scopeType}
+            scopedResources={data.scopedResources}
             gameVisuals={data.gameVisuals}
           />
         </SectionLayout>

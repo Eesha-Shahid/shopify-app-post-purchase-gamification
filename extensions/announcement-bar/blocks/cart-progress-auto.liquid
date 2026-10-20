@@ -120,10 +120,27 @@
       return null;
     }
 
-    function getCartTotal() {
-      return fetch('/cart.js')
-        .then((res) => res.json())
-        .then((cart) => cart.total_price / 100);
+    function getCartData() {
+      return fetch('/cart.js').then((res) => res.json());
+    }
+
+    function toLineItems(cart) {
+      return cart.items.map((item) => ({
+        productID: String(item.product_id),
+        variantID: String(item.variant_id),
+        quantity: item.quantity,
+        linePrice: item.line_price,
+      }));
+    }
+
+    async function fetchScopedProgress(lineItems) {
+      const params = new URLSearchParams({
+        block: 'cart_progress',
+        lineItems: JSON.stringify(lineItems),
+      });
+      const response = await fetch(`/apps/proxy?${params.toString()}`);
+      const result = await response.json();
+      return result?.data ?? null;
     }
 
     function findBorderElement(container) {
@@ -163,13 +180,20 @@
       `;
     }
 
-    function buildMessage(cartTotal) {
-      const creditsEarned = Math.floor(cartTotal / creditPerAmount);
-      const remainder = cartTotal % creditPerAmount;
+    function buildMessage(progress) {
+      const { scopedSubtotal, creditPerAmount, isScoped, scopeLabel } = progress;
+
+      if (isScoped && scopedSubtotal === 0) {
+        return `None of the items in your cart currently count toward game credit. Add something from <strong>${scopeLabel}</strong> to start earning, for more chances to <span class="gamification-cart-progress-auto__link" data-open-prizes>win amazing prizes</span>.`;
+      }
+
+      const creditsEarned = Math.floor(scopedSubtotal / creditPerAmount);
+      const remainder = scopedSubtotal % creditPerAmount;
       const amountToNext = remainder === 0 ? creditPerAmount : creditPerAmount - remainder;
       const creditWord = creditsEarned === 1 ? 'game credit' : 'game credits';
+      const scopeText = isScoped ? ` from <strong>${scopeLabel}</strong>` : '';
 
-      return `You have earned <strong>${creditsEarned}</strong> ${creditWord}. Add <strong>$${amountToNext.toFixed(2)}</strong> more to get an additional credit, for more chances to <span class="gamification-cart-progress-auto__link" data-open-prizes>win amazing prizes</span>.`;
+      return `You have earned <strong>${creditsEarned}</strong> ${creditWord}. Add <strong>$${amountToNext.toFixed(2)}</strong> more${scopeText} to get an additional credit, for more chances to <span class="gamification-cart-progress-auto__link" data-open-prizes>win amazing prizes</span>.`;
     }
 
     // Opens the prize modal from the Icon Widget embed, if it's on the
@@ -185,6 +209,11 @@
       overlay.style.display = 'block';
     }
 
+    function removeWidget() {
+      const wrapper = document.getElementById('gamification-cart-progress-auto')?.parentElement;
+      if (wrapper) wrapper.remove();
+    }
+
     async function renderOrUpdate() {
       if (!creditPerAmount) return;
 
@@ -195,11 +224,17 @@
       showLoadingState(el);
 
       const minLoadingTime = new Promise((resolve) => setTimeout(resolve, 400));
-      const [cartTotal] = await Promise.all([getCartTotal(), minLoadingTime]);
+      const [cart] = await Promise.all([getCartData(), minLoadingTime]);
 
-      if (cartTotal <= 0) {
-        const wrapper = document.getElementById('gamification-cart-progress-auto')?.parentElement;
-        if (wrapper) wrapper.remove();
+      if (cart.total_price <= 0) {
+        removeWidget();
+        return;
+      }
+
+      const progress = await fetchScopedProgress(toLineItems(cart));
+
+      if (!progress) {
+        removeWidget();
         return;
       }
 
@@ -209,7 +244,7 @@
       currentEl.innerHTML = `
         <div class="gamification-cart-progress-auto__icon">${GIFT_ICON_SVG}</div>
         <span class="gamification-cart-progress-auto__text">
-          ${buildMessage(cartTotal)}
+          ${buildMessage(progress)}
         </span>
       `;
     }

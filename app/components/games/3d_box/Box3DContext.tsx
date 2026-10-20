@@ -1,4 +1,4 @@
-import { INoPrize, IPrize } from "app/definitions/types";
+import { INoPrize, IPrize, IScopedResource } from "app/definitions/types";
 import { createContext, useContext, useState, ReactNode, FC } from "react";
 import { IWidgetSettings } from "../types";
 import { getPrizeMessage } from "app/utils/game";
@@ -10,7 +10,11 @@ export interface Box3DContextType {
   gameOver: boolean;
   boxAnimationActive: boolean;
 
-  widgetSettings: (IWidgetSettings & { creditPerAmount: number }) | null;
+  widgetSettings: (IWidgetSettings & { 
+    creditPerAmount: number;
+    scopeType: "ALL" | "SPECIFIC";
+    scopedResources?: IScopedResource[] | null;
+  }) | null;
   prizes: IPrize[];
 
   // Box Shaking States

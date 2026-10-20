@@ -11,13 +11,11 @@ import {
 import {
   startGameSession,
   getOrdersAndPrizes,
-  createOrderAndPrize,
   getOrderAndPrizeByID,
   getOrderAndPrizeByToken,
   claimGamePrize,
   handlePrizeFullfilment,
   getOrdersAndPrizesByCampaignID,
-  updateOrderStatus,
   buildGameVisualsPayload,
 } from "./order-and-prize.server";
 
@@ -62,6 +60,7 @@ import { getDashboardMetrics } from "./analytics.server";
 import { deleteFiles, uploadFile } from "./file.server";
 import { getPrizeByID, getPrizesByCampaignID } from "./prize.server";
 import { initializeWebhooks } from "./webhooks.server";
+import { calculateScopedCartProgress, getProductCollectionMap } from "./cart-progress.server";
 
 export {
   // Product
@@ -78,13 +77,11 @@ export {
 
   // Orders And Prizes
   getOrdersAndPrizes,
-  createOrderAndPrize,
   getOrdersAndPrizesByCampaignID,
   claimGamePrize,
   getOrderAndPrizeByToken,
   getOrderAndPrizeByID,
   startGameSession,
-  updateOrderStatus,
   handlePrizeFullfilment,
   buildGameVisualsPayload,
 
@@ -134,4 +131,8 @@ export {
   getWidgetSettings,
   createWidgetSettings,
   updateWidgetSettings,
+
+  // Cart Progress
+  getProductCollectionMap,
+  calculateScopedCartProgress
 };

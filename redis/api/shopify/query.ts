@@ -13,26 +13,37 @@ export const GET_ORDER = `
           phoneNumber
         }
       }
-      totalPriceSet {
-        shopMoney {
-          amount
+      totalPriceSet { shopMoney { amount } }
+      subtotalPriceSet { shopMoney { amount } }
+      totalRefundedSet { shopMoney { amount currencyCode } }
+      netPaymentSet { shopMoney { amount currencyCode } }
+      lineItems(first: 250) {
+        edges {
+          node {
+            id
+            quantity
+            originalTotalSet { shopMoney { amount } }
+            discountedTotalSet { shopMoney { amount } }
+            variant {
+              id
+            }
+            product {
+              id
+              collections(first: 50) {
+                edges { node { id } }
+              }
+            }
+          }
         }
       }
-      subtotalPriceSet {
-        shopMoney {
-          amount
-        }
-      }
-      totalRefundedSet {
-        shopMoney {
-          amount
-          currencyCode
-        }
-      }
-      netPaymentSet {
-        shopMoney {
-          amount
-          currencyCode
+      refunds {
+        refundLineItems(first: 250) {
+          edges {
+            node {
+              lineItem { id }
+              subtotalSet { shopMoney { amount } }
+            }
+          }
         }
       }
     }

@@ -23,9 +23,10 @@ export interface IOtherPrize extends IBasePrize {
 export type IPrize =
   | ICouponPrize
   | IOtherPrize
-
 export interface IWidgetSettings {
   creditPerAmount: number,
+  scopeType?: "ALL" | "SPECIFIC";
+  scopedResources?: { title: string; variantTitles?: string[] }[] | null;
   iconDisplay: boolean;
   iconBg: string;
   iconColor: string;

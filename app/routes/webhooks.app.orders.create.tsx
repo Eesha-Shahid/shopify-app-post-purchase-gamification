@@ -1,4 +1,3 @@
-// app/routes/webhooks.app.orders.create.tsx
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
 import { prepareFailedResponse } from "app/utils";
@@ -6,17 +5,21 @@ import { error, log } from "app/utils/logger";
 import { orderQueue } from "redis/queue";
 
 import { methodNotAllowed } from "app/utils/method-not-allowed.server";
+import { IOrderLineItem } from "app/definitions/types";
 
 export const loader = ({ request }: LoaderFunctionArgs) =>
   methodNotAllowed(request, ["POST"]);
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/orders.create.tsx";
+  // log(ctx, "Starting webhook..")
   try {
     const { payload, shop, session } = await authenticate.webhook(request);
-
+    
     const orderID = payload.admin_graphql_api_id?.split("/").pop();
     const customerID = payload.customer?.admin_graphql_api_id?.split("/").pop();
+
+    log(ctx, "Incoming webhook request: ", { shop, orderID, customerID });
 
     if (!orderID) {
       log(ctx, "Skipped: order has no id (draft/POS/API order)", { shop });
@@ -27,6 +30,18 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       return new Response(null, { status: 200 });
     }
 
+    const lineItems: IOrderLineItem[] = (payload.line_items ?? []).map((item: any) => ({
+      lineItemID: `gid://shopify/LineItem/${item.id}`,
+      productID: item.product_id != null ? `gid://shopify/Product/${item.product_id}` : "",
+      variantID: item.variant_id != null ? `gid://shopify/ProductVariant/${item.variant_id}` : null,
+      // Collection membership isn't in the webhook payload — resolved
+      // later in createOrderAndPrize via Admin GraphQL, only if the
+      // active campaign actually scopes by collection.
+      collectionIDs: [],
+      amount: Number(item.price) * item.quantity - Number(item.total_discount ?? 0),
+    }));
+    log(ctx, "Processed line items..", lineItems)
+
     await orderQueue.add(
       "process-order",
       {
@@ -35,6 +50,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         orderNumber: payload.order_number,
         customerID,
         spentAmount: payload.subtotal_price,
+        lineItems,
+        refundedLineItems: [],
         gameToken: payload.checkout_token,
         contactEmail: payload.contact_email,
         billingName: payload.billing_address?.name,
