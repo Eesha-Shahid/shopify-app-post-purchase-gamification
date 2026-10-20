@@ -97,8 +97,8 @@ const worker = new Worker<OrderJobData>(
 
     log(ctx, "Order and prize resolved", {
       orderID,
-      alreadyExisted,
-      existingChargeId,
+      alreadyExisted: alreadyExisted ?? false,
+      existingChargeId: existingChargeId ?? "None",
       remainingCredit,
     });
 

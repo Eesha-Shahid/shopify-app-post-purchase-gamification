@@ -34,3 +34,7 @@ export const previewGenerationQueue = new Queue(`preview-generation${QUEUE_SUFFI
   connection: redis,
   defaultJobOptions: DEFAULT_JOB_OPTIONS,
 });
+export const orderEditQueue = new Queue(`order-edit${QUEUE_SUFFIX}`, {
+  connection: redis,
+  defaultJobOptions: DEFAULT_JOB_OPTIONS
+})
