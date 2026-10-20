@@ -15,6 +15,7 @@ function Extension() {
   const [credits, setCredits] = useState<number | null>(null);
   const [gameLink, setGameLink] = useState<string | null>(null);
   const [gameType, setGameType] = useState<number | null>(null);
+  const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [expired, setExpired] = useState<boolean>(false);
@@ -83,6 +84,9 @@ function Extension() {
             setCredits(order.remainingCredit);
             setGameLink(order.link);
             setGameType(order.gameType);
+            setPreviewImageUrl(
+              (order as { previewImageUrl?: string }).previewImageUrl ?? null,
+            );
           }
         }
         setLoading(false);
@@ -160,8 +164,12 @@ function Extension() {
     );
   }
 
-  const gifSource =
-    gameType && gifMap[gameType] ? `${appUrl}/${gifMap[gameType]}` : null;
+  // Campaign-specific preview > default static asset for the game type
+  const gifSource = previewImageUrl
+    ? previewImageUrl
+    : gameType && gifMap[gameType]
+      ? `${appUrl}/${gifMap[gameType]}`
+      : null;
 
   return (
     <s-stack

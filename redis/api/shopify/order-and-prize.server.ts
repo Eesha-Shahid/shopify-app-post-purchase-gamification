@@ -2,8 +2,9 @@ import { getActiveGamificationCampaign } from "redis/api";
 import { IGamificationCampaign, IOrder, IPrize } from "app/definitions/types";
 import { prepareFailedResponse, prepareSuccessResponse } from "app/utils";
 import { HttpError } from "app/utils/error";
-import { resolveAll } from "redis/utils";
+import { resolveAll, signGameToken } from "redis/utils";
 import db from "app/db.server";
+import { log } from "app/utils/logger";
 
 const getOrderAndPrizeByID = async (
   shop: string,
@@ -120,4 +121,60 @@ const createOrderAndPrize = async (
   }
 };
 
-export { createOrderAndPrize }
+const createInternalTestOrder = async (shop: string, campaignId: number) => {
+  const ctx = 'order-and-prize.server.ts:createInternalTestOrder';
+  log(ctx, 'Creating internal test order', { shop, campaignId });
+  const campaignData = await db.gamificationCampaign.findUnique({
+    where: { id: campaignId, shop },
+  });
+
+  if (!campaignData) {
+    log(ctx, 'No campaign found for internal test order', { shop, campaignId });
+    return null;
+  }
+
+  const fakeOrderID = BigInt(`9${Date.now()}`);
+  const gameToken = crypto.randomUUID();
+  const hmac = signGameToken(gameToken);
+
+  // Fabricated spend, comfortably above the credit threshold so this
+  // always yields at least one credit regardless of the campaign's
+  // actual settings.
+  const fakeSpend = (campaignData.creditPerAmount ?? 1) * 5;
+  const credit = Math.floor(fakeSpend / campaignData.creditPerAmount);
+
+  log(ctx, 'Internal test order details', {
+    fakeOrderID,
+    gameToken,
+    hmac,
+    credit,
+    campaignId: campaignData.id,
+  });
+
+  const orderAndPrize = await db.orderAndPrize.create({
+    data: {
+      id: fakeOrderID,
+      shop,
+      orderNumber: BigInt(0),
+      customerID: BigInt(0),
+      gameToken,
+      hmac,
+      originalCredit: credit,
+      remainingCredit: credit,
+      creditUsage: 0,
+      isInternalTest: true,
+      campaign: { connect: { id: campaignData.id } },
+    },
+  });
+
+  log(ctx, "Internal test order created:", {
+    orderID: orderAndPrize.id,
+    gameToken: orderAndPrize.gameToken,
+    hmac: orderAndPrize.hmac,
+    remainingCredit: orderAndPrize.remainingCredit,
+  });
+
+  return { gameToken, hmac, orderAndPrize };
+}
+
+export { createOrderAndPrize, createInternalTestOrder };

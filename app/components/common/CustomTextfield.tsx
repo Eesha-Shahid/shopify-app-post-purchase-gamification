@@ -2,8 +2,11 @@ import { ToneValue } from "app/constants/enums";
 import { CustomInlineError, Typography } from "app/components";
 import { CustomTextfieldProps } from "./types";
 import { CallbackEvent } from "@shopify/polaris-types";
-import PhoneInput from "react-phone-number-input";
-import "react-phone-number-input/style.css";
+import { lazy, Suspense, useEffect } from "react";
+
+// Loaded lazily — only load it when a "tel" field is actually
+// rendered.
+const PhoneInput = lazy(() => import("react-phone-number-input"));
 
 const CustomTextfield: React.FC<CustomTextfieldProps> = ({
   id,
@@ -27,6 +30,12 @@ const CustomTextfield: React.FC<CustomTextfieldProps> = ({
   placeholder,
   includeNeg = false,
 }: CustomTextfieldProps) => {
+  useEffect(() => {
+    if (type === "tel") {
+      import("react-phone-number-input/style.css");
+    }
+  }, [type]);
+
   // Unified event handler
   const handleEvent = (
     e:
@@ -167,14 +176,16 @@ const CustomTextfield: React.FC<CustomTextfieldProps> = ({
             </label>
           )}
           <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
-            <PhoneInput
-              id={label?.toLowerCase()}
-              autoComplete="off"
-              international
-              defaultCountry="SG"
-              value={currentValue}
-              onChange={(value) => onChange(value || "")}
-            />
+            <Suspense fallback={null}>
+              <PhoneInput
+                id={label?.toLowerCase()}
+                autoComplete="off"
+                international
+                defaultCountry="SG"
+                value={currentValue}
+                onChange={(value) => onChange(value || "")}
+              />
+            </Suspense>
             <CustomInlineError error={error} />
           </div>
         </div>
