@@ -19,11 +19,6 @@ interface OrderLineItemMoney {
   amount: string;
 }
 
-interface OrderLineItemCustomAttribute {
-  key: string;
-  value: string;
-}
-
 interface OrderLineItemNode {
   id: string;
   title: string;
@@ -31,7 +26,7 @@ interface OrderLineItemNode {
   product: { id: string } | null;
   variant: { id: string } | null;
   originalTotalSet: { shopMoney: OrderLineItemMoney };
-  customAttributes: OrderLineItemCustomAttribute[];
+  discountedTotalSet: { shopMoney: OrderLineItemMoney };
 }
 
 interface GetOrderLineItemsResponse {
@@ -44,8 +39,6 @@ interface GetOrderLineItemsResponse {
     } | null;
   };
 }
-
-const UPSELL_LINE_ITEM_MARKER = "_upsellcom_analytics";
 
 async function getOrderLineItemsByID(
   admin: AdminApiContext,
@@ -65,7 +58,7 @@ async function getOrderLineItemsByID(
               product { id }
               variant { id }
               originalTotalSet { shopMoney { amount } }
-              customAttributes { key value }
+              discountedTotalSet { shopMoney { amount } }
             }
           }
         }
@@ -75,6 +68,10 @@ async function getOrderLineItemsByID(
   );
   const body: GetOrderLineItemsResponse = await response.json();
   return body.data?.order?.lineItems?.edges?.map((e) => e.node) ?? [];
+}
+
+function netAmount(item: OrderLineItemNode): number {
+  return Number(item.discountedTotalSet?.shopMoney?.amount ?? 0);
 }
 
 export const orderEditWorker = new Worker<OrderEditJobData>(
@@ -99,27 +96,6 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
       return { error: "order_not_found" };
     }
 
-    // Gate on the order as a whole: has Upsell.com touched this order at all?
-    // Subscription-type upsell additions don't carry the marker themselves
-    // (confirmed via live testing), so we can't require it on the *added*
-    // item. Instead we require it to exist SOMEWHERE on the order, as proof
-    // this checkout went through Upsell.com, and then trust every item this
-    // edit adds.
-    const hasUpsellcomActivity = allLineItems.some((item) =>
-      item.customAttributes?.some(
-        (attr) => attr.key === UPSELL_LINE_ITEM_MARKER,
-      ),
-    );
-
-    if (!hasUpsellcomActivity) {
-      log(ctx, "Order has no Upsell.com-marked line items, skipping edit", {
-        shop,
-        orderID,
-        editID,
-      });
-      return { skipped: true, reason: "no_upsellcom_activity_on_order" };
-    }
-
     const addedGIDs = new Set(
       addedLineItemIDs.map((id) => `gid://shopify/LineItem/${id}`),
     );
@@ -135,17 +111,35 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
       return { skipped: true };
     }
 
-    // Every item added by an edit on an Upsell.com-active order counts toward
-    // credit. (Previously filtered addedItems down to only those carrying
-    // UPSELL_LINE_ITEM_MARKER themselves — dropped because subscription-type
-    // additions don't get the marker on the added item, only elsewhere on
-    // the order.)
-    const upsellItems = addedItems;
+    log(ctx, "Added line items for this edit", {
+      shop,
+      orderID,
+      editID,
+      items: addedItems.map((i) => ({
+        lineItemID: i.id,
+        title: i.title,
+        originalAmount: Number(i.originalTotalSet?.shopMoney?.amount ?? 0),
+        discountedAmount: netAmount(i),
+      })),
+    });
 
-    const addedAmount = upsellItems.reduce(
-      (sum, i) => sum + Number(i.originalTotalSet?.shopMoney?.amount ?? 0),
-      0,
-    );
+    // Trust any added item by default — an order edit shouldn't realistically
+    // add a paid line item to someone's order except through a genuine
+    // post-purchase upsell. The only exclusion is a fully free (100% off)
+    // item, since those are deliberate free-product gifts and shouldn't earn
+    // credit.
+    const upsellItems = addedItems.filter((item) => netAmount(item) > 0);
+
+    if (upsellItems.length === 0) {
+      log(ctx, "All added line items are fully free (100% off), skipping", {
+        shop,
+        orderID,
+        editID,
+      });
+      return { skipped: true, reason: "all_added_items_free" };
+    }
+
+    const addedAmount = upsellItems.reduce((sum, i) => sum + netAmount(i), 0);
 
     log(ctx, "Found upsell line items for this edit", {
       shop,
@@ -156,7 +150,7 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
         lineItemID: i.id,
         productID: i.product?.id,
         variantID: i.variant?.id,
-        amount: Number(i.originalTotalSet?.shopMoney?.amount ?? 0),
+        amount: netAmount(i),
       })),
     });
 
