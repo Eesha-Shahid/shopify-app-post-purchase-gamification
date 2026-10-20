@@ -149,7 +149,7 @@ const updateOrderStatus = async (
   orderID: number,
   status: OrderStatus.Refunded | OrderStatus.Cancelled,
 ) => {
-  const ctx = "order.server.ts (updateOrderStatus)";
+  const ctx = "api/order.server.ts:updateOrderStatus";
   try {
     if (!context.shop) throw new HttpError("Unauthorized Access", 401);
     if (!orderID) throw new HttpError("Missing Order ID", 400);
@@ -159,10 +159,19 @@ const updateOrderStatus = async (
       include: { campaign: true },
     });
 
+    log(ctx, "Loaded OrderAndPrize record", {
+      shop: context.shop,
+      orderID,
+      status,
+      found: !!result,
+      currentRemainingCredit: result?.remainingCredit,
+      currentOriginalCredit: result?.originalCredit,
+      currentCreditUsage: result?.creditUsage,
+      currentStatus: result?.status,
+      creditPerAmount: result?.campaign?.creditPerAmount,
+    });
+
     if (!result) {
-      // Not every order gets a row here — only ones that earned credit.
-      // A cancel/refund on an order that never qualified is expected,
-      // not an error.
       return prepareSuccessResponse(
         { skipped: true },
         "No credit-bearing order found for this ID — nothing to update",
@@ -183,6 +192,7 @@ const updateOrderStatus = async (
 
     if (status === OrderStatus.Cancelled) {
       remainingCredit = 0;
+      log(ctx, "Order cancelled, zeroing remainingCredit", { shop: context.shop, orderID });
     } else if (status === OrderStatus.Refunded) {
       const { campaign, creditUsage, scopedLineItems } = result;
 
@@ -279,6 +289,25 @@ const updateOrderStatus = async (
         const responseOrder = await getOrderByID(context, Number(result.id));
         const { refundAmount, spentAmount, netAmount } = responseOrder as IOrder;
         log(ctx, "Legacy branch order data", { orderID, refundAmount, spentAmount, netAmount });
+      const responseOrder = await getOrderByID(context, Number(result.id));
+
+      log(ctx, "Fetched order from Shopify for refund recompute", {
+        shop: context.shop,
+        orderID,
+        responseOrder,
+      });
+
+      if (!responseOrder) throw new Error("Failed to fetch order from Shopify");
+
+      const { refundAmount, spentAmount, netAmount } = responseOrder as IOrder;
+
+      log(ctx, "Refund amounts from Shopify", {
+        shop: context.shop,
+        orderID,
+        refundAmount,
+        spentAmount,
+        netAmount,
+      });
 
         if (campaign && refundAmount < spentAmount) {
           newStatus = OrderStatus.PartiallyRefunded;
@@ -292,13 +321,39 @@ const updateOrderStatus = async (
     }
 
     log(ctx, "Final remainingCredit before DB write", { orderID, newStatus, remainingCredit });
+      if (result.campaign && refundAmount < spentAmount) {
+        newStatus = OrderStatus.PartiallyRefunded;
+
+        const { campaign, creditUsage } = result;
+        const { creditPerAmount } = campaign;
+        const newCredit = Math.max(Math.floor(netAmount / creditPerAmount), 0);
+        remainingCredit = Math.max(newCredit - creditUsage, 0);
+
+        log(ctx, "Recomputed credit on partial refund", {
+          shop: context.shop,
+          orderID,
+          netAmount,
+          creditPerAmount,
+          creditUsage,
+          newCredit,
+          remainingCredit,
+        });
+      } else {
+        remainingCredit = 0;
+        log(ctx, "Full refund (or no campaign), zeroing remainingCredit", {
+          shop: context.shop,
+          orderID,
+          refundAmount,
+          spentAmount,
+          hasCampaign: !!result.campaign,
+        });
+      }
+    }
 
     const updated = await db.orderAndPrize.updateMany({
       where: {
         id: orderID,
         shop: context.shop,
-
-        // 👇 prevent overwrite if already cancelled
         NOT: {
           status: OrderStatus.Cancelled,
         },
@@ -309,7 +364,8 @@ const updateOrderStatus = async (
       },
     });
 
-    // ✅ If nothing updated → race condition avoided
+    log(ctx, "Updated Order", { shop: context.shop, orderID, updatedCount: updated.count, remainingCredit, newStatus });
+
     if (updated.count === 0) {
       const current = await db.orderAndPrize.findUnique({
         where: { id: orderID, shop: context.shop },
@@ -324,7 +380,6 @@ const updateOrderStatus = async (
       );
     }
 
-    // ✅ Fetch updated row (since updateMany doesn't return it)
     const updatedOrder = await db.orderAndPrize.findUnique({
       where: { id: orderID, shop: context.shop },
     });
