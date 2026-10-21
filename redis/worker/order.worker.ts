@@ -25,6 +25,8 @@ const worker = new Worker<OrderJobData>(
       orderNumber,
       customerID,
       spentAmount,
+      lineItems,
+      refundedLineItems,
       gameToken,
       contactEmail,
       billingName,
@@ -61,6 +63,8 @@ const worker = new Worker<OrderJobData>(
       orderNumber,
       customerID: Number(customerID),
       spentAmount: Number(spentAmount),
+      lineItems,
+      refundedLineItems,
       gameToken,
       hmac,
     });

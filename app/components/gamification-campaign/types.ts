@@ -1,4 +1,4 @@
-import { IGameVisuals, IGamificationCampaign, IPrize } from "app/definitions/types";
+import { IGameVisuals, IGamificationCampaign, IPrize, IScopedResource } from "app/definitions/types";
 import { ErrorPayload } from "app/utils/error";
 import { GamificationCampaignSchema } from "app/definitions/validators";
 import z, { ZodSafeParseResult } from "zod";
@@ -75,6 +75,8 @@ interface GamePreviewProps {
   playCount: number;
   settings: IWidgetSettings | null;
   gameVisuals?: IGameVisuals;
+  scopeType?: "ALL" | "SPECIFIC";
+  scopedResources?: IScopedResource[] | null
 }
 
 /* ---------- Exports ---------- */
