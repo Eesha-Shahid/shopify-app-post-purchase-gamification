@@ -108,7 +108,12 @@ export interface OrderLineItemNode {
   id: string;
   title: string;
   variantTitle: string | null;
-  product: { id: string } | null;
+  product: {
+    id: string;
+    collections: {
+      edges: { node: { id: string } }[];
+    };
+  } | null;
   variant: { id: string } | null;
   quantity: number;
   currentQuantity: number;

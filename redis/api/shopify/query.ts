@@ -103,7 +103,12 @@ export const GER_ORDER_LINE_ITEMS = `#graphql
             id
             title
             variantTitle
-            product { id }
+            product {
+              id
+              collections(first: 50) {
+                edges { node { id } }
+              }
+            }
             variant { id }
             quantity
             currentQuantity
@@ -113,4 +118,4 @@ export const GER_ORDER_LINE_ITEMS = `#graphql
         }
       }
     }
-  }`
+  }`;

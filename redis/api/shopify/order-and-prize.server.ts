@@ -60,6 +60,7 @@ const createOrderAndPrize = async (
     | "customerEmail"
     | "customerPhone"
     | "refundAmount"
+    | "subtotalAmount"
     | "netAmount"
     | "remainingCredit"
     | "gameLink"

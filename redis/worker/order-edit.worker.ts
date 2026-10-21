@@ -7,9 +7,36 @@ import { redis } from "redis/client";
 import { QUEUE_SUFFIX } from "redis/queue-env";
 import { getOrderLineItemsByID } from "redis/api";
 import { OrderLineItemNode, OrderEditJobData } from "redis/types";
+import {
+  getScopedLineItems,
+  calculateScopedSpentAmount,
+  IScopedLineItemSnapshot,
+} from "redis/utils/scoped-credit";
+import { IOrderLineItem } from "app/definitions/types";
 
 function netAmount(item: OrderLineItemNode): number {
   return Number(item.discountedTotalSet?.shopMoney?.amount ?? 0);
+}
+
+// Shape getScopedLineItems/calculateScopedSpentAmount need as input.
+// NOTE: item.product.collections must be selected by getOrderLineItemsByID's
+// GraphQL query, and OrderLineItemNode's type must declare it — if it
+// currently only types `product` as `{ id: string }`, widen it to
+// `{ id: string; collections: { edges: { node: { id: string } }[] } }`.
+// Paste getOrderLineItemsByID + OrderLineItemNode so I can give the exact diff.
+function toIOrderLineItem(
+  item: OrderLineItemNode,
+  amount: number,
+): IOrderLineItem {
+  return {
+    lineItemID: item.id,
+    productID: item.product?.id ?? "",
+    variantID: item.variant?.id ?? null,
+    collectionIDs: (item.product?.collections?.edges ?? []).map(
+      (e) => e.node.id,
+    ),
+    amount,
+  };
 }
 
 export const orderEditWorker = new Worker<OrderEditJobData>(
@@ -84,48 +111,14 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
 
     // Trust any added item by default, excluding fully free (100% off) ones.
     const creditableAdded = addedItems.filter((item) => netAmount(item) > 0);
-    const addedTotal = creditableAdded.reduce(
-      (sum, i) => sum + netAmount(i),
-      0,
-    );
 
     // NOTE: for a removed item, Shopify still returns it in this query but
     // its discountedTotalSet likely reflects its post-removal (zeroed) state
     // since currentQuantity drops to 0. Using originalTotalSet here instead,
     // on the assumption it holds the pre-removal value — NOT YET CONFIRMED,
     // needs checking against a real test's logged output before trusting this.
-    const removedTotal = removedItems.reduce(
-      (sum, i) => sum + Number(i.originalTotalSet?.shopMoney?.amount ?? 0),
-      0,
-    );
-
-    const netAddedAmount = addedTotal - removedTotal;
-
-    log(ctx, "Computed net amount for this edit", {
-      shop,
-      orderID,
-      editID,
-      addedTotal,
-      removedTotal,
-      netAddedAmount,
-      addedItems: creditableAdded.map((i) => ({
-        lineItemID: i.id,
-        amount: netAmount(i),
-      })),
-      removedItems: removedItems.map((i) => ({
-        lineItemID: i.id,
-        amount: Number(i.originalTotalSet?.shopMoney?.amount ?? 0),
-      })),
-    });
-
-    if (netAddedAmount === 0) {
-      log(
-        ctx,
-        "Net amount is zero (pure swap/replace with no value change), skipping",
-        { shop, orderID, editID },
-      );
-      return { skipped: true, reason: "zero_net_change" };
-    }
+    const removedAmountFor = (item: OrderLineItemNode) =>
+      Number(item.originalTotalSet?.shopMoney?.amount ?? 0);
 
     const orderAndPrizeResponse = await getOrderAndPrizeByID(
       shop,
@@ -158,7 +151,107 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
       originalCredit,
       creditUsage,
       remainingCredit,
+      scopedLineItems: existingScopedLineItems,
     } = orderAndPrizeResult.data;
+
+    let netAddedAmount: number;
+    let updatedScopedLineItems: IScopedLineItemSnapshot[] | undefined;
+
+    if (campaign.scopeType === "ALL") {
+      const addedTotal = creditableAdded.reduce(
+        (sum, i) => sum + netAmount(i),
+        0,
+      );
+      const removedTotal = removedItems.reduce(
+        (sum, i) => sum + removedAmountFor(i),
+        0,
+      );
+      netAddedAmount = addedTotal - removedTotal;
+
+      log(ctx, "ALL scope — using unfiltered net amount", {
+        shop,
+        orderID,
+        editID,
+        addedTotal,
+        removedTotal,
+        netAddedAmount,
+        addedItems: creditableAdded.map((i) => ({
+          lineItemID: i.id,
+          amount: netAmount(i),
+        })),
+        removedItems: removedItems.map((i) => ({
+          lineItemID: i.id,
+          amount: removedAmountFor(i),
+        })),
+      });
+    } else {
+      // SPECIFIC scope — only count added/removed items that fall inside
+      // the campaign's scoped collections/products.
+      const addedForMatching = creditableAdded.map((i) =>
+        toIOrderLineItem(i, netAmount(i)),
+      );
+      const removedForMatching = removedItems.map((i) =>
+        toIOrderLineItem(i, removedAmountFor(i)),
+      );
+
+      const addedScopedAmount = calculateScopedSpentAmount(
+        addedForMatching,
+        campaign.scopeType,
+        campaign.scopedResources,
+      );
+      const removedScopedAmount = calculateScopedSpentAmount(
+        removedForMatching,
+        campaign.scopeType,
+        campaign.scopedResources,
+      );
+      netAddedAmount = addedScopedAmount - removedScopedAmount;
+
+      // For the snapshot column we only need lineItemID/productID/amount,
+      // which is exactly what getScopedLineItems returns.
+      const scopedAdded = getScopedLineItems(
+        addedForMatching,
+        campaign.scopeType,
+        campaign.scopedResources,
+      );
+      const scopedRemoved = getScopedLineItems(
+        removedForMatching,
+        campaign.scopeType,
+        campaign.scopedResources,
+      );
+
+      log(ctx, "SPECIFIC scope — filtered added/removed items", {
+        shop,
+        orderID,
+        editID,
+        scopedAdded,
+        scopedRemoved,
+        addedScopedAmount,
+        removedScopedAmount,
+        netAddedAmount,
+      });
+
+      // Update the scopedLineItems snapshot: drop removed scoped items,
+      // append newly added scoped items.
+      const removedScopedIDs = new Set(
+        scopedRemoved.map((i) => i.lineItemID),
+      );
+      const existing: IScopedLineItemSnapshot[] =
+        (existingScopedLineItems as unknown as IScopedLineItemSnapshot[]) ??
+        [];
+      updatedScopedLineItems = [
+        ...existing.filter((i) => !removedScopedIDs.has(i.lineItemID)),
+        ...scopedAdded,
+      ];
+    }
+
+    if (netAddedAmount === 0) {
+      log(
+        ctx,
+        "Net amount is zero (pure swap/replace, or no scoped items involved), skipping",
+        { shop, orderID, editID },
+      );
+      return { skipped: true, reason: "zero_net_change" };
+    }
 
     // netAddedAmount can be negative (a downgrade/discount-only edit) — that
     // should REDUCE credit, same direction a refund would, not just skip.
@@ -201,6 +294,9 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
       data: {
         originalCredit: updatedOriginalCredit,
         remainingCredit: updatedRemainingCredit,
+        ...(updatedScopedLineItems !== undefined
+          ? { scopedLineItems: updatedScopedLineItems as any }
+          : {}),
       },
     });
 

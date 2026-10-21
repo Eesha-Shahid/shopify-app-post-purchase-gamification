@@ -224,6 +224,16 @@ export const GET_ORDER = (orderID: number) => `#graphql
           currencyCode
         }
       }
+      refunds {
+        refundLineItems(first: 250) {
+          edges {
+            node {
+              lineItem { id }
+              subtotalSet { shopMoney { amount } }
+            }
+          }
+        }
+      }
     }
   }
 `;
