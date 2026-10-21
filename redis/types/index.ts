@@ -90,3 +90,37 @@ export type OrderJobData = {
     presentment_money: { amount: string; currency_code: string };
   };
 };
+
+export interface OrderEditJobData {
+  shop: string;
+  orderID: string;
+  editID: string;
+  appID?: string;
+  addedLineItemIDs: string[];
+  removedLineItemIDs: string[];
+}
+interface OrderLineItemMoney {
+  amount: string;
+}
+export interface OrderLineItemNode {
+  id: string;
+  title: string;
+  variantTitle: string | null;
+  product: { id: string } | null;
+  variant: { id: string } | null;
+  quantity: number;
+  currentQuantity: number;
+  originalTotalSet: { shopMoney: OrderLineItemMoney };
+  discountedTotalSet: { shopMoney: OrderLineItemMoney };
+}
+
+export interface GetOrderLineItemsResponse {
+  data?: {
+    order?: {
+      id: string;
+      lineItems?: {
+        edges: Array<{ node: OrderLineItemNode }>;
+      };
+    } | null;
+  };
+}

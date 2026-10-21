@@ -1,5 +1,5 @@
 import { log } from "app/utils/logger";
-import { GET_ORDER } from "./query";
+import { GER_ORDER_LINE_ITEMS, GET_ORDER } from "./query";
 import { IOrder, ShopContext } from "app/definitions/types";
 import { cache } from "redis/cache";
 import {
@@ -11,6 +11,8 @@ import { addVariantsToOrder } from "app/api/shopify/shopify.server";
 import { OrderStatus } from "redis/constants/enum";
 import { HttpError } from "app/utils/error";
 import db from "app/db.server";
+import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
+import { GetOrderLineItemsResponse, OrderLineItemNode } from "redis/types";
 
 const getOrderByID = async (
   context: ShopContext,
@@ -54,7 +56,7 @@ const getOrderByID = async (
     customerName: order.customer.displayName,
     customerEmail: order.customer.defaultEmailAddress?.emailAddress,
     customerPhone: order.customer.defaultPhoneNumber?.phoneNumber,
-    note: order.note
+    note: order.note,
   };
 
   return data as IOrder & { note: string };
@@ -151,7 +153,10 @@ const updateOrderStatus = async (
 
     if (status === OrderStatus.Cancelled) {
       remainingCredit = 0;
-      log(ctx, "Order cancelled, zeroing remainingCredit", { shop: context.shop, orderID });
+      log(ctx, "Order cancelled, zeroing remainingCredit", {
+        shop: context.shop,
+        orderID,
+      });
     } else if (status === OrderStatus.Refunded) {
       const responseOrder = await getOrderByID(context, Number(result.id));
 
@@ -216,7 +221,13 @@ const updateOrderStatus = async (
       },
     });
 
-    log(ctx, "Updated Order", { shop: context.shop, orderID, updatedCount: updated.count, remainingCredit, newStatus });
+    log(ctx, "Updated Order", {
+      shop: context.shop,
+      orderID,
+      updatedCount: updated.count,
+      remainingCredit,
+      newStatus,
+    });
 
     if (updated.count === 0) {
       const current = await db.orderAndPrize.findUnique({
@@ -258,4 +269,21 @@ const updateOrderStatus = async (
   }
 };
 
-export { getOrderByID, addFreeProductsToOrder, getOrderByIDCached, updateOrderStatus };
+const getOrderLineItemsByID = async (
+  admin: AdminApiContext,
+  orderGID: string,
+): Promise<OrderLineItemNode[]> => {
+  const response = await admin.graphql(GER_ORDER_LINE_ITEMS,
+    { variables: { id: orderGID } },
+  );
+  const body: GetOrderLineItemsResponse = await response.json();
+  return body.data?.order?.lineItems?.edges?.map((e) => e.node) ?? [];
+};
+
+export {
+  getOrderByID,
+  addFreeProductsToOrder,
+  getOrderByIDCached,
+  updateOrderStatus,
+  getOrderLineItemsByID,
+};
