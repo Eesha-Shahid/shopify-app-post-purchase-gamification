@@ -2,6 +2,7 @@ import {
   getOrderByID,
   getOrderByIDCached,
   addFreeProductsToOrder,
+  getOrderLineItemsByID,
 } from "./shopify/order.server";
 
 import {
@@ -33,6 +34,7 @@ export {
   getOrderByID,
   getOrderByIDCached,
   addFreeProductsToOrder,
+  getOrderLineItemsByID,
 
   // Prize
   addPrizeNoteToOrder,

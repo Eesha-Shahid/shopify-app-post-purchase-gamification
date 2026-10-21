@@ -15,7 +15,7 @@ import { log, error } from "app/utils/logger";
 import db from "app/db.server";
 import { sendKlaviyoEvent } from "app/api/klaviyo.server";
 import { QUEUE_SUFFIX } from "redis/queue-env";
-
+  
 const worker = new Worker<OrderJobData>(
   `orders${QUEUE_SUFFIX}`,
   async (job: Job<OrderJobData>) => {

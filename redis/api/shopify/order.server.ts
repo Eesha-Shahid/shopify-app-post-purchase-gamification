@@ -1,5 +1,5 @@
 import { log } from "app/utils/logger";
-import { GET_ORDER } from "./query";
+import { GER_ORDER_LINE_ITEMS, GET_ORDER } from "./query";
 import { IOrder, ShopContext } from "app/definitions/types";
 import { cache } from "redis/cache";
 import {
@@ -12,6 +12,8 @@ import { OrderStatus } from "redis/constants/enum";
 import { HttpError } from "app/utils/error";
 import db from "app/db.server";
 import { IScopedLineItemSnapshot } from "redis/utils/scoped-credit";
+import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
+import { GetOrderLineItemsResponse, OrderLineItemNode } from "redis/types";
 
 const getOrderByID = async (
   context: ShopContext,
@@ -80,6 +82,7 @@ const getOrderByID = async (
     orderNumber: Number(order.name.replace(/^#/, "")),
     spentAmount: Number(order.totalPriceSet.shopMoney.amount),
     refundAmount: Number(order.totalRefundedSet.shopMoney.amount),
+    subtotalAmount: Number(order.subtotalPriceSet.shopMoney.amount),
     netAmount: Number(order.netPaymentSet.shopMoney.amount),
     customerName: order.customer.displayName,
     customerEmail: order.customer.defaultEmailAddress?.emailAddress,
@@ -160,7 +163,11 @@ const updateOrderStatus = async (
     });
 
     if (!result) {
-      log(ctx, "No credit-bearing order found for this ID — nothing to update", { skipped: true })
+      log(
+        ctx,
+        "No credit-bearing order found for this ID — nothing to update",
+        { skipped: true },
+      );
       return prepareSuccessResponse(
         { skipped: true },
         "No credit-bearing order found for this ID — nothing to update",
@@ -192,24 +199,40 @@ const updateOrderStatus = async (
       const { campaign, creditUsage, scopedLineItems } = result;
 
       if (campaign && campaign.scopeType === "ALL") {
-        // All products scoped — this correctly
-        // captures amount-based refunds too.
         const responseOrder = await getOrderByID(context, Number(result.id));
-        if (!responseOrder) throw new Error("Failed to fetch order from Shopify");
+        if (!responseOrder)
+          throw new Error("Failed to fetch order from Shopify");
 
-        const { refundAmount, spentAmount, netAmount } =
+        const { refundAmount, spentAmount, subtotalAmount, refundedLineItems } =
           responseOrder as IOrder;
-        log(ctx, "All-products scope, using order-level totals", {
-          orderID,
-          refundAmount,
-          spentAmount,
-          netAmount,
-        });
+
+        const refundedProductAmount = (refundedLineItems ?? []).reduce(
+          (sum, r) => sum + r.refundedAmount,
+          0,
+        );
+        const netProductAmount = Math.max(
+          subtotalAmount - refundedProductAmount,
+          0,
+        );
+
+        log(
+          ctx,
+          "All-products scope, using product-level totals (shipping excluded)",
+          {
+            orderID,
+            refundAmount,
+            spentAmount,
+            subtotalAmount,
+            refundedProductAmount,
+            netProductAmount,
+          },
+        );
+
         if (refundAmount < spentAmount) {
           newStatus = OrderStatus.PartiallyRefunded;
           const { creditPerAmount } = campaign;
           const newCredit = Math.max(
-            Math.floor(netAmount / creditPerAmount),
+            Math.floor(netProductAmount / creditPerAmount),
             0,
           );
           remainingCredit = Math.max(newCredit - creditUsage, 0);
@@ -306,15 +329,27 @@ const updateOrderStatus = async (
           responseOrder,
         });
 
-        const { refundAmount, spentAmount, netAmount } =
-          responseOrder as IOrder;
-        log(ctx, "Refund amounts from Shopify", {
-          shop: context.shop,
-          orderID,
-          refundAmount,
-          spentAmount,
-          netAmount,
-        });
+        const { refundAmount, spentAmount, subtotalAmount, refundedLineItems } =
+         responseOrder as IOrder;
+
+       const refundedProductAmount = (refundedLineItems ?? []).reduce(
+         (sum, r) => sum + r.refundedAmount,
+         0,
+       );
+       const netProductAmount = Math.max(
+         subtotalAmount - refundedProductAmount,
+         0,
+       );
+
+       log(ctx, "Refund amounts from Shopify (product-only, shipping excluded)", {
+         shop: context.shop,
+         orderID,
+         refundAmount,
+         spentAmount,
+         subtotalAmount,
+         refundedProductAmount,
+         netProductAmount,
+       });
 
         log(ctx, "Final remainingCredit before DB write", {
           orderID,
@@ -326,7 +361,7 @@ const updateOrderStatus = async (
           newStatus = OrderStatus.PartiallyRefunded;
           const { creditPerAmount } = campaign;
           const newCredit = Math.max(
-            Math.floor(netAmount / creditPerAmount),
+            Math.floor(netProductAmount / creditPerAmount),
             0,
           );
           remainingCredit = Math.max(newCredit - creditUsage, 0);
@@ -334,7 +369,7 @@ const updateOrderStatus = async (
           log(ctx, "Recomputed credit on partial refund", {
             shop: context.shop,
             orderID,
-            netAmount,
+            netProductAmount,
             creditPerAmount,
             creditUsage,
             newCredit,
@@ -415,9 +450,21 @@ const updateOrderStatus = async (
   }
 };
 
+const getOrderLineItemsByID = async (
+  admin: AdminApiContext,
+  orderGID: string,
+): Promise<OrderLineItemNode[]> => {
+  const response = await admin.graphql(GER_ORDER_LINE_ITEMS, {
+    variables: { id: orderGID },
+  });
+  const body: GetOrderLineItemsResponse = await response.json();
+  return body.data?.order?.lineItems?.edges?.map((e) => e.node) ?? [];
+};
+
 export {
   getOrderByID,
   addFreeProductsToOrder,
   getOrderByIDCached,
   updateOrderStatus,
+  getOrderLineItemsByID,
 };

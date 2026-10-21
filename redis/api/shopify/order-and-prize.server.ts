@@ -4,10 +4,10 @@ import { prepareFailedResponse, prepareSuccessResponse } from "app/utils";
 import { HttpError } from "app/utils/error";
 import { resolveAll, signGameToken } from "redis/utils";
 import db from "app/db.server";
+import { log } from "app/utils/logger";
 import { getScopedLineItems } from "redis/utils/scoped-credit";
 import { getGamificationCampaignById, getProductCollectionMap } from "app/api";
 import { unauthenticated } from "app/shopify.server";
-import { log } from "app/utils/logger";
 import { Prisma } from "@prisma/client";
 
 const getOrderAndPrizeByID = async (
@@ -60,6 +60,7 @@ const createOrderAndPrize = async (
     | "customerEmail"
     | "customerPhone"
     | "refundAmount"
+    | "subtotalAmount"
     | "netAmount"
     | "remainingCredit"
     | "gameLink"

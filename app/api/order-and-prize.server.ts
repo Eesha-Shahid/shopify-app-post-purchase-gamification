@@ -112,6 +112,7 @@ const getOrdersAndPrizesByCampaignID = async (
             order: {
               spentAmount: order.spentAmount,
               refundAmount: order.refundAmount,
+              subtotalAmount: order.subtotalAmount,
               customerName: order.customerName,
             },
             remainingCredit: orderAndPrize.remainingCredit,

@@ -92,3 +92,30 @@ export const GET_CURRENT_APP = `
     }
   }
 `;
+
+export const GER_ORDER_LINE_ITEMS = `#graphql
+  query GetOrderLineItems($id: ID!) {
+    order(id: $id) {
+      id
+      lineItems(first: 250) {
+        edges {
+          node {
+            id
+            title
+            variantTitle
+            product {
+              id
+              collections(first: 50) {
+                edges { node { id } }
+              }
+            }
+            variant { id }
+            quantity
+            currentQuantity
+            originalTotalSet { shopMoney { amount } }
+            discountedTotalSet { shopMoney { amount } }
+          }
+        }
+      }
+    }
+  }`;

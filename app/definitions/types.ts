@@ -162,7 +162,8 @@ export interface IOrder {
   hmac: string;
   gameLink: string;
   spentAmount: number;
-  refundAmount: number
+  refundAmount: number;
+  subtotalAmount: number;
   netAmount: number;
   customerName: string;
   customerEmail: string | null;
@@ -216,7 +217,15 @@ export interface IShopifyOrder {
         allocatedAmountSet: IShopifyPriceSet;
       }[];
     }[];
-  }
+  };
+  refunds: [{
+    edges: [{
+      node: {
+        lineItem: { id: string }
+        subtotalSet: IShopifyPriceSet;
+      }
+    }]
+  }]
 }
 
 export interface IShopifyCustomer {
