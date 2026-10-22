@@ -3,6 +3,7 @@ import { emailQueue } from "redis/queue";
 import { EmailJobData } from "redis/types";
 import { getShopDetails } from "redis/api/shopify/shop.server";
 import { appUsageRecordCreate, resolveUsageLineItem } from "redis/api";
+import { sendKlaviyoEvent } from "app/api/klaviyo.server";
 import { log, error } from "app/utils/logger";
 import db from "app/db.server";
 import { ShopContext } from "app/definitions/types";
@@ -11,6 +12,7 @@ interface FinalizeOrderCreditParams {
   context: ShopContext;
   orderID: string;
   orderNumber: number;
+  spentAmount: number;
   contactEmail?: string;
   billingName?: string;
   gameToken: string;
@@ -23,12 +25,13 @@ interface FinalizeOrderCreditParams {
 
 /**
  * Everything that happens AFTER an OrderAndPrize row gets credit for the
- * first time: queueing the claim-link email and billing the merchant's
- * usage-based subscription for this credit grant (1.9% of subtotal).
+ * first time: sending the "Credits Earned" notification (via Klaviyo if
+ * connected, otherwise the Resend gamification-link email) and billing the
+ * merchant's usage-based subscription for this credit grant.
  *
  * Shared between order.worker.ts (normal order-creation path) and
  * order-edit.worker.ts (fallback path — an order that earned 0 credit at
- * creation, but now qualifies after an upsell addition).
+ * creation but now qualifies after an upsell addition).
  */
 export async function finalizeOrderCreditGrant(
   params: FinalizeOrderCreditParams,
@@ -38,6 +41,7 @@ export async function finalizeOrderCreditGrant(
     context,
     orderID,
     orderNumber,
+    spentAmount,
     contactEmail,
     billingName,
     gameToken,
@@ -57,26 +61,56 @@ export async function finalizeOrderCreditGrant(
   }
 
   let emailQueued = false;
+
   if (!alreadyExisted && contactEmail) {
     const [shopResponse] = await resolveAll([getShopDetails(context)]);
     log(ctx, "getShopDetails result", {
       orderID,
       error: shopResponse.error ?? null,
     });
+
     if (!shopResponse.error) {
-      await emailQueue.add("gamification-link", {
-        type: "gamification-link",
-        recipient: { name: billingName ?? "there", email: contactEmail },
-        sender: { name: shopResponse.data.name },
-        link: buildGameLink(context.shop, gameToken, hmac),
-      } as EmailJobData);
-      emailQueued = true;
-      log(ctx, "Email job queued", { orderID, contactEmail });
+      // Klaviyo owns this email once connected — Resend is the
+      // fallback for shops that haven't connected it.
+      const klaviyoIntegration = await db.integration.findUnique({
+        where: { shop_provider: { shop: context.shop, provider: "KLAVIYO" } },
+      });
+      const useKlaviyo = !!klaviyoIntegration;
+
+      if (useKlaviyo) {
+        await sendKlaviyoEvent(context.shop, {
+          eventName: "Credits Earned",
+          email: contactEmail,
+          uniqueId: `${orderID}-credits-earned`,
+          properties: {
+            "Order ID": orderID,
+            "Order Number": orderNumber,
+            "Order Amount": spentAmount,
+            "New Balance": remainingCredit,
+            "Store Name": shopResponse.data.name,
+            "Customer Name": billingName ?? null,
+            "Game Link": buildGameLink(context.shop, gameToken, hmac),
+          },
+          profileProperties: {
+            "ShopXR Points Balance": remainingCredit,
+          },
+        });
+        log(ctx, "Credits Earned sent via Klaviyo", { orderID, contactEmail });
+      } else {
+        await emailQueue.add("gamification-link", {
+          type: "gamification-link",
+          recipient: { name: billingName ?? "there", email: contactEmail },
+          sender: { name: shopResponse.data.name },
+          link: buildGameLink(context.shop, gameToken, hmac),
+        } as EmailJobData);
+        emailQueued = true;
+        log(ctx, "Email job queued via Resend", { orderID, contactEmail });
+      }
     } else {
       error(ctx, "getShopDetails failed, email not sent", shopResponse.error);
     }
   } else {
-    log(ctx, "Skipped email queue", {
+    log(ctx, "Skipped Credits Earned email", {
       orderID,
       alreadyExisted,
       hasContactEmail: !!contactEmail,
@@ -87,8 +121,6 @@ export async function finalizeOrderCreditGrant(
 
   const [resolveResponse] = await resolveAll([resolveUsageLineItem(context)]);
   if (resolveResponse.error || !resolveResponse.data) {
-    // Shouldn't normally happen here since the caller already checked this
-    // gate before calling createOrderAndPrize, but guard anyway.
     error(ctx, "No active usage subscription at usage-charge time", {
       orderID,
       error: resolveResponse.error ?? "no usage line item",

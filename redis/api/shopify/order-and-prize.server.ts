@@ -292,6 +292,7 @@ const createOrderAndPrizeFallback = async (params: {
     context,
     orderID,
     orderNumber,
+    spentAmount: Number(order.subtotalPriceSet.shopMoney.amount),
     contactEmail: order.customer.defaultEmailAddress?.emailAddress,
     billingName: order.billingAddress?.name ?? order.customer.displayName,
     gameToken,
