@@ -25,6 +25,7 @@ import {
 import {
   createOrderAndPrize,
   createInternalTestOrder,
+  createOrderAndPrizeFallback,
 } from "./shopify/order-and-prize.server";
 
 import { addPrizeNoteToOrder } from "./shopify/prize.server";
@@ -45,6 +46,7 @@ export {
 
   // Order And Prize
   createOrderAndPrize,
+  createOrderAndPrizeFallback,
   createInternalTestOrder,
 
   // Campaign

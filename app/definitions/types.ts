@@ -163,6 +163,7 @@ export interface IOrder {
   gameLink: string;
   spentAmount: number;
   refundAmount: number;
+  refundedProductAmount: number;
   subtotalAmount: number;
   netAmount: number;
   customerName: string;

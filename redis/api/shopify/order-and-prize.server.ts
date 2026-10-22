@@ -1,14 +1,25 @@
-import { getActiveGamificationCampaign } from "redis/api";
-import { IGamificationCampaign, IOrder, IPrize } from "app/definitions/types";
+import { getActiveGamificationCampaign, resolveUsageLineItem } from "redis/api";
+import {
+  IGamificationCampaign,
+  IOrder,
+  IOrderLineItem,
+  IPrize,
+} from "app/definitions/types";
 import { prepareFailedResponse, prepareSuccessResponse } from "app/utils";
 import { HttpError } from "app/utils/error";
 import { resolveAll, signGameToken } from "redis/utils";
 import db from "app/db.server";
-import { log } from "app/utils/logger";
+import { error, log } from "app/utils/logger";
 import { getScopedLineItems } from "redis/utils/scoped-credit";
 import { getGamificationCampaignById, getProductCollectionMap } from "app/api";
 import { unauthenticated } from "app/shopify.server";
 import { Prisma } from "@prisma/client";
+import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
+import { OrderLineItemNode } from "redis/types";
+import { GET_ORDER_DETAILS_FOR_CREDIT_FALLBACK } from "./query";
+import { randomUUID } from "crypto";
+import { finalizeOrderCreditGrant } from "redis/utils/finalize-order-credit";
+import { calculateNetAmount, toIOrderLineItem } from "redis/worker/order-edit.worker";
 
 const getOrderAndPrizeByID = async (
   shop: string,
@@ -51,7 +62,6 @@ const getOrderAndPrizeByID = async (
   }
 };
 
-
 const createOrderAndPrize = async (
   shop: string,
   order: Omit<
@@ -60,13 +70,14 @@ const createOrderAndPrize = async (
     | "customerEmail"
     | "customerPhone"
     | "refundAmount"
+    | "refundedProductAmount"
     | "subtotalAmount"
     | "netAmount"
     | "remainingCredit"
     | "gameLink"
   >,
 ): Promise<Response> => {
-  const ctx = "order-and-prize.server.ts (createOrderAndPrize)"
+  const ctx = "order-and-prize.server.ts (createOrderAndPrize)";
   try {
     const [campaign] = await resolveAll([getActiveGamificationCampaign(shop)]);
     if (campaign.error) throw new Error(campaign.error);
@@ -97,32 +108,40 @@ const createOrderAndPrize = async (
         },
         "Order And Prize Already Exists",
       );
-    }      
-    
+    }
+
     // Only resolve collection membership when
     // the campaign actually scopes by collection — most campaigns won't.
     const scopedResources = fullCampaign.scopedResources;
     const scopeType = fullCampaign.scopeType;
     const scopesByCollection =
-            scopeType === "SPECIFIC" &&
-            (scopedResources?.some((r) => r.type === "COLLECTION") ?? false);
+      scopeType === "SPECIFIC" &&
+      (scopedResources?.some((r) => r.type === "COLLECTION") ?? false);
     let lineItemsForMatching = order.lineItems;
     if (scopesByCollection) {
       const { admin } = await unauthenticated.admin(shop);
-      const collectionMap = await getProductCollectionMap(
-        admin,
-        [...new Set(order.lineItems.map((i) => i.productID).filter(Boolean))],
-      );
+      const collectionMap = await getProductCollectionMap(admin, [
+        ...new Set(order.lineItems.map((i) => i.productID).filter(Boolean)),
+      ]);
       lineItemsForMatching = order.lineItems.map((item) => ({
         ...item,
         collectionIDs: collectionMap.get(item.productID) ?? [],
       }));
     }
 
-    const scopedLineItemsSnapshot = getScopedLineItems(lineItemsForMatching, scopeType, scopedResources);
-    const scopedSpentAmount = scopedLineItemsSnapshot.reduce((sum, item) => sum + item.amount, 0)
+    const scopedLineItemsSnapshot = getScopedLineItems(
+      lineItemsForMatching,
+      scopeType,
+      scopedResources,
+    );
+    const scopedSpentAmount = scopedLineItemsSnapshot.reduce(
+      (sum, item) => sum + item.amount,
+      0,
+    );
 
-    const credit = Math.floor(scopedSpentAmount / fullCampaign.creditPerAmount!);
+    const credit = Math.floor(
+      scopedSpentAmount / fullCampaign.creditPerAmount!,
+    );
 
     log(ctx, "Computing scoped credit", {
       orderID: order.id,
@@ -132,7 +151,7 @@ const createOrderAndPrize = async (
       creditPerAmount: fullCampaign.creditPerAmount,
       credit,
     });
-    
+
     if (credit <= 0)
       throw new HttpError("Credit Not Sufficient Enough To Store", 422);
 
@@ -169,15 +188,141 @@ const createOrderAndPrize = async (
   }
 };
 
+const createOrderAndPrizeFallback = async (params: {
+  shop: string;
+  orderID: string;
+  editID: string;
+  admin: AdminApiContext;
+  accessToken: string;
+  orderGID: string;
+  allLineItems: OrderLineItemNode[];
+}) => {
+  const ctx = "worker/order-edit.worker.ts (fallback creation)";
+  const { shop, orderID, editID, admin, accessToken, orderGID, allLineItems } = params;
+
+  const response = await admin.graphql(GET_ORDER_DETAILS_FOR_CREDIT_FALLBACK, {
+    variables: { id: orderGID },
+  });
+  const body = await response.json();
+  const order = body.data?.order;
+
+  if (!order?.customer?.id) {
+    error(ctx, "Could not fetch order/customer details for fallback creation", {
+      shop,
+      orderID,
+      editID,
+    });
+    return { error: "order_or_customer_not_found" };
+  }
+
+  const customerID = order.customer.id.split("/").pop();
+  const orderNumber = Number(String(order.name).replace(/^#/, ""));
+
+  // Build the SAME shape createOrderAndPrize expects from the normal path,
+  // but from the order's FULL current line-item list, not just this edit's
+  // additions — this is the whole point of the fallback.
+  const lineItems: IOrderLineItem[] = allLineItems.map((item) =>
+    toIOrderLineItem(item, calculateNetAmount(item)),
+  );
+
+  // No real checkout_token available in this context (order-edit webhooks
+  // don't carry it, and it isn't exposed via Admin GraphQL) — generating a
+  // fresh token instead. gameToken only needs to be unique and signable,
+  // it doesn't need to be Shopify's own checkout token.
+  const gameToken = randomUUID();
+  const hmac = signGameToken(gameToken);
+
+  const context = { shop, accessToken };
+
+  // Same usage-subscription gate order.worker.ts applies before granting
+  // credit at all — a shop without an active subscription shouldn't get
+  // credit here either, even via the fallback path.
+  const [resolveResponse] = await resolveAll([resolveUsageLineItem(context)]);
+  if (resolveResponse.error || !resolveResponse.data) {
+    log(
+      ctx,
+      "Skipped fallback creation: shop has no active usage subscription",
+      {
+        shop,
+        orderID,
+        editID,
+      },
+    );
+    return { skipped: true, reason: "no active usage subscription" };
+  }
+
+  const createResponse = await createOrderAndPrize(shop, {
+    id: Number(orderID),
+    orderNumber,
+    customerID: Number(customerID),
+    spentAmount: Number(order.subtotalPriceSet.shopMoney.amount),
+    lineItems,
+    refundedLineItems: [],
+    gameToken,
+    hmac,
+  });
+  const createResult = await createResponse.json();
+
+  log(ctx, "createOrderAndPrize response (fallback)", {
+    shop,
+    orderID,
+    editID,
+    status: createResponse.status,
+    result: createResult,
+  });
+
+  if (createResult.error) {
+    // Still below threshold even after this edit, or no active campaign —
+    // not an error, just nothing to do yet.
+    return {
+      skipped: true,
+      reason: createResult.error ?? createResult.message,
+    };
+  }
+  if (!createResult.data) {
+    return {
+      skipped: true,
+      reason: createResult.message ?? "No active campaign",
+    };
+  }
+
+  const { remainingCredit } = createResult.data;
+
+  const { emailQueued, usageChargeId } = await finalizeOrderCreditGrant({
+    context,
+    orderID,
+    orderNumber,
+    contactEmail: order.customer.defaultEmailAddress?.emailAddress,
+    billingName: order.billingAddress?.name ?? order.customer.displayName,
+    gameToken,
+    hmac,
+    subtotalShopMoney: order.subtotalPriceSet.shopMoney,
+    subtotalPresentmentMoney: order.subtotalPriceSet.presentmentMoney,
+    alreadyExisted: false,
+    remainingCredit,
+  });
+
+  log(ctx, "Fallback OrderAndPrize created from order-edit", {
+    shop,
+    orderID,
+    editID,
+    remainingCredit,
+    emailQueued,
+    usageChargeId,
+  });
+
+  return { created: true, remainingCredit, emailQueued, usageChargeId };
+};
+
 const createInternalTestOrder = async (shop: string, campaignId: number) => {
-  const ctx = 'order-and-prize.server.ts:createInternalTestOrder';
-  log(ctx, 'Creating internal test order', { shop, campaignId });
+  const ctx = "order-and-prize.server.ts:createInternalTestOrder";
+  log(ctx, "Creating internal test order", { shop, campaignId });
   const campaignData = await db.gamificationCampaign.findUnique({
     where: { id: campaignId, shop },
   });
 
   if (!campaignData) {
-    log(ctx, 'No campaign found for internal test order', { shop, campaignId });
+    log(ctx, "No campaign found for internal test order", { shop, campaignId });
     return null;
   }
 
@@ -191,7 +336,7 @@ const createInternalTestOrder = async (shop: string, campaignId: number) => {
   const fakeSpend = (campaignData.creditPerAmount ?? 1) * 5;
   const credit = Math.floor(fakeSpend / campaignData.creditPerAmount);
 
-  log(ctx, 'Internal test order details', {
+  log(ctx, "Internal test order details", {
     fakeOrderID,
     gameToken,
     hmac,
@@ -223,6 +368,10 @@ const createInternalTestOrder = async (shop: string, campaignId: number) => {
   });
 
   return { gameToken, hmac, orderAndPrize };
-}
+};
 
-export { createOrderAndPrize, createInternalTestOrder };
+export {
+  createOrderAndPrize,
+  createOrderAndPrizeFallback,
+  createInternalTestOrder,
+};

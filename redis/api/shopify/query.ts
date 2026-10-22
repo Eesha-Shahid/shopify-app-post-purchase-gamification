@@ -37,6 +37,14 @@ export const GET_ORDER = `
         }
       }
       refunds {
+        totalRefundedSet { shopMoney { amount } }
+        refundShippingLines(first: 50) {
+          edges {
+            node {
+              subtotalAmountSet { shopMoney { amount } }
+            }
+          }
+        }
         refundLineItems(first: 250) {
           edges {
             node {
@@ -119,3 +127,21 @@ export const GER_ORDER_LINE_ITEMS = `#graphql
       }
     }
   }`;
+
+export const GET_ORDER_DETAILS_FOR_CREDIT_FALLBACK = `#graphql
+  query GetOrderDetailsForCreditFallback($id: ID!) {
+    order(id: $id) {
+      name
+      customer {
+        id
+        displayName
+        defaultEmailAddress { emailAddress }
+      }
+      billingAddress { name }
+      subtotalPriceSet {
+        shopMoney { amount currencyCode }
+        presentmentMoney { amount currencyCode }
+      }
+    }
+  }
+`;
