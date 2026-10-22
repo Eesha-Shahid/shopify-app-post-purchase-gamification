@@ -19,7 +19,10 @@ import { OrderLineItemNode } from "redis/types";
 import { GET_ORDER_DETAILS_FOR_CREDIT_FALLBACK } from "./query";
 import { randomUUID } from "crypto";
 import { finalizeOrderCreditGrant } from "redis/utils/finalize-order-credit";
-import { calculateNetAmount, toIOrderLineItem } from "redis/worker/order-edit.worker";
+import {
+  calculateNetAmount,
+  toIOrderLineItem,
+} from "redis/utils/order-line-items";
 
 const getOrderAndPrizeByID = async (
   shop: string,
@@ -197,8 +200,9 @@ const createOrderAndPrizeFallback = async (params: {
   orderGID: string;
   allLineItems: OrderLineItemNode[];
 }) => {
-  const ctx = "worker/order-edit.worker.ts (fallback creation)";
-  const { shop, orderID, editID, admin, accessToken, orderGID, allLineItems } = params;
+  const ctx = "api/order-and-prize.server.ts (fallback creation)";
+  const { shop, orderID, editID, admin, accessToken, orderGID, allLineItems } =
+    params;
 
   const response = await admin.graphql(GET_ORDER_DETAILS_FOR_CREDIT_FALLBACK, {
     variables: { id: orderGID },
@@ -271,13 +275,18 @@ const createOrderAndPrizeFallback = async (params: {
     result: createResult,
   });
 
-  if (createResult.error) {
-    // Still below threshold even after this edit, or no active campaign —
-    // not an error, just nothing to do yet.
-    return {
-      skipped: true,
-      reason: createResult.error ?? createResult.message,
-    };
+  if (createResult.error && createResponse.status !== 422) {
+    throw new Error(createResult.error); // → BullMQ retry, same as order.worker.ts
+  }
+
+  if (createResult.error && createResponse.status === 422) {
+    log(ctx, "Fallback: still below credit threshold after this edit", {
+      shop,
+      orderID,
+      editID,
+      error: createResult.error,
+    });
+    return { skipped: true, reason: createResult.error };
   }
   if (!createResult.data) {
     return {
