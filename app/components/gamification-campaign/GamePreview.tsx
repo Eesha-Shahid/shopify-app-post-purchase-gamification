@@ -7,7 +7,7 @@ import BlindBoxGame from "../games/blind_box/BlindBoxGame";
 import { Box3DProvider } from "../games/3d_box/Box3DContext";
 import BoxMainGame from "../games/3d_box/BoxMainGame";
 import { GamePreviewProps } from "./types";
-import { IPrize } from "app/definitions/types";
+import { IPrize, IScopedResource } from "app/definitions/types";
 import { IWidgetSettings } from "../games/types";
 import {
   InlineBanner,
@@ -50,6 +50,8 @@ const GamePreview = ({
   playCount,
   settings,
   creditPerAmount = 100,
+  scopeType,
+  scopedResources,
   gameVisuals
 }: GamePreviewProps) => {
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +59,13 @@ const GamePreview = ({
   const widgetSettings = {
     ...settings,
     creditPerAmount,
-  } as IWidgetSettings & { creditPerAmount: number };
+    scopeType,
+    scopedResources,
+  } as IWidgetSettings & { 
+    creditPerAmount: number;
+    scopeType?: "ALL" | "SPECIFIC";
+    scopedResources?: IScopedResource[] | null;
+  };
 
   const activeVisuals =
     gameVisuals?.gameVisualsEnabled && (selectedGame === 1 || selectedGame === 2)

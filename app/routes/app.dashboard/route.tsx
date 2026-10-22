@@ -149,6 +149,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       currentThemeId
     };
   } catch (error) {
+    console.log({ error })
     if (error instanceof Response) throw error;
     return {
       metrics: null,
@@ -191,6 +192,10 @@ export default function Dashboard() {
     checkoutEditorUrl = "",
     currentThemeId = null,
   } = loaderData ?? {};
+
+  useEffect(() => {
+    console.log({ loaderData });
+  }, [loaderData])
 
   const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
   const [activeDateRange, setActiveDateRange] = useState<DateRange>({

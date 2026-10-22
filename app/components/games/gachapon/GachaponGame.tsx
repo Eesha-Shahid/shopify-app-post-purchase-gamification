@@ -98,7 +98,20 @@ const GachaponGame = () => {
           <div className="flex flex-col gap-3 px-8 pt-3">
             <span className="text-md font-bold">The more you shop, the more chances you get to win!</span>
             <span className="text-md">
-              For every <strong>${widgetSettings?.creditPerAmount} spent</strong>, you'll earn <strong>1 Game Credit</strong>. Use your Game Credits to unlock exciting games and stand a chance to win exclusive prizes with every play.
+              For every{" "}
+              <strong>${widgetSettings?.creditPerAmount} spent</strong>
+              {widgetSettings?.scopeType === "SPECIFIC" &&
+               widgetSettings.scopedResources &&
+               widgetSettings.scopedResources.length > 0 && (
+                <> on <strong>
+                  {widgetSettings.scopedResources.map((r: any) =>
+                    r.variantTitles?.length ? `${r.title} (${r.variantTitles.join(', ')})` : r.title
+                  ).join(', ')}
+                </strong></>
+              )}
+              , you&apos;ll earn <strong>1 Game Credit</strong>. Use your Game Credits to
+              unlock exciting games and stand a chance to win exclusive prizes
+              with every play.
             </span>
           </div>
         </div>

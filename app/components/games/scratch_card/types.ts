@@ -1,5 +1,6 @@
-import { IPrize } from "app/definitions/types";
+import { IPrize, IScopedResource } from "app/definitions/types";
 import { IWidgetSettings } from "../types";
+import { ReactNode } from "react";
 
 /* ---------- Base Types ---------- */
 export interface Prize {
@@ -10,6 +11,17 @@ export interface Prize {
 }
 
 export type GameState = "ready" | "scratching" | "revealed" | "gameover";
+
+export interface ScratchGameProviderProps {
+  children: ReactNode;
+  prizes: IPrize[];
+  playCount: number;
+  widgetSettings: (IWidgetSettings & { 
+    creditPerAmount: number;
+    scopeType?: "ALL" | "SPECIFIC";
+    scopedResources?: IScopedResource[] | null;
+  }) | null;
+}
 
 export interface ScratchGameContextType {
   remainingChances: number;
@@ -24,7 +36,11 @@ export interface ScratchGameContextType {
   soundEnabled: boolean;
   toggleSound: () => void;
   prizes: IPrize[];
-  widgetSettings: IWidgetSettings & { creditPerAmount: number } | null;
+  widgetSettings: IWidgetSettings & { 
+    creditPerAmount: number;
+    scopeType: "ALL" | "SPECIFIC";
+    scopedResources?: IScopedResource[] | null;
+  } | null;
 }
 
 export interface PrizeDisplay {
