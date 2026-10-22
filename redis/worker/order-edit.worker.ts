@@ -5,7 +5,7 @@ import { error, log } from "app/utils/logger";
 import { getOrderAndPrizeByID } from "app/api";
 import { redis } from "redis/client";
 import { QUEUE_SUFFIX } from "redis/queue-env";
-import { getOrderLineItemsByID } from "redis/api";
+import { createOrderAndPrizeFallback, getOrderLineItemsByID } from "redis/api";
 import { OrderLineItemNode, OrderEditJobData } from "redis/types";
 import {
   getScopedLineItems,
@@ -14,7 +14,7 @@ import {
 } from "redis/utils/scoped-credit";
 import { IOrderLineItem } from "app/definitions/types";
 
-function netAmount(item: OrderLineItemNode): number {
+export function calculateNetAmount(item: OrderLineItemNode): number {
   return Number(item.discountedTotalSet?.shopMoney?.amount ?? 0);
 }
 
@@ -24,7 +24,7 @@ function netAmount(item: OrderLineItemNode): number {
 // currently only types `product` as `{ id: string }`, widen it to
 // `{ id: string; collections: { edges: { node: { id: string } }[] } }`.
 // Paste getOrderLineItemsByID + OrderLineItemNode so I can give the exact diff.
-function toIOrderLineItem(
+export function toIOrderLineItem(
   item: OrderLineItemNode,
   amount: number,
 ): IOrderLineItem {
@@ -54,7 +54,7 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
 
     log(ctx, "Processing order edit job", { shop, orderID, editID, appID });
 
-    const { admin } = await unauthenticated.admin(shop);
+    const { admin, session } = await unauthenticated.admin(shop);
 
     const orderGID = `gid://shopify/Order/${orderID}`;
     const allLineItems = await getOrderLineItemsByID(admin, orderGID);
@@ -78,7 +78,7 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
         quantity: i.quantity,
         currentQuantity: i.currentQuantity,
         originalAmount: Number(i.originalTotalSet?.shopMoney?.amount ?? 0),
-        discountedAmount: netAmount(i),
+        discountedAmount: calculateNetAmount(i),
       })),
     });
 
@@ -110,7 +110,7 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
     }
 
     // Trust any added item by default, excluding fully free (100% off) ones.
-    const creditableAdded = addedItems.filter((item) => netAmount(item) > 0);
+    const creditableAdded = addedItems.filter((item) => calculateNetAmount(item) > 0);
 
     // NOTE: for a removed item, Shopify still returns it in this query but
     // its discountedTotalSet likely reflects its post-removal (zeroed) state
@@ -128,12 +128,20 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
 
     if (orderAndPrizeResult.error) {
       if (orderAndPrizeResponse.status === 404) {
-        error(
+        log(
           ctx,
-          "No existing OrderAndPrize record found, cannot apply credit",
-          { shop, orderID },
+          "No existing OrderAndPrize record — order may not have qualified for credit at creation. Attempting fallback creation from the order's current (post-edit) state.",
+          { shop, orderID, editID },
         );
-        return { error: "no_order_and_prize_record" };
+        return await createOrderAndPrizeFallback({
+          shop,
+          orderID,
+          editID,
+          admin,
+          accessToken: session.accessToken!,
+          orderGID,
+          allLineItems,
+        });
       } else {
         error(ctx, orderAndPrizeResult.error);
         throw new Error(orderAndPrizeResult.error);
@@ -159,7 +167,7 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
 
     if (campaign.scopeType === "ALL") {
       const addedTotal = creditableAdded.reduce(
-        (sum, i) => sum + netAmount(i),
+        (sum, i) => sum + calculateNetAmount(i),
         0,
       );
       const removedTotal = removedItems.reduce(
@@ -177,7 +185,7 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
         netAddedAmount,
         addedItems: creditableAdded.map((i) => ({
           lineItemID: i.id,
-          amount: netAmount(i),
+          amount: calculateNetAmount(i),
         })),
         removedItems: removedItems.map((i) => ({
           lineItemID: i.id,
@@ -188,7 +196,7 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
       // SPECIFIC scope — only count added/removed items that fall inside
       // the campaign's scoped collections/products.
       const addedForMatching = creditableAdded.map((i) =>
-        toIOrderLineItem(i, netAmount(i)),
+        toIOrderLineItem(i, calculateNetAmount(i)),
       );
       const removedForMatching = removedItems.map((i) =>
         toIOrderLineItem(i, removedAmountFor(i)),

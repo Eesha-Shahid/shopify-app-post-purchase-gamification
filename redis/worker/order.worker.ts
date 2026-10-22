@@ -1,20 +1,14 @@
 import "dotenv/config";
 import { Worker, type Job } from "bullmq";
 import { redis } from "../client";
-import { resolveAll, signGameToken, buildGameLink } from "redis/utils";
-import { emailQueue } from "../queue";
-import { EmailJobData, OrderJobData } from "../types";
-import { getShopDetails } from "redis/api/shopify/shop.server";
-import {
-  createOrderAndPrize,
-  appUsageRecordCreate,
-  resolveUsageLineItem,
-} from "redis/api";
+import { resolveAll, signGameToken } from "redis/utils";
+import { OrderJobData } from "../types";
+import { createOrderAndPrize, resolveUsageLineItem } from "redis/api";
 
 import { log, error } from "app/utils/logger";
-import db from "app/db.server";
 import { QUEUE_SUFFIX } from "redis/queue-env";
-  
+import { finalizeOrderCreditGrant } from "redis/utils/finalize-order-credit";
+
 const worker = new Worker<OrderJobData>(
   `orders${QUEUE_SUFFIX}`,
   async (job: Job<OrderJobData>) => {
@@ -45,7 +39,7 @@ const worker = new Worker<OrderJobData>(
       error: resolveResponse.error ?? null,
       hasData: !!resolveResponse.data,
     });
-    if (resolveResponse.error) throw new Error(resolveResponse.error); // → BullMQ retry
+    if (resolveResponse.error) throw new Error(resolveResponse.error);
     const usageLineItem = resolveResponse.data;
 
     if (!usageLineItem) {
@@ -119,94 +113,29 @@ const worker = new Worker<OrderJobData>(
       return { done: true, remainingCredit };
     }
 
-    let emailQueued = false;
-    if (!alreadyExisted && contactEmail) {
-      const [shopResponse] = await resolveAll([getShopDetails(context)]);
-      log(ctx, "getShopDetails result", {
-        orderID,
-        error: shopResponse.error ?? null,
-      });
-      if (!shopResponse.error) {
-        await emailQueue.add("gamification-link", {
-          type: "gamification-link",
-          recipient: { name: billingName ?? "there", email: contactEmail },
-          sender: { name: shopResponse.data.name },
-          link: buildGameLink(context.shop, gameToken, hmac),
-        } as EmailJobData);
-        emailQueued = true;
-        log(ctx, "Email job queued", { orderID, contactEmail });
-      } else {
-        error(ctx, "getShopDetails failed, email not sent", shopResponse.error);
-      }
-    } else {
-      log(ctx, "Skipped email queue", {
-        orderID,
-        alreadyExisted,
-        hasContactEmail: !!contactEmail,
-      });
-    }
-
-    log(ctx, "Proceeding to create usage charge", { orderID });
-
-    const [recordCreateResponse] = await resolveAll([
-      appUsageRecordCreate(
-        context,
-        {
-          id: usageLineItem.id,
-          currencyCode:
-            usageLineItem.plan.pricingDetails.cappedAmount.currencyCode,
-        },
-        {
-          shopMoney: {
-            amount: subtotalPriceSet.shop_money.amount,
-            currencyCode: subtotalPriceSet.shop_money.currency_code,
-          },
-          presentmentMoney: {
-            amount: subtotalPriceSet.presentment_money.amount,
-            currencyCode: subtotalPriceSet.presentment_money.currency_code,
-          },
-        },
-        `[Order #${orderNumber}] Credit order fee - 1.9% of ${subtotalPriceSet.shop_money.amount} ${subtotalPriceSet.shop_money.currency_code}`,
-      ),
-    ]);
-
-    log(ctx, "appUsageRecordCreate result", {
+    const { emailQueued, usageChargeId } = await finalizeOrderCreditGrant({
+      context,
       orderID,
-      error: recordCreateResponse.error ?? null,
-      usageChargeId: recordCreateResponse.data ?? null,
+      orderNumber,
+      contactEmail,
+      billingName,
+      gameToken,
+      hmac,
+      subtotalShopMoney: {
+        amount: subtotalPriceSet.shop_money.amount,
+        currencyCode: subtotalPriceSet.shop_money.currency_code,
+      },
+      subtotalPresentmentMoney: {
+        amount: subtotalPriceSet.presentment_money.amount,
+        currencyCode: subtotalPriceSet.presentment_money.currency_code,
+      },
+      alreadyExisted,
+      remainingCredit,
     });
-
-    if (recordCreateResponse.error) {
-      throw new Error(`Usage charge failed: ${recordCreateResponse.error}`); // → BullMQ retry
-    }
-
-    try {
-      await db.orderAndPrize.update({
-        where: { id: BigInt(orderID) },
-        data: { usageChargeId: recordCreateResponse.data },
-      });
-      log(ctx, "Persisted usageChargeId to db", {
-        orderID,
-        usageChargeId: recordCreateResponse.data,
-      });
-    } catch (persistErr) {
-      // Charge succeeded on Shopify's side but failed to persist — do NOT
-      // throw here, since a retry would attempt the charge again and
-      // double-bill. This needs alerting/manual reconciliation instead.
-      error(
-        ctx,
-        `CRITICAL: usage charge ${recordCreateResponse.data} succeeded for Order #${orderNumber} but failed to persist — retry may double-charge`,
-        persistErr,
-      );
-    }
 
     log(ctx, "Order job finished", { orderID, emailQueued });
 
-    return {
-      done: true,
-      emailQueued,
-      usageChargeId: recordCreateResponse.data,
-    };
+    return { done: true, emailQueued, usageChargeId };
   },
   { connection: redis, concurrency: 5 },
 );
