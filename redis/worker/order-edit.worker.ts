@@ -12,32 +12,7 @@ import {
   calculateScopedSpentAmount,
   IScopedLineItemSnapshot,
 } from "redis/utils/scoped-credit";
-import { IOrderLineItem } from "app/definitions/types";
-
-export function calculateNetAmount(item: OrderLineItemNode): number {
-  return Number(item.discountedTotalSet?.shopMoney?.amount ?? 0);
-}
-
-// Shape getScopedLineItems/calculateScopedSpentAmount need as input.
-// NOTE: item.product.collections must be selected by getOrderLineItemsByID's
-// GraphQL query, and OrderLineItemNode's type must declare it — if it
-// currently only types `product` as `{ id: string }`, widen it to
-// `{ id: string; collections: { edges: { node: { id: string } }[] } }`.
-// Paste getOrderLineItemsByID + OrderLineItemNode so I can give the exact diff.
-export function toIOrderLineItem(
-  item: OrderLineItemNode,
-  amount: number,
-): IOrderLineItem {
-  return {
-    lineItemID: item.id,
-    productID: item.product?.id ?? "",
-    variantID: item.variant?.id ?? null,
-    collectionIDs: (item.product?.collections?.edges ?? []).map(
-      (e) => e.node.id,
-    ),
-    amount,
-  };
-}
+import { calculateNetAmount, toIOrderLineItem } from "redis/utils/order-line-items";
 
 export const orderEditWorker = new Worker<OrderEditJobData>(
   `order-edit${QUEUE_SUFFIX}`,
