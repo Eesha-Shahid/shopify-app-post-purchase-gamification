@@ -287,3 +287,13 @@ model CronLog {
   @@index([shop, year, month])
   @@map("cron_log")
 }
+
+model ThemeCompatibility {
+  id         String   @id @default(cuid())
+  shop       String   @unique
+  status     String   // "COMPATIBLE" | "NOT_VERIFIED"
+  themeId    String?
+  themeName  String?
+  lastPingAt DateTime @updatedAt
+  createdAt  DateTime @default(now())
+}

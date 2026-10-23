@@ -63,12 +63,14 @@ export function ExtensionNotice({
   themeEditorUrl,
   cartThemeEditorUrl,
   checkoutEditorUrl,
-  currentThemeId
+  currentThemeId,
+  themeCompatibility
 }: {
   themeEditorUrl: string;
   cartThemeEditorUrl: string;
   checkoutEditorUrl: string;
   currentThemeId: string | null;
+  themeCompatibility?: { status: string; themeId: string | null; themeName: string | null } | null;
 }) {
   const shopify = useAppBridge();
   const [extensions, setExtensions] = useState<ExtensionInfo[]>([]);
@@ -143,6 +145,24 @@ export function ExtensionNotice({
 
   return (
     <s-section heading="Storefront setup">
+
+      {(
+        <InactiveRow
+          name="Cart drawer compatibility"
+          status="available"
+          description={
+            themeCompatibility?.status === "COMPATIBLE"
+              ? "The cart drawer progress widget found its injection point on your theme."
+              : "We haven't confirmed the cart drawer widget can place itself on your theme yet. Open your storefront with the cart drawer open to verify."
+          }
+          badge={
+            themeCompatibility?.status === "COMPATIBLE"
+              ? { tone: "success", label: "Compatible" }
+              : { tone: "warning", label: "Not verified" }
+          }
+        />
+      )}
+
       {loading && (
         <s-stack direction="block" gap="base">
           <s-text color="subdued">Loading extension status…</s-text>

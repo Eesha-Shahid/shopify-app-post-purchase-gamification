@@ -11,6 +11,7 @@ import {
   getDashboardMetrics,
   getGamificationCampaigns,
   getShopDetails,
+  getThemeCompatibility,
   isDevelopmentStore,
 } from "app/api";
 import {
@@ -87,7 +88,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const ianaTz = shop.data?.ianaTimezone;
 
     const currentThemeId = await getCurrentThemeId(admin);
-
+    const themeCompatibility = await getThemeCompatibility(session.shop);
     const [campaigns] = await resolveAll([
       getGamificationCampaigns(session.shop, ianaTz),
     ]);
@@ -101,7 +102,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         themeEditorUrl,
         cartThemeEditorUrl,
         checkoutEditorUrl,
-        currentThemeId
+        currentThemeId,
+        themeCompatibility,
       };
     }
 
@@ -116,7 +118,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         themeEditorUrl,
         cartThemeEditorUrl,
         checkoutEditorUrl,
-        currentThemeId
+        currentThemeId,
+        themeCompatibility
       };
     }
 
@@ -146,7 +149,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       themeEditorUrl,
       cartThemeEditorUrl,
       checkoutEditorUrl,
-      currentThemeId
+      currentThemeId,
+      themeCompatibility
     };
   } catch (error) {
     console.log({ error })
@@ -158,6 +162,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       cartThemeEditorUrl: "",
       checkoutEditorUrl: "",
       currentThemeId: "",
+      themeCompatibility: null,
       error: error instanceof Error ? error.message : String(error),
     };
   }
@@ -183,6 +188,7 @@ export default function Dashboard() {
     cartThemeEditorUrl: string;
     checkoutEditorUrl: string;
     currentThemeId: string | null;
+    themeCompatibility: { status: string; themeId: string | null; themeName: string | null } | null;
   }>();
   const {
     metrics = null,
@@ -191,6 +197,7 @@ export default function Dashboard() {
     cartThemeEditorUrl = "",
     checkoutEditorUrl = "",
     currentThemeId = null,
+    themeCompatibility = null
   } = loaderData ?? {};
 
   useEffect(() => {
@@ -343,6 +350,7 @@ export default function Dashboard() {
               cartThemeEditorUrl={cartThemeEditorUrl}
               checkoutEditorUrl={checkoutEditorUrl}
               currentThemeId={currentThemeId}
+              themeCompatibility={themeCompatibility}
             />
 
             <WelcomeMessage
@@ -369,6 +377,7 @@ export default function Dashboard() {
             cartThemeEditorUrl={cartThemeEditorUrl}
             checkoutEditorUrl={checkoutEditorUrl}
             currentThemeId={currentThemeId}
+            themeCompatibility={themeCompatibility}
           />
 
           <s-stack direction="inline" gap="small" alignItems="center">
