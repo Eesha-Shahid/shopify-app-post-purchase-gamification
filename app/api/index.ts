@@ -63,6 +63,7 @@ import { getPrizeByID, getPrizesByCampaignID } from "./prize.server";
 import { initializeWebhooks } from "./webhooks.server";
 import { fetchKlaviyoAccountInfo, getValidAccessToken, postEventWithRetry, revokeKlaviyoToken, sendKlaviyoEvent, seedKlaviyoMetrics, getKlaviyoMetricIds, getFlowInstallStatus } from "./klaviyo.server";
 import { calculateScopedCartProgress, getProductCollectionMap } from "./cart-progress.server";
+import { getThemeCompatibility, upsertThemeCompatibility } from "./theme-compatibility.server";
 
 export {
   // Product
@@ -147,5 +148,9 @@ export {
 
   // Cart Progress
   getProductCollectionMap,
-  calculateScopedCartProgress
+  calculateScopedCartProgress,
+
+  // Theme
+  getThemeCompatibility,
+  upsertThemeCompatibility
 };
