@@ -6,12 +6,15 @@ import { IntegrationCard } from "app/components/integrations/IntegrationCard";
 import { KlaviyoSettings } from "app/components/integrations/KlaviyoSettings";
 import { authenticate } from "app/shopify.server";
 import db from "app/db.server";
-import { signConnectToken,  } from "app/utils/klaviyo-integration.server";
+import { signConnectToken } from "app/utils/klaviyo-integration.server";
 import { isFlowLiveAndActive, KlaviyoFlowTrigger } from "app/utils";
 import { getFlowInstallStatus } from "app/api";
+import { isFeatureEnabled } from "app/utils/feature-flag.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
+
+  const klaviyoEnabled = await isFeatureEnabled("klaviyo", session.shop);
 
   const integration = await db.integration.findUnique({
     where: { shop_provider: { shop: session.shop, provider: "KLAVIYO" } },
@@ -21,6 +24,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     return {
       shop: session.shop,
       connectToken: signConnectToken(session.shop),
+      klaviyoEnabled,
       klaviyo: {
         connected: false,
         organizationName: null,
@@ -46,19 +50,26 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   return {
     shop: session.shop,
     connectToken: signConnectToken(session.shop),
+    klaviyoEnabled,
     klaviyo: {
       connected: true,
-      organizationName: metadata.accountInfo?.organizationName ?? "Klaviyo account",
+      organizationName:
+        metadata.accountInfo?.organizationName ?? "Klaviyo account",
       contactName: metadata.accountInfo?.contactName ?? null,
       contactEmail: metadata.accountInfo?.contactEmail ?? null,
-      creditsEarnedInstalled: flowStatus ? isFlowLiveAndActive(flowStatus.creditsEarned) : false,
-      prizeWonInstalled: flowStatus ? isFlowLiveAndActive(flowStatus.prizeWon) : false,
+      creditsEarnedInstalled: flowStatus
+        ? isFlowLiveAndActive(flowStatus.creditsEarned)
+        : false,
+      prizeWonInstalled: flowStatus
+        ? isFlowLiveAndActive(flowStatus.prizeWon)
+        : false,
     },
   };
 };
 
 export default function Integrations() {
-  const { klaviyo, shop, connectToken } = useLoaderData<typeof loader>();
+  const { klaviyo, shop, connectToken, klaviyoEnabled } =
+    useLoaderData<typeof loader>();
   const disconnectFetcher = useFetcher();
   const flowStatusFetcher = useFetcher<{
     success?: boolean;
@@ -125,28 +136,35 @@ export default function Integrations() {
 
   return (
     <PageLayout title="Integrations">
-      <s-grid gridTemplateColumns="repeat(auto-fill, minmax(280px, 320px))" gap="base">
-        <IntegrationCard
-          id="klaviyo"
-          name="Klaviyo"
-          description="Send customer events to Klaviyo and trigger emails when customers earn credits or win prizes."
-          logoUrl="/assets/logos/klaviyo-logo.png"
-          connected={connectionState.connected}
-          onConnect={handleKlaviyoConnect}
-          onManageOpen={handleManageOpen}
-          manageContent={
-            connectionState.connected ? (
-              <KlaviyoSettings
-                organizationName={connectionState.organizationName}
-                contactEmail={connectionState.contactEmail}
-                creditsEarnedInstalled={connectionState.creditsEarnedInstalled}
-                prizeWonInstalled={connectionState.prizeWonInstalled}
-                isDisconnecting={isDisconnecting}
-                onDisconnect={handleDisconnect}
-              />
-            ) : null
-          }
-        />
+      <s-grid
+        gridTemplateColumns="repeat(auto-fill, minmax(280px, 320px))"
+        gap="base"
+      >
+        {(klaviyoEnabled || connectionState.connected) && (
+          <IntegrationCard
+            id="klaviyo"
+            name="Klaviyo"
+            description="Send customer events to Klaviyo and trigger emails when customers earn credits or win prizes."
+            logoUrl="/assets/logos/klaviyo-logo.png"
+            connected={connectionState.connected}
+            onConnect={handleKlaviyoConnect}
+            onManageOpen={handleManageOpen}
+            manageContent={
+              connectionState.connected ? (
+                <KlaviyoSettings
+                  organizationName={connectionState.organizationName}
+                  contactEmail={connectionState.contactEmail}
+                  creditsEarnedInstalled={
+                    connectionState.creditsEarnedInstalled
+                  }
+                  prizeWonInstalled={connectionState.prizeWonInstalled}
+                  isDisconnecting={isDisconnecting}
+                  onDisconnect={handleDisconnect}
+                />
+              ) : null
+            }
+          />
+        )}
       </s-grid>
     </PageLayout>
   );

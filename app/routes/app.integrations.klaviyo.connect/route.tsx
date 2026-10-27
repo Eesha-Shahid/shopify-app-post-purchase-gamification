@@ -2,6 +2,7 @@ import type { LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
 import db from "app/db.server";
 import { generateCodeVerifier, generateCodeChallenge, verifyConnectToken } from "app/utils/klaviyo-integration.server";
+import { isFeatureEnabled } from "app/utils/feature-flag.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const url = new URL(request.url);
@@ -10,6 +11,11 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
   if (!shop || !token || !verifyConnectToken(shop, token)) {
     return new Response("Invalid or expired connect request", { status: 403 });
+  }
+
+  const featureEnabled = await isFeatureEnabled("klaviyo", shop);
+  if (!featureEnabled) {
+    return new Response("This feature isn't available for your store yet", { status: 403 });
   }
 
   // Confirm this shop actually has a real, installed session before
