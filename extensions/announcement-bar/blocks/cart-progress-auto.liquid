@@ -97,6 +97,7 @@
 
     let creditPerAmount = null;
     let lastKnownTotal = null; // NEW
+    let hasReportedCompatible = false;
 
     async function fetchCreditPerAmount() {
       try {
@@ -211,6 +212,7 @@
     }
 
     function reportCompatibility(found) {
+      if (hasReportedCompatible) return; // already confirmed compatible, stop pinging
       try {
         const params = new URLSearchParams({
           block: 'theme_ping',
@@ -222,6 +224,7 @@
       } catch (e) {
         // best-effort — never block widget rendering on this
       }
+      if (found) hasReportedCompatible = true;
     }
 
     async function renderOrUpdate() {
@@ -282,6 +285,7 @@
           lastKnownTotal = cart.total_price;
           await renderOrUpdate();
         }
+        reportCompatibility(!!findSubtotalContainer());
       }, 1500);
 
       const observer = new MutationObserver(() => {
