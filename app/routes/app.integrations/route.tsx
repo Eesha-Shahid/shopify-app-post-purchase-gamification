@@ -140,7 +140,7 @@ export default function Integrations() {
         gridTemplateColumns="repeat(auto-fill, minmax(280px, 320px))"
         gap="base"
       >
-        {(klaviyoEnabled || connectionState.connected) && (
+        {klaviyoEnabled && (
           <IntegrationCard
             id="klaviyo"
             name="Klaviyo"
