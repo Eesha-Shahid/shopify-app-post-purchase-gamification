@@ -96,7 +96,8 @@
   `;
 
     let creditPerAmount = null;
-    let lastKnownTotal = null; // NEW
+    let lastKnownTotal = null;
+    let isRendering = false;
     let hasReportedCompatible = false;
 
     async function fetchCreditPerAmount() {
@@ -228,38 +229,44 @@
     }
 
     async function renderOrUpdate() {
+      if (isRendering) return; // another render is already running — skip this one
       if (!creditPerAmount) return;
 
       const container = findSubtotalContainer();
       if (!container) return;
 
-      const el = ensureElement(container);
-      showLoadingState(el);
+      isRendering = true;
+      try {
+        const el = ensureElement(container);
+        showLoadingState(el);
 
-      const minLoadingTime = new Promise((resolve) => setTimeout(resolve, 400));
-      const [cart] = await Promise.all([getCartData(), minLoadingTime]);
+        const minLoadingTime = new Promise((resolve) => setTimeout(resolve, 400));
+        const [cart] = await Promise.all([getCartData(), minLoadingTime]);
 
-      if (cart.total_price <= 0) {
-        removeWidget();
-        return;
+        if (cart.total_price <= 0) {
+          removeWidget();
+          return;
+        }
+
+        const progress = await fetchScopedProgress(toLineItems(cart));
+
+        if (!progress) {
+          removeWidget();
+          return;
+        }
+
+        const currentContainer = findSubtotalContainer();
+        const currentEl = currentContainer ? ensureElement(currentContainer) : el;
+
+        currentEl.innerHTML = `
+          <div class="gamification-cart-progress-auto__icon">${GIFT_ICON_SVG}</div>
+          <span class="gamification-cart-progress-auto__text">
+            ${buildMessage(progress)}
+          </span>
+        `;
+      } finally {
+        isRendering = false;
       }
-
-      const progress = await fetchScopedProgress(toLineItems(cart));
-
-      if (!progress) {
-        removeWidget();
-        return;
-      }
-
-      const currentContainer = findSubtotalContainer();
-      const currentEl = currentContainer ? ensureElement(currentContainer) : el;
-
-      currentEl.innerHTML = `
-      <div class="gamification-cart-progress-auto__icon">${GIFT_ICON_SVG}</div>
-      <span class="gamification-cart-progress-auto__text">
-        ${buildMessage(progress)}
-      </span>
-    `;
     }
 
     async function init() {
