@@ -31,6 +31,7 @@ import {
 import { emailQueue, cartQueue, noteQueue } from "redis/queue";
 import { CartJobData, EmailJobData, NoteJobData } from "redis/types";
 import { SHOP_SHOW } from "./shopify/query";
+import { isFeatureEnabled } from "app/utils/feature-flag.server";
 
 const getOrdersAndPrizes = async (
   shop: string,
@@ -654,7 +655,8 @@ const handlePrizeFullfilment = async (
     const klaviyoIntegration = await db.integration.findUnique({
       where: { shop_provider: { shop: context.shop, provider: "KLAVIYO" } },
     });
-    const useKlaviyo = !!klaviyoIntegration;
+    const klaviyoFeatureEnabled = await isFeatureEnabled("klaviyo", context.shop);
+    const useKlaviyo = !!klaviyoIntegration && klaviyoFeatureEnabled;
 
     let name = null;
     let emailQueued = null;

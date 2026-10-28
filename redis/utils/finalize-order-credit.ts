@@ -7,6 +7,7 @@ import { sendKlaviyoEvent } from "app/api/klaviyo.server";
 import { log, error } from "app/utils/logger";
 import db from "app/db.server";
 import { ShopContext } from "app/definitions/types";
+import { isFeatureEnabled } from "app/utils/feature-flag.server";
 
 interface FinalizeOrderCreditParams {
   context: ShopContext;
@@ -75,7 +76,8 @@ export async function finalizeOrderCreditGrant(
       const klaviyoIntegration = await db.integration.findUnique({
         where: { shop_provider: { shop: context.shop, provider: "KLAVIYO" } },
       });
-      const useKlaviyo = !!klaviyoIntegration;
+      const klaviyoFeatureEnabled = await isFeatureEnabled("klaviyo", context.shop);
+      const useKlaviyo = !!klaviyoIntegration && klaviyoFeatureEnabled;
 
       if (useKlaviyo) {
         await sendKlaviyoEvent(context.shop, {

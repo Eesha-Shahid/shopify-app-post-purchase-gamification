@@ -6,6 +6,7 @@ import {
   KlaviyoEventPayload,
 } from "app/utils/klaviyo-integration.server";
 import { KlaviyoFlowTrigger } from "app/utils";
+import { isFeatureEnabled } from "app/utils/feature-flag.server";
 
 const KLAVIYO_ENDPOINT = "https://a.klaviyo.com";
 const SETUP_PROFILE_EMAIL =
@@ -319,6 +320,9 @@ async function isEventEnabled(
   shop: string,
   eventName: KlaviyoEventPayload["eventName"],
 ): Promise<boolean> {
+  const featureEnabled = await isFeatureEnabled("klaviyo", shop);
+  if (!featureEnabled) return false;
+
   const integration = await db.integration.findUnique({
     where: { shop_provider: { shop, provider: "KLAVIYO" } },
   });
