@@ -151,14 +151,18 @@ export function ExtensionNotice({
           name="Cart drawer compatibility"
           status="available"
           description={
-            themeCompatibility?.status === "COMPATIBLE"
-              ? "The cart drawer progress widget found its injection point on your theme."
-              : "We haven't confirmed the cart drawer widget can place itself on your theme yet. Open your storefront with the cart drawer open to verify."
+            !themeCompatibility
+              ? "We haven't confirmed the cart drawer widget can place itself on your theme yet. Open your storefront with the cart drawer open to verify."
+              : themeCompatibility.status === "COMPATIBLE"
+                ? "The cart drawer progress widget found its injection point on your theme."
+                : "The cart drawer widget checked your theme and couldn't find a place to display. It may not work correctly in your cart drawer."
           }
           badge={
-            themeCompatibility?.status === "COMPATIBLE"
-              ? { tone: "success", label: "Compatible" }
-              : { tone: "warning", label: "Not verified" }
+            !themeCompatibility
+              ? { tone: "warning", label: "Not verified" }
+              : themeCompatibility.status === "COMPATIBLE"
+                ? { tone: "success", label: "Compatible" }
+                : { tone: "critical", label: "Not compatible" }
           }
         />
       )}

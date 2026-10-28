@@ -155,9 +155,12 @@ export const loader: LoaderFunction = async ({
         const themeId = url.searchParams.get("themeId") || null;
         const themeName = url.searchParams.get("themeName") || null;
 
-        await upsertThemeCompatibility(session.shop, {
-          status: found ? "COMPATIBLE" : "NOT_VERIFIED",
-          themeId,
+        if (!themeId) {
+          return prepareFailedResponse("Missing themeId", null, 400);
+        }
+
+        await upsertThemeCompatibility(session.shop, themeId, {
+          status: found ? "COMPATIBLE" : "NOT_COMPATIBLE",
           themeName,
         });
 
