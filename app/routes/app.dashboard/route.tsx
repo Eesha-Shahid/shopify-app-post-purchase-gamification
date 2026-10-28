@@ -88,7 +88,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const ianaTz = shop.data?.ianaTimezone;
 
     const currentThemeId = await getCurrentThemeId(admin);
-    const themeCompatibility = await getThemeCompatibility(session.shop);
+    const themeCompatibility = currentThemeId
+      ? await getThemeCompatibility(session.shop, currentThemeId)
+      : null;
     const [campaigns] = await resolveAll([
       getGamificationCampaigns(session.shop, ianaTz),
     ]);
