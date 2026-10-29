@@ -444,3 +444,16 @@ export const GET_UPLOADED_FONT_FILES = `
     }
   }
 `;
+
+export const GET_USAGE_RECORD_AMOUNTS = `#graphql
+  query GetUsageRecordAmounts($ids: [ID!]!) {
+    nodes(ids: $ids) {
+      id
+      ... on AppUsageRecord {
+        price {
+          amount
+          currencyCode
+        }
+      }
+    }
+  }`;

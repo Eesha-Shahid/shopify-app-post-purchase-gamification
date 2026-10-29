@@ -103,6 +103,11 @@ export interface OrderEditJobData {
 }
 interface OrderLineItemMoney {
   amount: string;
+  currencyCode: string;
+}
+interface OrderLineItemMoneySet {
+  shopMoney: OrderLineItemMoney;
+  presentmentMoney: OrderLineItemMoney;
 }
 export interface OrderLineItemNode {
   id: string;
@@ -117,8 +122,8 @@ export interface OrderLineItemNode {
   variant: { id: string } | null;
   quantity: number;
   currentQuantity: number;
-  originalTotalSet: { shopMoney: OrderLineItemMoney };
-  discountedTotalSet: { shopMoney: OrderLineItemMoney };
+  originalTotalSet: OrderLineItemMoneySet;
+  discountedTotalSet: OrderLineItemMoneySet;
 }
 
 export interface GetOrderLineItemsResponse {

@@ -25,6 +25,7 @@ import {
   getGameSession,
   createGameSession,
   checkGamificationCampaignExpiryStatus,
+  getUsageRecordAmounts,
 } from "app/api";
 import { emailQueue, cartQueue, noteQueue } from "redis/queue";
 import { CartJobData, EmailJobData, NoteJobData } from "redis/types";
@@ -88,10 +89,33 @@ const getOrdersAndPrizesByCampaignID = async (
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
     if (!campaignID) throw new HttpError("Missing Campaign ID", 400);
+
     const ordersAndPrizes = await db.orderAndPrize.findMany({
-      where: { campaignID: campaignID, shop: shop, isInternalTest: false  },
+      where: { campaignID: campaignID, shop: shop, isInternalTest: false },
       include: { sessions: { include: { prize: { select: { name: true } } } } },
     });
+
+    // Collect every usage-charge id across ALL orders up front — one
+    // batched Shopify call instead of one per row in the table.
+    const getEditChargeIDs = (orderAndPrize: (typeof ordersAndPrizes)[number]) =>
+      ((orderAndPrize.editUsageCharges as unknown as Array<{ shopifyChargeId: string }>) ?? [])
+        .map((c) => c.shopifyChargeId);
+
+    const allChargeIDs = ordersAndPrizes
+      .flatMap((o) => [o.usageChargeId, ...getEditChargeIDs(o)])
+      .filter((id): id is string => !!id);
+
+    const [amountsResponse] = await resolveAll([
+      getUsageRecordAmounts(admin, allChargeIDs),
+    ]);
+    if (amountsResponse.error) {
+      error(ctx, "Failed to fetch usage record amounts, amounts will show as 0", {
+        campaignID, error: amountsResponse.error,
+      });
+    }
+    const amountById: Map<string, number> = amountsResponse.error
+      ? new Map()
+      : amountsResponse.data;
 
     const data = await Promise.all(
       ordersAndPrizes.map(async (orderAndPrize) => {
@@ -101,6 +125,17 @@ const getOrdersAndPrizesByCampaignID = async (
           ]);
           if (response.error) throw new Error(response.error);
           const order = response.data as IOrder;
+
+          const chargeIDsForOrder = [
+            orderAndPrize.usageChargeId,
+            ...getEditChargeIDs(orderAndPrize),
+          ].filter((id): id is string => !!id);
+
+          const totalAmountCharged = chargeIDsForOrder.reduce(
+            (sum, id) => sum + (amountById.get(id) ?? 0),
+            0,
+          );
+
           return {
             id: Number(orderAndPrize.id),
             orderNumber: Number(orderAndPrize.orderNumber),
@@ -114,6 +149,7 @@ const getOrdersAndPrizesByCampaignID = async (
               customerName: order.customerName,
             },
             remainingCredit: orderAndPrize.remainingCredit,
+            totalAmountCharged,
             gameLink:
               orderAndPrize.gameToken && orderAndPrize.hmac
                 ? buildGameLink(shop, orderAndPrize.gameToken, orderAndPrize.hmac)
@@ -121,21 +157,15 @@ const getOrdersAndPrizesByCampaignID = async (
             prizes: orderAndPrize.sessions
               .filter((item) => {
                 if (!item.prizeID || item.status === "PENDING") return false;
-
-                const snapshot = item.prizeSnapshot as unknown as
-                  | PrizeSnapshot
-                  | undefined;
+                const snapshot = item.prizeSnapshot as unknown as PrizeSnapshot | undefined;
                 return snapshot?.type !== 4;
               })
               .map((item) => {
-                const snapshot = item.prizeSnapshot as unknown as
-                  | PrizeSnapshot
-                  | undefined;
+                const snapshot = item.prizeSnapshot as unknown as PrizeSnapshot | undefined;
                 return snapshot ? snapshot.name : item.prize?.name;
               }),
           } as unknown as Omit<IOrderAndPrize, "campaign">;
         } catch {
-          // Skip this order if fetch failed (deleted/invalid/)
           error(ctx,
             `Skipping orderAndPrize id=${orderAndPrize.id} (orderNumber=${orderAndPrize.orderNumber}) for campaignID=${campaignID}:`,
             `Failed to fetch order details from Shopify`);
@@ -148,10 +178,7 @@ const getOrdersAndPrizesByCampaignID = async (
       (item): item is Omit<IOrderAndPrize, "campaign"> => item !== null,
     );
 
-    return prepareSuccessResponse(
-      filteredData,
-      "Orders And Prizes Fetched Successfully",
-    );
+    return prepareSuccessResponse(filteredData, "Orders And Prizes Fetched Successfully");
   } catch (error) {
     if (error instanceof HttpError) {
       return prepareFailedResponse(error.message, null, error.status);

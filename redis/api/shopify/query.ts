@@ -120,8 +120,14 @@ export const GER_ORDER_LINE_ITEMS = `#graphql
             variant { id }
             quantity
             currentQuantity
-            originalTotalSet { shopMoney { amount } }
-            discountedTotalSet { shopMoney { amount } }
+            originalTotalSet {
+              shopMoney { amount currencyCode }
+              presentmentMoney { amount currencyCode }
+            }
+            discountedTotalSet {
+              shopMoney { amount currencyCode }
+              presentmentMoney { amount currencyCode }
+            }
           }
         }
       }
