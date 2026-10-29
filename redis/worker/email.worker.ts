@@ -7,7 +7,7 @@ import {
   sendCustomPrizeMessage,
   sendDiscountCode,
 } from "../api";
-import { sendGamificationCampaignLink, sendSupportRequest } from "redis/api/resend/resend.server";
+import { sendGamificationCampaignLink, sendGoodbyeEmail, sendSupportRequest, sendWelcomeEmail } from "redis/api/resend/resend.server";
 import { log } from "app/utils/logger";
 import { QUEUE_SUFFIX } from "../queue-env";
 
@@ -64,6 +64,20 @@ const worker = new Worker<EmailJobData>(
         const { sender, phone, message, shop } = data;
         email = sender.email;
         await sendSupportRequest({ sender, phone, message, shop });
+        break;
+      }
+
+      case "app-welcome": {
+        const { recipient, shop } = data;
+        email = recipient.email;
+        await sendWelcomeEmail({ recipient, shop });
+        break;
+      }
+
+      case "app-goodbye": {
+        const { recipient, shop } = data;
+        email = recipient.email;
+        await sendGoodbyeEmail({ recipient, shop });
         break;
       }
     }

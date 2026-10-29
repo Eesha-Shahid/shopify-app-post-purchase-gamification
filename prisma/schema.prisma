@@ -33,6 +33,18 @@ model Session {
   refreshTokenExpires DateTime?
 }
 
+model ShopInstall {
+  id             String    @id @default(cuid())
+  shop           String    @unique
+  email          String?
+  firstName      String?
+  lastName       String?
+  installedAt    DateTime  @default(now())
+  uninstalledAt  DateTime?
+
+  @@index([shop])
+}
+
 model File {
   id        String   @id
   url       String

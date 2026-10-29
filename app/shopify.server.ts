@@ -8,8 +8,11 @@ import {
 import { PrismaSessionStorage } from "@shopify/shopify-app-session-storage-prisma";
 import prisma from "./db.server";
 import { PlanType } from "app/constants/enums";
-import { initializeWebhooks, setAppBackendUrlMetafield } from "./api";
+import { getShopDetails, initializeWebhooks, setAppBackendUrlMetafield } from "./api";
 import { resolveAll } from "./utils";
+import { EmailJobData } from "redis/types";
+import { emailQueue } from "redis/queue";
+import { addContactToAudience } from "redis/api/resend/resend-audience.server";
 
 const shopify = shopifyApp({
   apiKey: process.env.SHOPIFY_API_KEY,
@@ -41,7 +44,7 @@ const shopify = shopifyApp({
     expiringOfflineAccessTokens: true,
   },
   hooks: {
-    afterAuth: async ({ admin }) => {
+    afterAuth: async ({ session, admin }) => {
       try {
         const [webhooksResponse, metafieldResponse] = await resolveAll([
           initializeWebhooks(admin),
@@ -69,6 +72,47 @@ const shopify = shopifyApp({
           "[afterAuth] Unexpected error during post-auth setup",
           err,
         );
+      }
+
+      // Install tracking — only run the welcome flow for a genuine new
+      // install or a reinstall, never for a plain reauth/scope refresh
+      // of a shop that's already active.
+      try {
+        const existing = await prisma.shopInstall.findUnique({
+          where: { shop: session.shop },
+        });
+        const isNewOrReinstall = !existing || existing.uninstalledAt !== null;
+
+        if (isNewOrReinstall) {
+          const [ shop ] = await resolveAll([ getShopDetails(admin) ]);
+          const shopData = shop.data ?? null;
+
+          const email = shopData?.email ?? shopData?.contactEmail ?? null;
+          const firstName = shopData?.billingAddress?.firstName ?? null;
+          const lastName = shopData?.billingAddress?.lastName ?? null;
+
+          await prisma.shopInstall.upsert({
+            where: { shop: session.shop },
+            update: { installedAt: new Date(), uninstalledAt: null, email, firstName, lastName },
+            create: { shop: session.shop, email, firstName, lastName },
+          });
+
+          if (email) {
+            await addContactToAudience(process.env.RESEND_WELCOME_AUDIENCE_ID!, {
+              email,
+              firstName: firstName ?? undefined,
+              lastName: lastName ?? undefined,
+            });
+
+            await emailQueue.add("app-welcome", {
+              type: "app-welcome",
+              recipient: { name: firstName ?? "there", email },
+              shop: session.shop,
+            } as EmailJobData);
+          }
+        }
+      } catch (err) {
+        console.error("[afterAuth] Failed to process install tracking", err);
       }
     },
   },

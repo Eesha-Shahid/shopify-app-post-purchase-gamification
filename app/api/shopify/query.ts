@@ -40,6 +40,8 @@ export const SHOP_SHOW = `
         description
       }
       billingAddress {
+        firstName
+        lastName
         address1
         address2
         city
