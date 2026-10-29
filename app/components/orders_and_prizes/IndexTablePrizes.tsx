@@ -86,7 +86,10 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
             Pick<IOrder, "orderNumber">,
         ) => {
           const query = searchQuery.trim().toLowerCase();
-          const createdAtText = formatDate(o.createdAt, ianaTimezone).toLowerCase();
+          const createdAtText = formatDate(
+            o.createdAt,
+            ianaTimezone,
+          ).toLowerCase();
           const prizeText =
             Array.isArray(o.prizes) && o.prizes.length > 0
               ? o.prizes.join(", ").toLowerCase()
@@ -263,6 +266,7 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
           <s-table-header format="numeric">Total Amount</s-table-header>
           <s-table-header format="numeric">Subtotal Amount</s-table-header>
           <s-table-header format="numeric">Refund Amount</s-table-header>
+          <s-table-header format="numeric">Amount Charged</s-table-header>
           <s-table-header>Prizes Won</s-table-header>
           <s-table-header format="numeric">Remaining Credit</s-table-header>
           <s-table-header>Created At</s-table-header>
@@ -327,6 +331,10 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
               <strong>Refund Amount: </strong>${" "}
               {selectedOrder.order.refundAmount.toFixed(2)}
             </s-text>
+            <s-text>
+              <strong>Amount Charged: </strong>${" "}
+              {selectedOrder.totalAmountCharged.toFixed(2)}
+            </s-text>
             <s-stack direction="inline" gap="small" alignItems="center">
               <s-text>
                 <strong>Prizes won:</strong>
@@ -343,9 +351,8 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
               )}
             </s-stack>
             <s-text>
-              <s-text>
-                <strong>Created:</strong> {formatDate(selectedOrder.createdAt, ianaTimezone)}
-              </s-text>
+              <strong>Created:</strong>{" "}
+              {formatDate(selectedOrder.createdAt, ianaTimezone)}
             </s-text>
             <s-divider />
             <s-stack
