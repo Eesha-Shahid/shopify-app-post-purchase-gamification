@@ -80,7 +80,7 @@ export async function finalizeOrderCreditGrant(
       const useKlaviyo = !!klaviyoIntegration && klaviyoFeatureEnabled;
 
       if (useKlaviyo) {
-        await sendKlaviyoEvent(context.shop, {
+        const klaviyoSent = await sendKlaviyoEvent(context.shop, {
           eventName: "Credits Earned",
           email: contactEmail,
           uniqueId: `${orderID}-credits-earned`,
@@ -97,7 +97,20 @@ export async function finalizeOrderCreditGrant(
             "ShopXR Points Balance": remainingCredit,
           },
         });
-        log(ctx, "Credits Earned sent via Klaviyo", { orderID, contactEmail });
+
+        if (klaviyoSent) {
+          log(ctx, "Credits Earned sent via Klaviyo", { orderID, contactEmail });
+        } else {
+          error(ctx, "Klaviyo send failed or unavailable, falling back to Resend", { orderID, contactEmail });
+          await emailQueue.add("gamification-link", {
+            type: "gamification-link",
+            recipient: { name: billingName ?? "there", email: contactEmail },
+            sender: { name: shopResponse.data.name },
+            link: buildGameLink(context.shop, gameToken, hmac),
+          } as EmailJobData);
+          emailQueued = true;
+        }
+
       } else {
         await emailQueue.add("gamification-link", {
           type: "gamification-link",

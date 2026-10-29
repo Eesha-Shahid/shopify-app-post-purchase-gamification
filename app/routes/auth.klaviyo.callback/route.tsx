@@ -3,6 +3,7 @@ import { redirect } from "react-router";
 import db from "app/db.server";
 import { encrypt } from "app/utils/klaviyo-integration.server";
 import { fetchKlaviyoAccountInfo, seedKlaviyoMetrics } from "app/api";
+import { isFeatureEnabled } from "app/utils/feature-flag.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
@@ -21,6 +22,12 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
     if (!stateRow || stateRow.expiresAt < new Date()) {
       return new Response("Invalid or expired state", { status: 400 });
+    }
+
+    const featureEnabled = await isFeatureEnabled("klaviyo", stateRow.shop);
+    if (!featureEnabled) {
+      await db.integrationOAuthState.delete({ where: { id: state } });
+      return new Response("This feature is no longer available for your store", { status: 403 });
     }
 
     await db.integrationOAuthState.delete({ where: { id: state } });

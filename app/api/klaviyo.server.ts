@@ -221,16 +221,16 @@ async function revokeKlaviyoToken(refreshToken: string): Promise<void> {
 async function sendKlaviyoEvent(
   shop: string,
   event: KlaviyoEventPayload,
-): Promise<void> {
+): Promise<boolean> {
   try {
     const enabled = await isEventEnabled(shop, event.eventName);
     console.log(
       `[klaviyo] sendKlaviyoEvent: ${event.eventName}, enabled: ${enabled}, shop: ${shop}`,
     );
-    if (!enabled) return;
+    if (!enabled) return false;;
 
     const accessToken = await getValidAccessToken(shop);
-    if (!accessToken) return; // not connected, or refresh failed
+    if (!accessToken) return false; // not connected, or refresh failed
 
     const payload = {
       data: {
@@ -260,12 +260,13 @@ async function sendKlaviyoEvent(
 
     const success = await postEventWithRetry(accessToken, payload);
     console.log(`[klaviyo] event send result for ${event.eventName}:`, success);
+    return success;
   } catch (err) {
     console.error(
       `[klaviyo] sendKlaviyoEvent failed for ${shop}, event ${event.eventName}:`,
       err,
     );
-    // deliberately not re-thrown
+    return false;
   }
 }
 
