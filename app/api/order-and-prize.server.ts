@@ -117,8 +117,8 @@ const getOrdersAndPrizesByCampaignID = async (
         campaignID, error: amountsResponse.error,
       });
     }
-    const amountById: Map<string, number> = amountsResponse.error
-      ? new Map()
+    const amountById: Record<string, number> = amountsResponse.error
+      ? {}
       : amountsResponse.data;
 
     const data = await mapWithConcurrency(ordersAndPrizes, 8, async (orderAndPrize) => {
@@ -135,7 +135,7 @@ const getOrdersAndPrizesByCampaignID = async (
         ].filter((id): id is string => !!id);
 
         const totalAmountCharged = chargeIDsForOrder.reduce(
-          (sum, id) => sum + (amountById.get(id) ?? 0),
+          (sum, id) => sum + (amountById[id] ?? 0),
           0,
         );
 

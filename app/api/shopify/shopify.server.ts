@@ -1021,10 +1021,10 @@ const getUsageRecordAmounts = async (
     ]);
     if (response.error) throw new Error(response.error);
 
-    const amountById = new Map<string, number>();
+    const amountById: Record<string, number> = {};
     for (const node of response.data?.nodes ?? []) {
       if (node?.id && node?.price?.amount != null) {
-        amountById.set(node.id, Number(node.price.amount));
+        amountById[node.id] = Number(node.price.amount);
       }
     }
 
