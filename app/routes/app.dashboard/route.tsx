@@ -4,7 +4,7 @@ import { DateRange } from "app/components/common/DateRangePicker";
 import { IRootData } from "../app";
 import { authenticate } from "app/shopify.server";
 import { METRIC_CONFIG } from "app/constants";
-import { resolveAll } from "app/utils";
+import { resolveAll, toNumericThemeId } from "app/utils";
 import { getMonthStart, getShopLocalDateTimeStrings } from "app/utils/date";
 import {
   getCurrentThemeId,
@@ -87,10 +87,11 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     if (shop.error) throw new Error(shop.error);
     const ianaTz = shop.data?.ianaTimezone;
 
-    const currentThemeId = await getCurrentThemeId(admin);
+    const currentThemeId = toNumericThemeId(await getCurrentThemeId(admin));
     const themeCompatibility = currentThemeId
       ? await getThemeCompatibility(session.shop, currentThemeId)
       : null;
+
     const [campaigns] = await resolveAll([
       getGamificationCampaigns(session.shop, ianaTz),
     ]);
@@ -201,10 +202,6 @@ export default function Dashboard() {
     currentThemeId = null,
     themeCompatibility = null
   } = loaderData ?? {};
-
-  useEffect(() => {
-    console.log({ loaderData });
-  }, [loaderData])
 
   const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
   const [activeDateRange, setActiveDateRange] = useState<DateRange>({

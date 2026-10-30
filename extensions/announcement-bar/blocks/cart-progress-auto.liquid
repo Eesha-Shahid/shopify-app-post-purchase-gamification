@@ -300,10 +300,17 @@
         reportCompatibility(!!findSubtotalContainer());
       }, 1500);
 
+      let mutationDebounceTimer = null;
+      const MUTATION_DEBOUNCE_MS = 200;
+
       const observer = new MutationObserver(() => {
-        if (!document.getElementById('gamification-cart-progress-auto')) {
-          renderOrUpdate();
-        }
+        if (mutationDebounceTimer) clearTimeout(mutationDebounceTimer);
+        mutationDebounceTimer = setTimeout(() => {
+          mutationDebounceTimer = null;
+          if (!document.getElementById('gamification-cart-progress-auto')) {
+            renderOrUpdate();
+          }
+        }, MUTATION_DEBOUNCE_MS);
       });
       observer.observe(document.body, { childList: true, subtree: true });
     }

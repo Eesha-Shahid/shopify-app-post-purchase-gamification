@@ -1,3 +1,5 @@
+import { toNumericThemeId } from ".";
+
 export type ThemeActivationStatus = "active" | "available" | "unavailable";
 
 export type SetupKind = "app_block" | "app_embed" | "checkout_extension";
@@ -61,7 +63,7 @@ export function hasRealPlacement(
   return activation.activations.some(
     (a) =>
       a.target.startsWith("template--") &&
-      (!currentThemeId || a.themeId === currentThemeId),
+      (!currentThemeId || toNumericThemeId(a.themeId) === currentThemeId),
   );
 }
 
