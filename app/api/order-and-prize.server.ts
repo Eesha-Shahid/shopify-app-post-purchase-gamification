@@ -12,6 +12,7 @@ import {
   prepareFailedResponse,
   prepareSuccessResponse,
   calculateCampaignStatus,
+  mapWithConcurrency,
 } from "app/utils";
 import {
   IOrder,
@@ -120,62 +121,60 @@ const getOrdersAndPrizesByCampaignID = async (
       ? new Map()
       : amountsResponse.data;
 
-    const data = await Promise.all(
-      ordersAndPrizes.map(async (orderAndPrize) => {
-        try {
-          const [response] = await resolveAll([
-            getOrderByID(admin, Number(orderAndPrize.id)),
-          ]);
-          if (response.error) throw new Error(response.error);
-          const order = response.data as IOrder;
+    const data = await mapWithConcurrency(ordersAndPrizes, 8, async (orderAndPrize) => {
+      try {
+        const [response] = await resolveAll([
+          getOrderByID(admin, Number(orderAndPrize.id)),
+        ]);
+        if (response.error) throw new Error(response.error);
+        const order = response.data as IOrder;
 
-          const chargeIDsForOrder = [
-            orderAndPrize.usageChargeId,
-            ...getEditChargeIDs(orderAndPrize),
-          ].filter((id): id is string => !!id);
+        const chargeIDsForOrder = [
+          orderAndPrize.usageChargeId,
+          ...getEditChargeIDs(orderAndPrize),
+        ].filter((id): id is string => !!id);
 
-          const totalAmountCharged = chargeIDsForOrder.reduce(
-            (sum, id) => sum + (amountById.get(id) ?? 0),
-            0,
-          );
+        const totalAmountCharged = chargeIDsForOrder.reduce(
+          (sum, id) => sum + (amountById.get(id) ?? 0),
+          0,
+        );
 
-          return {
-            id: Number(orderAndPrize.id),
-            orderNumber: Number(orderAndPrize.orderNumber),
-            customerID: Number(orderAndPrize.customerID),
-            status: orderAndPrize.status,
-            createdAt: orderAndPrize.createdAt,
-            order: {
-              spentAmount: order.spentAmount,
-              refundAmount: order.refundAmount,
-              subtotalAmount: order.subtotalAmount,
-              customerName: order.customerName,
-            },
-            remainingCredit: orderAndPrize.remainingCredit,
-            totalAmountCharged,
-            gameLink:
-              orderAndPrize.gameToken && orderAndPrize.hmac
-                ? buildGameLink(shop, orderAndPrize.gameToken, orderAndPrize.hmac)
-                : null,
-            prizes: orderAndPrize.sessions
-              .filter((item) => {
-                if (!item.prizeID || item.status === "PENDING") return false;
-                const snapshot = item.prizeSnapshot as unknown as PrizeSnapshot | undefined;
-                return snapshot?.type !== 4;
-              })
-              .map((item) => {
-                const snapshot = item.prizeSnapshot as unknown as PrizeSnapshot | undefined;
-                return snapshot ? snapshot.name : item.prize?.name;
-              }),
-          } as unknown as Omit<IOrderAndPrize, "campaign">;
-        } catch {
-          error(ctx,
-            `Skipping orderAndPrize id=${orderAndPrize.id} (orderNumber=${orderAndPrize.orderNumber}) for campaignID=${campaignID}:`,
-            `Failed to fetch order details from Shopify`);
-          return null;
-        }
-      }),
-    );
+        return {
+          id: Number(orderAndPrize.id),
+          orderNumber: Number(orderAndPrize.orderNumber),
+          customerID: Number(orderAndPrize.customerID),
+          status: orderAndPrize.status,
+          createdAt: orderAndPrize.createdAt,
+          order: {
+            spentAmount: order.spentAmount,
+            refundAmount: order.refundAmount,
+            subtotalAmount: order.subtotalAmount,
+            customerName: order.customerName,
+          },
+          remainingCredit: orderAndPrize.remainingCredit,
+          totalAmountCharged,
+          gameLink:
+            orderAndPrize.gameToken && orderAndPrize.hmac
+              ? buildGameLink(shop, orderAndPrize.gameToken, orderAndPrize.hmac)
+              : null,
+          prizes: orderAndPrize.sessions
+            .filter((item) => {
+              if (!item.prizeID || item.status === "PENDING") return false;
+              const snapshot = item.prizeSnapshot as unknown as PrizeSnapshot | undefined;
+              return snapshot?.type !== 4;
+            })
+            .map((item) => {
+              const snapshot = item.prizeSnapshot as unknown as PrizeSnapshot | undefined;
+              return snapshot ? snapshot.name : item.prize?.name;
+            }),
+        } as unknown as Omit<IOrderAndPrize, "campaign">;
+      } catch {
+        error(ctx,
+          `Skipping orderAndPrize id=${orderAndPrize.id} (orderNumber=${orderAndPrize.orderNumber}) for campaignID=${campaignID}:`,
+          `Failed to fetch order details from Shopify`);
+        return null;
+      }
+    });
 
     const filteredData = data.filter(
       (item): item is Omit<IOrderAndPrize, "campaign"> => item !== null,
