@@ -8,11 +8,16 @@ import {
 import { PrismaSessionStorage } from "@shopify/shopify-app-session-storage-prisma";
 import prisma from "./db.server";
 import { PlanType } from "app/constants/enums";
-import { getShopDetails, initializeWebhooks, setAppBackendUrlMetafield } from "./api";
+import {
+  getShopDetails,
+  initializeWebhooks,
+  setAppBackendUrlMetafield,
+} from "./api";
 import { resolveAll } from "./utils";
 import { EmailJobData } from "redis/types";
 import { emailQueue } from "redis/queue";
 import { addContactToAudience } from "redis/api/resend/resend-audience.server";
+import { error } from "./utils/logger";
 
 const shopify = shopifyApp({
   apiKey: process.env.SHOPIFY_API_KEY,
@@ -45,6 +50,7 @@ const shopify = shopifyApp({
   },
   hooks: {
     afterAuth: async ({ session, admin }) => {
+      const ctx = "afterAuth";
       try {
         const [webhooksResponse, metafieldResponse] = await resolveAll([
           initializeWebhooks(admin),
@@ -52,14 +58,12 @@ const shopify = shopifyApp({
         ]);
 
         if (webhooksResponse.error) {
-          console.error(
-            "[afterAuth] Failed to initialize webhooks",
-            webhooksResponse.error,
-          );
+          error(ctx, "Failed to initialize webhooks", webhooksResponse.error);
         }
         if (metafieldResponse.error) {
-          console.error(
-            "[afterAuth] Failed to set app_backend_url metafield",
+          error(
+            ctx,
+            "Failed to set app_backend_url metafield",
             metafieldResponse.error,
           );
         }
@@ -68,48 +72,60 @@ const shopify = shopifyApp({
         // error) from either call rejects the whole batch — catch here so a
         // single failure in this non-critical setup step never blocks auth
         // from completing for the merchant.
-        console.error(
-          "[afterAuth] Unexpected error during post-auth setup",
-          err,
-        );
+        error(ctx, "Unexpected error during post-auth setup", err);
       }
 
       // Install tracking — only run the welcome flow for a genuine new
       // install or a reinstall, never for a plain reauth/scope refresh
       // of a shop that's already active.
       try {
-        const existing = await prisma.shopInstall.findUnique({
-          where: { shop: session.shop },
-        });
-        const isNewOrReinstall = !existing || existing.uninstalledAt !== null;
+        const [shop] = await resolveAll([getShopDetails(admin)]);
+        const shopData = shop.data ?? null;
 
-        if (isNewOrReinstall) {
-          const [ shop ] = await resolveAll([ getShopDetails(admin) ]);
-          const shopData = shop.data ?? null;
+        const email = shopData?.email ?? shopData?.contactEmail ?? null;
+        const firstName = shopData?.billingAddress?.firstName ?? null;
+        const lastName = shopData?.billingAddress?.lastName ?? null;
 
-          const email = shopData?.email ?? shopData?.contactEmail ?? null;
-          const firstName = shopData?.billingAddress?.firstName ?? null;
-          const lastName = shopData?.billingAddress?.lastName ?? null;
+        let claimedInstall = false;
 
-          await prisma.shopInstall.upsert({
-            where: { shop: session.shop },
-            update: { installedAt: new Date(), uninstalledAt: null, email, firstName, lastName },
-            create: { shop: session.shop, email, firstName, lastName },
+        try {
+          // Fresh install: this only succeeds if no row exists yet for this
+          // shop — the unique constraint on `shop` makes it the atomic claim.
+          await prisma.shopInstall.create({
+            data: { shop: session.shop, email, firstName, lastName },
+          });
+          claimedInstall = true;
+        } catch (err: any) {
+          if (err?.code !== "P2002") throw err; // not a duplicate-row error — rethrow
+
+          // Row already exists. Only a genuine reinstall (previously uninstalled)
+          // should re-trigger the welcome flow — claim it atomically so a second
+          // concurrent afterAuth call for the same reinstall can't double-send.
+          const claimed = await prisma.shopInstall.updateMany({
+            where: { shop: session.shop, uninstalledAt: { not: null } },
+            data: {
+              installedAt: new Date(),
+              uninstalledAt: null,
+              email,
+              firstName,
+              lastName,
+            },
+          });
+          claimedInstall = claimed.count === 1;
+        }
+
+        if (claimedInstall && email) {
+          await addContactToAudience(process.env.RESEND_WELCOME_AUDIENCE_ID!, {
+            email,
+            firstName: firstName ?? undefined,
+            lastName: lastName ?? undefined,
           });
 
-          if (email) {
-            await addContactToAudience(process.env.RESEND_WELCOME_AUDIENCE_ID!, {
-              email,
-              firstName: firstName ?? undefined,
-              lastName: lastName ?? undefined,
-            });
-
-            await emailQueue.add("app-welcome", {
-              type: "app-welcome",
-              recipient: { name: firstName ?? "there", email },
-              shop: session.shop,
-            } as EmailJobData);
-          }
+          await emailQueue.add("app-welcome", {
+            type: "app-welcome",
+            recipient: { name: firstName ?? "there", email },
+            shop: session.shop,
+          } as EmailJobData);
         }
       } catch (err) {
         console.error("[afterAuth] Failed to process install tracking", err);

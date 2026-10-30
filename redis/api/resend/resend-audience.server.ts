@@ -1,11 +1,24 @@
 import { Resend } from "resend";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
-
 interface AudienceContact {
   email: string;
   firstName?: string;
   lastName?: string;
+}
+
+async function sendResendEvent(
+  eventName: string,
+  contact: { email: string; shop?: string; firstName?: string },
+) {
+  await resend.events.send({
+    event: eventName,
+    email: contact.email,
+    payload: {
+      shop: contact.shop,
+      firstName: contact.firstName,
+    },
+  });
 }
 
 async function addContactToAudience(
@@ -29,5 +42,5 @@ async function addContactToAudience(
   }
 }
 
-export { addContactToAudience };
+export { addContactToAudience, sendResendEvent };
 export type { AudienceContact };
