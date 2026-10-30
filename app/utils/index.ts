@@ -361,3 +361,9 @@ export function replaceFilesForCompare(value: unknown): unknown {
   }
   return value;
 }
+
+export function toNumericThemeId(id: string | null | undefined): string | null {
+  if (!id) return null;
+  const parts = id.split("/");
+  return parts[parts.length - 1];
+}
