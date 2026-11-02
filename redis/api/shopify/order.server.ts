@@ -1,6 +1,6 @@
 import { log } from "app/utils/logger";
-import { GET_ORDER } from "./query";
-import { IOrder, ShopContext } from "app/definitions/types";
+import { GER_ORDER_LINE_ITEMS, GET_ORDER } from "./query";
+import { IOrder, IShopifyPriceSet, ShopContext } from "app/definitions/types";
 import { cache } from "redis/cache";
 import {
   prepareFailedResponse,
@@ -11,7 +11,13 @@ import { addVariantsToOrder } from "app/api/shopify/shopify.server";
 import { OrderStatus } from "redis/constants/enum";
 import { HttpError } from "app/utils/error";
 import db from "app/db.server";
-import { IScopedLineItemSnapshot } from "redis/utils/scoped-credit";
+import {
+  computeOrderLevelRefund,
+  computeScopedRefund,
+  IScopedLineItemSnapshot,
+} from "redis/utils/scoped-credit";
+import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
+import { GetOrderLineItemsResponse, OrderLineItemNode } from "redis/types";
 
 const getOrderByID = async (
   context: ShopContext,
@@ -68,11 +74,57 @@ const getOrderByID = async (
     }),
   );
 
-  const refundedLineItems = (order.refunds ?? []).flatMap((refund: any) =>
-    (refund.refundLineItems?.edges ?? []).map((edge: any) => ({
-      lineItemID: edge.node.lineItem.id,
-      refundedAmount: Number(edge.node.subtotalSet.shopMoney.amount),
-    })),
+  const refunds = order.refunds ?? [];
+
+  // Metric: Per-line-item refund data
+  // Usage: For SPECIFIC scope, we must know WHICH product
+  // a refund applies to.
+  const refundedLineItems = refunds.flatMap(
+    (refund: {
+      refundLineItems: {
+        edges: {
+          node: {
+            lineItem: { id: string };
+            subtotalSet: IShopifyPriceSet;
+          };
+        }[];
+      };
+    }) =>
+      (refund.refundLineItems?.edges ?? []).map(
+        (edge: {
+          node: { lineItem: { id: string }; subtotalSet: IShopifyPriceSet };
+        }) => ({
+          lineItemID: edge.node.lineItem.id,
+          refundedAmount: Number(edge.node.subtotalSet.shopMoney.amount),
+        }),
+      ),
+  );
+
+  // Metric: Product-only refund total
+  // Usage: For ALL scope, regardless of whether the refund was itemized
+  // or entered as a flat amount, since we need to know how much refund
+  // came from product value only.
+  const refundedProductAmount = refunds.reduce(
+    (
+      sum: number,
+      refund: {
+        totalRefundedSet: IShopifyPriceSet;
+        refundShippingLines: {
+          edges: { node: { subtotalAmountSet: IShopifyPriceSet } }[];
+        };
+      },
+    ) => {
+      const refundTotal = Number(
+        refund.totalRefundedSet?.shopMoney?.amount ?? 0,
+      );
+      const refundShipping = (refund.refundShippingLines?.edges ?? []).reduce(
+        (s: number, edge: { node: { subtotalAmountSet: IShopifyPriceSet } }) =>
+          s + Number(edge.node.subtotalAmountSet?.shopMoney?.amount ?? 0),
+        0,
+      );
+      return sum + Math.max(refundTotal - refundShipping, 0);
+    },
+    0,
   );
 
   const data = {
@@ -80,6 +132,8 @@ const getOrderByID = async (
     orderNumber: Number(order.name.replace(/^#/, "")),
     spentAmount: Number(order.totalPriceSet.shopMoney.amount),
     refundAmount: Number(order.totalRefundedSet.shopMoney.amount),
+    refundedProductAmount,
+    subtotalAmount: Number(order.subtotalPriceSet.shopMoney.amount),
     netAmount: Number(order.netPaymentSet.shopMoney.amount),
     customerName: order.customer.displayName,
     customerEmail: order.customer.defaultEmailAddress?.emailAddress,
@@ -149,7 +203,7 @@ const updateOrderStatus = async (
   orderID: number,
   status: OrderStatus.Refunded | OrderStatus.Cancelled,
 ) => {
-  const ctx = "order.server.ts (updateOrderStatus)";
+  const ctx = "api/order.server.ts:updateOrderStatus";
   try {
     if (!context.shop) throw new HttpError("Unauthorized Access", 401);
     if (!orderID) throw new HttpError("Missing Order ID", 400);
@@ -160,171 +214,196 @@ const updateOrderStatus = async (
     });
 
     if (!result) {
-      // Not every order gets a row here — only ones that earned credit.
-      // A cancel/refund on an order that never qualified is expected,
-      // not an error.
+      log(
+        ctx,
+        "No credit-bearing order found for this ID — nothing to update",
+        {
+          shop: context.shop,
+          orderID,
+          skipped: true,
+        },
+      );
       return prepareSuccessResponse(
         { skipped: true },
         "No credit-bearing order found for this ID — nothing to update",
       );
     }
 
-    log(ctx, "Loaded orderAndPrize row", {
+    log(ctx, "Loaded OrderAndPrize record", {
+      shop: context.shop,
       orderID,
       status,
-      hasCampaign: !!result.campaign,
-      scopedLineItems: result.scopedLineItems,
-      remainingCredit: result.remainingCredit,
-      creditUsage: result.creditUsage,
+      currentRemainingCredit: result.remainingCredit,
+      currentOriginalCredit: result.originalCredit,
+      currentCreditUsage: result.creditUsage,
+      currentStatus: result.status,
+      campaignScopeType: result.campaign?.scopeType,
+      creditPerAmount: result.campaign?.creditPerAmount,
     });
 
     let remainingCredit = result.remainingCredit ?? 0;
     let newStatus: OrderStatus = status;
 
     if (status === OrderStatus.Cancelled) {
+      // Cancellation always zeroes credit outright — no partial-credit
+      // concept for a cancelled order, unlike a refund.
       remainingCredit = 0;
+      log(ctx, "Order cancelled, zeroing remainingCredit", {
+        shop: context.shop,
+        orderID,
+      });
     } else if (status === OrderStatus.Refunded) {
       const { campaign, creditUsage, scopedLineItems } = result;
 
-      if (campaign && campaign.scopeType === "ALL") {
-        // All products scoped — this correctly
-        // captures amount-based refunds too.
-        const responseOrder = await getOrderByID(context, Number(result.id));
-        const { refundAmount, spentAmount, netAmount } = responseOrder as IOrder;
-        log(ctx, "All-products scope, using order-level totals", { orderID, refundAmount, spentAmount, netAmount });
-        if (refundAmount < spentAmount) {
-          newStatus = OrderStatus.PartiallyRefunded;
-          const { creditPerAmount } = campaign;
-          const newCredit = Math.max(Math.floor(netAmount / creditPerAmount), 0);
-          remainingCredit = Math.max(newCredit - creditUsage, 0);
-        } else {
-          remainingCredit = 0;
-        }
-      }
-      else if (campaign && scopedLineItems) {
-        // Specific products/collections scoped — only quantity-based
-        // refundLineItems are matched. Amount-based refunds are
-        // intentionally ignored here since we can't tell what they
-        // came from; this is a documented limitation.
-        const responseOrder = await getOrderByID(context, Number(result.id));
-        const { refundedLineItems } = responseOrder as IOrder;
-
-        log(ctx, "Fetched order for refund recompute", {
+      if (!campaign) {
+        // No campaign on this row at all (e.g. the campaign was deleted
+        // after the order earned credit) — nothing to recompute against,
+        // so treat it the same as a full refund.
+        remainingCredit = 0;
+        log(ctx, "No campaign on this row, zeroing remainingCredit", {
+          shop: context.shop,
           orderID,
-          refundedLineItems,
         });
-
-        const refundedByLineItem = new Map<string, number>();
-        for (const r of refundedLineItems) {
-          refundedByLineItem.set(
-            r.lineItemID,
-            (refundedByLineItem.get(r.lineItemID) ?? 0) + r.refundedAmount,
-          );
-        }
-
-        log(ctx, "Built refundedByLineItem map", {
-          orderID,
-          entries: [...refundedByLineItem.entries()],
-        });
-
-        const remainingScopedAmount = (
-          scopedLineItems as unknown as IScopedLineItemSnapshot[]
-        ).reduce((sum, item) => {
-           const refunded = refundedByLineItem.get(item.lineItemID) ?? 0;
-
-           log(ctx, "Checking scoped line item", {
-            orderID,
-            lineItemID: item.lineItemID,
-            originalAmount: item.amount,
-            refundedAmount: refunded,
-            remainingForThisItem: Math.max(item.amount - refunded, 0),
-          });
-
-           return sum + Math.max(item.amount - refunded, 0);
-         }, 0);
-
-        log(ctx, "Computed remainingScopedAmount", {
-          orderID,
-          remainingScopedAmount,
-        });
-
-        if (remainingScopedAmount > 0) {
-          newStatus = OrderStatus.PartiallyRefunded;
-          const { creditPerAmount } = campaign;
-          const newCredit = Math.max(
-            Math.floor(remainingScopedAmount / creditPerAmount),
-            0,
-          );
-          remainingCredit = Math.max(newCredit - creditUsage, 0);
-
-          log(ctx, "Recomputed credit (partial refund path)", {
-            orderID,
-            creditPerAmount,
-            newCredit,
-            creditUsage,
-            remainingCredit,
-          });
-
-        } else {
-          remainingCredit = 0;
-          log(ctx, "remainingScopedAmount <= 0, zeroing credit", { orderID });
-        }
       } else {
-        // Legacy orders (placed before this feature): unchanged
-        log(ctx, "Falling into LEGACY refund branch (no scopedLineItems on row)", {
-          orderID,
-          hasCampaign: !!campaign,
-          scopedLineItems,
-        });
         const responseOrder = await getOrderByID(context, Number(result.id));
-        const { refundAmount, spentAmount, netAmount } = responseOrder as IOrder;
-        log(ctx, "Legacy branch order data", { orderID, refundAmount, spentAmount, netAmount });
+        if (!responseOrder) {
+          throw new Error("Failed to fetch order from Shopify");
+        }
 
-        if (campaign && refundAmount < spentAmount) {
-          newStatus = OrderStatus.PartiallyRefunded;
-          const { creditPerAmount } = campaign;
-          const newCredit = Math.max(Math.floor(netAmount / creditPerAmount), 0);
-          remainingCredit = Math.max(newCredit - creditUsage, 0);
+        const { refundAmount, spentAmount, refundedLineItems } =
+          responseOrder as IOrder;
+
+        // SPECIFIC scope with a scopedLineItems snapshot present means this
+        // order's credit was originally computed per-product, so refunds
+        // must also be matched per-product. 
+
+        // Everything else (ALL scope, or a legacy pre-scoping order with no 
+        // snapshot) uses order totals.
+        const isScoped = campaign.scopeType === "SPECIFIC" && !!scopedLineItems;
+
+        log(ctx, "Fetched order from Shopify for refund recompute", {
+          shop: context.shop,
+          orderID,
+          isScoped,
+          refundAmount,
+          spentAmount,
+        });
+
+        if (isScoped) {
+          const scopedSnapshot =
+            scopedLineItems as unknown as IScopedLineItemSnapshot[];
+
+          if (scopedSnapshot.length === 0) {
+            // Nothing was ever scoped-in for this order
+            remainingCredit = 0;
+            log(
+              ctx,
+              "Scoped order has an empty scopedLineItems snapshot, zeroing remainingCredit",
+              {
+                shop: context.shop,
+                orderID,
+              },
+            );
+          } else {
+            const scoped = computeScopedRefund(
+              scopedSnapshot,
+              refundedLineItems,
+              campaign.creditPerAmount,
+              creditUsage,
+            );
+
+            log(ctx, "Scoped refund recompute", {
+              shop: context.shop,
+              orderID,
+              ...scoped,
+              note: "refundedLineItems only reflects itemized refunds — amount-based refunds on scoped orders are not captured here.",
+            });
+
+            if (scoped.remainingScopedAmount > 0) {
+              newStatus = OrderStatus.PartiallyRefunded;
+              remainingCredit = scoped.remainingCredit;
+            } else {
+              remainingCredit = 0;
+            }
+          }
         } else {
-          remainingCredit = 0;
+          if (refundAmount < spentAmount) {
+            newStatus = OrderStatus.PartiallyRefunded;
+            const orderLevel = computeOrderLevelRefund(
+              responseOrder as IOrder,
+              campaign.creditPerAmount,
+              creditUsage,
+            );
+            remainingCredit = orderLevel.remainingCredit;
+
+            log(
+              ctx,
+              "Order-level refund recompute (ALL scope / legacy, product value only, shipping excluded)",
+              {
+                shop: context.shop,
+                orderID,
+                refundAmount,
+                spentAmount,
+                ...orderLevel,
+              },
+            );
+          } else {
+            // refundAmount >= spentAmount means this was a full refund —
+            // nothing left to credit for.
+            remainingCredit = 0;
+            log(ctx, "Full refund, zeroing remainingCredit", {
+              shop: context.shop,
+              orderID,
+              refundAmount,
+              spentAmount,
+            });
+          }
         }
       }
     }
-
-    log(ctx, "Final remainingCredit before DB write", { orderID, newStatus, remainingCredit });
 
     const updated = await db.orderAndPrize.updateMany({
       where: {
         id: orderID,
         shop: context.shop,
-
-        // 👇 prevent overwrite if already cancelled
-        NOT: {
-          status: OrderStatus.Cancelled,
-        },
+        NOT: { status: OrderStatus.Cancelled },
       },
-      data: {
-        remainingCredit,
-        status: newStatus,
-      },
+      data: { remainingCredit, status: newStatus },
     });
 
-    // ✅ If nothing updated → race condition avoided
+    log(ctx, "Updated OrderAndPrize row", {
+      shop: context.shop,
+      orderID,
+      updatedCount: updated.count,
+      remainingCredit,
+      newStatus,
+    });
+
     if (updated.count === 0) {
+      // Row existed but the update matched nothing because:
+      // Case 1: It was cancelled concurrently
+      // Case 2: Duplicate webhook delivery raced this one.
       const current = await db.orderAndPrize.findUnique({
         where: { id: orderID, shop: context.shop },
       });
 
-      return prepareSuccessResponse(
+      log(
+        ctx,
+        "Update matched 0 rows — likely concurrent update or cancellation, returning current state instead",
         {
-          remainingCredit: current?.remainingCredit,
-          status: current?.status,
+          shop: context.shop,
+          orderID,
+          currentRemainingCredit: current?.remainingCredit,
+          currentStatus: current?.status,
         },
+      );
+
+      return prepareSuccessResponse(
+        { remainingCredit: current?.remainingCredit, status: current?.status },
         "Skipped due to concurrent update",
       );
     }
 
-    // ✅ Fetch updated row (since updateMany doesn't return it)
     const updatedOrder = await db.orderAndPrize.findUnique({
       where: { id: orderID, shop: context.shop },
     });
@@ -343,12 +422,29 @@ const updateOrderStatus = async (
       },
       `Order ${message} successfully`,
     );
-  } catch (error) {
-    if (error instanceof HttpError) {
-      return prepareFailedResponse(error.message, null, error.status);
+  } catch (err) {
+    if (err instanceof HttpError) {
+      return prepareFailedResponse(err.message, null, err.status);
     }
-    return prepareFailedResponse(error, "Failed to update order status");
+    return prepareFailedResponse(err, "Failed to update order status");
   }
 };
 
-export { getOrderByID, addFreeProductsToOrder, getOrderByIDCached, updateOrderStatus };
+const getOrderLineItemsByID = async (
+  admin: AdminApiContext,
+  orderGID: string,
+): Promise<OrderLineItemNode[]> => {
+  const response = await admin.graphql(GER_ORDER_LINE_ITEMS, {
+    variables: { id: orderGID },
+  });
+  const body: GetOrderLineItemsResponse = await response.json();
+  return body.data?.order?.lineItems?.edges?.map((e) => e.node) ?? [];
+};
+
+export {
+  getOrderByID,
+  addFreeProductsToOrder,
+  getOrderByIDCached,
+  updateOrderStatus,
+  getOrderLineItemsByID,
+};

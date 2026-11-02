@@ -33,7 +33,19 @@ const OrderTableSkeleton = () => {
             />
           </s-table-cell>
 
-          {/* Spent Amount (numeric, right-aligned) */}
+          {/* Total Amount (numeric, right-aligned) */}
+          <s-table-cell>
+            <s-stack direction="inline" justifyContent="end">
+              <s-box
+                background="subdued"
+                borderRadius="small-100"
+                blockSize="16px"
+                inlineSize="40%"
+              />
+            </s-stack>
+          </s-table-cell>
+
+          {/* Subtotal Amount (numeric, right-aligned) */}
           <s-table-cell>
             <s-stack direction="inline" justifyContent="end">
               <s-box
@@ -56,6 +68,18 @@ const OrderTableSkeleton = () => {
               />
             </s-stack>
           </s-table-cell>
+
+          {/* Amount Charged (numeric, right-aligned) */}
+          {/* <s-table-cell>
+            <s-stack direction="inline" justifyContent="end">
+              <s-box
+                background="subdued"
+                borderRadius="small-100"
+                blockSize="16px"
+                inlineSize="40%"
+              />
+            </s-stack>
+          </s-table-cell> */}
 
           {/* Prizes Won */}
           <s-table-cell>

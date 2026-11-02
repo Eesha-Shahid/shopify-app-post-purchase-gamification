@@ -7,11 +7,16 @@ import { error } from "app/utils/logger";
 const initializeWebhooks = async (admin: AdminApiContext) => {
   const ctx = "webhooks.server.ts";
   try {
-    const [createResponse, cancelResponse, refundResponse] = await resolveAll([
+    const [createResponse, editResponse, cancelResponse, refundResponse] = await resolveAll([
       createWebhookSubscription(
         admin,
         WebhookSubscriptionTopic.ORDERS_CREATE,
         "orders/create",
+      ),
+      createWebhookSubscription(
+        admin, 
+        WebhookSubscriptionTopic.ORDERS_EDITED,
+        "orders/edited"
       ),
       createWebhookSubscription(
         admin,
@@ -22,11 +27,14 @@ const initializeWebhooks = async (admin: AdminApiContext) => {
         admin,
         WebhookSubscriptionTopic.REFUNDS_CREATE,
         "refunds/create",
-      ),
+      )
     ]);
 
     if (createResponse.error) {
       throw new Error(createResponse.error);
+    }
+    if (editResponse.error) {
+      throw new Error(editResponse.error);
     }
     if (cancelResponse.error) {
       throw new Error(cancelResponse.error);

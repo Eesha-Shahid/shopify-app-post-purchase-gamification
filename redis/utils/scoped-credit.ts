@@ -1,4 +1,4 @@
-import { IOrderLineItem, IScopedResource } from "app/definitions/types";
+import { IOrder, IOrderLineItem, IOrderRefundedLineItem, IScopedResource } from "app/definitions/types";
 export interface IScopedLineItemSnapshot {
   lineItemID: string;
   productID: string;
@@ -64,4 +64,46 @@ export function calculateScopedSpentAmount(
     (sum, item) => sum + item.amount,
     0,
   );
+}
+
+export function computeOrderLevelRefund(
+  responseOrder: IOrder,
+  creditPerAmount: number,
+  creditUsage: number,
+): { netProductAmount: number; newCredit: number; remainingCredit: number } {
+  const { subtotalAmount, refundedProductAmount } = responseOrder;
+
+  const netProductAmount = Math.max(subtotalAmount - refundedProductAmount, 0);
+  const newCredit = Math.max(Math.floor(netProductAmount / creditPerAmount), 0);
+  const remainingCredit = Math.max(newCredit - creditUsage, 0);
+
+  return { netProductAmount, newCredit, remainingCredit };
+}
+
+export function computeScopedRefund(
+  scopedLineItems: IScopedLineItemSnapshot[],
+  refundedLineItems: IOrderRefundedLineItem[],
+  creditPerAmount: number,
+  creditUsage: number,
+): { remainingScopedAmount: number; newCredit: number; remainingCredit: number } {
+  const refundedByLineItem = new Map<string, number>();
+  for (const r of refundedLineItems ?? []) {
+    refundedByLineItem.set(
+      r.lineItemID,
+      (refundedByLineItem.get(r.lineItemID) ?? 0) + r.refundedAmount,
+    );
+  }
+
+  const remainingScopedAmount = scopedLineItems.reduce((sum, item) => {
+    const refunded = refundedByLineItem.get(item.lineItemID) ?? 0;
+    return sum + Math.max(item.amount - refunded, 0);
+  }, 0);
+
+  const newCredit = Math.max(
+    Math.floor(remainingScopedAmount / creditPerAmount),
+    0,
+  );
+  const remainingCredit = Math.max(newCredit - creditUsage, 0);
+
+  return { remainingScopedAmount, newCredit, remainingCredit };
 }
