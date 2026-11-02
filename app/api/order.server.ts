@@ -32,11 +32,28 @@ const getOrderByID = async (
       throw new HttpError("Invalid or deleted Order ID", 400);
     }
 
+    const refundedLineItems = (order.refunds ?? []).flatMap((refund: any) =>
+      (refund.refundLineItems?.edges ?? []).map((edge: any) => ({
+        lineItemID: edge.node.lineItem.id,
+        refundedAmount: Number(edge.node.subtotalSet.shopMoney.amount),
+      })),
+    );
+
+    const refundedProductAmount = (refundedLineItems ?? []).reduce(
+      (sum, r) => sum + r.refundedAmount,
+      0,
+    );
+    const netProductCost = Math.max(
+     Number(order.subtotalPriceSet.shopMoney.amount) - refundedProductAmount,
+     0,
+   );
+
     const data = {
       id: order.id,
       orderNumber: Number(order.name.replace(/^#/, "")),
       spentAmount: Number(order.totalPriceSet.shopMoney.amount),
       refundAmount: Number(order.totalRefundedSet.shopMoney.amount),
+      subtotalAmount: netProductCost,
       netAmount: Number(order.netPaymentSet.shopMoney.amount),
       customerName: order.customer.displayName,
       customerEmail: order.customer.defaultEmailAddress?.emailAddress,

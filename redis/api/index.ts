@@ -2,6 +2,7 @@ import {
   getOrderByID,
   getOrderByIDCached,
   addFreeProductsToOrder,
+  getOrderLineItemsByID,
 } from "./shopify/order.server";
 
 import {
@@ -24,6 +25,7 @@ import {
 import {
   createOrderAndPrize,
   createInternalTestOrder,
+  createOrderAndPrizeFallback,
 } from "./shopify/order-and-prize.server";
 
 import { addPrizeNoteToOrder } from "./shopify/prize.server";
@@ -33,6 +35,7 @@ export {
   getOrderByID,
   getOrderByIDCached,
   addFreeProductsToOrder,
+  getOrderLineItemsByID,
 
   // Prize
   addPrizeNoteToOrder,
@@ -43,6 +46,7 @@ export {
 
   // Order And Prize
   createOrderAndPrize,
+  createOrderAndPrizeFallback,
   createInternalTestOrder,
 
   // Campaign
