@@ -34,7 +34,8 @@ import {
   getShopFonts,
   setAppBackendUrlMetafield,
   getCurrentThemeId,
-  isDevelopmentStore
+  isDevelopmentStore,
+  getUsageRecordAmounts
 } from "./shopify/shopify.server";
 
 import {
@@ -127,6 +128,7 @@ export {
   setAppBackendUrlMetafield,
   getCurrentThemeId,
   isDevelopmentStore,
+  getUsageRecordAmounts,
 
   // Widget
   getWidgetSettings,

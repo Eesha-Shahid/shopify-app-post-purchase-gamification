@@ -1,0 +1,353 @@
+import { Worker } from "bullmq";
+import { unauthenticated } from "app/shopify.server";
+import prisma from "app/db.server";
+import { error, log } from "app/utils/logger";
+import { getOrderAndPrizeByID } from "app/api";
+import { redis } from "redis/client";
+import { QUEUE_SUFFIX } from "redis/queue-env";
+import { appUsageRecordCreate, createOrderAndPrizeFallback, getOrderLineItemsByID, resolveUsageLineItem } from "redis/api";
+import { OrderEditJobData } from "redis/types";
+import {
+  getScopedLineItems,
+  calculateScopedSpentAmount,
+  IScopedLineItemSnapshot,
+} from "redis/utils/scoped-credit";
+import {
+  calculateNetAmount,
+  toIOrderLineItem,
+} from "redis/utils/order-line-items";
+import { resolveAll } from "redis/utils";
+
+export const orderEditWorker = new Worker<OrderEditJobData>(
+  `order-edit${QUEUE_SUFFIX}`,
+  async (job) => {
+    const ctx = "worker/order-edit.worker.ts";
+    const {
+      shop,
+      orderID,
+      editID,
+      appID,
+      addedLineItemIDs,
+      removedLineItemIDs,
+    } = job.data;
+
+    log(ctx, "Processing order edit job", { shop, orderID, editID, appID });
+
+    const { admin, session } = await unauthenticated.admin(shop);
+
+    // Step 1 - Fetch the order’s current state
+    const orderGID = `gid://shopify/Order/${orderID}`;
+    const allLineItems = await getOrderLineItemsByID(admin, orderGID);
+
+    if (allLineItems.length === 0) {
+      error(ctx, "Order not found or has no line items via GraphQL", {
+        shop,
+        orderID,
+        editID,
+      });
+      return { error: "order_not_found" };
+    }
+
+    log(ctx, "All line items on order (for removal-amount lookup)", {
+      shop,
+      orderID,
+      editID,
+      items: allLineItems.map((i) => ({
+        lineItemID: i.id,
+        title: i.title,
+        quantity: i.quantity,
+        currentQuantity: i.currentQuantity,
+        originalAmount: Number(i.originalTotalSet?.shopMoney?.amount ?? 0),
+        discountedAmount: calculateNetAmount(i),
+      })),
+    });
+
+    // Step 2 - Figure out what changed in this edit
+    const addedGIDs = new Set(
+      addedLineItemIDs.map((id) => `gid://shopify/LineItem/${id}`),
+    );
+    const removedGIDs = new Set(
+      (removedLineItemIDs ?? []).map((id) => `gid://shopify/LineItem/${id}`),
+    );
+
+    const addedItems = allLineItems.filter((item) => addedGIDs.has(item.id));
+    const removedItems = allLineItems.filter((item) =>
+      removedGIDs.has(item.id),
+    );
+
+    // Meaning nothing changed
+    if (addedItems.length === 0 && removedItems.length === 0) {
+      log(
+        ctx,
+        "Neither added nor removed line item IDs found on order, skipping",
+        {
+          shop,
+          orderID,
+          editID,
+          addedLineItemIDs,
+          removedLineItemIDs,
+        },
+      );
+      return { skipped: true };
+    }
+
+    // Used for the usage-fee charge below (billed once per edit, on the
+    // incremental amount, since the original order amount was already
+    // billed at order-creation time). NOT used for credit calculation —
+    // see combinedAmount below for that.
+    const creditableAdded = addedItems.filter(
+      (item) => calculateNetAmount(item) > 0,
+    );
+
+    // Step 3 - Load the existing credit record for this order
+    const orderAndPrizeResponse = await getOrderAndPrizeByID(
+      shop,
+      Number(orderID),
+    );
+    const orderAndPrizeResult = await orderAndPrizeResponse.json();
+
+    if (orderAndPrizeResult.error) {
+      if (orderAndPrizeResponse.status === 404) {
+        log(
+          ctx,
+          "No existing OrderAndPrize record — order may not have qualified for credit at creation. Attempting fallback creation from the order's current (post-edit) state.",
+          { shop, orderID, editID },
+        );
+        return await createOrderAndPrizeFallback({
+          shop,
+          orderID,
+          editID,
+          admin,
+          accessToken: session.accessToken!,
+          orderGID,
+          allLineItems,
+        });
+      } else {
+        error(ctx, orderAndPrizeResult.error);
+        throw new Error(orderAndPrizeResult.error);
+      }
+    }
+
+    if (!orderAndPrizeResult.data) {
+      error(ctx, "OrderAndPrize response missing data", { shop, orderID });
+      return { error: "no_order_and_prize_record" };
+    }
+
+    const {
+      id: orderAndPrizeID,
+      campaign,
+      originalCredit,
+      creditUsage,
+      remainingCredit,
+    } = orderAndPrizeResult.data;
+
+    // Step 4 - Recalculate credit from the full current order
+    const activeLineItems = allLineItems.filter(
+      (item) => item.currentQuantity > 0,
+    );
+
+    let combinedAmount: number;
+    let updatedScopedLineItems: IScopedLineItemSnapshot[] | undefined;
+
+    // If scope = ALL PRODUCTS
+    if (campaign.scopeType === "ALL") {
+      combinedAmount = activeLineItems.reduce(
+        (sum, i) => sum + calculateNetAmount(i),
+        0,
+      );
+
+      log(ctx, "ALL scope — combined order total after edit", {
+        shop,
+        orderID,
+        editID,
+        combinedAmount,
+      });
+    } else {
+      const activeForMatching = activeLineItems.map((i) =>
+        toIOrderLineItem(i, calculateNetAmount(i)),
+      );
+
+      combinedAmount = calculateScopedSpentAmount(
+        activeForMatching,
+        campaign.scopeType,
+        campaign.scopedResources,
+      );
+
+      // Snapshot = exactly the scoped items currently active on the order,
+      // recomputed fresh each edit rather than merged incrementally, so it
+      // can't drift out of sync across multiple edits.
+      updatedScopedLineItems = getScopedLineItems(
+        activeForMatching,
+        campaign.scopeType,
+        campaign.scopedResources,
+      );
+
+      log(ctx, "SPECIFIC scope — combined scoped total after edit", {
+        shop,
+        orderID,
+        editID,
+        combinedAmount,
+        scopedItems: updatedScopedLineItems,
+      });
+    }
+
+    const newCreditTotal = Math.floor(
+      combinedAmount / campaign.creditPerAmount,
+    );
+    const creditDelta = newCreditTotal - originalCredit;
+
+    // No change in credit after recomputing combined total
+    if (creditDelta === 0) {
+      log(ctx, "No change in credit after recomputing combined total", {
+        shop,
+        orderID,
+        editID,
+        combinedAmount,
+        originalCredit,
+      });
+      return { skipped: true, reason: "no_credit_change" };
+    }
+
+    const updatedOriginalCredit = Math.max(originalCredit + creditDelta, 0);
+    const updatedRemainingCredit = Math.max(
+      updatedOriginalCredit - creditUsage,
+      0,
+    );
+
+    log(ctx, "Recomputed credit after order edit", {
+      shop,
+      orderID,
+      editID,
+      combinedAmount,
+      creditDelta,
+      previousOriginalCredit: originalCredit,
+      updatedOriginalCredit,
+      previousRemainingCredit: remainingCredit,
+      updatedRemainingCredit,
+    });
+
+    // Step 5 - Charge the usage fee for the upsell
+    const existingEditCharges: Array<{ editID: string; shopifyChargeId: string }> =
+      (orderAndPrizeResult.data.editUsageCharges as any) ?? [];
+
+    const alreadyChargedForThisEdit = existingEditCharges.some(
+      (c) => c.editID === editID,
+    );
+
+    let updatedEditCharges = existingEditCharges;
+
+    if (creditDelta > 0 && !alreadyChargedForThisEdit) {
+      const sum = (moneys: { amount: string }[]) =>
+        moneys.reduce((total, m) => total + Number(m.amount), 0);
+
+      const addedShopMoney = creditableAdded.map(
+        (i) => i.discountedTotalSet.shopMoney,
+      );
+      const addedPresentmentMoney = creditableAdded.map(
+        (i) => i.discountedTotalSet.presentmentMoney,
+      );
+      const removedShopMoney = removedItems.map(
+        (i) => i.originalTotalSet.shopMoney,
+      );
+      const removedPresentmentMoney = removedItems.map(
+        (i) => i.originalTotalSet.presentmentMoney,
+      );
+
+      const netShopAmount = sum(addedShopMoney) - sum(removedShopMoney);
+      const netPresentmentAmount =
+        sum(addedPresentmentMoney) - sum(removedPresentmentMoney);
+      const shopCurrencyCode =
+        addedShopMoney[0]?.currencyCode ?? removedShopMoney[0]?.currencyCode;
+      const presentmentCurrencyCode =
+        addedPresentmentMoney[0]?.currencyCode ??
+        removedPresentmentMoney[0]?.currencyCode;
+
+      if (netShopAmount > 0 && shopCurrencyCode && presentmentCurrencyCode) {
+        const context = { shop, accessToken: session.accessToken! };
+        const [resolveResponse] = await resolveAll([
+          resolveUsageLineItem(context),
+        ]);
+
+        if (resolveResponse.error || !resolveResponse.data) {
+          error(ctx, "No active usage subscription at upsell-charge time", {
+            shop,
+            orderID,
+            editID,
+            error: resolveResponse.error ?? "no usage line item",
+          });
+        } else {
+          const usageLineItem = resolveResponse.data;
+          const [chargeResponse] = await resolveAll([
+            appUsageRecordCreate(
+              context,
+              {
+                id: usageLineItem.id,
+                currencyCode:
+                  usageLineItem.plan.pricingDetails.cappedAmount.currencyCode,
+              },
+              {
+                shopMoney: {
+                  amount: netShopAmount.toFixed(2),
+                  currencyCode: shopCurrencyCode,
+                },
+                presentmentMoney: {
+                  amount: netPresentmentAmount.toFixed(2),
+                  currencyCode: presentmentCurrencyCode,
+                },
+              },
+              `[Order #${orderID} edit ${editID}] Upsell credit fee - 1.9% of ${netShopAmount.toFixed(2)} ${shopCurrencyCode}`,
+            ),
+          ]);
+
+          if (chargeResponse.error) {
+            // Nothing persisted yet — safe for BullMQ to retry the whole job.
+            throw new Error(
+              `Upsell usage charge failed: ${chargeResponse.error}`,
+            );
+          }
+
+          updatedEditCharges = [
+            ...existingEditCharges,
+            { editID, shopifyChargeId: chargeResponse.data },
+          ];
+          log(ctx, "Upsell usage charge created", {
+            shop,
+            orderID,
+            editID,
+            shopifyChargeId: chargeResponse.data,
+            netShopAmount,
+          });
+        }
+      }
+    } else if (alreadyChargedForThisEdit) {
+      log(ctx, "Upsell already charged for this edit, skipping charge", {
+        shop,
+        orderID,
+        editID,
+      });
+    }
+
+    // Step 6 - Persist everything in one write
+    await prisma.orderAndPrize.update({
+      where: { id: orderAndPrizeID },
+      data: {
+        originalCredit: updatedOriginalCredit,
+        remainingCredit: updatedRemainingCredit,
+        editUsageCharges: updatedEditCharges,
+        ...(updatedScopedLineItems !== undefined
+          ? { scopedLineItems: updatedScopedLineItems as any }
+          : {}),
+      },
+    });
+
+    log(ctx, "Order credit updated after order edit", {
+      shop,
+      orderID,
+      editID,
+      updatedRemainingCredit,
+    });
+
+    return { updatedOriginalCredit, updatedRemainingCredit };
+  },
+  { connection: redis, concurrency: 5 },
+);
