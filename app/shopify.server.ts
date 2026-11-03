@@ -17,7 +17,7 @@ import { resolveAll } from "./utils";
 import { EmailJobData } from "redis/types";
 import { emailQueue } from "redis/queue";
 import { addContactToAudience } from "redis/api/resend/resend-audience.server";
-import { error } from "./utils/logger";
+import { error, log } from "./utils/logger";
 
 const shopify = shopifyApp({
   apiKey: process.env.SHOPIFY_API_KEY,
@@ -81,10 +81,12 @@ const shopify = shopifyApp({
       try {
         const [shop] = await resolveAll([getShopDetails(admin)]);
         const shopData = shop.data ?? null;
+        log(ctx, `Fetched shop details for ${session.shop}: ${JSON.stringify(shopData)}`);
 
         const email = shopData?.email ?? shopData?.contactEmail ?? null;
         const firstName = shopData?.billingAddress?.firstName ?? null;
         const lastName = shopData?.billingAddress?.lastName ?? null;
+        log(ctx, `Shop details for ${session.shop}: email=${email}, firstName=${firstName}, lastName=${lastName}`);
 
         let claimedInstall = false;
 
@@ -94,6 +96,7 @@ const shopify = shopifyApp({
           await prisma.shopInstall.create({
             data: { shop: session.shop, email, firstName, lastName },
           });
+          log(ctx, `Created new ShopInstall row for ${session.shop}`);
           claimedInstall = true;
         } catch (err: any) {
           if (err?.code !== "P2002") throw err; // not a duplicate-row error — rethrow
@@ -101,6 +104,7 @@ const shopify = shopifyApp({
           // Row already exists. Only a genuine reinstall (previously uninstalled)
           // should re-trigger the welcome flow — claim it atomically so a second
           // concurrent afterAuth call for the same reinstall can't double-send.
+          log(ctx, `ShopInstall row already exists for ${session.shop}, checking if it's a reinstall`);
           const claimed = await prisma.shopInstall.updateMany({
             where: { shop: session.shop, uninstalledAt: { not: null } },
             data: {
@@ -112,15 +116,18 @@ const shopify = shopifyApp({
             },
           });
           claimedInstall = claimed.count === 1;
+          log(ctx, `Reinstall check for ${session.shop}: claimedInstall=${claimedInstall}`);
         }
 
         if (claimedInstall && email) {
+          log(ctx, `Adding ${email} to Resend audience for ${session.shop}`);
           await addContactToAudience(process.env.RESEND_WELCOME_AUDIENCE_ID!, {
             email,
             firstName: firstName ?? undefined,
             lastName: lastName ?? undefined,
           });
 
+          log(ctx, `Adding email job for ${session.shop}`);
           await emailQueue.add("app-welcome", {
             type: "app-welcome",
             recipient: { name: firstName ?? "there", email },

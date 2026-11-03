@@ -4,12 +4,14 @@ import db from "../db.server";
 import { methodNotAllowed } from "app/utils/method-not-allowed.server";
 import { emailQueue } from "redis/queue";
 import { EmailJobData } from "redis/types";
-import { addContactToAudience, sendResendEvent } from "redis/api/resend/resend-audience.server";
+import { sendResendEvent } from "redis/api/resend/resend-audience.server";
+import { log } from "app/utils/logger";
 
 export const loader = ({ request }: LoaderFunctionArgs) =>
   methodNotAllowed(request, ["POST"]);
 
 export const action = async ({ request }: ActionFunctionArgs) => {
+  const ctx = "webhooks.app.uninstalled";
   const { shop, session, topic } = await authenticate.webhook(request);
 
   console.log(`Received ${topic} webhook for ${shop}`);
@@ -18,6 +20,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   // been uninstalled. If this webhook already ran, the session may have
   // been deleted previously.
   if (session) {
+    log(ctx, `Deleting ${session.id} session for ${shop}`);
     await db.session.deleteMany({ where: { shop } });
   }
 
@@ -28,6 +31,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     where: { shop, uninstalledAt: null },
     data: { uninstalledAt: new Date() },
   });
+  log(ctx, `Claimed ${claimed.count} ShopInstall rows for ${shop}`);
 
   if (claimed.count === 0) {
     // No ShopInstall row yet (legacy shop pre-dating this feature), or
@@ -37,6 +41,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       update: {},
       create: { shop, uninstalledAt: new Date() },
     });
+    log(ctx, `Upserted ShopInstall row for ${shop}`);
     return new Response();
   }
 
@@ -44,16 +49,20 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const email = existing?.email ?? null;
   const firstName = existing?.firstName ?? undefined;
   const lastName = existing?.lastName ?? undefined;
+  log(ctx, `Existing ShopInstall row for ${shop}: email=${email}, firstName=${firstName}, lastName=${lastName}`);
 
   if (email) {
-    await addContactToAudience(process.env.RESEND_CHURNED_AUDIENCE_ID!, {
-      email,
-      firstName,
-      lastName,
-    });
+    // log(ctx, `Adding ${tempEmail} to Resend audience for ${shop}`);
+    // await addContactToAudience(process.env.RESEND_CHURNED_AUDIENCE_ID!, {
+    //   email: tempEmail,
+    //   firstName,
+    //   lastName,
+    // });
 
+    log(ctx, `Sending shop_uninstalled event to Resend for ${shop}`);
     await sendResendEvent("shop_uninstalled", { email, shop, firstName });
 
+    log(ctx, `Adding email job for ${shop}`);
     await emailQueue.add("app-goodbye", {
       type: "app-goodbye",
       recipient: { name: firstName ?? "there", email },
