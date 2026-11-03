@@ -5,6 +5,8 @@ import { generateCustomPrizeEmail } from "./templates/custom-prize";
 import { generateDiscountCodeEmail } from "./templates/discount-code";
 import { generateSupportRequestEmail } from "./templates/support-request";
 import { generateGamificationLinkEmail } from "./templates/gamification-campaign-link";
+import { generateGoodbyeEmail } from "./templates/goodbye";
+import { generateWelcomeEmail } from "./templates/welcome";
 import {
   resolveAll,
   prepareFailedResponse,
@@ -164,9 +166,55 @@ const sendCustomPrizeMessage = async ({
   }
 };
 
+const sendWelcomeEmail = async ({
+  recipient,
+  shop,
+}: {
+  recipient: Recipient;
+  shop: string;
+}) => {
+  try {
+    const [response] = await resolveAll([
+      sendEmail({
+        to: recipient.email,
+        subject: "Welcome to ShopXR Gamification!",
+        html: generateWelcomeEmail(recipient.name, shop),
+      }),
+    ]);
+    if (response.error) throw new Error(response.error);
+    return prepareSuccessResponse(null, "Welcome Email Sent Successfully");
+  } catch (error) {
+    return prepareFailedResponse(error, "Failed to Send Welcome Email");
+  }
+};
+
+const sendGoodbyeEmail = async ({
+  recipient,
+  shop,
+}: {
+  recipient: Recipient;
+  shop: string;
+}) => {
+  try {
+    const [response] = await resolveAll([
+      sendEmail({
+        to: recipient.email,
+        subject: "Sorry to see you go",
+        html: generateGoodbyeEmail(recipient.name, shop),
+      }),
+    ]);
+    if (response.error) throw new Error(response.error);
+    return prepareSuccessResponse(null, "Goodbye Email Sent Successfully");
+  } catch (error) {
+    return prepareFailedResponse(error, "Failed to Send Goodbye Email");
+  }
+};
+
 export {
   sendGamificationCampaignLink,
   sendDiscountCode,
   sendSupportRequest,
   sendCustomPrizeMessage,
+  sendWelcomeEmail,
+  sendGoodbyeEmail,
 };
