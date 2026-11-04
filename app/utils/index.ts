@@ -380,3 +380,7 @@ export async function mapWithConcurrency<T, R>(
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
   return results;
 }
+
+export function resolveEmailRecipient(shopOwnerEmail: string): string {
+  return process.env.TEST_EMAIL_OVERRIDE || shopOwnerEmail;
+}

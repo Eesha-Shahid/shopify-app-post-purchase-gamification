@@ -13,7 +13,7 @@ import {
   initializeWebhooks,
   setAppBackendUrlMetafield,
 } from "./api";
-import { resolveAll } from "./utils";
+import { resolveAll, resolveEmailRecipient } from "./utils";
 import { EmailJobData } from "redis/types";
 import { emailQueue } from "redis/queue";
 import { addContactToAudience } from "redis/api/resend/resend-audience.server";
@@ -120,9 +120,11 @@ const shopify = shopifyApp({
         }
 
         if (claimedInstall && email) {
-          log(ctx, `Adding ${email} to Resend audience for ${session.shop}`);
+          const recipientEmail = resolveEmailRecipient(email);
+          log(ctx, `Adding ${recipientEmail} to Resend audience for ${session.shop}`);
+
           await addContactToAudience(process.env.RESEND_WELCOME_AUDIENCE_ID!, {
-            email,
+            email: recipientEmail,
             firstName: firstName ?? undefined,
             lastName: lastName ?? undefined,
           });
@@ -130,7 +132,7 @@ const shopify = shopifyApp({
           log(ctx, `Adding email job for ${session.shop}`);
           await emailQueue.add("app-welcome", {
             type: "app-welcome",
-            recipient: { name: firstName ?? "there", email },
+            recipient: { name: firstName ?? "there", email: recipientEmail },
             shop: session.shop,
           } as EmailJobData);
         }
