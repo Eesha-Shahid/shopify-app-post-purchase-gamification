@@ -397,3 +397,7 @@ export function toNumericThemeId(id: string | null | undefined): string | null {
   const parts = id.split("/");
   return parts[parts.length - 1];
 }
+
+export function resolveEmailRecipient(shopOwnerEmail: string): string {
+  return process.env.TEST_EMAIL_OVERRIDE || shopOwnerEmail;
+}
