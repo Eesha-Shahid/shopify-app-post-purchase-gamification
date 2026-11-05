@@ -34,7 +34,8 @@ import {
   getShopFonts,
   setAppBackendUrlMetafield,
   getCurrentThemeId,
-  isDevelopmentStore
+  isDevelopmentStore,
+  getUsageRecordAmounts
 } from "./shopify/shopify.server";
 
 import {
@@ -61,6 +62,7 @@ import { deleteFiles, uploadFile } from "./file.server";
 import { getPrizeByID, getPrizesByCampaignID } from "./prize.server";
 import { initializeWebhooks } from "./webhooks.server";
 import { calculateScopedCartProgress, getProductCollectionMap } from "./cart-progress.server";
+import { getThemeCompatibility, upsertThemeCompatibility } from "./theme-compatibility.server";
 
 export {
   // Product
@@ -126,6 +128,7 @@ export {
   setAppBackendUrlMetafield,
   getCurrentThemeId,
   isDevelopmentStore,
+  getUsageRecordAmounts,
 
   // Widget
   getWidgetSettings,
@@ -134,5 +137,9 @@ export {
 
   // Cart Progress
   getProductCollectionMap,
-  calculateScopedCartProgress
+  calculateScopedCartProgress,
+
+  // Theme
+  getThemeCompatibility,
+  upsertThemeCompatibility
 };

@@ -1,10 +1,13 @@
 import { Redis } from "ioredis";
 
-const createRedisClient = () =>
-  new Redis(process.env.REDIS_URL!, {
+const createRedisClient = () => {
+  const url = process.env.REDIS_URL!;
+  console.log("[redis] connecting to:", url.replace(/:[^:@]+@/, ":****@")); // mask password
+  return new Redis(url, {
     maxRetriesPerRequest: null,
-    tls: process.env.REDIS_URL?.startsWith("rediss://") ? {} : undefined,
+    tls: url.startsWith("rediss://") ? {} : undefined,
   });
+};
 
 let redis: Redis;
 

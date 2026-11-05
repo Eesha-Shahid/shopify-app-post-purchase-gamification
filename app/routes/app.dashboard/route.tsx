@@ -4,13 +4,14 @@ import { DateRange } from "app/components/common/DateRangePicker";
 import { IRootData } from "../app";
 import { authenticate } from "app/shopify.server";
 import { METRIC_CONFIG } from "app/constants";
-import { resolveAll } from "app/utils";
+import { resolveAll, toNumericThemeId } from "app/utils";
 import { getMonthStart, getShopLocalDateTimeStrings } from "app/utils/date";
 import {
   getCurrentThemeId,
   getDashboardMetrics,
   getGamificationCampaigns,
   getShopDetails,
+  getThemeCompatibility,
   isDevelopmentStore,
 } from "app/api";
 import {
@@ -86,7 +87,10 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     if (shop.error) throw new Error(shop.error);
     const ianaTz = shop.data?.ianaTimezone;
 
-    const currentThemeId = await getCurrentThemeId(admin);
+    const currentThemeId = toNumericThemeId(await getCurrentThemeId(admin));
+    const themeCompatibility = currentThemeId
+      ? await getThemeCompatibility(session.shop, currentThemeId)
+      : null;
 
     const [campaigns] = await resolveAll([
       getGamificationCampaigns(session.shop, ianaTz),
@@ -101,7 +105,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         themeEditorUrl,
         cartThemeEditorUrl,
         checkoutEditorUrl,
-        currentThemeId
+        currentThemeId,
+        themeCompatibility,
       };
     }
 
@@ -116,7 +121,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         themeEditorUrl,
         cartThemeEditorUrl,
         checkoutEditorUrl,
-        currentThemeId
+        currentThemeId,
+        themeCompatibility
       };
     }
 
@@ -146,7 +152,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       themeEditorUrl,
       cartThemeEditorUrl,
       checkoutEditorUrl,
-      currentThemeId
+      currentThemeId,
+      themeCompatibility
     };
   } catch (error) {
     console.log({ error })
@@ -158,6 +165,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       cartThemeEditorUrl: "",
       checkoutEditorUrl: "",
       currentThemeId: "",
+      themeCompatibility: null,
       error: error instanceof Error ? error.message : String(error),
     };
   }
@@ -183,6 +191,7 @@ export default function Dashboard() {
     cartThemeEditorUrl: string;
     checkoutEditorUrl: string;
     currentThemeId: string | null;
+    themeCompatibility: { status: string; themeId: string | null; themeName: string | null } | null;
   }>();
   const {
     metrics = null,
@@ -191,11 +200,8 @@ export default function Dashboard() {
     cartThemeEditorUrl = "",
     checkoutEditorUrl = "",
     currentThemeId = null,
+    themeCompatibility = null
   } = loaderData ?? {};
-
-  useEffect(() => {
-    console.log({ loaderData });
-  }, [loaderData])
 
   const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
   const [activeDateRange, setActiveDateRange] = useState<DateRange>({
@@ -343,6 +349,7 @@ export default function Dashboard() {
               cartThemeEditorUrl={cartThemeEditorUrl}
               checkoutEditorUrl={checkoutEditorUrl}
               currentThemeId={currentThemeId}
+              themeCompatibility={themeCompatibility}
             />
 
             <WelcomeMessage
@@ -369,6 +376,7 @@ export default function Dashboard() {
             cartThemeEditorUrl={cartThemeEditorUrl}
             checkoutEditorUrl={checkoutEditorUrl}
             currentThemeId={currentThemeId}
+            themeCompatibility={themeCompatibility}
           />
 
           <s-stack direction="inline" gap="small" alignItems="center">
