@@ -559,7 +559,7 @@ const updateOrderStatus = async (
         }
 
         await appCreditCreate(
-          context.shop,
+          context,
           `Refund credit for order ${orderID}${conversionNote}`,
           creditAmount,
           usageLineItemCurrencyCode,
