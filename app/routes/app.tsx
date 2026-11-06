@@ -12,12 +12,17 @@ import {
   useLocation,
   isRouteErrorResponse,
   useMatches,
+  useFetcher,
 } from "react-router";
 
 // Types
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Route } from "./+types/route";
 import { PlanType } from "app/constants/enums";
+import { CHAT_ICON_URL, TUTORIAL_ICON_URL, WHATSAPP_URL } from "app/constants/onboarding";
+import { useEffect } from "react";
+import db from "app/db.server";
+import GetStartedModal from "app/components/common/GetStartedModal";
 
 export type IRootData = {
   hasUsageSubscription: boolean;
@@ -26,7 +31,7 @@ export type IRootData = {
 };
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { admin, billing } = await authenticate.admin(request);
+  const { admin, billing, session } = await authenticate.admin(request);
   const isTest = await isDevelopmentStore(admin);
   
   const { hasActivePayment } = await billing.check({
@@ -45,19 +50,41 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const [shop] = await resolveAll([getShopDetails(admin)]);
   if (shop.error) throw new Error(shop.error);
 
+  const shopRecord = await db.shop.findUnique({
+    where: { domain: session.shop },
+  });
+
   return {
     apiKey: process.env.SHOPIFY_API_KEY || "",
     hasUsageSubscription: hasActivePayment,
+    hasSeenWelcomePopup: shopRecord?.hasSeenWelcomePopup ?? false,
     shop: shop.data.myshopifyDomain.replace(".myshopify.com", ""),
     ianaTimezone: shop.data.ianaTimezone,
   };
 };
 
 export default function App() {
-  const { apiKey } = useLoaderData<typeof loader>();
+  const { apiKey, hasUsageSubscription, hasSeenWelcomePopup } = useLoaderData<typeof loader>();
   const navigation = useNavigation();
   const location = useLocation();
   const matches = useMatches();
+  const fetcher = useFetcher();
+
+  // Auto-show the welcome popup once per shop, after they've
+  // approved the charge (hasUsageSubscription gates it), using
+  // DB flag tracking "has seen welcome popup".
+  useEffect(() => {
+    if (!hasUsageSubscription || hasSeenWelcomePopup) return;
+    const openBtn = document.getElementById(
+      "open-get-started-modal",
+    ) as HTMLElement | null;
+    openBtn?.click();
+    fetcher.submit(null, {
+      method: "post",
+      action: "/api/mark-welcome-popup-seen",
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasUsageSubscription, hasSeenWelcomePopup]);
 
   const isLoading =
     navigation.state === "loading" &&
@@ -97,6 +124,80 @@ export default function App() {
       ) : (
         <Outlet />
       )}
+
+      {/* welcome popup, triggered by the effect above, and
+          reused by the tutorial widget below */}
+      <GetStartedModal id="get-started-modal" />
+      <div style={{ display: "none" }}>
+        <s-button
+          id="open-get-started-modal"
+          commandFor="get-started-modal"
+          command="--show"
+        />
+      </div>
+
+      {/* persistent floating widgets, bottom-right, every page */}
+      <div
+        style={{
+          position: "fixed",
+          bottom: "20px",
+          right: "20px",
+          display: "flex",
+          flexDirection: "column",
+          gap: "12px",
+          zIndex: 1000,
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            const openBtn = document.getElementById(
+              "open-get-started-modal",
+            ) as HTMLElement | null;
+            openBtn?.click();
+          }}
+          aria-label="Get Started Tutorial"
+          style={{
+            width: "56px",
+            height: "56px",
+            borderRadius: "50%",
+            border: "none",
+            boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
+            cursor: "pointer",
+            padding: 0,
+            overflow: "hidden",
+          }}
+        >
+          <img
+            src={TUTORIAL_ICON_URL}
+            alt="Get Started Tutorial"
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          />
+        </button>
+
+        <a
+          href={WHATSAPP_URL}
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Chat with us"
+          style={{
+            width: "56px",
+            height: "56px",
+            borderRadius: "50%",
+            boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            overflow: "hidden",
+          }}
+        >
+          <img
+            src={CHAT_ICON_URL}
+            alt="Chat with us"
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          />
+        </a>
+      </div>
     </AppProvider>
   );
 }

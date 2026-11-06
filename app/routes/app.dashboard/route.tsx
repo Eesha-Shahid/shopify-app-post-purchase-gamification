@@ -40,6 +40,7 @@ import {
   useRouteError,
   useRevalidator,
 } from "react-router";
+import { BOOK_CALL_URL, SETUP_GUIDE_URL } from "app/constants/onboarding";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { admin, billing, session } = await authenticate.admin(request);
@@ -352,6 +353,26 @@ export default function Dashboard() {
               themeCompatibility={themeCompatibility}
             />
 
+            <s-section heading="Need Help Getting Started?">
+              <s-stack direction="block" gap="small">
+                <s-text>
+                  <s-text type="strong">Quick Start Guide:</s-text> Learn how to set up
+                  and launch your first Spend &amp; Win campaign.{" "}
+                  <s-link href={SETUP_GUIDE_URL} target="_blank">
+                    View Setup Guides ↗
+                  </s-link>
+                </s-text>
+                <s-text>
+                  <s-text type="strong">Free Setup Assistance:</s-text> Want our team to
+                  help you set up your Spend &amp; Win campaign to increase average
+                  order value and revenue?{" "}
+                  <s-link href={BOOK_CALL_URL} target="_blank">
+                    Book a Free Setup Call ↗
+                  </s-link>
+                </s-text>
+              </s-stack>
+            </s-section>
+
             <WelcomeMessage
               title="Welcome!"
               subtitle="New to Gamification Post Purchase?"
@@ -378,6 +399,26 @@ export default function Dashboard() {
             currentThemeId={currentThemeId}
             themeCompatibility={themeCompatibility}
           />
+
+          <s-section heading="Need Help Getting Started?">
+            <s-stack direction="block" gap="small">
+              <s-text>
+                <s-text type="strong">Quick Start Guide:</s-text> Learn how to set up
+                and launch your first Spend &amp; Win campaign.{" "}
+                <s-link href={SETUP_GUIDE_URL} target="_blank">
+                  View Setup Guides ↗
+                </s-link>
+              </s-text>
+              <s-text>
+                <s-text type="strong">Free Setup Assistance:</s-text> Want our team to
+                help you set up your Spend &amp; Win campaign to increase average
+                order value and revenue?{" "}
+                <s-link href={BOOK_CALL_URL} target="_blank">
+                  Book a Free Setup Call ↗
+                </s-link>
+              </s-text>
+            </s-stack>
+          </s-section>
 
           <s-stack direction="inline" gap="small" alignItems="center">
             <DateRangePicker
