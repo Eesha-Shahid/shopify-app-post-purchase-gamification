@@ -70,7 +70,7 @@ const OrderTableSkeleton = () => {
           </s-table-cell>
 
           {/* Amount Charged (numeric, right-aligned) */}
-          {/* <s-table-cell>
+          <s-table-cell>
             <s-stack direction="inline" justifyContent="end">
               <s-box
                 background="subdued"
@@ -79,7 +79,7 @@ const OrderTableSkeleton = () => {
                 inlineSize="40%"
               />
             </s-stack>
-          </s-table-cell> */}
+          </s-table-cell>
 
           {/* Prizes Won */}
           <s-table-cell>

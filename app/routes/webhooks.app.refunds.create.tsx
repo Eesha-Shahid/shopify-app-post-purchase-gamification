@@ -6,6 +6,7 @@ import { error, log } from "app/utils/logger";
 import { orderStatusQueue } from "redis/queue";
 import { OrderStatus } from "app/constants/enums";
 import { methodNotAllowed } from "app/utils/method-not-allowed.server";
+import { OrderStatusJobData } from "redis/types";
 
 export const loader = ({ request }: LoaderFunctionArgs) =>
   methodNotAllowed(request, ["POST"]);
@@ -27,8 +28,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         context: { shop, accessToken: session?.accessToken },
         orderID: String(orderID),
         status: OrderStatus.Refunded,
-        refundLineItems: payload.refund_line_items,
-      },
+        refundID: String(payload.id),
+      } as OrderStatusJobData,
       {
         // NOTE: not deduped by refund ID — a shop can issue multiple partial
         // refunds against the same order, each needing its own recalculation.

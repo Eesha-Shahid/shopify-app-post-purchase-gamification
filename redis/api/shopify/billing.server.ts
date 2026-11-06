@@ -3,12 +3,35 @@ import { ShopContext, ShopifyMutationError } from "app/definitions/types";
 import { prepareSuccessResponse, prepareFailedResponse } from "app/utils";
 import { convertCurrency } from "app/utils/currency";
 import { HttpError } from "app/utils/error";
-import { GET_CURRENT_APP } from "./query";
+import {
+  AWARD_APP_CREDIT,
+  FIND_PARTNER_SHOP_ID,
+  GET_CURRENT_APP,
+} from "./query";
+import db from "app/db.server";
+import { GET_USAGE_RECORD_AMOUNTS } from "app/api/shopify/query";
+import { isDevelopmentStore } from "./shop.server";
 
-const findUsageLineItem = (activeSubscriptions: any[]) => {
+type ActiveSubscriptionLineItem = {
+  plan: {
+    pricingDetails: {
+      __typename: string;
+      price: {
+        currencyCode: string;
+      };
+    };
+  };
+};
+
+type ActiveSubscription = {
+  lineItems: ActiveSubscriptionLineItem[];
+};
+
+const findUsageLineItem = (activeSubscriptions: ActiveSubscription[]) => {
   for (const sub of activeSubscriptions) {
     const lineItem = sub.lineItems?.find(
-      (li: any) => li.plan?.pricingDetails?.__typename === "AppUsagePricing",
+      (li: ActiveSubscriptionLineItem) =>
+        li.plan?.pricingDetails?.__typename === "AppUsagePricing",
     );
     if (lineItem) return lineItem;
   }
@@ -50,7 +73,6 @@ const resolveUsageLineItem = async (context: ShopContext) => {
     return prepareFailedResponse(error, "Failed to Resolve Usage Line Item");
   }
 };
-
 
 // TODO: revisit after App Pricing migration
 const appUsageRecordCreate = async (
@@ -107,15 +129,14 @@ const appUsageRecordCreate = async (
         }),
       },
     );
-  
+
     const body = await createResponse.json();
     if (!createResponse.ok || body.errors) {
       console.error("GraphQL error:", body.errors ?? body);
       throw new Error("Failed to fetch order from Shopify");
     }
 
-    const { appUsageRecord, userErrors } =
-      body.data.appUsageRecordCreate;
+    const { appUsageRecord, userErrors } = body.data.appUsageRecordCreate;
 
     if (userErrors.length > 0) {
       throw new HttpError(
@@ -133,4 +154,157 @@ const appUsageRecordCreate = async (
   }
 };
 
-export { resolveUsageLineItem, appUsageRecordCreate }
+// ---------------------------------------------------------------------------
+// Worker-safe variant of getUsageRecordAmounts — takes a plain ShopContext
+// (shop + accessToken) instead of Remix's AdminApiContext, since this is
+// called from updateOrderStatus inside a BullMQ worker, which has no
+// `admin` GraphQL client available. Same query, different transport.
+// ---------------------------------------------------------------------------
+const getUsageRecordAmounts = async (
+  context: ShopContext,
+  chargeIDs: string[],
+): Promise<Response> => {
+  try {
+    if (chargeIDs.length === 0) {
+      return prepareSuccessResponse(
+        {} as Record<string, number>,
+        "No Charge IDs",
+      );
+    }
+
+    const response = await fetch(
+      `https://${context.shop}/admin/api/2025-10/graphql.json`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Shopify-Access-Token": context.accessToken,
+        },
+        body: JSON.stringify({
+          query: GET_USAGE_RECORD_AMOUNTS,
+          variables: { ids: chargeIDs },
+        }),
+      },
+    );
+
+    const body = await response.json();
+    if (!response.ok || body.errors) {
+      console.error("GraphQL error:", body.errors ?? body);
+      throw new Error("Failed to fetch usage record amounts from Shopify");
+    }
+
+    const amountById: Record<string, number> = {};
+    for (const node of body.data?.nodes ?? []) {
+      if (node?.id && node?.price?.amount != null) {
+        amountById[node.id] = Number(node.price.amount);
+      }
+    }
+
+    return prepareSuccessResponse(amountById, "Usage Record Amounts Fetched");
+  } catch (error) {
+    return prepareFailedResponse(error, "Failed to Fetch Usage Record Amounts");
+  }
+};
+
+// ---------------------------------------------------------------------------
+// Partner API plumbing for appCreditCreate — this mutation lives on the
+// Partner API, not the shop's Admin API, so it's authenticated with the
+// organization's Partner API token (View financials scope) rather than
+// context.accessToken.
+// ---------------------------------------------------------------------------
+const partnerFetch = async (
+  query: string,
+  variables: Record<string, unknown>,
+) => {
+  const response = await fetch(
+    `https://partners.shopify.com/${process.env.SHOPIFY_PARTNER_ORGANIZATION_ID}/api/2026-04/graphql.json`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Shopify-Access-Token": process.env.SHOPIFY_PARTNER_API_TOKEN!,
+      },
+      body: JSON.stringify({ query, variables }),
+    },
+  );
+  const json = await response.json();
+  if (json.errors) {
+    throw new HttpError(`Partner API error: ${JSON.stringify(json.errors)}`);
+  }
+  return json.data;
+};
+
+// Resolves a myshopify domain to its Partner API shop GID, caching the
+// result on the Shop table so this only happens once per shop, not once
+// per refund/cancellation.
+const resolvePartnerShopId = async (shopDomain: string): Promise<string> => {
+  const cached = await db.shop.findUnique({ where: { domain: shopDomain } });
+  if (cached?.partnerShopId) return cached.partnerShopId;
+
+  let after: string | null = null;
+
+  // eslint-disable-next-line no-constant-condition
+  while (true) {
+    const data = await partnerFetch(FIND_PARTNER_SHOP_ID, {
+      appId: process.env.SHOPIFY_PARTNER_APP_ID,
+      after,
+    });
+
+    const edges = data.app.events.edges;
+    const match = edges.find(
+      (e: { node: { shop?: { myshopifyDomain?: string; id?: string } } }) =>
+        e.node.shop?.myshopifyDomain === shopDomain,
+    );
+
+    if (match) {
+      await db.shop.upsert({
+        where: { domain: shopDomain },
+        update: { partnerShopId: match.node.shop.id },
+        create: { domain: shopDomain, partnerShopId: match.node.shop.id },
+      });
+      return match.node.shop.id;
+    }
+
+    if (!data.app.events.pageInfo.hasNextPage || edges.length === 0) {
+      throw new HttpError(
+        `Could not resolve Partner shop ID for ${shopDomain}`,
+      );
+    }
+
+    // No endCursor on pageInfo — use the last edge's own cursor instead.
+    after = edges[edges.length - 1].cursor;
+  }
+};
+
+// Issues an app credit for a given shop via the Partner API.
+const appCreditCreate = async (
+  context: ShopContext,
+  description: string,
+  amount: number,
+  currencyCode: string,
+) => {
+  const shopId = await resolvePartnerShopId(context.shop);
+  const isTest = await isDevelopmentStore(context);
+
+  const data = await partnerFetch(AWARD_APP_CREDIT, {
+    appId: process.env.SHOPIFY_PARTNER_APP_ID,
+    shopId,
+    amount: { amount: amount.toFixed(2), currencyCode },
+    description,
+    test: isTest
+  });
+
+  const errors = data?.appCreditCreate?.userErrors;
+  if (errors?.length) {
+    throw new HttpError(`appCreditCreate failed: ${JSON.stringify(errors)}`);
+  }
+
+  return data?.appCreditCreate?.appCredit;
+};
+
+export {
+  resolveUsageLineItem,
+  appUsageRecordCreate,
+  getUsageRecordAmounts,
+  appCreditCreate,
+};

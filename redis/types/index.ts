@@ -73,7 +73,7 @@ export type OrderStatusJobData = {
   orderID: string;
   orderNumber?: number;
   status: OrderStatus.Cancelled | OrderStatus.Refunded;
-  refundLineItems?: unknown;
+  refundID?: string;
 };
 
 export type OrderJobData = {

@@ -153,6 +153,11 @@ export interface IOrderRefundedLineItem {
   lineItemID: string;
   refundedAmount: number;
 }
+
+export interface IOrderRefund {
+  id: string;
+  amount: number; // this specific refund's totalRefundedSet amount
+}
 export interface IOrder {
   id: number;
   orderNumber: number;
@@ -169,8 +174,10 @@ export interface IOrder {
   customerName: string;
   customerEmail: string | null;
   customerPhone: string | null;
+  currencyCode: string;
   lineItems: IOrderLineItem[];
   refundedLineItems: IOrderRefundedLineItem[];
+  refunds: IOrderRefund[]; // per-refund breakdown, not cumulative
 }
 
 export interface IOrderAndPrize {

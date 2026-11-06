@@ -266,7 +266,7 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
           <s-table-header format="numeric">Total Amount</s-table-header>
           <s-table-header format="numeric">Subtotal Amount</s-table-header>
           <s-table-header format="numeric">Refund Amount</s-table-header>
-          {/* <s-table-header format="numeric">Amount Charged</s-table-header> */}
+          <s-table-header format="numeric">Amount Charged</s-table-header>
           <s-table-header>Prizes Won</s-table-header>
           <s-table-header format="numeric">Remaining Credit</s-table-header>
           <s-table-header>Created At</s-table-header>
@@ -331,10 +331,10 @@ const IndexTablePrizes = ({ orders, isLoading }: IndexTablePrizesProps) => {
               <strong>Refund Amount: </strong>${" "}
               {selectedOrder.order.refundAmount.toFixed(2)}
             </s-text>
-            {/* <s-text>
+            <s-text>
               <strong>Amount Charged: </strong>${" "}
               {selectedOrder.totalAmountCharged.toFixed(2)}
-            </s-text> */}
+            </s-text>
             <s-stack direction="inline" gap="small" alignItems="center">
               <s-text>
                 <strong>Prizes won:</strong>
