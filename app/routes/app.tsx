@@ -19,7 +19,11 @@ import {
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Route } from "./+types/route";
 import { PlanType } from "app/constants/enums";
-import { CHAT_ICON_URL, TUTORIAL_ICON_URL, WHATSAPP_URL } from "app/constants/onboarding";
+import {
+  CHAT_ICON_URL,
+  TUTORIAL_ICON_URL,
+  WHATSAPP_URL,
+} from "app/constants/onboarding";
 import { useEffect } from "react";
 import db from "app/db.server";
 import GetStartedModal from "app/components/common/GetStartedModal";
@@ -33,7 +37,7 @@ export type IRootData = {
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, billing, session } = await authenticate.admin(request);
   const isTest = await isDevelopmentStore(admin);
-  
+
   const { hasActivePayment } = await billing.check({
     plans: [PlanType.UsagePlan],
     isTest,
@@ -64,7 +68,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 };
 
 export default function App() {
-  const { apiKey, hasUsageSubscription, hasSeenWelcomePopup } = useLoaderData<typeof loader>();
+  const { apiKey, hasUsageSubscription, hasSeenWelcomePopup } =
+    useLoaderData<typeof loader>();
   const navigation = useNavigation();
   const location = useLocation();
   const matches = useMatches();
@@ -150,6 +155,7 @@ export default function App() {
       >
         <button
           type="button"
+          className="shopxr-floating-widget"
           onClick={() => {
             const openBtn = document.getElementById(
               "open-get-started-modal",
@@ -179,6 +185,7 @@ export default function App() {
           href={WHATSAPP_URL}
           target="_blank"
           rel="noreferrer"
+          className="shopxr-floating-widget"
           aria-label="Chat with us"
           style={{
             width: "56px",
@@ -197,6 +204,17 @@ export default function App() {
             style={{ width: "100%", height: "100%", objectFit: "cover" }}
           />
         </a>
+
+        <style>
+          {`
+            .shopxr-floating-widget {
+              transition: transform 0.15s ease;
+            }
+            .shopxr-floating-widget:hover {
+              transform: scale(1.08);
+            }
+          `}
+        </style>
       </div>
     </AppProvider>
   );
