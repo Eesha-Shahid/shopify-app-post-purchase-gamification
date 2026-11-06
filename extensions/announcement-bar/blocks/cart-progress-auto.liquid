@@ -198,7 +198,7 @@
       const creditWord = creditsEarned === 1 ? 'game credit' : 'game credits';
       const scopeText = isScoped ? ` from <strong>${scopeLabel}</strong>` : '';
 
-      return `You have earned <strong>${creditsEarned}</strong> ${creditWord}. Add <strong>$${amountToNext.toFixed(
+      return `You will earn <strong>${creditsEarned}</strong> ${creditWord}. Add <strong>$${amountToNext.toFixed(
         2
       )}</strong> more${scopeText} to get an additional credit, for more chances to <span class="gamification-cart-progress-auto__link" data-open-prizes>win amazing prizes</span>.`;
     }

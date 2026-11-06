@@ -33,6 +33,7 @@ import {
 import { IGamificationCampaign } from "app/definitions/types";
 import { IRootData } from "../app";
 import { boundary } from "@shopify/shopify-app-react-router/server";
+import { BOOK_CALL_URL, SETUP_GUIDE_URL } from "app/constants/onboarding";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { admin, billing, session } = await authenticate.admin(request);
@@ -579,6 +580,21 @@ export function ErrorBoundary() {
           keyword="campaigns"
           message="Something went wrong loading this page. Please refresh or try again shortly."
         />
+      </s-section>
+
+      <s-section heading="Ready to Launch Your Spend & Win Campaign?">
+        <s-text>
+          Follow our{" "}
+          <s-link href={SETUP_GUIDE_URL} target="_blank">
+            Quick Start Guide ↗
+          </s-link>{" "}
+          or book a{" "}
+          <s-link href={BOOK_CALL_URL} target="_blank">
+            Free 20-minute Setup Call ↗
+          </s-link>{" "}
+          with our team. We will help you get your campaign up and running to
+          increase average order value and drive more revenue.
+        </s-text>
       </s-section>
     </PageLayout>
   );

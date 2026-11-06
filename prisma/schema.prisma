@@ -15,7 +15,9 @@ enum CreditScopeType {
 
 model Shop {
   domain        String  @id
+  hasSeenWelcomePopup Boolean  @default(false)
   partnerShopId String?
+  updatedAt           DateTime @updatedAt
 }
 
 model Session {
@@ -362,8 +364,8 @@ model CronLog {
 
 model ThemeCompatibility {
   id         String   @id @default(cuid())
-  shop       String 
-  status     String   // "COMPATIBLE" | "NOT_COMPATIBLE"
+  shop       String
+  status     String // "COMPATIBLE" | "NOT_COMPATIBLE"
   themeId    String
   themeName  String?
   lastPingAt DateTime @updatedAt
