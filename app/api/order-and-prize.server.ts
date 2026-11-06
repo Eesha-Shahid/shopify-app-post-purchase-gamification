@@ -105,6 +105,14 @@ const getOrdersAndPrizesByCampaignID = async (
       ((orderAndPrize.editUsageCharges as unknown as Array<{ shopifyChargeId: string }>) ?? [])
         .map((c) => c.shopifyChargeId);
 
+    const getRefundCreditTotal = (orderAndPrize: (typeof ordersAndPrizes)[number]) =>
+      (
+        (orderAndPrize.refundAppCredits as unknown as Array<{
+          refundID: string;
+          amount: number;
+        }>) ?? []
+      ).reduce((sum, c) => sum + (c.amount ?? 0), 0);
+
     const allChargeIDs = ordersAndPrizes
       .flatMap((o) => [o.usageChargeId, ...getEditChargeIDs(o)])
       .filter((id): id is string => !!id);
@@ -134,8 +142,9 @@ const getOrdersAndPrizesByCampaignID = async (
           ...getEditChargeIDs(orderAndPrize),
         ].filter((id): id is string => !!id);
 
-        const totalAmountCharged = chargeIDsForOrder.reduce(
-          (sum, id) => sum + (amountById[id] ?? 0),
+        const totalAmountCharged = Math.max(
+          chargeIDsForOrder.reduce((sum, id) => sum + (amountById[id] ?? 0), 0) -
+            getRefundCreditTotal(orderAndPrize),
           0,
         );
 

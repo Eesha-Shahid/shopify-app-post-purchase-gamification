@@ -78,6 +78,8 @@ const createOrderAndPrize = async (
     | "netAmount"
     | "remainingCredit"
     | "gameLink"
+    | "currencyCode"
+    | "refunds"
   >,
 ): Promise<Response> => {
   const ctx = "order-and-prize.server.ts (createOrderAndPrize)";

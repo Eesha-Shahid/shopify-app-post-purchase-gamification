@@ -11,17 +11,17 @@ const worker = new Worker<OrderStatusJobData>(
   `order-status${QUEUE_SUFFIX}`,
   async (job: Job<OrderStatusJobData>) => {
     const ctx = "worker/order-status.worker.ts";
-    const { context, orderID, status } = job.data;
+    const { context, orderID, status, refundID } = job.data;
 
-    log(ctx, "Processing order status job", { shop: context.shop, orderID, status, attempt: job.attemptsMade + 1 });
+    log(ctx, "Processing order status job", { shop: context.shop, orderID, status, refundID, attempt: job.attemptsMade + 1 });
 
-    const [result] = await resolveAll([ updateOrderStatus(context, Number(orderID), status) ])
+    const [result] = await resolveAll([ updateOrderStatus(context, Number(orderID), status, refundID) ])
 
     if (result.error) {
       throw new Error(result.error);
     }
 
-    log(ctx, "Order status updated", { shop: context.shop, orderID, status, result: result.data });
+    log(ctx, "Order status updated", { shop: context.shop, orderID, status, refundID, result: result.data });
     return result.data;
   },
   { connection: redis, concurrency: 5 },

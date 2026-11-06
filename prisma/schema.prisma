@@ -13,6 +13,11 @@ enum CreditScopeType {
   SPECIFIC
 }
 
+model Shop {
+  domain        String  @id
+  partnerShopId String?
+}
+
 model Session {
   id                  String    @id
   shop                String
@@ -173,6 +178,7 @@ model OrderAndPrize {
   scopedLineItems  Json? // [{ lineItemID: "gid://shopify/LineItem/...", productID: "gid://shopify/Product/...", amount: 42.50 }]
   usageChargeId    String?
   editUsageCharges Json?
+  refundAppCredits Json? // array of refund IDs already credited, for idempotency
   isInternalTest   Boolean  @default(false)
 
   sessions GameSession[]
