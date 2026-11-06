@@ -14,10 +14,10 @@ enum CreditScopeType {
 }
 
 model Shop {
-  domain        String  @id
+  domain              String   @id
   hasSeenWelcomePopup Boolean  @default(false)
-  partnerShopId String?
-  updatedAt           DateTime @updatedAt
+  partnerShopId       String?
+  updatedupdatedAt    DateTime @default(now()) @updatedAt
 }
 
 model Session {
@@ -41,13 +41,13 @@ model Session {
 }
 
 model ShopInstall {
-  id             String    @id @default(cuid())
-  shop           String    @unique
-  email          String?
-  firstName      String?
-  lastName       String?
-  installedAt    DateTime  @default(now())
-  uninstalledAt  DateTime?
+  id            String    @id @default(cuid())
+  shop          String    @unique
+  email         String?
+  firstName     String?
+  lastName      String?
+  installedAt   DateTime  @default(now())
+  uninstalledAt DateTime?
 
   @@index([shop])
 }
@@ -207,27 +207,27 @@ enum IntegrationProvider {
 }
 
 model Integration {
-  id       Int                  @id @default(autoincrement())
+  id       Int                 @id @default(autoincrement())
   shop     String
   provider IntegrationProvider
 
   accessTokenEncrypted  String
   refreshTokenEncrypted String?
-  metadata               Json?
+  metadata              Json?
 
-  connectedAt DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  connectedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   @@unique([shop, provider])
   @@index([shop])
 }
 
 model IntegrationOAuthState {
-  id           String               @id @default(cuid())
+  id           String              @id @default(cuid())
   shop         String
   provider     IntegrationProvider
   codeVerifier String
-  createdAt    DateTime             @default(now())
+  createdAt    DateTime            @default(now())
   expiresAt    DateTime
 
   @@index([expiresAt])
@@ -237,8 +237,8 @@ model FeatureFlag {
   id             String   @id @default(cuid())
   key            String   @unique // e.g. "theme_compatibility_badge"
   description    String?
-  enabled        Boolean  @default(true)  // master kill switch
-  rolloutPercent Int      @default(0)     // 0-100, grayscale
+  enabled        Boolean  @default(true) // master kill switch
+  rolloutPercent Int      @default(0) // 0-100, grayscale
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

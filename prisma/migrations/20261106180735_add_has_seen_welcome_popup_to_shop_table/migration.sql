@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "Shop" ADD COLUMN     "hasSeenWelcomePopup" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN     "updatedupdatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
