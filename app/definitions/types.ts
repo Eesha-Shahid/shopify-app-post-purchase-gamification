@@ -157,6 +157,7 @@ export interface IOrderRefundedLineItem {
 export interface IOrderRefund {
   id: string;
   amount: number; // this specific refund's totalRefundedSet amount
+  merchandiseAmount: number; // sum of this refund's refundLineItems subtotals only — excludes shipping/tax;
 }
 export interface IOrder {
   id: number;
@@ -236,6 +237,27 @@ export interface IShopifyOrder {
     }]
   }]
 }
+
+export interface IShopifyRefund {
+  id: string;
+  totalRefundedSet: IShopifyPriceSet;
+  refundShippingLines: {
+    edges: {
+      node: {
+        subtotalAmountSet: IShopifyPriceSet;
+      };
+    }[];
+  };
+  refundLineItems: {
+    edges: {
+      node: {
+        lineItem: { id: string };
+        subtotalSet: IShopifyPriceSet;
+      };
+    }[];
+  };
+}
+
 
 export interface IShopifyCustomer {
   id: string;

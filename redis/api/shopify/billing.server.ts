@@ -173,12 +173,12 @@ const getUsageRecordAmounts = async (
     }
 
     const response = await fetch(
-      `https://${context.shop}/admin/api/2025-10/graphql.json`,
+      `https://${context.shop}/admin/api/2026-04/graphql.json`,
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-Shopify-Access-Token": context.accessToken,
+          "X-Shopify-Access-Token": context.accessToken!,
         },
         body: JSON.stringify({
           query: GET_USAGE_RECORD_AMOUNTS,
@@ -190,7 +190,7 @@ const getUsageRecordAmounts = async (
     const body = await response.json();
     if (!response.ok || body.errors) {
       console.error("GraphQL error:", body.errors ?? body);
-      throw new Error("Failed to fetch usage record amounts from Shopify");
+      throw new Error(JSON.stringify(body.errors));
     }
 
     const amountById: Record<string, number> = {};
@@ -291,7 +291,7 @@ const appCreditCreate = async (
     shopId,
     amount: { amount: amount.toFixed(2), currencyCode },
     description,
-    test: isTest
+    test: isTest,
   });
 
   const errors = data?.appCreditCreate?.userErrors;

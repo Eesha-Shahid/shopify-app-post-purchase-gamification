@@ -1,13 +1,13 @@
 import { log } from "app/utils/logger";
 import { GET_ORDER_LINE_ITEMS, GET_ORDER } from "./query";
-import { IOrder, IShopifyOrder, IShopifyPriceSet, ShopContext } from "app/definitions/types";
+import { IOrder, IShopifyPriceSet, IShopifyRefund, ShopContext } from "app/definitions/types";
 import { cache } from "redis/cache";
 import {
   prepareFailedResponse,
   prepareSuccessResponse,
   resolveAll,
 } from "app/utils";
-import { addVariantsToOrder, getUsageRecordAmounts } from "app/api/shopify/shopify.server";
+import { addVariantsToOrder } from "app/api/shopify/shopify.server";
 import { OrderStatus } from "redis/constants/enum";
 import { HttpError } from "app/utils/error";
 import db from "app/db.server";
@@ -18,7 +18,7 @@ import {
 } from "redis/utils/scoped-credit";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import { GetOrderLineItemsResponse, OrderLineItemNode } from "redis/types";
-import { appCreditCreate, resolveUsageLineItem } from "./billing.server";
+import { appCreditCreate, getUsageRecordAmounts, resolveUsageLineItem } from "./billing.server";
 import { convertCurrency } from "app/utils/currency";
 
 const getOrderByID = async (
@@ -82,16 +82,7 @@ const getOrderByID = async (
   // Usage: For SPECIFIC scope, we must know WHICH product
   // a refund applies to.
   const refundedLineItems = refunds.flatMap(
-    (refund: {
-      refundLineItems: {
-        edges: {
-          node: {
-            lineItem: { id: string };
-            subtotalSet: IShopifyPriceSet;
-          };
-        }[];
-      };
-    }) =>
+    (refund: IShopifyRefund) =>
       (refund.refundLineItems?.edges ?? []).map(
         (edge: {
           node: { lineItem: { id: string }; subtotalSet: IShopifyPriceSet };
@@ -102,28 +93,34 @@ const getOrderByID = async (
       ),
   );
 
+  // Per-refund shipping total — shared by refundedProductAmount (cumulative,
+  // below) and the per-refund merchandiseAmount on each IOrderRefund (used
+  // for the 1.9% app-credit calc, which must exclude shipping/tax since the
+  // usage fee was never charged against shipping in the first place).
+  const getRefundShipping = (refund: IShopifyRefund) =>
+    (refund.refundShippingLines?.edges ?? []).reduce(
+      (s: number, edge: { node: { subtotalAmountSet: IShopifyPriceSet } }) =>
+        s + Number(edge.node.subtotalAmountSet?.shopMoney?.amount ?? 0),
+      0,
+    );
+
+  const getMerchandiseAmount = (refund: IShopifyRefund) =>
+    (refund.refundLineItems?.edges ?? []).reduce(
+      (sum: number, edge: { node: { subtotalSet: IShopifyPriceSet } }) =>
+        sum + Number(edge.node.subtotalSet?.shopMoney?.amount ?? 0),
+      0,
+    );
+
   // Metric: Product-only refund total
   // Usage: For ALL scope, regardless of whether the refund was itemized
   // or entered as a flat amount, since we need to know how much refund
   // came from product value only.
   const refundedProductAmount = refunds.reduce(
-    (
-      sum: number,
-      refund: {
-        totalRefundedSet: IShopifyPriceSet;
-        refundShippingLines: {
-          edges: { node: { subtotalAmountSet: IShopifyPriceSet } }[];
-        };
-      },
-    ) => {
+    (sum: number, refund: IShopifyRefund) => {
       const refundTotal = Number(
         refund.totalRefundedSet?.shopMoney?.amount ?? 0,
       );
-      const refundShipping = (refund.refundShippingLines?.edges ?? []).reduce(
-        (s: number, edge: { node: { subtotalAmountSet: IShopifyPriceSet } }) =>
-          s + Number(edge.node.subtotalAmountSet?.shopMoney?.amount ?? 0),
-        0,
-      );
+      const refundShipping = getRefundShipping(refund);
       return sum + Math.max(refundTotal - refundShipping, 0);
     },
     0,
@@ -144,9 +141,10 @@ const getOrderByID = async (
       order.netPaymentSet?.shopMoney?.currencyCode ??
       order.totalRefundedSet?.shopMoney?.currencyCode ??
       "USD",
-    refunds: refunds.map((r: IShopifyOrder) => ({
+    refunds: refunds.map((r: IShopifyRefund) => ({
       id: r.id,
       amount: parseFloat(r.totalRefundedSet?.shopMoney?.amount ?? "0"),
+      merchandiseAmount: getMerchandiseAmount(r),
     })),
     note: order.note,
     lineItems,
@@ -393,11 +391,11 @@ const updateOrderStatus = async (
             "Refund ID from webhook not found in order's refunds list, skipping credit issuance",
             { shop: context.shop, orderID, refundID },
           );
-        } else if (matchedRefund && matchedRefund.amount > 0) {
+        } else if (matchedRefund && matchedRefund.merchandiseAmount > 0) {
           creditIntent = {
             idempotencyKey: refundID!,
-            amount: matchedRefund.amount * 0.019,
-            currencyCode, // the order's own currency — converted at issuance below
+            amount: matchedRefund.merchandiseAmount * 0.019,
+            currencyCode,
           };
         }
 
