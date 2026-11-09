@@ -21,6 +21,9 @@ async function sendResendEvent(
   });
 }
 
+// Note: This function is not used anymore, but we keep it
+// here for reference in case we want to add contacts to 
+// Resend audiences in the future.
 async function addContactToAudience(
   audienceId: string,
   contact: AudienceContact,

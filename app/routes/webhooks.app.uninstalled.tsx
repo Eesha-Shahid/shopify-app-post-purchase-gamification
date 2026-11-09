@@ -2,8 +2,6 @@ import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { methodNotAllowed } from "app/utils/method-not-allowed.server";
-import { emailQueue } from "redis/queue";
-import { EmailJobData } from "redis/types";
 import { sendResendEvent } from "redis/api/resend/resend-audience.server";
 import { log } from "app/utils/logger";
 import { resolveEmailRecipient } from "app/utils";
@@ -54,22 +52,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
   if (email) {
     const recipientEmail = resolveEmailRecipient(email);
-    log(ctx, `Adding ${recipientEmail} to Resend audience for ${shop}`);
-    // await addContactToAudience(process.env.RESEND_CHURNED_AUDIENCE_ID!, {
-    //   email: tempEmail,
-    //   firstName,
-    //   lastName,
-    // });
-
     log(ctx, `Sending shop_uninstalled event to Resend for ${shop}`);
     await sendResendEvent("shop_uninstalled", { email: recipientEmail, shop, firstName });
-
-    log(ctx, `Adding email job for ${shop}`);
-    await emailQueue.add("app-goodbye", {
-      type: "app-goodbye",
-      recipient: { name: firstName ?? "there", email: recipientEmail },
-      shop,
-    } as EmailJobData);
   }
 
   return new Response();
