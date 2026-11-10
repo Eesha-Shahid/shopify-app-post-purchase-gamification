@@ -25,6 +25,14 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     await db.session.deleteMany({ where: { shop } });
   }
 
+  // Reset the welcome-popup flag so a shop that reinstalls later gets the
+  // onboarding popup again, rather than it staying permanently dismissed
+  // from a previous install.
+  await db.shop.updateMany({
+    where: { domain: shop },
+    data: { hasSeenWelcomePopup: false },
+  });
+
   // Atomic claim: only the delivery that actually flips uninstalledAt
   // from null → now proceeds to send the goodbye email / audience add.
   // Any concurrent/retried delivery gets claimed.count === 0 and exits.
