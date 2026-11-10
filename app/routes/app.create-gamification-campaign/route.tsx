@@ -564,13 +564,23 @@ export default function CreateGammifcationCampaign() {
     >
       <s-text color="subdued">
         Need help creating your Spend &amp; Win campaign?{" "}
-        <s-link href={SETUP_GUIDE_URL} target="_blank">
+        <a
+          href={SETUP_GUIDE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ color: "#2F6CFF" }}
+        >
           View Setup Guide ↗
-        </s-link>
+        </a>
         {" | "}
-        <s-link href={BOOK_CALL_URL} target="_blank">
+        <a
+          href={BOOK_CALL_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ color: "#2F6CFF" }}
+        >
           Book a Free Setup Call ↗
-        </s-link>
+        </a>
       </s-text>
 
       <GamificationCampaignForm
