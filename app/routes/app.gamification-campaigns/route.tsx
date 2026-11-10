@@ -419,6 +419,21 @@ export default function GamificationCampaigns() {
               />
             )}
           </s-section>
+
+          <s-section heading="Ready to Launch Your Spend & Win Campaign?">
+            <s-text>
+              Follow our{" "}
+              <s-link href={SETUP_GUIDE_URL} target="_blank">
+                Quick Start Guide ↗
+              </s-link>{" "}
+              or book a{" "}
+              <s-link href={BOOK_CALL_URL} target="_blank">
+                Free 20-minute Setup Call ↗
+              </s-link>{" "}
+              with our team. We will help you get your campaign up and running to
+              increase average order value and drive more revenue.
+            </s-text>
+          </s-section>
         </PageLayout>
       )}
     </>
