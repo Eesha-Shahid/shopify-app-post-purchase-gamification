@@ -428,21 +428,45 @@ export default function GamificationCampaigns() {
             </s-section>
 
             <div style={{ marginTop: "auto" }}>
-              <s-section heading="Ready to Launch Your Spend & Win Campaign?">
-                <s-text>
-                  Follow our{" "}
-                  <s-link href={SETUP_GUIDE_URL} target="_blank">
-                    Quick Start Guide ↗
-                  </s-link>{" "}
-                  or book a{" "}
-                  <s-link href={BOOK_CALL_URL} target="_blank">
-                    Free 20-minute Setup Call ↗
-                  </s-link>{" "}
-                  with our team. We will help you get your campaign up and
-                  running to increase average order value and drive more
-                  revenue.
-                </s-text>
-              </s-section>
+              <div
+                style={{
+                  textAlign: "center",
+                  padding: "24px 16px",
+                  maxWidth: "600px",
+                  margin: "0 auto",
+                }}
+              >
+                <Typography
+                  type="heading"
+                  text="Ready to Launch Your Spend & Win Campaign?"
+                  size="base"
+                />
+                <s-box paddingBlockStart="small-200">
+                  <s-text>
+                    Follow our{" "}
+                    <a
+                      href={SETUP_GUIDE_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: "#2F6CFF" }}
+                    >
+                      Quick Start Guide ↗
+                    </a>{" "}
+                    or book a{" "}
+                    <a
+                      href={BOOK_CALL_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: "#2F6CFF" }}
+                    >
+                      Free 20-minute Setup Call ↗
+                    </a>{" "}
+                    with our team. We will help you get your campaign up and
+                    running to increase average order value and drive more
+                    revenue.
+                  </s-text>
+                </s-box>
+              </div>
             </div>
           </div>
         </PageLayout>
@@ -620,20 +644,44 @@ export function ErrorBoundary() {
         </s-section>
 
         <div style={{ marginTop: "auto" }}>
-          <s-section heading="Ready to Launch Your Spend & Win Campaign?">
-            <s-text>
-              Follow our{" "}
-              <s-link href={SETUP_GUIDE_URL} target="_blank">
-                Quick Start Guide ↗
-              </s-link>{" "}
-              or book a{" "}
-              <s-link href={BOOK_CALL_URL} target="_blank">
-                Free 20-minute Setup Call ↗
-              </s-link>{" "}
-              with our team. We will help you get your campaign up and running
-              to increase average order value and drive more revenue.
-            </s-text>
-          </s-section>
+          <div
+            style={{
+              textAlign: "center",
+              padding: "24px 16px",
+              maxWidth: "600px",
+              margin: "0 auto",
+            }}
+          >
+            <Typography
+              type="heading"
+              text="Ready to Launch Your Spend & Win Campaign?"
+              size="base"
+            />
+            <s-box paddingBlockStart="small-200">
+              <s-text>
+                Follow our{" "}
+                <a
+                  href={SETUP_GUIDE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: "#2F6CFF" }}
+                >
+                  Quick Start Guide ↗
+                </a>{" "}
+                or book a{" "}
+                <a
+                  href={BOOK_CALL_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: "#2F6CFF" }}
+                >
+                  Free 20-minute Setup Call ↗
+                </a>{" "}
+                with our team. We will help you get your campaign up and running
+                to increase average order value and drive more revenue.
+              </s-text>
+            </s-box>
+          </div>
         </div>
       </div>
     </PageLayout>
