@@ -35,6 +35,7 @@ import {
   prepareSuccessResponse,
   resolveAll,
 } from "app/utils";
+import prisma from "app/db.server";
 
 // Types
 import type {
@@ -1246,6 +1247,34 @@ async function isDevelopmentStore(admin: AdminApiContext): Promise<boolean> {
   }
 }
 
+const upsertShopOnInstall = async (admin: AdminApiContext, shop: string) => {
+  try {
+    const [response] = await resolveAll([admin.graphql(SHOP_SHOW)]);
+    if (response.error) throw new Error(response.error);
+
+    const body = await response.data;
+    const { email, contactEmail, billingAddress } = body.shop;
+
+    await prisma.shop.upsert({
+      where: { domain: shop },
+      update: {
+        contactEmail: contactEmail ?? email ?? undefined,
+        contactPhone: billingAddress?.phone ?? undefined,
+      },
+      create: {
+        domain: shop,
+        contactEmail: contactEmail ?? email ?? null,
+        contactPhone: billingAddress?.phone ?? null,
+      },
+    });
+
+    return prepareSuccessResponse(true, "Shop contact info synced");
+  } catch (error) {
+    return prepareFailedResponse(error, "Failed to sync shop contact info");
+  }
+};
+
+
 export {
   uploadToStorage,
   deleteFromStorage,
@@ -1258,5 +1287,6 @@ export {
   getShopFonts,
   setAppBackendUrlMetafield,
   getCurrentThemeId,
-  isDevelopmentStore
+  isDevelopmentStore,
+  upsertShopOnInstall
 };

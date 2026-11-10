@@ -10,6 +10,7 @@ import prisma from "./db.server";
 import { PlanType } from "app/constants/enums";
 import { initializeWebhooks, setAppBackendUrlMetafield } from "./api";
 import { resolveAll } from "./utils";
+import { upsertShopOnInstall } from "./api/shopify/shopify.server";
 
 const shopify = shopifyApp({
   apiKey: process.env.SHOPIFY_API_KEY,
@@ -41,11 +42,12 @@ const shopify = shopifyApp({
     expiringOfflineAccessTokens: true,
   },
   hooks: {
-    afterAuth: async ({ admin }) => {
+    afterAuth: async ({ session, admin }) => {
       try {
-        const [webhooksResponse, metafieldResponse] = await resolveAll([
+        const [webhooksResponse, metafieldResponse, shopContactResponse] = await resolveAll([
           initializeWebhooks(admin),
           setAppBackendUrlMetafield(admin),
+          upsertShopOnInstall(admin, session.shop),
         ]);
 
         if (webhooksResponse.error) {
@@ -58,6 +60,12 @@ const shopify = shopifyApp({
           console.error(
             "[afterAuth] Failed to set app_backend_url metafield",
             metafieldResponse.error,
+          );
+        }
+        if (shopContactResponse.error) {
+          console.error(
+            "[afterAuth] Failed to sync shop contact info",
+            shopContactResponse.error,
           );
         }
       } catch (err) {
