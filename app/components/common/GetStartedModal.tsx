@@ -7,10 +7,10 @@ import {
 export default function GetStartedModal({ id }: { id: string }) {
   return (
     <s-modal id={id} heading="🎉 Welcome to ShopXR! Let's Get Started.">
-      <s-stack direction="block" gap="base">
-        <div style={{ position: "relative", paddingTop: "56.25%" }}>
+      <s-stack direction="block" gap="small">
+        <div style={{ position: "relative", paddingTop: "56.25%", maxHeight: "260px", overflow: "hidden" }}>
           <iframe
-            src={`https://www.youtube.com/embed/${GET_STARTED_VIDEO_ID}`}
+            src={`https://www.youtube.com/embed/${GET_STARTED_VIDEO_ID}?cc_load_policy=0`}
             title="ShopXR Get Started"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
@@ -19,7 +19,8 @@ export default function GetStartedModal({ id }: { id: string }) {
               top: 0,
               left: 0,
               width: "100%",
-              height: "100%",
+              height: "auto",
+              minHeight: "100%",
               border: 0,
             }}
           />
