@@ -45,7 +45,7 @@ const OrderTableMarkup = ({ item, onClick, ianaTimezone }:  OrderTableMarkupProp
       <s-table-cell>$ {item.order.spentAmount.toFixed(2)}</s-table-cell>
       <s-table-cell>$ {item.order.subtotalAmount.toFixed(2)}</s-table-cell>
       <s-table-cell>$ {item.order.refundAmount.toFixed(2)}</s-table-cell>
-      <s-table-cell>$ {item.totalAmountCharged.toFixed(2)}</s-table-cell>
+      {/* <s-table-cell>$ {item.totalAmountCharged.toFixed(2)}</s-table-cell> */}
       <s-table-cell>
         {Array.isArray(item.prizes) && item.prizes.length > 0
           ? (() => {
