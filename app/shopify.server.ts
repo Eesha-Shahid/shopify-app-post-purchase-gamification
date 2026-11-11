@@ -14,9 +14,7 @@ import {
   setAppBackendUrlMetafield,
 } from "./api";
 import { resolveAll, resolveEmailRecipient } from "./utils";
-import { EmailJobData } from "redis/types";
-import { emailQueue } from "redis/queue";
-import { addContactToAudience } from "redis/api/resend/resend-audience.server";
+import { sendResendEvent } from "redis/api/resend/resend-audience.server";
 import { error, log } from "./utils/logger";
 
 const shopify = shopifyApp({
@@ -121,20 +119,12 @@ const shopify = shopifyApp({
 
         if (claimedInstall && email) {
           const recipientEmail = resolveEmailRecipient(email);
-          log(ctx, `Adding ${recipientEmail} to Resend audience for ${session.shop}`);
-
-          await addContactToAudience(process.env.RESEND_WELCOME_AUDIENCE_ID!, {
-            email: recipientEmail,
-            firstName: firstName ?? undefined,
-            lastName: lastName ?? undefined,
+          log(ctx, `Sending shop_uninstalled event to Resend for ${session.shop}`);
+          await sendResendEvent("shop_installed", {
+            email: resolveEmailRecipient(recipientEmail),
+            shop,
+            firstName,
           });
-
-          log(ctx, `Adding email job for ${session.shop}`);
-          await emailQueue.add("app-welcome", {
-            type: "app-welcome",
-            recipient: { name: firstName ?? "there", email: recipientEmail },
-            shop: session.shop,
-          } as EmailJobData);
         }
       } catch (err) {
         console.error("[afterAuth] Failed to process install tracking", err);

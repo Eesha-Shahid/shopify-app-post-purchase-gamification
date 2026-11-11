@@ -56,17 +56,7 @@ export type EmailJobData =
       sender: Recipient;
       phone: string;
       message: string;
-    }
-  | {
-      type: "app-welcome";
-      recipient: Recipient;
-      shop: string;
-    }
-  | {
-      type: "app-goodbye";
-      recipient: Recipient;
-      shop: string;
-    }
+    };
 
 export type JobData = {
   context: ShopContext;

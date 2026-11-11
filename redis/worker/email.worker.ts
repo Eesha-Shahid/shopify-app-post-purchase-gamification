@@ -2,12 +2,11 @@ import "dotenv/config";
 import { Worker, type Job } from "bullmq";
 import { redis } from "../client";
 import { CustomPrize, DiscountCodePrize, EmailJobData } from "../types";
+import { getOrderByID, sendCustomPrizeMessage, sendDiscountCode } from "../api";
 import {
-  getOrderByID,
-  sendCustomPrizeMessage,
-  sendDiscountCode,
-} from "../api";
-import { sendGamificationCampaignLink, sendGoodbyeEmail, sendSupportRequest, sendWelcomeEmail } from "redis/api/resend/resend.server";
+  sendGamificationCampaignLink,
+  sendSupportRequest,
+} from "redis/api/resend/resend.server";
 import { log } from "app/utils/logger";
 import { QUEUE_SUFFIX } from "../queue-env";
 
@@ -66,20 +65,6 @@ const worker = new Worker<EmailJobData>(
         await sendSupportRequest({ sender, phone, message, shop });
         break;
       }
-
-      case "app-welcome": {
-        const { recipient, shop } = data;
-        email = recipient.email;
-        await sendWelcomeEmail({ recipient, shop });
-        break;
-      }
-
-      case "app-goodbye": {
-        const { recipient, shop } = data;
-        email = recipient.email;
-        await sendGoodbyeEmail({ recipient, shop });
-        break;
-      }
     }
 
     return {
@@ -95,7 +80,7 @@ worker.on("completed", (job) => {
     jobId: job.id,
     jobName: job.name,
     email: job.returnvalue?.email ?? "unknown",
-    duration: `${(job.returnvalue?.duration / 1000).toFixed(2)}s`
+    duration: `${(job.returnvalue?.duration / 1000).toFixed(2)}s`,
   });
 });
 
@@ -105,6 +90,6 @@ worker.on("failed", (job, err) => {
     jobName: job?.name,
     email: job?.returnvalue?.email ?? "unknown",
     attemptsMade: job?.attemptsMade,
-    error: err.message
+    error: err.message,
   });
 });
