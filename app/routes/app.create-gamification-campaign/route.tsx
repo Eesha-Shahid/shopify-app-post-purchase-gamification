@@ -52,6 +52,7 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { previewGenerationQueue } from "redis/queue";
 import { log } from "app/utils/logger";
 import { SUPPORTED_PREVIEW_GAME_TYPES } from "app/constants";
+import { BOOK_CALL_URL, SETUP_GUIDE_URL } from "app/constants/onboarding";
 
 export const loader: LoaderFunction = async ({
   request,
@@ -561,6 +562,27 @@ export default function CreateGammifcationCampaign() {
       primaryAction={actions.primary}
       secondaryAction={actions.secondary}
     >
+      <s-text color="subdued">
+        Need help creating your Spend &amp; Win campaign?{" "}
+        <a
+          href={SETUP_GUIDE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ color: "#2F6CFF" }}
+        >
+          View Setup Guide ↗
+        </a>
+        {" | "}
+        <a
+          href={BOOK_CALL_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ color: "#2F6CFF" }}
+        >
+          Book a Free Setup Call ↗
+        </a>
+      </s-text>
+
       <GamificationCampaignForm
         data={formState}
         setData={setFormState}
