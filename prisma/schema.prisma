@@ -13,6 +13,12 @@ enum CreditScopeType {
   SPECIFIC
 }
 
+model Shop {
+  domain              String   @id
+  hasSeenWelcomePopup Boolean  @default(false)
+  updatedAt           DateTime @updatedAt
+}
+
 model Session {
   id                  String    @id
   shop                String
@@ -186,8 +192,8 @@ model FeatureFlag {
   id             String   @id @default(cuid())
   key            String   @unique // e.g. "theme_compatibility_badge"
   description    String?
-  enabled        Boolean  @default(true)  // master kill switch
-  rolloutPercent Int      @default(0)     // 0-100, grayscale
+  enabled        Boolean  @default(true) // master kill switch
+  rolloutPercent Int      @default(0) // 0-100, grayscale
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -313,8 +319,8 @@ model CronLog {
 
 model ThemeCompatibility {
   id         String   @id @default(cuid())
-  shop       String 
-  status     String   // "COMPATIBLE" | "NOT_COMPATIBLE"
+  shop       String
+  status     String // "COMPATIBLE" | "NOT_COMPATIBLE"
   themeId    String
   themeName  String?
   lastPingAt DateTime @updatedAt
