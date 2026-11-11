@@ -17,5 +17,13 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     await db.session.deleteMany({ where: { shop } });
   }
 
+  // Reset the welcome-popup flag so a shop that reinstalls later gets the
+  // onboarding popup again, rather than it staying permanently dismissed
+  // from a previous install.
+  await db.shop.updateMany({
+    where: { domain: shop },
+    data: { hasSeenWelcomePopup: false },
+  });
+
   return new Response();
 };

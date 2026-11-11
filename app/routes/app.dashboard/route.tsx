@@ -40,6 +40,7 @@ import {
   useRouteError,
   useRevalidator,
 } from "react-router";
+import { BOOK_CALL_URL, SETUP_GUIDE_URL } from "app/constants/onboarding";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { admin, billing, session } = await authenticate.admin(request);
@@ -58,10 +59,10 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
     const { admin, billing, session } = await authenticate.admin(request);
     const isTest = await isDevelopmentStore(admin);
-  
+
     const { hasActivePayment } = await billing.check({
       plans: [PlanType.UsagePlan],
-      isTest
+      isTest,
     });
 
     if (!hasActivePayment) {
@@ -122,7 +123,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         cartThemeEditorUrl,
         checkoutEditorUrl,
         currentThemeId,
-        themeCompatibility
+        themeCompatibility,
       };
     }
 
@@ -153,10 +154,10 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       cartThemeEditorUrl,
       checkoutEditorUrl,
       currentThemeId,
-      themeCompatibility
+      themeCompatibility,
     };
   } catch (error) {
-    console.log({ error })
+    console.log({ error });
     if (error instanceof Response) throw error;
     return {
       metrics: null,
@@ -191,7 +192,11 @@ export default function Dashboard() {
     cartThemeEditorUrl: string;
     checkoutEditorUrl: string;
     currentThemeId: string | null;
-    themeCompatibility: { status: string; themeId: string | null; themeName: string | null } | null;
+    themeCompatibility: {
+      status: string;
+      themeId: string | null;
+      themeName: string | null;
+    } | null;
   }>();
   const {
     metrics = null,
@@ -200,7 +205,7 @@ export default function Dashboard() {
     cartThemeEditorUrl = "",
     checkoutEditorUrl = "",
     currentThemeId = null,
-    themeCompatibility = null
+    themeCompatibility = null,
   } = loaderData ?? {};
 
   const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
@@ -352,6 +357,36 @@ export default function Dashboard() {
               themeCompatibility={themeCompatibility}
             />
 
+            <s-section heading="Need Help Getting Started?">
+              <s-stack direction="block" gap="small">
+                <s-text>
+                  <s-text type="strong">Quick Start Guide:</s-text> Learn how to
+                  set up and launch your first Spend &amp; Win campaign.{" "}
+                  <a
+                    href={SETUP_GUIDE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "#2F6CFF" }}
+                  >
+                    View Setup Guide ↗
+                  </a>
+                </s-text>
+                <s-text>
+                  <s-text type="strong">Free Setup Assistance:</s-text> Want our
+                  team to help you set up your Spend &amp; Win campaign to
+                  increase average order value and revenue?{" "}
+                  <a
+                    href={BOOK_CALL_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "#2F6CFF" }}
+                  >
+                    Book a Free Setup Call ↗
+                  </a>
+                </s-text>
+              </s-stack>
+            </s-section>
+
             <WelcomeMessage
               title="Welcome!"
               subtitle="New to Gamification Post Purchase?"
@@ -378,6 +413,36 @@ export default function Dashboard() {
             currentThemeId={currentThemeId}
             themeCompatibility={themeCompatibility}
           />
+
+          <s-section heading="Need Help Getting Started?">
+            <s-stack direction="block" gap="small">
+              <s-text>
+                <s-text type="strong">Quick Start Guide:</s-text> Learn how to
+                set up and launch your first Spend &amp; Win campaign.{" "}
+                <a
+                  href={SETUP_GUIDE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: "#2F6CFF" }}
+                >
+                  View Setup Guides ↗
+                </a>
+              </s-text>
+              <s-text>
+                <s-text type="strong">Free Setup Assistance:</s-text> Want our
+                team to help you set up your Spend &amp; Win campaign to
+                increase average order value and revenue?{" "}
+                <a
+                  href={BOOK_CALL_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: "#2F6CFF" }}
+                >
+                  Book a Free Setup Call ↗
+                </a>
+              </s-text>
+            </s-stack>
+          </s-section>
 
           <s-stack direction="inline" gap="small" alignItems="center">
             <DateRangePicker

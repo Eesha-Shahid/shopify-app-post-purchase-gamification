@@ -190,7 +190,7 @@ const CreditScopeSelector = ({
 
           {resources.length === 0 ? (
             <s-text color="subdued">
-              No products or collections added yet — nothing will count toward
+              No products or collections added yet. Nothing will count toward
               credit until you add some.
             </s-text>
           ) : (

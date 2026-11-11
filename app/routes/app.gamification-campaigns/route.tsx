@@ -33,13 +33,14 @@ import {
 import { IGamificationCampaign } from "app/definitions/types";
 import { IRootData } from "../app";
 import { boundary } from "@shopify/shopify-app-react-router/server";
+import { BOOK_CALL_URL, SETUP_GUIDE_URL } from "app/constants/onboarding";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { admin, billing, session } = await authenticate.admin(request);
   const shop = session.shop.replace(".myshopify.com", "");
   const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
   const isTest = await isDevelopmentStore(admin);
-  
+
   return await billing.request({
     plan: PlanType.UsagePlan,
     isTest,
@@ -230,194 +231,244 @@ export default function GamificationCampaigns() {
           title="Post-Purchase Gamification Campaign"
           primaryAction={actions.primary}
         >
-          <s-section padding="none">
-            <s-table>
-              <s-grid
-                slot="filters"
-                gap="small-200"
-                gridTemplateColumns="1fr auto"
-              >
-                {/* Filters */}
-                <div className="flex gap-1">
-                  {Object.values(FilterType).map((type) => (
-                    <button
-                      key={type}
-                      className={`filter${filterValue === type ? " active" : ""}`}
-                      onClick={() => setFilterValue(type)}
-                    >
-                      {capitalize(type)}
-                    </button>
-                  ))}
-                </div>
-                <style>
-                  {`
-                    .filter {
-                      border: none;
-                      background: transparent;
-                      padding: 6px 13px;
-                      border-radius: 0.5rem;
-                      margin-right: 1px;
-                    }
-
-                    .filter:hover {
-                      cursor: pointer;
-                      background-color: #f1f1f1;
-                    }
-
-                    .filter.active {
-                      background: #EBEBEB;
-                      font-weight: 600;
-                    }
-                  `}
-                </style>
-
-                {/* Sort icon button → tooltip + sort popover */}
-                <s-button
-                  icon="sort"
-                  variant="secondary"
-                  accessibilityLabel="Sort"
-                  interestFor="sort-tooltip"
-                  commandFor="sort-popover"
-                />
-                <s-tooltip id="sort-tooltip">Sort by</s-tooltip>
-
-                {/* SORT POPOVER */}
-                <s-popover id="sort-popover">
-                  <s-stack gap="none" minInlineSize="150px">
-                    <s-box padding="small small none small">
-                      <s-choice-list
-                        label="Sort by"
-                        name="Sort by"
-                        onChange={(e) => {
-                          setSortValue(
-                            e.currentTarget.values[0] as CampaignSortValue,
-                          );
-                          setSortType(SortType.Ascending);
-                        }}
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              minHeight: "65vh",
+            }}
+          >
+            <s-section padding="none">
+              <s-table>
+                <s-grid
+                  slot="filters"
+                  gap="small-200"
+                  gridTemplateColumns="1fr auto"
+                >
+                  {/* Filters */}
+                  <div className="flex gap-1">
+                    {Object.values(FilterType).map((type) => (
+                      <button
+                        key={type}
+                        className={`filter${filterValue === type ? " active" : ""}`}
+                        onClick={() => setFilterValue(type)}
                       >
-                        {Object.values(CampaignSortValue).map((option) => (
-                          <s-choice
-                            key={option}
-                            value={option}
-                            selected={sortValue === option}
+                        {capitalize(type)}
+                      </button>
+                    ))}
+                  </div>
+                  <style>
+                    {`
+                      .filter {
+                        border: none;
+                        background: transparent;
+                        padding: 6px 13px;
+                        border-radius: 0.5rem;
+                        margin-right: 1px;
+                      }
+
+                      .filter:hover {
+                        cursor: pointer;
+                        background-color: #f1f1f1;
+                      }
+
+                      .filter.active {
+                        background: #EBEBEB;
+                        font-weight: 600;
+                      }
+                    `}
+                  </style>
+
+                  {/* Sort icon button → tooltip + sort popover */}
+                  <s-button
+                    icon="sort"
+                    variant="secondary"
+                    accessibilityLabel="Sort"
+                    interestFor="sort-tooltip"
+                    commandFor="sort-popover"
+                  />
+                  <s-tooltip id="sort-tooltip">Sort by</s-tooltip>
+
+                  {/* SORT POPOVER */}
+                  <s-popover id="sort-popover">
+                    <s-stack gap="none" minInlineSize="150px">
+                      <s-box padding="small small none small">
+                        <s-choice-list
+                          label="Sort by"
+                          name="Sort by"
+                          onChange={(e) => {
+                            setSortValue(
+                              e.currentTarget.values[0] as CampaignSortValue,
+                            );
+                            setSortType(SortType.Ascending);
+                          }}
+                        >
+                          {Object.values(CampaignSortValue).map((option) => (
+                            <s-choice
+                              key={option}
+                              value={option}
+                              selected={sortValue === option}
+                            >
+                              {capitalize(option)}
+                            </s-choice>
+                          ))}
+                        </s-choice-list>
+                      </s-box>
+                      <s-divider />
+                      <s-box padding="small">
+                        {sortOptions.map((option) => (
+                          <div
+                            key={option.value}
+                            className={`sort-option flex items-center cursor-pointer my-1 ${
+                              sortType === option.value ? "selected" : ""
+                            }`}
+                            onClick={() => setSortType(option.value)}
                           >
-                            {capitalize(option)}
-                          </s-choice>
+                            <s-icon
+                              type={
+                                option.value === SortType.Ascending
+                                  ? "arrow-up"
+                                  : "arrow-down"
+                              }
+                            />
+                            {capitalize(option.label)}
+                          </div>
                         ))}
-                      </s-choice-list>
-                    </s-box>
-                    <s-divider />
-                    <s-box padding="small">
-                      {sortOptions.map((option) => (
-                        <div
-                          key={option.value}
-                          className={`sort-option flex items-center cursor-pointer my-1 ${
-                            sortType === option.value ? "selected" : ""
-                          }`}
-                          onClick={() => setSortType(option.value)}
-                        >
-                          <s-icon
-                            type={
-                              option.value === SortType.Ascending
-                                ? "arrow-up"
-                                : "arrow-down"
+                        <style>
+                          {`
+                            .sort-option {
+                              padding: 5px 10px;
+                              gap: 5px;
+                              border-radius: 8px;
+                              background-color: #fff;
                             }
-                          />
-                          {capitalize(option.label)}
-                        </div>
-                      ))}
-                      <style>
-                        {`
-                          .sort-option {
-                            padding: 5px 10px;
-                            gap: 5px;
-                            border-radius: 8px;
-                            background-color: #fff;
-                          }
 
-                          .sort-option:hover {
-                            background-color: #f1f1f1;
-                          }
+                            .sort-option:hover {
+                              background-color: #f1f1f1;
+                            }
 
-                          .sort-option.selected {
-                            background-color: #ebebeb;
-                            font-weight: 600;
-                          }
-                        `}
-                      </style>
-                    </s-box>
-                  </s-stack>
-                </s-popover>
-              </s-grid>
+                            .sort-option.selected {
+                              background-color: #ebebeb;
+                              font-weight: 600;
+                            }
+                          `}
+                        </style>
+                      </s-box>
+                    </s-stack>
+                  </s-popover>
+                </s-grid>
 
-              {/* Table Headers */}
-              <s-table-header-row>
-                <s-table-header listSlot="primary">Campaign</s-table-header>
-                <s-table-header>Status</s-table-header>
-                <s-table-header>Start Date</s-table-header>
-                <s-table-header>End Date</s-table-header>
-                <s-table-header>Game</s-table-header>
-              </s-table-header-row>
+                {/* Table Headers */}
+                <s-table-header-row>
+                  <s-table-header listSlot="primary">Campaign</s-table-header>
+                  <s-table-header>Status</s-table-header>
+                  <s-table-header>Start Date</s-table-header>
+                  <s-table-header>End Date</s-table-header>
+                  <s-table-header>Game</s-table-header>
+                </s-table-header-row>
 
-              {/* Table Body */}
-              <s-table-body>
-                {filteredCampaigns.map((campaign) => {
-                  const rowDelegateId = `campaign-${campaign.id}-link`;
-                  return (
-                    <s-table-row
-                      key={campaign.id}
-                      clickDelegate={rowDelegateId}
-                    >
-                      <s-table-cell>
-                        <s-link
-                          id={rowDelegateId}
-                          href={`/app/gamification-campaign/${campaign.id}`}
-                          tone="neutral"
-                        >
-                          <s-text>{campaign.name}</s-text>
-                        </s-link>
-                      </s-table-cell>
-                      <s-table-cell>
-                        <s-badge
-                          color="base"
-                          tone={
-                            campaign.status === 4
-                              ? undefined
-                              : ((getToneForLabel(
-                                  STATUS_LABELS[campaign.status] as string,
-                                ) as `${ToneValue}`) ?? "info")
-                          }
-                        >
+                {/* Table Body */}
+                <s-table-body>
+                  {filteredCampaigns.map((campaign) => {
+                    const rowDelegateId = `campaign-${campaign.id}-link`;
+                    return (
+                      <s-table-row
+                        key={campaign.id}
+                        clickDelegate={rowDelegateId}
+                      >
+                        <s-table-cell>
+                          <s-link
+                            id={rowDelegateId}
+                            href={`/app/gamification-campaign/${campaign.id}`}
+                            tone="neutral"
+                          >
+                            <s-text>{campaign.name}</s-text>
+                          </s-link>
+                        </s-table-cell>
+                        <s-table-cell>
+                          <s-badge
+                            color="base"
+                            tone={
+                              campaign.status === 4
+                                ? undefined
+                                : ((getToneForLabel(
+                                    STATUS_LABELS[campaign.status] as string,
+                                  ) as `${ToneValue}`) ?? "info")
+                            }
+                          >
+                            {capitalize(
+                              STATUS_LABELS[campaign.status] ?? "Unknown",
+                            )}
+                          </s-badge>
+                        </s-table-cell>
+                        <s-table-cell>
+                          {formatDateString(campaign.start as string)}
+                        </s-table-cell>
+                        <s-table-cell>
+                          {campaign.end
+                            ? formatDateString(campaign.end as string)
+                            : "Not set"}
+                        </s-table-cell>
+                        <s-table-cell>
                           {capitalize(
-                            STATUS_LABELS[campaign.status] ?? "Unknown",
+                            GAME_LABELS[campaign.gameType] ?? "Unknown",
                           )}
-                        </s-badge>
-                      </s-table-cell>
-                      <s-table-cell>
-                        {formatDateString(campaign.start as string)}
-                      </s-table-cell>
-                      <s-table-cell>
-                        {campaign.end
-                          ? formatDateString(campaign.end as string)
-                          : "Not set"}
-                      </s-table-cell>
-                      <s-table-cell>
-                        {capitalize(
-                          GAME_LABELS[campaign.gameType] ?? "Unknown",
-                        )}
-                      </s-table-cell>
-                    </s-table-row>
-                  );
-                })}
-              </s-table-body>
-            </s-table>
-            {filteredCampaigns.length === 0 && (
-              <CustomEmptyState
-                keyword="campaigns"
-                message="Try changing the filters, search items or create a new gamification campaign"
-              />
-            )}
-          </s-section>
+                        </s-table-cell>
+                      </s-table-row>
+                    );
+                  })}
+                </s-table-body>
+              </s-table>
+              {filteredCampaigns.length === 0 && (
+                <CustomEmptyState
+                  keyword="campaigns"
+                  message="Try changing the filters, search items or create a new gamification campaign"
+                />
+              )}
+            </s-section>
+
+            <div style={{ marginTop: "auto" }}>
+              <div
+                style={{
+                  textAlign: "center",
+                  padding: "24px 16px",
+                  maxWidth: "600px",
+                  margin: "0 auto",
+                }}
+              >
+                <Typography
+                  type="heading"
+                  text="Ready to Launch Your Spend & Win Campaign?"
+                  size="base"
+                />
+                <s-box paddingBlockStart="small-200">
+                  <s-text>
+                    Follow our{" "}
+                    <a
+                      href={SETUP_GUIDE_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: "#2F6CFF" }}
+                    >
+                      Quick Start Guide ↗
+                    </a>{" "}
+                    or book a{" "}
+                    <a
+                      href={BOOK_CALL_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: "#2F6CFF" }}
+                    >
+                      Free 20-minute Setup Call ↗
+                    </a>{" "}
+                    with our team. We will help you get your campaign up and
+                    running to increase average order value and drive more
+                    revenue.
+                  </s-text>
+                </s-box>
+              </div>
+            </div>
+          </div>
         </PageLayout>
       )}
     </>
@@ -450,23 +501,34 @@ export function ErrorBoundary() {
 
   return (
     <PageLayout title="Post-Purchase Gamification Campaign">
-      <s-section padding="none">
-        <s-table>
-          <s-grid slot="filters" gap="small-200" gridTemplateColumns="1fr auto">
-            {/* Filters */}
-            <div className="flex gap-1">
-              {Object.values(FilterType).map((type) => (
-                <button
-                  key={type}
-                  className={`filter${filterValue === type ? " active" : ""}`}
-                  onClick={() => setFilterValue(type)}
-                >
-                  {capitalize(type)}
-                </button>
-              ))}
-            </div>
-            <style>
-              {`
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          minHeight: "65vh",
+        }}
+      >
+        <s-section padding="none">
+          <s-table>
+            <s-grid
+              slot="filters"
+              gap="small-200"
+              gridTemplateColumns="1fr auto"
+            >
+              {/* Filters */}
+              <div className="flex gap-1">
+                {Object.values(FilterType).map((type) => (
+                  <button
+                    key={type}
+                    className={`filter${filterValue === type ? " active" : ""}`}
+                    onClick={() => setFilterValue(type)}
+                  >
+                    {capitalize(type)}
+                  </button>
+                ))}
+              </div>
+              <style>
+                {`
                 .filter {
                   border: none;
                   background: transparent;
@@ -485,65 +547,65 @@ export function ErrorBoundary() {
                   font-weight: 600;
                 }
               `}
-            </style>
+              </style>
 
-            {/* Sort icon button → tooltip + sort popover */}
-            <s-button
-              icon="sort"
-              variant="secondary"
-              accessibilityLabel="Sort"
-              interestFor="sort-tooltip"
-              commandFor="sort-popover"
-            />
-            <s-tooltip id="sort-tooltip">Sort by</s-tooltip>
+              {/* Sort icon button → tooltip + sort popover */}
+              <s-button
+                icon="sort"
+                variant="secondary"
+                accessibilityLabel="Sort"
+                interestFor="sort-tooltip"
+                commandFor="sort-popover"
+              />
+              <s-tooltip id="sort-tooltip">Sort by</s-tooltip>
 
-            {/* SORT POPOVER */}
-            <s-popover id="sort-popover">
-              <s-stack gap="none" minInlineSize="150px">
-                <s-box padding="small small none small">
-                  <s-choice-list
-                    label="Sort by"
-                    name="Sort by"
-                    onChange={(e) => {
-                      setSortValue(
-                        e.currentTarget.values[0] as CampaignSortValue,
-                      );
-                      setSortType(SortType.Ascending);
-                    }}
-                  >
-                    {Object.values(CampaignSortValue).map((option) => (
-                      <s-choice
-                        key={option}
-                        value={option}
-                        selected={sortValue === option}
-                      >
-                        {capitalize(option)}
-                      </s-choice>
-                    ))}
-                  </s-choice-list>
-                </s-box>
-                <s-divider />
-                <s-box padding="small">
-                  {sortOptions.map((option) => (
-                    <div
-                      key={option.value}
-                      className={`sort-option flex items-center cursor-pointer my-1 ${
-                        sortType === option.value ? "selected" : ""
-                      }`}
-                      onClick={() => setSortType(option.value)}
+              {/* SORT POPOVER */}
+              <s-popover id="sort-popover">
+                <s-stack gap="none" minInlineSize="150px">
+                  <s-box padding="small small none small">
+                    <s-choice-list
+                      label="Sort by"
+                      name="Sort by"
+                      onChange={(e) => {
+                        setSortValue(
+                          e.currentTarget.values[0] as CampaignSortValue,
+                        );
+                        setSortType(SortType.Ascending);
+                      }}
                     >
-                      <s-icon
-                        type={
-                          option.value === SortType.Ascending
-                            ? "arrow-up"
-                            : "arrow-down"
-                        }
-                      />
-                      {capitalize(option.label)}
-                    </div>
-                  ))}
-                  <style>
-                    {`
+                      {Object.values(CampaignSortValue).map((option) => (
+                        <s-choice
+                          key={option}
+                          value={option}
+                          selected={sortValue === option}
+                        >
+                          {capitalize(option)}
+                        </s-choice>
+                      ))}
+                    </s-choice-list>
+                  </s-box>
+                  <s-divider />
+                  <s-box padding="small">
+                    {sortOptions.map((option) => (
+                      <div
+                        key={option.value}
+                        className={`sort-option flex items-center cursor-pointer my-1 ${
+                          sortType === option.value ? "selected" : ""
+                        }`}
+                        onClick={() => setSortType(option.value)}
+                      >
+                        <s-icon
+                          type={
+                            option.value === SortType.Ascending
+                              ? "arrow-up"
+                              : "arrow-down"
+                          }
+                        />
+                        {capitalize(option.label)}
+                      </div>
+                    ))}
+                    <style>
+                      {`
                       .sort-option {
                         padding: 5px 10px;
                         gap: 5px;
@@ -560,26 +622,68 @@ export function ErrorBoundary() {
                         font-weight: 600;
                       }
                     `}
-                  </style>
-                </s-box>
-              </s-stack>
-            </s-popover>
-          </s-grid>
+                    </style>
+                  </s-box>
+                </s-stack>
+              </s-popover>
+            </s-grid>
 
-          {/* Table Headers */}
-          <s-table-header-row>
-            <s-table-header listSlot="primary">Campaign</s-table-header>
-            <s-table-header>Status</s-table-header>
-            <s-table-header>Start Date</s-table-header>
-            <s-table-header>End Date</s-table-header>
-            <s-table-header>Game</s-table-header>
-          </s-table-header-row>
-        </s-table>
-        <CustomEmptyState
-          keyword="campaigns"
-          message="Something went wrong loading this page. Please refresh or try again shortly."
-        />
-      </s-section>
+            {/* Table Headers */}
+            <s-table-header-row>
+              <s-table-header listSlot="primary">Campaign</s-table-header>
+              <s-table-header>Status</s-table-header>
+              <s-table-header>Start Date</s-table-header>
+              <s-table-header>End Date</s-table-header>
+              <s-table-header>Game</s-table-header>
+            </s-table-header-row>
+          </s-table>
+          <CustomEmptyState
+            keyword="campaigns"
+            message="Something went wrong loading this page. Please refresh or try again shortly."
+          />
+        </s-section>
+
+        <div style={{ marginTop: "auto" }}>
+          <div
+            style={{
+              textAlign: "center",
+              padding: "24px 16px",
+              maxWidth: "600px",
+              margin: "0 auto",
+            }}
+          >
+            <Typography
+              type="heading"
+              text="Ready to Launch Your Spend & Win Campaign?"
+              size="base"
+            />
+            <s-box paddingBlockStart="small-200">
+              <s-text>
+                Follow our{" "}
+                <a
+                  href={SETUP_GUIDE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: "#2F6CFF" }}
+                >
+                  Quick Start Guide ↗
+                </a>{" "}
+                or book a{" "}
+                <a
+                  href={BOOK_CALL_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: "#2F6CFF" }}
+                >
+                  Free 20-minute Setup Call ↗
+                </a>{" "}
+                with our team. We will help you get your campaign up and running
+                to increase average order value and drive more revenue.
+              </s-text>
+            </s-box>
+          </div>
+        </div>
+      </div>
     </PageLayout>
   );
 }
