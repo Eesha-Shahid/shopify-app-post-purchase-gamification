@@ -42,8 +42,32 @@ async function removeContactFromSegment(
   }
 }
 
+// Sets a custom contact property used by Condition steps inside the
+// Resend automations, so each automation can check "is this contact still
+// in the state this sequence is for?" before sending the next email —
+// Resend doesn't auto-stop an in-progress automation run just because
+// segment membership changed, so this property is what the automation's
+// own Condition steps branch on instead.
+async function setContactLifecycleStatus(
+  email: string,
+  status: "installed" | "uninstalled",
+): Promise<void> {
+  try {
+    await resend.contacts.update({
+      email,
+      properties: { lifecycleStatus: status },
+    });
+  } catch (err) {
+    console.error(
+      `[resend] Failed to set lifecycleStatus=${status} for ${email}:`,
+      err,
+    );
+    // non-fatal — never block install/uninstall flow on this
+  }
+}
+
 // Note: This function is not used anymore, but we keep it
-// here for reference in case we want to add contacts to 
+// here for reference in case we want to add contacts to
 // Resend audiences in the future.
 async function addContactToAudience(
   audienceId: string,
@@ -66,5 +90,10 @@ async function addContactToAudience(
   }
 }
 
-export { addContactToAudience, removeContactFromSegment, sendResendEvent };
+export {
+  addContactToAudience,
+  removeContactFromSegment,
+  setContactLifecycleStatus,
+  sendResendEvent,
+};
 export type { AudienceContact };

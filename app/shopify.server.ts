@@ -14,7 +14,7 @@ import {
   setAppBackendUrlMetafield,
 } from "./api";
 import { resolveAll, resolveEmailRecipient } from "./utils";
-import { removeContactFromSegment, sendResendEvent } from "redis/api/resend/resend-audience.server";
+import { removeContactFromSegment, sendResendEvent, setContactLifecycleStatus } from "redis/api/resend/resend-audience.server";
 import { error, log } from "./utils/logger";
 
 const shopify = shopifyApp({
@@ -129,6 +129,7 @@ const shopify = shopifyApp({
             process.env.RESEND_CHURNED_AUDIENCE_ID!,
             recipientEmail,
           );
+          await setContactLifecycleStatus(recipientEmail, "uninstalled");
         }
       } catch (err) {
         console.error("[afterAuth] Failed to process install tracking", err);
