@@ -123,7 +123,7 @@ const shopify = shopifyApp({
           await sendResendEvent("shop_installed", {
             email: resolveEmailRecipient(recipientEmail),
             shop,
-            firstName,
+            firstName: firstName ?? "there",
           });
         }
       } catch (err) {

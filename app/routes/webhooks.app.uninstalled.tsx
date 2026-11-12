@@ -48,12 +48,19 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const email = existing?.email ?? null;
   const firstName = existing?.firstName ?? undefined;
   const lastName = existing?.lastName ?? undefined;
-  log(ctx, `Existing ShopInstall row for ${shop}: email=${email}, firstName=${firstName}, lastName=${lastName}`);
+  log(
+    ctx,
+    `Existing ShopInstall row for ${shop}: email=${email}, firstName=${firstName}, lastName=${lastName}`,
+  );
 
   if (email) {
     const recipientEmail = resolveEmailRecipient(email);
     log(ctx, `Sending shop_uninstalled event to Resend for ${shop}`);
-    await sendResendEvent("shop_uninstalled", { email: recipientEmail, shop, firstName });
+    await sendResendEvent("shop_uninstalled", {
+      email: recipientEmail,
+      shop,
+      firstName: firstName ?? "there",
+    });
   }
 
   return new Response();
