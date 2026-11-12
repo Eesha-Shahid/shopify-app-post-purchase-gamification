@@ -2,7 +2,7 @@ import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { methodNotAllowed } from "app/utils/method-not-allowed.server";
-import { sendResendEvent } from "redis/api/resend/resend-audience.server";
+import { removeContactFromSegment, sendResendEvent } from "redis/api/resend/resend-audience.server";
 import { log } from "app/utils/logger";
 import { resolveEmailRecipient } from "app/utils";
 
@@ -61,6 +61,10 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       shop,
       firstName: firstName ?? "there",
     });
+    await removeContactFromSegment(
+      process.env.RESEND_WELCOME_AUDIENCE_ID!,
+      recipientEmail,
+    );
   }
 
   return new Response();
