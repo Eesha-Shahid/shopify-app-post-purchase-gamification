@@ -65,7 +65,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       process.env.RESEND_WELCOME_AUDIENCE_ID!,
       recipientEmail,
     );
-    await setContactLifecycleStatus(recipientEmail, "installed");
+    await setContactLifecycleStatus(recipientEmail, "uninstalled");
   }
 
   return new Response();

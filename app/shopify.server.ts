@@ -129,7 +129,7 @@ const shopify = shopifyApp({
             process.env.RESEND_CHURNED_AUDIENCE_ID!,
             recipientEmail,
           );
-          await setContactLifecycleStatus(recipientEmail, "uninstalled");
+          await setContactLifecycleStatus(recipientEmail, "installed");
         }
       } catch (err) {
         console.error("[afterAuth] Failed to process install tracking", err);
