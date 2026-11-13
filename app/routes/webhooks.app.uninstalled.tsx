@@ -63,16 +63,25 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
   if (email) {
     const recipientEmail = resolveEmailRecipient(email);
-    log(ctx, `Sending shop_uninstalled event to Resend for ${shop}`);
-    await sendResendEvent("shop_uninstalled", {
+    const isProduction = process.env.NODE_ENV === "production";
+    const uninstallEventName = isProduction
+      ? "shop_uninstalled"
+      : "shop_uninstalled_staging";
+
+    log(ctx, `Sending ${uninstallEventName} event to Resend for ${shop}`);
+    await sendResendEvent(uninstallEventName, {
       email: recipientEmail,
       shop,
       firstName: firstName ?? "there",
     });
-    await removeContactFromSegment(
-      process.env.RESEND_WELCOME_AUDIENCE_ID!,
-      recipientEmail,
-    );
+    // Segment removal moves a contact out of a real nurture-sequence
+    // segment — production-only
+    if (isProduction) {
+      await removeContactFromSegment(
+        process.env.RESEND_WELCOME_AUDIENCE_ID!,
+        recipientEmail,
+      );
+    }
     await setContactLifecycleStatus(recipientEmail, "uninstalled");
   }
 

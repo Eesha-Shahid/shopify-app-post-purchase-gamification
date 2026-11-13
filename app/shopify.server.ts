@@ -81,22 +81,33 @@ const shopify = shopifyApp({
         // Only run the welcome flow for a genuine new
         // install or a reinstall, never for a plain reauth/scope refresh
         // of a shop that's already active.
+        const isProduction = process.env.NODE_ENV === "production";
+        const installEventName = isProduction
+          ? "shop_installed"
+          : "shop_installed_staging";
+
         const shopInfo = shopInfoResponse.data;
         if (shopInfo?.claimedInstall && shopInfo.contactEmail) {
           const recipientEmail = resolveEmailRecipient(shopInfo.contactEmail);
           log(
             ctx,
-            `Sending shop_installed event to Resend for ${session.shop}`,
+            `Sending ${installEventName} event to Resend for ${session.shop}`,
           );
-          await sendResendEvent("shop_installed", {
+
+          await sendResendEvent(installEventName, {
             email: recipientEmail,
             shop: session.shop,
             firstName: shopInfo?.firstName ?? "there",
           });
-          await removeContactFromSegment(
-            process.env.RESEND_CHURNED_AUDIENCE_ID!,
-            recipientEmail,
-          );
+
+          // Segment removal act on real Resend contacts/audiences
+          // - production only
+          if (isProduction) {
+            await removeContactFromSegment(
+              process.env.RESEND_CHURNED_AUDIENCE_ID!,
+              recipientEmail,
+            );
+          }
           await setContactLifecycleStatus(recipientEmail, "installed");
         }
       } catch (err) {

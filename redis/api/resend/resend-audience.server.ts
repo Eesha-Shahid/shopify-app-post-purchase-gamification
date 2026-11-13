@@ -52,14 +52,18 @@ async function setContactLifecycleStatus(
   email: string,
   status: "installed" | "uninstalled",
 ): Promise<void> {
+  const propertyKey =
+    process.env.NODE_ENV === "production"
+      ? "lifecycleStatus"
+      : "stagingLifecycleStatus";
   try {
     await resend.contacts.update({
       email,
-      properties: { lifecycleStatus: status },
+      properties: { [propertyKey]: status },
     });
   } catch (err) {
     console.error(
-      `[resend] Failed to set lifecycleStatus=${status} for ${email}:`,
+      `[resend] Failed to set ${propertyKey}=${status} for ${email}:`,
       err,
     );
     // non-fatal — never block install/uninstall flow on this
