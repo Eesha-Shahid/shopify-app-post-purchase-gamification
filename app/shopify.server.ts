@@ -121,8 +121,8 @@ const shopify = shopifyApp({
           const recipientEmail = resolveEmailRecipient(email);
           log(ctx, `Sending shop_installed event to Resend for ${session.shop}`);
           await sendResendEvent("shop_installed", {
-            email: resolveEmailRecipient(recipientEmail),
-            shop,
+            email: recipientEmail,
+            shop: session.shop,
             firstName: firstName ?? "there",
           });
           await removeContactFromSegment(
