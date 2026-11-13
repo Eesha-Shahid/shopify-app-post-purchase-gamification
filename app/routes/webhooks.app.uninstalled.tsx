@@ -34,45 +34,62 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   // Atomic claim: only the delivery that actually flips uninstalledAt
   // from null → now proceeds to send the goodbye email / audience add.
   // Any concurrent/retried delivery gets claimed.count === 0 and exits.
-  const claimed = await db.shopInstall.updateMany({
-    where: { shop, uninstalledAt: null },
-    data: { uninstalledAt: new Date() },
+  const claimed = await db.shop.updateMany({
+    where: { domain: shop, uninstalledAt: null },
+  data: {
+    uninstalledAt: new Date(),
+    // Reset the welcome-popup flag here too, so a shop that reinstalls
+    // later gets the onboarding popup again. Folded into the same
+    // write as the atomic claim — no need for a second round trip,
+    // and this also means a retried/duplicate webhook delivery no
+    // longer re-resets the flag pointlessly.
+    hasSeenWelcomePopup: false,
+  },
   });
-  log(ctx, `Claimed ${claimed.count} ShopInstall rows for ${shop}`);
+  log(ctx, `Claimed ${claimed.count} Shop row(s) for ${shop}`);
 
   if (claimed.count === 0) {
-    // No ShopInstall row yet (legacy shop pre-dating this feature), or
+    // No Shop row yet (legacy shop pre-dating this feature), or
     // another delivery already claimed this uninstall — nothing to do.
-    await db.shopInstall.upsert({
-      where: { shop },
+    await db.shop.upsert({
+      where: { domain: shop },
       update: {},
-      create: { shop, uninstalledAt: new Date() },
+      create: { domain: shop, uninstalledAt: new Date() },
     });
-    log(ctx, `Upserted ShopInstall row for ${shop}`);
+    log(ctx, `Upserted Shop row for ${shop}`);
     return new Response();
   }
 
-  const existing = await db.shopInstall.findUnique({ where: { shop } });
-  const email = existing?.email ?? null;
+  const existing = await db.shop.findUnique({ where: { domain: shop } });
+  const email = existing?.contactEmail ?? null;
   const firstName = existing?.firstName ?? undefined;
   const lastName = existing?.lastName ?? undefined;
   log(
     ctx,
-    `Existing ShopInstall row for ${shop}: email=${email}, firstName=${firstName}, lastName=${lastName}`,
+    `Existing Shop row for ${shop}: email=${email}, firstName=${firstName}, lastName=${lastName}`,
   );
 
   if (email) {
     const recipientEmail = resolveEmailRecipient(email);
-    log(ctx, `Sending shop_uninstalled event to Resend for ${shop}`);
-    await sendResendEvent("shop_uninstalled", {
+    const isProduction = process.env.NODE_ENV === "production";
+    const uninstallEventName = isProduction
+      ? "shop_uninstalled"
+      : "shop_uninstalled_staging";
+
+    log(ctx, `Sending ${uninstallEventName} event to Resend for ${shop}`);
+    await sendResendEvent(uninstallEventName, {
       email: recipientEmail,
       shop,
       firstName: firstName ?? "there",
     });
-    await removeContactFromSegment(
-      process.env.RESEND_WELCOME_AUDIENCE_ID!,
-      recipientEmail,
-    );
+    // Segment removal moves a contact out of a real nurture-sequence
+    // segment — production-only
+    if (isProduction) {
+      await removeContactFromSegment(
+        process.env.RESEND_WELCOME_AUDIENCE_ID!,
+        recipientEmail,
+      );
+    }
     await setContactLifecycleStatus(recipientEmail, "uninstalled");
   }
 
