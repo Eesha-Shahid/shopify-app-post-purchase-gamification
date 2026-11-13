@@ -9,12 +9,16 @@ import { PrismaSessionStorage } from "@shopify/shopify-app-session-storage-prism
 import prisma from "./db.server";
 import { PlanType } from "app/constants/enums";
 import {
-  getShopDetails,
   initializeWebhooks,
   setAppBackendUrlMetafield,
+  upsertShopOnInstall,
 } from "./api";
 import { resolveAll, resolveEmailRecipient } from "./utils";
-import { removeContactFromSegment, sendResendEvent, setContactLifecycleStatus } from "redis/api/resend/resend-audience.server";
+import {
+  removeContactFromSegment,
+  sendResendEvent,
+  setContactLifecycleStatus,
+} from "redis/api/resend/resend-audience.server";
 import { error, log } from "./utils/logger";
 
 const shopify = shopifyApp({
@@ -50,10 +54,12 @@ const shopify = shopifyApp({
     afterAuth: async ({ session, admin }) => {
       const ctx = "afterAuth";
       try {
-        const [webhooksResponse, metafieldResponse] = await resolveAll([
-          initializeWebhooks(admin),
-          setAppBackendUrlMetafield(admin),
-        ]);
+        const [webhooksResponse, metafieldResponse, shopInfoResponse] =
+          await resolveAll([
+            initializeWebhooks(admin),
+            setAppBackendUrlMetafield(admin),
+            upsertShopOnInstall(admin, session.shop),
+          ]);
 
         if (webhooksResponse.error) {
           error(ctx, "Failed to initialize webhooks", webhooksResponse.error);
@@ -65,65 +71,27 @@ const shopify = shopifyApp({
             metafieldResponse.error,
           );
         }
-      } catch (err) {
-        // resolveAll's Promise.all means a hard throw (not a Response-wrapped
-        // error) from either call rejects the whole batch — catch here so a
-        // single failure in this non-critical setup step never blocks auth
-        // from completing for the merchant.
-        error(ctx, "Unexpected error during post-auth setup", err);
-      }
-
-      // Install tracking — only run the welcome flow for a genuine new
-      // install or a reinstall, never for a plain reauth/scope refresh
-      // of a shop that's already active.
-      try {
-        const [shop] = await resolveAll([getShopDetails(admin)]);
-        const shopData = shop.data ?? null;
-        log(ctx, `Fetched shop details for ${session.shop}: ${JSON.stringify(shopData)}`);
-
-        const email = shopData?.email ?? shopData?.contactEmail ?? null;
-        const firstName = shopData?.billingAddress?.firstName ?? null;
-        const lastName = shopData?.billingAddress?.lastName ?? null;
-        log(ctx, `Shop details for ${session.shop}: email=${email}, firstName=${firstName}, lastName=${lastName}`);
-
-        let claimedInstall = false;
-
-        try {
-          // Fresh install: this only succeeds if no row exists yet for this
-          // shop — the unique constraint on `shop` makes it the atomic claim.
-          await prisma.shopInstall.create({
-            data: { shop: session.shop, email, firstName, lastName },
-          });
-          log(ctx, `Created new ShopInstall row for ${session.shop}`);
-          claimedInstall = true;
-        } catch (err: any) {
-          if (err?.code !== "P2002") throw err; // not a duplicate-row error — rethrow
-
-          // Row already exists. Only a genuine reinstall (previously uninstalled)
-          // should re-trigger the welcome flow — claim it atomically so a second
-          // concurrent afterAuth call for the same reinstall can't double-send.
-          log(ctx, `ShopInstall row already exists for ${session.shop}, checking if it's a reinstall`);
-          const claimed = await prisma.shopInstall.updateMany({
-            where: { shop: session.shop, uninstalledAt: { not: null } },
-            data: {
-              installedAt: new Date(),
-              uninstalledAt: null,
-              email,
-              firstName,
-              lastName,
-            },
-          });
-          claimedInstall = claimed.count === 1;
-          log(ctx, `Reinstall check for ${session.shop}: claimedInstall=${claimedInstall}`);
+        if (shopInfoResponse.error) {
+          console.error(
+            "[afterAuth] Failed to sync shop info",
+            shopInfoResponse.error,
+          );
         }
 
-        if (claimedInstall && email) {
-          const recipientEmail = resolveEmailRecipient(email);
-          log(ctx, `Sending shop_installed event to Resend for ${session.shop}`);
+        // Only run the welcome flow for a genuine new
+        // install or a reinstall, never for a plain reauth/scope refresh
+        // of a shop that's already active.
+        const shopInfo = shopInfoResponse.data;
+        if (shopInfo?.claimedInstall && shopInfo.contactEmail) {
+          const recipientEmail = resolveEmailRecipient(shopInfo.contactEmail);
+          log(
+            ctx,
+            `Sending shop_installed event to Resend for ${session.shop}`,
+          );
           await sendResendEvent("shop_installed", {
             email: recipientEmail,
             shop: session.shop,
-            firstName: firstName ?? "there",
+            firstName: shopInfo?.firstName ?? "there",
           });
           await removeContactFromSegment(
             process.env.RESEND_CHURNED_AUDIENCE_ID!,
@@ -132,7 +100,11 @@ const shopify = shopifyApp({
           await setContactLifecycleStatus(recipientEmail, "installed");
         }
       } catch (err) {
-        console.error("[afterAuth] Failed to process install tracking", err);
+        // resolveAll's Promise.all means a hard throw (not a Response-wrapped
+        // error) from either call rejects the whole batch — catch here so a
+        // single failure in this non-critical setup step never blocks auth
+        // from completing for the merchant.
+        error(ctx, "Unexpected error during post-auth setup", err);
       }
     },
   },

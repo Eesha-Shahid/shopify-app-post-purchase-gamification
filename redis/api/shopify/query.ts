@@ -37,6 +37,7 @@ export const GET_ORDER = `
         }
       }
       refunds {
+        id
         totalRefundedSet { shopMoney { amount } }
         refundShippingLines(first: 50) {
           edges {
@@ -66,6 +67,9 @@ export const SHOP_SHOW = `
       url
       ianaTimezone
       myshopifyDomain
+      plan {
+        partnerDevelopment
+      }
     }
   }`;
 
@@ -101,7 +105,7 @@ export const GET_CURRENT_APP = `
   }
 `;
 
-export const GER_ORDER_LINE_ITEMS = `#graphql
+export const GET_ORDER_LINE_ITEMS = `#graphql
   query GetOrderLineItems($id: ID!) {
     order(id: $id) {
       id
@@ -147,6 +151,56 @@ export const GET_ORDER_DETAILS_FOR_CREDIT_FALLBACK = `#graphql
       subtotalPriceSet {
         shopMoney { amount currencyCode }
         presentmentMoney { amount currencyCode }
+      }
+    }
+  }
+`;
+
+export const AWARD_APP_CREDIT = `#graphql
+  mutation AwardAppCredit(
+    $appId: ID!
+    $shopId: ID!
+    $amount: MoneyInput!
+    $description: String!
+    $test: Boolean
+  ) {
+    appCreditCreate(
+      appId: $appId
+      shopId: $shopId
+      amount: $amount
+      description: $description
+      test: $test
+    ) {
+      appCredit {
+        id
+        name
+        test
+      }
+      userErrors {
+        field
+        message
+      }
+    }
+  }
+`;
+
+// Resolves a myshopify domain to its Partner API shop GID.
+export const FIND_PARTNER_SHOP_ID = `#graphql
+  query FindPartnerShopId($appId: ID!, $after: String) {
+    app(id: $appId) {
+      events(first: 100, after: $after) {
+        edges {
+          cursor
+          node {
+            shop {
+              id
+              myshopifyDomain
+            }
+          }
+        }
+        pageInfo {
+          hasNextPage
+        }
       }
     }
   }

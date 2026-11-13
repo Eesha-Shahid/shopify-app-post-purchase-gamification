@@ -13,6 +13,20 @@ enum CreditScopeType {
   SPECIFIC
 }
 
+model Shop {
+  domain       String   @id
+  contactEmail String?
+  contactPhone String?
+  firstName      String?
+  lastName       String?
+  hasSeenWelcomePopup Boolean  @default(false)
+  partnerShopId String?
+
+  installedAt    DateTime  @default(now())
+  uninstalledAt  DateTime?
+  updatedAt    DateTime @updatedAt
+}
+
 model Session {
   id                  String    @id
   shop                String
@@ -31,18 +45,6 @@ model Session {
   emailVerified       Boolean?  @default(false)
   refreshToken        String?
   refreshTokenExpires DateTime?
-}
-
-model ShopInstall {
-  id             String    @id @default(cuid())
-  shop           String    @unique
-  email          String?
-  firstName      String?
-  lastName       String?
-  installedAt    DateTime  @default(now())
-  uninstalledAt  DateTime?
-
-  @@index([shop])
 }
 
 model File {
@@ -173,6 +175,7 @@ model OrderAndPrize {
   scopedLineItems  Json? // [{ lineItemID: "gid://shopify/LineItem/...", productID: "gid://shopify/Product/...", amount: 42.50 }]
   usageChargeId    String?
   editUsageCharges Json?
+  refundAppCredits Json? // array of refund IDs already credited, for idempotency
   isInternalTest   Boolean  @default(false)
 
   sessions GameSession[]
@@ -192,6 +195,28 @@ model WidgetSettings {
   position         String
   verticalPosVal   Int
   horizontalPosVal Int
+}
+
+model FeatureFlag {
+  id             String   @id @default(cuid())
+  key            String   @unique // e.g. "theme_compatibility_badge"
+  description    String?
+  enabled        Boolean  @default(true) // master kill switch
+  rolloutPercent Int      @default(0) // 0-100, grayscale
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  whitelistedShops FeatureFlagShop[]
+}
+
+model FeatureFlagShop {
+  id        String      @id @default(cuid())
+  flagId    String
+  flag      FeatureFlag @relation(fields: [flagId], references: [id], onDelete: Cascade)
+  shop      String
+  createdAt DateTime    @default(now())
+
+  @@unique([flagId, shop])
 }
 
 model User {
@@ -299,4 +324,16 @@ model CronLog {
   @@index([year, month])
   @@index([shop, year, month])
   @@map("cron_log")
+}
+
+model ThemeCompatibility {
+  id         String   @id @default(cuid())
+  shop       String
+  status     String // "COMPATIBLE" | "NOT_COMPATIBLE"
+  themeId    String
+  themeName  String?
+  lastPingAt DateTime @updatedAt
+  createdAt  DateTime @default(now())
+
+  @@unique([shop, themeId])
 }

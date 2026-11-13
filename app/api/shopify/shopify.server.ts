@@ -52,6 +52,7 @@ import {
   extractUploadedFontNames,
 } from "app/utils/fonts";
 import { error, log } from "app/utils/logger";
+import prisma from "app/db.server";
 
 const stagedUploadsCreate = async (
   admin: AdminApiContext,
@@ -954,10 +955,7 @@ const getAppUsageRecords = async (
 
         // In production: skip test subscriptions
         // In non-production: include everything
-        if (
-          process.env.NODE_ENV === "production" &&
-          subscription.test
-        ) {
+        if (process.env.NODE_ENV === "production" && subscription.test) {
           continue;
         }
 
@@ -1017,7 +1015,9 @@ const getUsageRecordAmounts = async (
     }
 
     const [response] = await resolveAll([
-      admin.graphql(GET_USAGE_RECORD_AMOUNTS, { variables: { ids: chargeIDs } }),
+      admin.graphql(GET_USAGE_RECORD_AMOUNTS, {
+        variables: { ids: chargeIDs },
+      }),
     ]);
     if (response.error) throw new Error(response.error);
 
@@ -1112,16 +1112,21 @@ const setAppBackendUrlMetafield = async (admin: AdminApiContext) => {
             }
           }
         }`,
-      )
-    ])
+      ),
+    ]);
 
     if (existingResponse.error) throw new Error(existingResponse.error);
     const existingValue = existingResponse.data?.shop?.metafield?.value;
 
-    log(ctx, "Comparing app_backend_url metafield", { existingValue, currentUrl });
+    log(ctx, "Comparing app_backend_url metafield", {
+      existingValue,
+      currentUrl,
+    });
 
     if (existingValue === currentUrl) {
-      log(ctx, "App backend URL metafield already up to date", { existingValue });
+      log(ctx, "App backend URL metafield already up to date", {
+        existingValue,
+      });
       return prepareSuccessResponse(
         null,
         "App backend URL metafield already up to date",
@@ -1179,7 +1184,8 @@ const setAppBackendUrlMetafield = async (admin: AdminApiContext) => {
     ]);
 
     if (metafieldResponse.error) throw new Error(metafieldResponse.error);
-    const { metafields, userErrors: metafieldErrors } = metafieldResponse.data.metafieldsSet;
+    const { metafields, userErrors: metafieldErrors } =
+      metafieldResponse.data.metafieldsSet;
 
     if (metafieldErrors.length > 0) {
       throw new HttpError(
@@ -1241,10 +1247,78 @@ async function isDevelopmentStore(admin: AdminApiContext): Promise<boolean> {
 
     return plan.partnerDevelopment === true;
   } catch (err) {
-    console.error("[billing] isDevelopmentStore failed, defaulting to live:", err);
+    console.error(
+      "[billing] isDevelopmentStore failed, defaulting to live:",
+      err,
+    );
     return false;
   }
 }
+
+const upsertShopOnInstall = async (admin: AdminApiContext, shop: string) => {
+  const ctx = "shopify.server.ts/upsertShopOnInstall";
+  try {
+    const [shopResponse] = await resolveAll([getShopDetails(admin)]);
+    const shopData = shopResponse.data ?? null;
+    log(ctx, `Fetched shop details for ${shop}: ${JSON.stringify(shopData)}`);
+
+    const contactEmail = shopData?.email ?? shopData?.contactEmail ?? null;
+    const contactPhone = shopData?.billingAddress?.phone ?? null;
+    const firstName = shopData?.billingAddress?.firstName ?? null;
+    const lastName = shopData?.billingAddress?.lastName ?? null;
+    log(
+      ctx,
+      `Shop details for ${shop}: email=${contactEmail}, phone=${contactPhone}, firstName=${firstName}, lastName=${lastName}`,
+    );
+
+    let claimedInstall = false;
+    const shopRow = await prisma.shop.findUnique({ where: { domain: shop } });
+
+    // Fresh install: this only succeeds if no row exists yet for this
+    // shop — the unique constraint on `shop` makes it the atomic claim.
+    if (!shopRow) {
+      await prisma.shop.create({
+        data: {
+          domain: shop,
+          contactEmail,
+          contactPhone,
+          firstName,
+          lastName,
+        },
+      });
+      log(ctx, `Created new Shop row for ${shop}`);
+      claimedInstall = true;
+    } else {
+      // Row already exists. Only a genuine reinstall (previously uninstalled)
+      // should re-trigger the welcome flow — claim it atomically so a second
+      // concurrent afterAuth call for the same reinstall can't double-send.
+      log(
+        ctx,
+        `Shop row already exists for ${shop}, checking if it's a reinstall`,
+      );
+      const claimed = await prisma.shop.updateMany({
+        where: { domain: shop, uninstalledAt: { not: null } },
+        data: {
+          installedAt: new Date(),
+          uninstalledAt: null,
+          contactEmail,
+          contactPhone,
+          firstName,
+          lastName,
+        },
+      });
+      claimedInstall = claimed.count === 1;
+      log(ctx, `Reinstall check for ${shop}: claimedInstall=${claimedInstall}`);
+    }
+
+    return prepareSuccessResponse(
+      { claimedInstall, contactEmail, firstName },
+      "Shop contact info synced",
+    );
+  } catch (error) {
+    return prepareFailedResponse(error, "Failed to sync shop contact info");
+  }
+};
 
 export {
   uploadToStorage,
@@ -1258,5 +1332,6 @@ export {
   getShopFonts,
   setAppBackendUrlMetafield,
   getCurrentThemeId,
-  isDevelopmentStore
+  isDevelopmentStore,
+  upsertShopOnInstall
 };
