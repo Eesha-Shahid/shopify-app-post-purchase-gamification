@@ -22,6 +22,7 @@ const shopify = shopifyApp({
   distribution: AppDistribution.AppStore,
   billing: {
     [PlanType.UsagePlan]: {
+      trialDays: 7, // fallback only — real value passed per-request at each call site
       lineItems: [
         {
           amount: 1,
@@ -41,7 +42,25 @@ const shopify = shopifyApp({
     expiringOfflineAccessTokens: true,
   },
   hooks: {
-    afterAuth: async ({ admin }) => {
+    afterAuth: async ({ admin, session }) => {
+      try {
+        // Start the trial clock on this shop's very first auth, and never
+        // touch it again afterwards. Because `update` is empty, a
+        // reinstall (which re-runs afterAuth) leaves an existing
+        // trialEndsAt completely untouched — this is what makes the
+        // trial continue from the original install instead of resetting.
+        await prisma.shop.upsert({
+          where: { domain: session.shop },
+          update: {},
+          create: {
+            domain: session.shop,
+            trialEndsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          },
+        });
+      } catch (err) {
+        console.error("[afterAuth] Failed to upsert Shop trial window", err);
+      }
+
       try {
         const [webhooksResponse, metafieldResponse] = await resolveAll([
           initializeWebhooks(admin),

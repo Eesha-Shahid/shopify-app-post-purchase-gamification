@@ -16,6 +16,7 @@ enum CreditScopeType {
 model Shop {
   domain              String   @id
   hasSeenWelcomePopup Boolean  @default(false)
+  trialEndsAt         DateTime?
   updatedAt           DateTime @updatedAt
 }
 

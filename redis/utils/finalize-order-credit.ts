@@ -6,6 +6,7 @@ import { appUsageRecordCreate, resolveUsageLineItem } from "redis/api";
 import { log, error } from "app/utils/logger";
 import db from "app/db.server";
 import { ShopContext } from "app/definitions/types";
+import { isWithinTrial } from "app/utils/trial.server";
 
 interface FinalizeOrderCreditParams {
   context: ShopContext;
@@ -84,6 +85,19 @@ export async function finalizeOrderCreditGrant(
   }
 
   log(ctx, "Proceeding to create usage charge", { orderID });
+
+  const shopRecord = await db.shop.findUnique({
+    where: { domain: context.shop },
+    select: { trialEndsAt: true },
+  });
+
+  if (isWithinTrial(shopRecord?.trialEndsAt ?? null)) {
+    log(ctx, "Shop is within free trial window, skipping usage charge", {
+      orderID,
+      trialEndsAt: shopRecord?.trialEndsAt,
+    });
+    return { emailQueued };
+  }
 
   const [resolveResponse] = await resolveAll([resolveUsageLineItem(context)]);
   if (resolveResponse.error || !resolveResponse.data) {
