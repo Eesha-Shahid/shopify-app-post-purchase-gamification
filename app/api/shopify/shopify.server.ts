@@ -1284,6 +1284,7 @@ const upsertShopOnInstall = async (admin: AdminApiContext, shop: string) => {
           contactPhone,
           firstName,
           lastName,
+          trialEndsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
         },
       });
       log(ctx, `Created new Shop row for ${shop}`);

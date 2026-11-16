@@ -41,6 +41,8 @@ import {
   useRevalidator,
 } from "react-router";
 import { BOOK_CALL_URL, SETUP_GUIDE_URL } from "app/constants/onboarding";
+import prisma from "app/db.server";
+import { getRemainingTrialDays } from "app/utils/trial.server";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { admin, billing, session } = await authenticate.admin(request);
@@ -48,9 +50,16 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
   const isTest = await isDevelopmentStore(admin);
 
+  const shopRecord = await prisma.shop.findUnique({
+    where: { domain: session.shop },
+    select: { trialEndsAt: true },
+  });
+  const trialDays = getRemainingTrialDays(shopRecord?.trialEndsAt ?? null);
+
   return await billing.request({
     plan: PlanType.UsagePlan,
     isTest,
+    trialDays,
     returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/dashboard`,
   });
 };
@@ -68,9 +77,17 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     if (!hasActivePayment) {
       const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
       const shop = session.shop.replace(".myshopify.com", "");
+
+      const shopRecord = await prisma.shop.findUnique({
+        where: { domain: session.shop },
+        select: { trialEndsAt: true },
+      });
+      const trialDays = getRemainingTrialDays(shopRecord?.trialEndsAt ?? null);
+
       return await billing.request({
         plan: PlanType.UsagePlan,
         isTest,
+        trialDays,
         returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/dashboard`,
       });
     }
