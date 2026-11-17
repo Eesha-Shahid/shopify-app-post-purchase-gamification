@@ -1,6 +1,6 @@
 import { log } from "app/utils/logger";
-import { GER_ORDER_LINE_ITEMS, GET_ORDER } from "./query";
-import { IOrder, IShopifyPriceSet, ShopContext } from "app/definitions/types";
+import { GET_ORDER_LINE_ITEMS, GET_ORDER } from "./query";
+import { IOrder, IShopifyPriceSet, IShopifyRefund, ShopContext } from "app/definitions/types";
 import { cache } from "redis/cache";
 import {
   prepareFailedResponse,
@@ -18,6 +18,8 @@ import {
 } from "redis/utils/scoped-credit";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import { GetOrderLineItemsResponse, OrderLineItemNode } from "redis/types";
+import { appCreditCreate, getUsageRecordAmounts, resolveUsageLineItem } from "./billing.server";
+import { convertCurrency } from "app/utils/currency";
 
 const getOrderByID = async (
   context: ShopContext,
@@ -80,16 +82,7 @@ const getOrderByID = async (
   // Usage: For SPECIFIC scope, we must know WHICH product
   // a refund applies to.
   const refundedLineItems = refunds.flatMap(
-    (refund: {
-      refundLineItems: {
-        edges: {
-          node: {
-            lineItem: { id: string };
-            subtotalSet: IShopifyPriceSet;
-          };
-        }[];
-      };
-    }) =>
+    (refund: IShopifyRefund) =>
       (refund.refundLineItems?.edges ?? []).map(
         (edge: {
           node: { lineItem: { id: string }; subtotalSet: IShopifyPriceSet };
@@ -100,28 +93,34 @@ const getOrderByID = async (
       ),
   );
 
+  // Per-refund shipping total — shared by refundedProductAmount (cumulative,
+  // below) and the per-refund merchandiseAmount on each IOrderRefund (used
+  // for the 1.9% app-credit calc, which must exclude shipping/tax since the
+  // usage fee was never charged against shipping in the first place).
+  const getRefundShipping = (refund: IShopifyRefund) =>
+    (refund.refundShippingLines?.edges ?? []).reduce(
+      (s: number, edge: { node: { subtotalAmountSet: IShopifyPriceSet } }) =>
+        s + Number(edge.node.subtotalAmountSet?.shopMoney?.amount ?? 0),
+      0,
+    );
+
+  const getMerchandiseAmount = (refund: IShopifyRefund) =>
+    (refund.refundLineItems?.edges ?? []).reduce(
+      (sum: number, edge: { node: { subtotalSet: IShopifyPriceSet } }) =>
+        sum + Number(edge.node.subtotalSet?.shopMoney?.amount ?? 0),
+      0,
+    );
+
   // Metric: Product-only refund total
   // Usage: For ALL scope, regardless of whether the refund was itemized
   // or entered as a flat amount, since we need to know how much refund
   // came from product value only.
   const refundedProductAmount = refunds.reduce(
-    (
-      sum: number,
-      refund: {
-        totalRefundedSet: IShopifyPriceSet;
-        refundShippingLines: {
-          edges: { node: { subtotalAmountSet: IShopifyPriceSet } }[];
-        };
-      },
-    ) => {
+    (sum: number, refund: IShopifyRefund) => {
       const refundTotal = Number(
         refund.totalRefundedSet?.shopMoney?.amount ?? 0,
       );
-      const refundShipping = (refund.refundShippingLines?.edges ?? []).reduce(
-        (s: number, edge: { node: { subtotalAmountSet: IShopifyPriceSet } }) =>
-          s + Number(edge.node.subtotalAmountSet?.shopMoney?.amount ?? 0),
-        0,
-      );
+      const refundShipping = getRefundShipping(refund);
       return sum + Math.max(refundTotal - refundShipping, 0);
     },
     0,
@@ -138,6 +137,15 @@ const getOrderByID = async (
     customerName: order.customer.displayName,
     customerEmail: order.customer.defaultEmailAddress?.emailAddress,
     customerPhone: order.customer.defaultPhoneNumber?.phoneNumber,
+    currencyCode:
+      order.netPaymentSet?.shopMoney?.currencyCode ??
+      order.totalRefundedSet?.shopMoney?.currencyCode ??
+      "USD",
+    refunds: refunds.map((r: IShopifyRefund) => ({
+      id: r.id,
+      amount: parseFloat(r.totalRefundedSet?.shopMoney?.amount ?? "0"),
+      merchandiseAmount: getMerchandiseAmount(r),
+    })),
     note: order.note,
     lineItems,
     refundedLineItems,
@@ -202,6 +210,7 @@ const updateOrderStatus = async (
   context: ShopContext,
   orderID: number,
   status: OrderStatus.Refunded | OrderStatus.Cancelled,
+  refundID?: string,
 ) => {
   const ctx = "api/order.server.ts:updateOrderStatus";
   try {
@@ -244,6 +253,47 @@ const updateOrderStatus = async (
     let remainingCredit = result.remainingCredit ?? 0;
     let newStatus: OrderStatus = status;
 
+    // Credits already issued for this order so far (via earlier partial
+    // refunds, or a previous attempt at this same cancellation/refund).
+    // Used both for idempotency (don't credit the same refundID twice)
+    // and to avoid double-crediting on cancellation (see below).
+    const alreadyCredited: Array<{ refundID: string; amount: number }> =
+      Array.isArray(result.refundAppCredits)
+        ? (result.refundAppCredits as unknown as Array<{
+            refundID: string;
+            amount: number;
+          }>)
+        : [];
+
+    // Resolved once up front since both branches below may need it —
+    // either to tag the currency a credit amount is already in (cancellation)
+    // or to convert into it (refund). This costs one Shopify API call per
+    // webhook even when no credit ends up being issued; acceptable since
+    // refund/cancel webhooks are low-volume, not a hot path.
+    const [usageLineItemResponse] = await resolveAll([
+      resolveUsageLineItem(context),
+    ]);
+    const usageLineItemCurrencyCode = usageLineItemResponse.data
+      ? usageLineItemResponse.data.plan.pricingDetails.cappedAmount
+          .currencyCode
+      : null;
+
+    if (!usageLineItemCurrencyCode) {
+      log(
+        ctx,
+        "Could not resolve usage line item / currency — credit issuance will be skipped if needed",
+        { shop: context.shop, orderID, error: usageLineItemResponse.error },
+      );
+    }
+
+    // Credit intent decided in the branches below, actually issued only
+    // after the status update further down has won the concurrency race.
+    let creditIntent: {
+      idempotencyKey: string;
+      amount: number;
+      currencyCode: string; // the currency `amount` is expressed in right now
+    } | null = null;
+
     if (status === OrderStatus.Cancelled) {
       // Cancellation always zeroes credit outright — no partial-credit
       // concept for a cancelled order, unlike a refund.
@@ -252,6 +302,56 @@ const updateOrderStatus = async (
         shop: context.shop,
         orderID,
       });
+
+      // Credit back whatever usage charge for this order hasn't already
+      // been credited via earlier partial-refund credits — otherwise a
+      // refund-then-cancel sequence would double-credit the refunded part.
+      const chargeIDsForOrder = [
+        result.usageChargeId,
+        ...(
+          (result.editUsageCharges as unknown as Array<{
+            shopifyChargeId: string;
+          }>) ?? []
+        ).map((c) => c.shopifyChargeId),
+      ].filter((id): id is string => !!id);
+
+      if (chargeIDsForOrder.length > 0 && usageLineItemCurrencyCode) {
+        const [amountsResponse] = await resolveAll([
+          getUsageRecordAmounts(context, chargeIDsForOrder),
+        ]);
+
+        if (amountsResponse.error) {
+          log(
+            ctx,
+            "Failed to fetch usage record amounts for cancellation credit, skipping credit",
+            { shop: context.shop, orderID, error: amountsResponse.error },
+          );
+        } else {
+          // These amounts came back from AppUsageRecord objects, which are
+          // already in the subscription's billing currency — same currency
+          // appUsageRecordCreate charged them in. No conversion needed.
+          const totalUsageCharged = chargeIDsForOrder.reduce(
+            (sum, id) => sum + (amountsResponse.data[id] ?? 0),
+            0,
+          );
+          const alreadyCreditedSoFar = alreadyCredited.reduce(
+            (sum, c) => sum + (c.amount ?? 0),
+            0,
+          );
+          const outstanding = Math.max(
+            totalUsageCharged - alreadyCreditedSoFar,
+            0,
+          );
+
+          if (outstanding > 0) {
+            creditIntent = {
+              idempotencyKey: `cancel-${orderID}`,
+              amount: outstanding,
+              currencyCode: usageLineItemCurrencyCode,
+            };
+          }
+        }
+      }
     } else if (status === OrderStatus.Refunded) {
       const { campaign, creditUsage, scopedLineItems } = result;
 
@@ -270,16 +370,43 @@ const updateOrderStatus = async (
           throw new Error("Failed to fetch order from Shopify");
         }
 
-        const { refundAmount, spentAmount, refundedLineItems } =
-          responseOrder as IOrder;
+        const {
+          refundAmount,
+          spentAmount,
+          refundedLineItems,
+          refunds,
+          currencyCode,
+        } = responseOrder as IOrder;
+
+        // Match this webhook's specific refund, rather than using the
+        // order-level cumulative refundAmount — avoids overcrediting when
+        // an order has multiple partial refunds.
+        const matchedRefund = refundID
+          ? refunds?.find((r) => r.id.endsWith(`/${refundID}`))
+          : undefined;
+
+        if (refundID && !matchedRefund) {
+          log(
+            ctx,
+            "Refund ID from webhook not found in order's refunds list, skipping credit issuance",
+            { shop: context.shop, orderID, refundID },
+          );
+        } else if (matchedRefund && matchedRefund.merchandiseAmount > 0) {
+          creditIntent = {
+            idempotencyKey: refundID!,
+            amount: matchedRefund.merchandiseAmount * 0.019,
+            currencyCode,
+          };
+        }
 
         // SPECIFIC scope with a scopedLineItems snapshot present means this
         // order's credit was originally computed per-product, so refunds
-        // must also be matched per-product. 
+        // must also be matched per-product.
 
-        // Everything else (ALL scope, or a legacy pre-scoping order with no 
+        // Everything else (ALL scope, or a legacy pre-scoping order with no
         // snapshot) uses order totals.
-        const isScoped = campaign.scopeType === "SPECIFIC" && !!scopedLineItems;
+        const isScoped =
+          campaign.scopeType === "SPECIFIC" && !!scopedLineItems;
 
         log(ctx, "Fetched order from Shopify for refund recompute", {
           shop: context.shop,
@@ -404,6 +531,67 @@ const updateOrderStatus = async (
       );
     }
 
+    // Issue the credit now that the status update above has actually won
+    // the race (updated.count > 0) — avoids crediting on a write that got
+    // superseded by a concurrent/duplicate delivery.
+    if (
+      creditIntent &&
+      usageLineItemCurrencyCode &&
+      !alreadyCredited.some((c) => c.refundID === creditIntent!.idempotencyKey)
+    ) {
+      try {
+        let creditAmount = creditIntent.amount;
+        let conversionNote = "";
+
+        if (creditIntent.currencyCode !== usageLineItemCurrencyCode) {
+          // Same conversion pattern as appUsageRecordCreate: the credit
+          // must be issued in the subscription's billing currency, not
+          // whatever currency the triggering amount happened to be in.
+          const rawAmount = creditIntent.amount;
+          creditAmount = await convertCurrency(
+            rawAmount,
+            creditIntent.currencyCode,
+            usageLineItemCurrencyCode,
+          );
+          conversionNote = ` (converted from ${rawAmount} ${creditIntent.currencyCode})`;
+        }
+
+        await appCreditCreate(
+          context,
+          `Refund credit for order ${orderID}${conversionNote}`,
+          creditAmount,
+          usageLineItemCurrencyCode,
+        );
+
+        await db.orderAndPrize.update({
+          where: { id: orderID, shop: context.shop },
+          data: {
+            refundAppCredits: [
+              ...alreadyCredited,
+              { refundID: creditIntent.idempotencyKey, amount: creditAmount },
+            ],
+          },
+        });
+
+        log(ctx, "Issued app credit", {
+          shop: context.shop,
+          orderID,
+          idempotencyKey: creditIntent.idempotencyKey,
+          creditAmount,
+          currencyCode: usageLineItemCurrencyCode,
+        });
+      } catch (creditErr) {
+        // Don't let a credit-issuance failure fail the whole status update —
+        // log it so it can be retried/investigated separately.
+        log(ctx, "Failed to issue app credit", {
+          shop: context.shop,
+          orderID,
+          creditIntent,
+          error: creditErr,
+        });
+      }
+    }
+
     const updatedOrder = await db.orderAndPrize.findUnique({
       where: { id: orderID, shop: context.shop },
     });
@@ -434,7 +622,7 @@ const getOrderLineItemsByID = async (
   admin: AdminApiContext,
   orderGID: string,
 ): Promise<OrderLineItemNode[]> => {
-  const response = await admin.graphql(GER_ORDER_LINE_ITEMS, {
+  const response = await admin.graphql(GET_ORDER_LINE_ITEMS, {
     variables: { id: orderGID },
   });
   const body: GetOrderLineItemsResponse = await response.json();
