@@ -148,7 +148,7 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
 
     await prisma.orderAndPrize.update({
       where: { id: orderAndPrizeID },
-      data: { pendingEditID: editID },
+      data: { pendingEditId: editID },
     });
 
     // Step 4 - Recalculate credit from the full current order
@@ -355,7 +355,7 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
           originalCredit: updatedOriginalCredit,
           remainingCredit: freshRemainingCredit,
           editUsageCharges: updatedEditCharges,
-          pendingEditID: null,
+          pendingEditId: null,
           ...(updatedScopedLineItems !== undefined
             ? { scopedLineItems: updatedScopedLineItems as any }
             : {}),
