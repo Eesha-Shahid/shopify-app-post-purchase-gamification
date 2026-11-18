@@ -213,13 +213,14 @@ const getOrderAndPrizeByID = async (
     });
     if (!data) throw new HttpError("Order And Prize Not Found", 404);
 
+    const { sessions, ...rest } = data;
     const response = {
-      ...data,
+      ...rest,
       id: Number(data.id),
       orderNumber: Number(data.orderNumber),
       customerID: Number(data.customerID),
       gameType: data.campaign?.gameType,
-      prizes: data.sessions.map(
+      prizes: sessions.map(
         (prize: Partial<IPrize> & { orderAndPrizeID: bigint }) => ({
           ...prize,
           orderAndPrizeID: Number(prize.orderAndPrizeID),
