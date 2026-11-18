@@ -56,7 +56,7 @@ export type EmailJobData =
       sender: Recipient;
       phone: string;
       message: string;
-    }
+    };
 
 export type JobData = {
   context: ShopContext;

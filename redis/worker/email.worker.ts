@@ -2,12 +2,11 @@ import "dotenv/config";
 import { Worker, type Job } from "bullmq";
 import { redis } from "../client";
 import { CustomPrize, DiscountCodePrize, EmailJobData } from "../types";
+import { getOrderByID, sendCustomPrizeMessage, sendDiscountCode } from "../api";
 import {
-  getOrderByID,
-  sendCustomPrizeMessage,
-  sendDiscountCode,
-} from "../api";
-import { sendGamificationCampaignLink, sendSupportRequest } from "redis/api/resend/resend.server";
+  sendGamificationCampaignLink,
+  sendSupportRequest,
+} from "redis/api/resend/resend.server";
 import { log } from "app/utils/logger";
 import { QUEUE_SUFFIX } from "../queue-env";
 
@@ -81,7 +80,7 @@ worker.on("completed", (job) => {
     jobId: job.id,
     jobName: job.name,
     email: job.returnvalue?.email ?? "unknown",
-    duration: `${(job.returnvalue?.duration / 1000).toFixed(2)}s`
+    duration: `${(job.returnvalue?.duration / 1000).toFixed(2)}s`,
   });
 });
 
@@ -91,6 +90,6 @@ worker.on("failed", (job, err) => {
     jobName: job?.name,
     email: job?.returnvalue?.email ?? "unknown",
     attemptsMade: job?.attemptsMade,
-    error: err.message
+    error: err.message,
   });
 });

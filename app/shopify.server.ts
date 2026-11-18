@@ -8,8 +8,18 @@ import {
 import { PrismaSessionStorage } from "@shopify/shopify-app-session-storage-prisma";
 import prisma from "./db.server";
 import { PlanType } from "app/constants/enums";
-import { initializeWebhooks, setAppBackendUrlMetafield } from "./api";
-import { resolveAll } from "./utils";
+import {
+  initializeWebhooks,
+  setAppBackendUrlMetafield,
+  upsertShopOnInstall,
+} from "./api";
+import { resolveAll, resolveEmailRecipient } from "./utils";
+import {
+  removeContactFromSegment,
+  sendResendEvent,
+  setContactLifecycleStatus,
+} from "redis/api/resend/resend-audience.server";
+import { error, log } from "./utils/logger";
 
 const shopify = shopifyApp({
   apiKey: process.env.SHOPIFY_API_KEY,
@@ -42,52 +52,71 @@ const shopify = shopifyApp({
     expiringOfflineAccessTokens: true,
   },
   hooks: {
-    afterAuth: async ({ admin, session }) => {
+    afterAuth: async ({ session, admin }) => {
+      const ctx = "afterAuth";
       try {
-        // Start the trial clock on this shop's very first auth, and never
-        // touch it again afterwards. Because `update` is empty, a
-        // reinstall (which re-runs afterAuth) leaves an existing
-        // trialEndsAt completely untouched — this is what makes the
-        // trial continue from the original install instead of resetting.
-        await prisma.shop.upsert({
-          where: { domain: session.shop },
-          update: {},
-          create: {
-            domain: session.shop,
-            trialEndsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-          },
-        });
-      } catch (err) {
-        console.error("[afterAuth] Failed to upsert Shop trial window", err);
-      }
-
-      try {
-        const [webhooksResponse, metafieldResponse] = await resolveAll([
-          initializeWebhooks(admin),
-          setAppBackendUrlMetafield(admin),
-        ]);
+        const [webhooksResponse, metafieldResponse, shopInfoResponse] =
+          await resolveAll([
+            initializeWebhooks(admin),
+            setAppBackendUrlMetafield(admin),
+            upsertShopOnInstall(admin, session.shop),
+          ]);
 
         if (webhooksResponse.error) {
-          console.error(
-            "[afterAuth] Failed to initialize webhooks",
-            webhooksResponse.error,
-          );
+          error(ctx, "Failed to initialize webhooks", webhooksResponse.error);
         }
         if (metafieldResponse.error) {
-          console.error(
-            "[afterAuth] Failed to set app_backend_url metafield",
+          error(
+            ctx,
+            "Failed to set app_backend_url metafield",
             metafieldResponse.error,
           );
+        }
+        if (shopInfoResponse.error) {
+          console.error(
+            "[afterAuth] Failed to sync shop info",
+            shopInfoResponse.error,
+          );
+        }
+
+        // Only run the welcome flow for a genuine new
+        // install or a reinstall, never for a plain reauth/scope refresh
+        // of a shop that's already active.
+        const isProduction = process.env.NODE_ENV === "production";
+        const installEventName = isProduction
+          ? "shop_installed"
+          : "shop_installed_staging";
+
+        const shopInfo = shopInfoResponse.data;
+        if (shopInfo?.claimedInstall && shopInfo.contactEmail) {
+          const recipientEmail = resolveEmailRecipient(shopInfo.contactEmail);
+          log(
+            ctx,
+            `Sending ${installEventName} event to Resend for ${session.shop}`,
+          );
+
+          await sendResendEvent(installEventName, {
+            email: recipientEmail,
+            shop: session.shop,
+            firstName: shopInfo?.firstName ?? "there",
+          });
+
+          // Segment removal act on real Resend contacts/audiences
+          // - production only
+          if (isProduction) {
+            await removeContactFromSegment(
+              process.env.RESEND_CHURNED_AUDIENCE_ID!,
+              recipientEmail,
+            );
+          }
+          await setContactLifecycleStatus(recipientEmail, "installed");
         }
       } catch (err) {
         // resolveAll's Promise.all means a hard throw (not a Response-wrapped
         // error) from either call rejects the whole batch — catch here so a
         // single failure in this non-critical setup step never blocks auth
         // from completing for the merchant.
-        console.error(
-          "[afterAuth] Unexpected error during post-auth setup",
-          err,
-        );
+        error(ctx, "Unexpected error during post-auth setup", err);
       }
     },
   },
