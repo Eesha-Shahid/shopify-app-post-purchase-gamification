@@ -24,6 +24,7 @@ model Shop {
 
   installedAt    DateTime  @default(now())
   uninstalledAt  DateTime?
+  trialEndsAt         DateTime?
   updatedAt    DateTime @updatedAt
 }
 

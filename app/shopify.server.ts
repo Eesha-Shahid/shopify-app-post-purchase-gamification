@@ -32,6 +32,7 @@ const shopify = shopifyApp({
   distribution: AppDistribution.AppStore,
   billing: {
     [PlanType.UsagePlan]: {
+      trialDays: 7, // fallback only — real value passed per-request at each call site
       lineItems: [
         {
           amount: 1,
