@@ -6,11 +6,17 @@ import { HttpError } from "app/utils/error";
 import {
   AWARD_APP_CREDIT,
   FIND_PARTNER_SHOP_ID,
+  GET_ACTIVE_SUBSCRIPTION,
   GET_CURRENT_APP,
 } from "./query";
 import db from "app/db.server";
 import { GET_USAGE_RECORD_AMOUNTS } from "app/api/shopify/query";
 import { isDevelopmentStore } from "./shop.server";
+import {
+  APP_EVENTS_BASE_URL,
+  APP_EVENTS_TOKEN_TTL_MS,
+  SUBSCRIPTION_CHECK_TTL_MS,
+} from "redis/utils/billing";
 
 type ActiveSubscriptionLineItem = {
   plan: {
@@ -302,13 +308,16 @@ const appCreditCreate = async (
   return data?.appCreditCreate?.appCredit;
 };
 
-const SUBSCRIPTION_CHECK_TTL_MS = 5 * 60 * 1000;
-
-const checkActiveSubscription = async (shopDomain: string): Promise<boolean> => {
-  const shopRecord = await db.shop.findUnique({ where: { domain: shopDomain } });
+const checkActiveSubscription = async (
+  shopDomain: string,
+): Promise<boolean> => {
+  const shopRecord = await db.shop.findUnique({
+    where: { domain: shopDomain },
+  });
   const isFresh =
     shopRecord?.subscriptionCheckedAt != null &&
-    Date.now() - shopRecord.subscriptionCheckedAt.getTime() < SUBSCRIPTION_CHECK_TTL_MS;
+    Date.now() - shopRecord.subscriptionCheckedAt.getTime() <
+      SUBSCRIPTION_CHECK_TTL_MS;
 
   if (isFresh) return shopRecord!.hasActiveSubscription;
 
@@ -326,8 +335,92 @@ const checkActiveSubscription = async (shopDomain: string): Promise<boolean> => 
     });
     return hasActiveSubscription;
   } catch (error) {
-    console.error(`Failed to check active subscription for ${shopDomain}:`, error);
+    console.error(
+      `Failed to check active subscription for ${shopDomain}:`,
+      error,
+    );
     return shopRecord?.hasActiveSubscription ?? false;
+  }
+};
+
+let cachedAppEventsToken: { token: string; expiresAt: number } | null = null;
+
+const getAppEventsAccessToken = async (): Promise<string> => {
+  if (cachedAppEventsToken && Date.now() < cachedAppEventsToken.expiresAt) {
+    return cachedAppEventsToken.token;
+  }
+  const response = await fetch("https://api.shopify.com/auth/access_token", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      client_id: process.env.SHOPIFY_DEV_DASHBOARD_CLIENT_ID,
+      client_secret: process.env.SHOPIFY_DEV_DASHBOARD_CLIENT_SECRET,
+      grant_type: "client_credentials",
+    }),
+  });
+  const body = await response.json();
+  if (!response.ok) {
+    throw new HttpError(
+      `Failed to get App Events access token: ${JSON.stringify(body)}`,
+      response.status,
+    );
+  }
+  cachedAppEventsToken = {
+    token: body.access_token,
+    expiresAt: Date.now() + APP_EVENTS_TOKEN_TTL_MS,
+  };
+  return cachedAppEventsToken.token;
+};
+
+const reportUsageEvent = async (
+  shopId: string,
+  orderID: string,
+  editID: string | null,
+  netAmount: number,
+  currencyCode: string,
+): Promise<void> => {
+  if (currencyCode !== "USD") {
+    throw new Error(
+      `reportUsageEvent received non-USD currency: ${currencyCode}`,
+    );
+  }
+  if (netAmount <= 0) {
+    throw new Error(
+      `reportUsageEvent received non-positive netAmount: ${netAmount}`,
+    );
+  }
+  const token = await getAppEventsAccessToken();
+  const idempotencyKey = editID
+    ? `usage_${orderID}_edit_${editID}`
+    : `usage_${orderID}`;
+  const response = await fetch(APP_EVENTS_BASE_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      shop_id: shopId,
+      event_handle: process.env.SHOPIFY_USAGE_EVENT_HANDLE,
+      timestamp: new Date().toISOString(),
+      idempotency_key: idempotencyKey,
+      attributes: { value: netAmount.toFixed(2) },
+    }),
+  });
+
+  if (response.status === 409) {
+    throw new HttpError(
+      "App Events usage report still processing (409), retry later",
+      409,
+    );
+  }
+
+  const body = await response.json();
+  if (!response.ok && response.status !== 200) {
+    throw new HttpError(
+      `App Events usage report failed: ${JSON.stringify(body)}`,
+      response.status,
+    );
   }
 };
 
@@ -336,5 +429,6 @@ export {
   appUsageRecordCreate,
   getUsageRecordAmounts,
   appCreditCreate,
-  checkActiveSubscription
+  checkActiveSubscription,
+  reportUsageEvent,
 };
