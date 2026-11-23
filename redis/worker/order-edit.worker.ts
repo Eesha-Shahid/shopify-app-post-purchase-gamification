@@ -22,6 +22,7 @@ import {
   toIOrderLineItem,
 } from "redis/utils/order-line-items";
 import { resolveAll } from "redis/utils";
+import { isWithinTrial } from "app/utils/trial.server";
 
 export const orderEditWorker = new Worker<OrderEditJobData>(
   `order-edit${QUEUE_SUFFIX}`,
@@ -275,61 +276,74 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
         removedPresentmentMoney[0]?.currencyCode;
 
       if (netShopAmount > 0 && shopCurrencyCode && presentmentCurrencyCode) {
-        const context = { shop, accessToken: session.accessToken! };
-        const [resolveResponse] = await resolveAll([
-          resolveUsageLineItem(context),
-        ]);
 
-        if (resolveResponse.error || !resolveResponse.data) {
-          error(ctx, "No active usage subscription at upsell-charge time", {
-            shop,
-            orderID,
-            editID,
-            error: resolveResponse.error ?? "no usage line item",
+        const shopRecord = await prisma.shop.findUnique({
+          where: { domain: shop },
+          select: { trialEndsAt: true },
+        });
+
+        if (isWithinTrial(shopRecord?.trialEndsAt ?? null)) {
+          log(ctx, "Shop is within free trial window, skipping upsell usage charge", {
+            shop, orderID, editID, trialEndsAt: shopRecord?.trialEndsAt,
           });
         } else {
-          const usageLineItem = resolveResponse.data;
-          const [chargeResponse] = await resolveAll([
-            appUsageRecordCreate(
-              context,
-              {
-                id: usageLineItem.id,
-                currencyCode:
-                  usageLineItem.plan.pricingDetails.cappedAmount.currencyCode,
-              },
-              {
-                shopMoney: {
-                  amount: netShopAmount.toFixed(2),
-                  currencyCode: shopCurrencyCode,
-                },
-                presentmentMoney: {
-                  amount: netPresentmentAmount.toFixed(2),
-                  currencyCode: presentmentCurrencyCode,
-                },
-              },
-              `[Order #${orderID} edit ${editID}] Upsell credit fee - 1.9% of ${netShopAmount.toFixed(2)} ${shopCurrencyCode}`,
-            ),
+          const context = { shop, accessToken: session.accessToken! };
+          const [resolveResponse] = await resolveAll([
+            resolveUsageLineItem(context),
           ]);
-
-          if (chargeResponse.error) {
-            // Nothing persisted yet — safe for BullMQ to retry the whole job.
-            throw new Error(
-              `Upsell usage charge failed: ${chargeResponse.error}`,
-            );
+  
+          if (resolveResponse.error || !resolveResponse.data) {
+            error(ctx, "No active usage subscription at upsell-charge time", {
+              shop,
+              orderID,
+              editID,
+              error: resolveResponse.error ?? "no usage line item",
+            });
+          } else {
+            const usageLineItem = resolveResponse.data;
+            const [chargeResponse] = await resolveAll([
+              appUsageRecordCreate(
+                context,
+                {
+                  id: usageLineItem.id,
+                  currencyCode:
+                    usageLineItem.plan.pricingDetails.cappedAmount.currencyCode,
+                },
+                {
+                  shopMoney: {
+                    amount: netShopAmount.toFixed(2),
+                    currencyCode: shopCurrencyCode,
+                  },
+                  presentmentMoney: {
+                    amount: netPresentmentAmount.toFixed(2),
+                    currencyCode: presentmentCurrencyCode,
+                  },
+                },
+                `[Order #${orderID} edit ${editID}] Upsell credit fee - 1.9% of ${netShopAmount.toFixed(2)} ${shopCurrencyCode}`,
+              ),
+            ]);
+  
+            if (chargeResponse.error) {
+              // Nothing persisted yet — safe for BullMQ to retry the whole job.
+              throw new Error(
+                `Upsell usage charge failed: ${chargeResponse.error}`,
+              );
+            }
+  
+            updatedEditCharges = [
+              ...existingEditCharges,
+              { editID, shopifyChargeId: chargeResponse.data },
+            ];
+            log(ctx, "Upsell usage charge created", {
+              shop,
+              orderID,
+              editID,
+              shopifyChargeId: chargeResponse.data,
+              netShopAmount,
+            });
           }
-
-          updatedEditCharges = [
-            ...existingEditCharges,
-            { editID, shopifyChargeId: chargeResponse.data },
-          ];
-          log(ctx, "Upsell usage charge created", {
-            shop,
-            orderID,
-            editID,
-            shopifyChargeId: chargeResponse.data,
-            netShopAmount,
-          });
         }
+
       }
     } else if (alreadyChargedForThisEdit) {
       log(ctx, "Upsell already charged for this edit, skipping charge", {
