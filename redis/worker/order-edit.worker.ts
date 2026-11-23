@@ -5,7 +5,12 @@ import { error, log } from "app/utils/logger";
 import { getOrderAndPrizeByID } from "app/api";
 import { redis } from "redis/client";
 import { QUEUE_SUFFIX } from "redis/queue-env";
-import { appUsageRecordCreate, createOrderAndPrizeFallback, getOrderLineItemsByID, resolveUsageLineItem } from "redis/api";
+import {
+  appUsageRecordCreate,
+  createOrderAndPrizeFallback,
+  getOrderLineItemsByID,
+  resolveUsageLineItem,
+} from "redis/api";
 import { OrderEditJobData } from "redis/types";
 import {
   getScopedLineItems,
@@ -142,6 +147,11 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
       remainingCredit,
     } = orderAndPrizeResult.data;
 
+    await prisma.orderAndPrize.update({
+      where: { id: orderAndPrizeID },
+      data: { pendingEditId: editID },
+    });
+
     // Step 4 - Recalculate credit from the full current order
     const activeLineItems = allLineItems.filter(
       (item) => item.currentQuantity > 0,
@@ -228,8 +238,10 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
     });
 
     // Step 5 - Charge the usage fee for the upsell
-    const existingEditCharges: Array<{ editID: string; shopifyChargeId: string }> =
-      (orderAndPrizeResult.data.editUsageCharges as any) ?? [];
+    const existingEditCharges: Array<{
+      editID: string;
+      shopifyChargeId: string;
+    }> = (orderAndPrizeResult.data.editUsageCharges as any) ?? [];
 
     const alreadyChargedForThisEdit = existingEditCharges.some(
       (c) => c.editID === editID,
@@ -341,17 +353,28 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
       });
     }
 
-    // Step 6 - Persist everything in one write
-    await prisma.orderAndPrize.update({
-      where: { id: orderAndPrizeID },
-      data: {
-        originalCredit: updatedOriginalCredit,
-        remainingCredit: updatedRemainingCredit,
-        editUsageCharges: updatedEditCharges,
-        ...(updatedScopedLineItems !== undefined
-          ? { scopedLineItems: updatedScopedLineItems as any }
-          : {}),
-      },
+    // Step 6 - Persist everything in ONE WRITE, under a row lock,
+    // re-reading creditUsage fresh
+    await prisma.$transaction(async (tx) => {
+      const [locked] = await tx.$queryRaw<{ creditUsage: number }[]>`
+        SELECT "creditUsage" FROM "OrderAndPrize" WHERE id = ${orderAndPrizeID} FOR UPDATE
+      `;
+      const freshRemainingCredit = Math.max(
+        updatedOriginalCredit - locked.creditUsage,
+        0,
+      );
+      await tx.orderAndPrize.update({
+        where: { id: orderAndPrizeID },
+        data: {
+          originalCredit: updatedOriginalCredit,
+          remainingCredit: freshRemainingCredit,
+          editUsageCharges: updatedEditCharges,
+          pendingEditId: null,
+          ...(updatedScopedLineItems !== undefined
+            ? { scopedLineItems: updatedScopedLineItems as any }
+            : {}),
+        },
+      });
     });
 
     log(ctx, "Order credit updated after order edit", {
