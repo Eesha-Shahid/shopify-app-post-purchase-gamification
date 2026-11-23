@@ -66,7 +66,7 @@ function Extension() {
         let attempts = 1;
         const maxAttempts = 5;
 
-        while (result.status === 404 && attempts < maxAttempts) {
+        while ((result.status === 404 || result.status === 425) && attempts < maxAttempts) {
           const ctx = '[Checkout Extension]';
           console.log(`${ctx} Order ${orderID} not ready yet, retry ${attempts}/${maxAttempts}`);
           await new Promise((r) => setTimeout(r, 2000));

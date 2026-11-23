@@ -78,6 +78,13 @@ export const loader = async ({ request }: { request: Request }) => {
     }
 
     const orderAndPrize = orderAndPrizeResult.data;
+    if (orderAndPrize?.pendingEditID) {
+      return await withCors(
+        request,
+        prepareFailedResponse("Order edit still processing", null, 425),
+      );
+    }
+
     const result =
       orderAndPrize === null
         ? null
