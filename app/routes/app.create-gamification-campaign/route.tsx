@@ -55,19 +55,16 @@ import { SUPPORTED_PREVIEW_GAME_TYPES } from "app/constants";
 import { BOOK_CALL_URL, SETUP_GUIDE_URL } from "app/constants/onboarding";
 import prisma from "app/db.server";
 import { getRemainingTrialDays } from "app/utils/trial.server";
+import { checkActiveSubscription } from "redis/api/shopify/billing.server";
 
 export const loader: LoaderFunction = async ({
   request,
 }: LoaderFunctionArgs) => {
   const { admin, billing, session } = await authenticate.admin(request);
   const isTest = await isDevelopmentStore(admin);
-  
-  const { hasActivePayment } = await billing.check({
-    plans: [PlanType.UsagePlan],
-    isTest,
-  });
+  const hasActiveSubscription = await checkActiveSubscription(session.shop);
 
-  if (!hasActivePayment) {
+  if (!hasActiveSubscription) {
     const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
     const shop = session.shop.replace(".myshopify.com", "");
 
@@ -117,28 +114,26 @@ export const action: ActionFunction = async ({
   request,
 }: LoaderFunctionArgs) => {
   const ctx = "create-gamification-campaign: action";
-  const { admin, billing, redirect, session } = await authenticate.admin(request);
+  const { admin, redirect, session } = await authenticate.admin(request);
 
   const formData = await request.formData();
   const formAction = formData.get("formAction");
 
   if (formAction === "billing") {
-    const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
-    const shop = session.shop.replace(".myshopify.com", "");
-    const isTest = await isDevelopmentStore(admin);
-
     const shopRecord = await prisma.shop.findUnique({
       where: { domain: session.shop },
       select: { trialEndsAt: true },
     });
-    const trialDays = getRemainingTrialDays(shopRecord?.trialEndsAt ?? null);
+    const stillInCustomTrial = shopRecord?.trialEndsAt != null && shopRecord.trialEndsAt > new Date();
+    if (stillInCustomTrial) {
+      throw new Response("Billing setup is temporarily unavailable, please try again shortly.", { status: 503 });
+    }
 
-    return await billing.request({
-      plan: PlanType.UsagePlan,
-      isTest,
-      trialDays,
-      returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/create-gamification-campaign`,
-    });
+    const storeHandle = session.shop.replace(".myshopify.com", "");
+    return redirect(
+      `https://admin.shopify.com/store/${storeHandle}/charges/${process.env.SHOPIFY_ADMIN_APP_SLUG}/pricing_plans`,
+      { target: "_top" },
+    );
   }
 
   try {

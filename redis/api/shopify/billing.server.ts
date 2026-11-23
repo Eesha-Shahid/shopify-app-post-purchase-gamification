@@ -302,9 +302,39 @@ const appCreditCreate = async (
   return data?.appCreditCreate?.appCredit;
 };
 
+const SUBSCRIPTION_CHECK_TTL_MS = 5 * 60 * 1000;
+
+const checkActiveSubscription = async (shopDomain: string): Promise<boolean> => {
+  const shopRecord = await db.shop.findUnique({ where: { domain: shopDomain } });
+  const isFresh =
+    shopRecord?.subscriptionCheckedAt != null &&
+    Date.now() - shopRecord.subscriptionCheckedAt.getTime() < SUBSCRIPTION_CHECK_TTL_MS;
+
+  if (isFresh) return shopRecord!.hasActiveSubscription;
+
+  try {
+    const shopId = await resolvePartnerShopId(shopDomain);
+    const data = await partnerFetch(GET_ACTIVE_SUBSCRIPTION, {
+      appId: process.env.SHOPIFY_PARTNER_APP_ID,
+      shopId,
+    });
+    const hasActiveSubscription = data?.activeSubscription != null;
+
+    await db.shop.update({
+      where: { domain: shopDomain },
+      data: { hasActiveSubscription, subscriptionCheckedAt: new Date() },
+    });
+    return hasActiveSubscription;
+  } catch (error) {
+    console.error(`Failed to check active subscription for ${shopDomain}:`, error);
+    return shopRecord?.hasActiveSubscription ?? false;
+  }
+};
+
 export {
   resolveUsageLineItem,
   appUsageRecordCreate,
   getUsageRecordAmounts,
   appCreditCreate,
+  checkActiveSubscription
 };

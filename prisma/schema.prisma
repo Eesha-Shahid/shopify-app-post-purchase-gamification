@@ -14,18 +14,20 @@ enum CreditScopeType {
 }
 
 model Shop {
-  domain       String   @id
-  contactEmail String?
-  contactPhone String?
-  firstName      String?
-  lastName       String?
-  hasSeenWelcomePopup Boolean  @default(false)
-  partnerShopId String?
+  domain                String  @id
+  contactEmail          String?
+  contactPhone          String?
+  firstName             String?
+  lastName              String?
+  hasSeenWelcomePopup   Boolean @default(false)
+  partnerShopId         String?
+  hasActiveSubscription Boolean @default(false)
 
-  installedAt    DateTime  @default(now())
-  uninstalledAt  DateTime?
-  trialEndsAt         DateTime?
-  updatedAt    DateTime @updatedAt
+  subscriptionCheckedAt DateTime?
+  installedAt           DateTime  @default(now())
+  uninstalledAt         DateTime?
+  trialEndsAt           DateTime?
+  updatedAt             DateTime  @updatedAt
 }
 
 model Session {

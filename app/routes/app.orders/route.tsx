@@ -41,25 +41,24 @@ import {
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import prisma from "app/db.server";
 import { getRemainingTrialDays } from "app/utils/trial.server";
+import { checkActiveSubscription } from "redis/api/shopify/billing.server";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
-  const { admin, billing, session } = await authenticate.admin(request);
-  const shop = session.shop.replace(".myshopify.com", "");
-  const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
-  const isTest = await isDevelopmentStore(admin);
-
+  const { redirect, session } = await authenticate.admin(request);
   const shopRecord = await prisma.shop.findUnique({
     where: { domain: session.shop },
     select: { trialEndsAt: true },
   });
-  const trialDays = getRemainingTrialDays(shopRecord?.trialEndsAt ?? null);
+  const stillInCustomTrial = shopRecord?.trialEndsAt != null && shopRecord.trialEndsAt > new Date();
+  if (stillInCustomTrial) {
+    throw new Response("Billing setup is temporarily unavailable, please try again shortly.", { status: 503 });
+  }
 
-  return await billing.request({
-    plan: PlanType.UsagePlan,
-    isTest,
-    trialDays,
-    returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/orders`,
-  });
+  const storeHandle = session.shop.replace(".myshopify.com", "");
+  return redirect(
+    `https://admin.shopify.com/store/${storeHandle}/charges/${process.env.SHOPIFY_ADMIN_APP_SLUG}/pricing_plans`,
+    { target: "_top" },
+  );
 };
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -67,13 +66,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const { admin, billing, session } = await authenticate.admin(request);
     const shop = session.shop;
     const isTest = await isDevelopmentStore(admin);
+    const hasActiveSubscription = await checkActiveSubscription(session.shop);
 
-    const { hasActivePayment } = await billing.check({
-      plans: [PlanType.UsagePlan],
-      isTest
-    });
-
-    if (!hasActivePayment) {
+    if (!hasActiveSubscription) {
       const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
       const shop = session.shop.replace(".myshopify.com", "");
 

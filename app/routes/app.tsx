@@ -4,7 +4,7 @@ import { authenticate } from "../shopify.server";
 import { resolveAll } from "app/utils";
 import { SEGMENT_OPTIONS } from "app/constants";
 import { SegmentedControl } from "app/components";
-import { getShopDetails, isDevelopmentStore } from "app/api";
+import { getShopDetails } from "app/api";
 import {
   Outlet,
   useLoaderData,
@@ -18,7 +18,6 @@ import {
 // Types
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Route } from "./+types/route";
-import { PlanType } from "app/constants/enums";
 import {
   CHAT_ICON_URL,
   TUTORIAL_ICON_URL,
@@ -27,6 +26,7 @@ import {
 import { useEffect } from "react";
 import db from "app/db.server";
 import GetStartedModal from "app/components/common/GetStartedModal";
+import { checkActiveSubscription } from "redis/api/shopify/billing.server";
 
 export type IRootData = {
   hasUsageSubscription: boolean;
@@ -35,13 +35,8 @@ export type IRootData = {
 };
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { admin, billing, session } = await authenticate.admin(request);
-  const isTest = await isDevelopmentStore(admin);
-
-  const { hasActivePayment } = await billing.check({
-    plans: [PlanType.UsagePlan],
-    isTest,
-  });
+  const { admin, session } = await authenticate.admin(request);
+  const hasActiveSubscription = await checkActiveSubscription(session.shop);
 
   // const subscription = appSubscriptions[0];
   // await billing.cancel({
@@ -60,7 +55,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
   return {
     apiKey: process.env.SHOPIFY_API_KEY || "",
-    hasUsageSubscription: hasActivePayment,
+    hasUsageSubscription: hasActiveSubscription,
     hasSeenWelcomePopup: shopRecord?.hasSeenWelcomePopup ?? false,
     shop: shop.data.myshopifyDomain.replace(".myshopify.com", ""),
     ianaTimezone: shop.data.ianaTimezone,
