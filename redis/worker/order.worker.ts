@@ -8,6 +8,7 @@ import { createOrderAndPrize, resolveUsageLineItem } from "redis/api";
 import { log, error } from "app/utils/logger";
 import { QUEUE_SUFFIX } from "redis/queue-env";
 import { finalizeOrderCreditGrant } from "redis/utils/finalize-order-credit";
+import { checkActiveSubscription } from "redis/api/shopify/billing.server";
 
 const worker = new Worker<OrderJobData>(
   `orders${QUEUE_SUFFIX}`,
@@ -40,12 +41,23 @@ const worker = new Worker<OrderJobData>(
       hasData: !!resolveResponse.data,
     });
     if (resolveResponse.error) throw new Error(resolveResponse.error);
-    const usageLineItem = resolveResponse.data;
+    const hasLegacyUsageSubscription = !!resolveResponse.data;
 
-    if (!usageLineItem) {
-      log(ctx, "Skipped: shop has no active usage-based subscription", {
-        shop: context.shop,
-      });
+    // A shop can be on either billing system right now — legacy Billing API
+    // or Shopify App Pricing — until per-shop CLI migration finishes.
+    // Gate on whichever one applies, don't assume everyone's still legacy.
+    const hasActiveSubscription =
+      hasLegacyUsageSubscription ||
+      (await checkActiveSubscription(context.shop));
+
+    if (!hasActiveSubscription) {
+      log(
+        ctx,
+        "Skipped: shop has no active usage-based subscription (legacy or App Pricing)",
+        {
+          shop: context.shop,
+        },
+      );
       return { skipped: true, reason: "no active usage subscription" };
     }
 

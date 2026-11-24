@@ -7,11 +7,13 @@ import { log, error } from "app/utils/logger";
 import db from "app/db.server";
 import { ShopContext } from "app/definitions/types";
 import { isWithinTrial } from "app/utils/trial.server";
+import { checkActiveSubscription, reportUsageEvent } from "redis/api/shopify/billing.server";
 
 interface FinalizeOrderCreditParams {
   context: ShopContext;
   orderID: string;
   orderNumber: number;
+  editID?: string | null;
   contactEmail?: string;
   billingName?: string;
   gameToken: string;
@@ -39,6 +41,7 @@ export async function finalizeOrderCreditGrant(
     context,
     orderID,
     orderNumber,
+    editID = null,
     contactEmail,
     billingName,
     gameToken,
@@ -100,58 +103,80 @@ export async function finalizeOrderCreditGrant(
   }
 
   const [resolveResponse] = await resolveAll([resolveUsageLineItem(context)]);
-  if (resolveResponse.error || !resolveResponse.data) {
-    // Shouldn't normally happen here since the caller already checked this
-    // gate before calling createOrderAndPrize, but guard anyway.
-    error(ctx, "No active usage subscription at usage-charge time", {
+  if (resolveResponse.error) {
+    error(ctx, "Failed to resolve legacy usage line item", {
       orderID,
-      error: resolveResponse.error ?? "no usage line item",
+      error: resolveResponse.error,
     });
-    return { emailQueued };
   }
   const usageLineItem = resolveResponse.data;
 
-  const [recordCreateResponse] = await resolveAll([
-    appUsageRecordCreate(
-      context,
-      {
-        id: usageLineItem.id,
-        currencyCode: usageLineItem.plan.pricingDetails.cappedAmount.currencyCode,
-      },
-      {
-        shopMoney: subtotalShopMoney,
-        presentmentMoney: subtotalPresentmentMoney,
-      },
-      `[Order #${orderNumber}] Credit order fee - 1.9% of ${subtotalShopMoney.amount} ${subtotalShopMoney.currencyCode}`,
-    ),
-  ]);
+  let chargeID: string | undefined;
 
-  log(ctx, "appUsageRecordCreate result", {
-    orderID,
-    error: recordCreateResponse.error ?? null,
-    usageChargeId: recordCreateResponse.data ?? null,
-  });
+  if (usageLineItem) {
+    // Shop is still on the legacy Billing API subscription.
+    const [recordCreateResponse] = await resolveAll([
+      appUsageRecordCreate(
+        context,
+        {
+          id: usageLineItem.id,
+          currencyCode: usageLineItem.plan.pricingDetails.cappedAmount.currencyCode,
+        },
+        {
+          shopMoney: subtotalShopMoney,
+          presentmentMoney: subtotalPresentmentMoney,
+        },
+        `[Order #${orderNumber}] Credit order fee - 1.9% of ${subtotalShopMoney.amount} ${subtotalShopMoney.currencyCode}`,
+      ),
+    ]);
 
-  if (recordCreateResponse.error) {
-    throw new Error(`Usage charge failed: ${recordCreateResponse.error}`); // → BullMQ retry
+    log(ctx, "appUsageRecordCreate result", {
+      orderID,
+      error: recordCreateResponse.error ?? null,
+      usageChargeId: recordCreateResponse.data ?? null,
+    });
+
+    if (recordCreateResponse.error) {
+      throw new Error(`Usage charge failed: ${recordCreateResponse.error}`); // → BullMQ retry
+    }
+    chargeID = recordCreateResponse.data;
+  } else {
+    // No legacy subscription — shop should be on Shopify App Pricing instead.
+    const hasAppPricingSubscription = await checkActiveSubscription(context.shop);
+    if (!hasAppPricingSubscription) {
+      error(ctx, "No active usage subscription at usage-charge time (neither legacy nor App Pricing)", {
+        orderID,
+      });
+      return { emailQueued };
+    }
+
+    try {
+      chargeID = await reportUsageEvent(
+        context.shop,
+        orderID,
+        editID,
+        Number(subtotalShopMoney.amount),
+        subtotalShopMoney.currencyCode,
+      );
+      log(ctx, "reportUsageEvent succeeded", { orderID, idempotencyKey: chargeID });
+    } catch (reportErr) {
+      throw new Error(`Usage charge failed: ${reportErr instanceof Error ? reportErr.message : reportErr}`); // → BullMQ retry
+    }
   }
 
   try {
     await db.orderAndPrize.update({
       where: { id: BigInt(orderID) },
-      data: { usageChargeId: recordCreateResponse.data },
+      data: { usageChargeId: chargeID },
     });
-    log(ctx, "Persisted usageChargeId to db", {
-      orderID,
-      usageChargeId: recordCreateResponse.data,
-    });
+    log(ctx, "Persisted usageChargeId to db", { orderID, usageChargeId: chargeID });
   } catch (persistErr) {
     error(
       ctx,
-      `CRITICAL: usage charge ${recordCreateResponse.data} succeeded for Order #${orderNumber} but failed to persist — retry may double-charge`,
+      `CRITICAL: usage charge ${chargeID} succeeded for Order #${orderNumber} but failed to persist — retry may double-charge`,
       persistErr,
     );
   }
 
-  return { emailQueued, usageChargeId: recordCreateResponse.data };
+  return { emailQueued, usageChargeId: chargeID };
 }
