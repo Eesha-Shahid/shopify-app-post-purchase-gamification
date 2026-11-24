@@ -353,8 +353,8 @@ const getAppEventsAccessToken = async (): Promise<string> => {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      client_id: process.env.SHOPIFY_DEV_DASHBOARD_CLIENT_ID,
-      client_secret: process.env.SHOPIFY_DEV_DASHBOARD_CLIENT_SECRET,
+      client_id: process.env.SHOPIFY_API_KEY,
+      client_secret: process.env.SHOPIFY_API_SECRET,
       grant_type: "client_credentials",
     }),
   });
