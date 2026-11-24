@@ -23,6 +23,7 @@ import {
   calculateNetAmount,
   toIOrderLineItem,
 } from "redis/utils/order-line-items";
+import { checkActiveSubscription } from "./billing.server";
 
 const getOrderAndPrizeByID = async (
   shop: string,
@@ -244,10 +245,15 @@ const createOrderAndPrizeFallback = async (params: {
   // credit at all — a shop without an active subscription shouldn't get
   // credit here either, even via the fallback path.
   const [resolveResponse] = await resolveAll([resolveUsageLineItem(context)]);
-  if (resolveResponse.error || !resolveResponse.data) {
+  const hasLegacyUsageSubscription =
+    !resolveResponse.error && !!resolveResponse.data;
+  const hasActiveSubscription =
+    hasLegacyUsageSubscription || (await checkActiveSubscription(shop));
+
+  if (!hasActiveSubscription) {
     log(
       ctx,
-      "Skipped fallback creation: shop has no active usage subscription",
+      "Skipped fallback creation: shop has no active usage subscription (legacy or App Pricing)",
       {
         shop,
         orderID,
@@ -303,6 +309,7 @@ const createOrderAndPrizeFallback = async (params: {
     context,
     orderID,
     orderNumber,
+    editID,
     contactEmail: order.customer.defaultEmailAddress?.emailAddress,
     billingName: order.billingAddress?.name ?? order.customer.displayName,
     gameToken,
