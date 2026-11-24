@@ -373,22 +373,26 @@ const getAppEventsAccessToken = async (): Promise<string> => {
 };
 
 const reportUsageEvent = async (
-  shopId: string,
+  shopDomain: string,
   orderID: string,
   editID: string | null,
-  netAmount: number,
+  amount: number,
   currencyCode: string,
-): Promise<void> => {
+): Promise<string> => {
+  if (amount <= 0) {
+     throw new Error(
+      `reportUsageEvent received non-positive amount: ${amount}`,
+     );
+   }
+
+  // App Events usage pricing is USD-only — convert instead of rejecting,
+  // same pattern appUsageRecordCreate already uses for cross-currency orders.
+  let usdAmount = amount;
   if (currencyCode !== "USD") {
-    throw new Error(
-      `reportUsageEvent received non-USD currency: ${currencyCode}`,
-    );
+    usdAmount = await convertCurrency(amount, currencyCode, "USD");
   }
-  if (netAmount <= 0) {
-    throw new Error(
-      `reportUsageEvent received non-positive netAmount: ${netAmount}`,
-    );
-  }
+
+  const shopId = await resolvePartnerShopId(shopDomain);
   const token = await getAppEventsAccessToken();
   const idempotencyKey = editID
     ? `usage_${orderID}_edit_${editID}`
@@ -404,7 +408,7 @@ const reportUsageEvent = async (
       event_handle: process.env.SHOPIFY_USAGE_EVENT_HANDLE,
       timestamp: new Date().toISOString(),
       idempotency_key: idempotencyKey,
-      attributes: { value: netAmount.toFixed(2) },
+      attributes: { value: usdAmount.toFixed(2) },
     }),
   });
 
@@ -422,6 +426,7 @@ const reportUsageEvent = async (
       response.status,
     );
   }
+  return idempotencyKey;
 };
 
 export {
