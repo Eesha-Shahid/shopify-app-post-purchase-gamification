@@ -22,6 +22,9 @@ type Pages = {
   "/api/mark-welcome-popup-seen": {
     params: {};
   };
+  "/api/mark-welcome-popup-seen": {
+    params: {};
+  };
   "/webhooks/app/refunds/create": {
     params: {};
   };
@@ -141,6 +144,10 @@ type RouteFiles = {
   "routes/webhooks.app.orders.cancelled.tsx": {
     id: "routes/webhooks.app.orders.cancelled";
     page: "/webhooks/app/orders/cancelled";
+  };
+  "routes/api.mark-welcome-popup-seen.tsx": {
+    id: "routes/api.mark-welcome-popup-seen";
+    page: "/api/mark-welcome-popup-seen";
   };
   "routes/api.mark-welcome-popup-seen.tsx": {
     id: "routes/api.mark-welcome-popup-seen";
