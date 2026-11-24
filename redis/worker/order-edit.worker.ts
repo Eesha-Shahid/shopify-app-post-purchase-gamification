@@ -306,6 +306,7 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
             ? null
             : resolveResponse.data;
           let chargeID: string | undefined;
+          let chargeAmountUSD: number | undefined;
 
           if (usageLineItem) {
             // Shop is still on the legacy Billing API subscription.
@@ -354,13 +355,15 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
               );
             } else {
               try {
-                chargeID = await reportUsageEvent(
+                const result = await reportUsageEvent(
                   shop,
                   orderID,
                   editID,
                   netShopAmount,
                   shopCurrencyCode,
                 );
+                chargeID = result.idempotencyKey;
+                chargeAmountUSD = result.usdAmount;
               } catch (reportErr) {
                 // Nothing persisted yet — safe for BullMQ to retry the whole job.
                 throw new Error(
@@ -373,7 +376,13 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
           if (chargeID) {
             updatedEditCharges = [
               ...existingEditCharges,
-              { editID, shopifyChargeId: chargeID },
+              {
+                editID,
+                shopifyChargeId: chargeID,
+                ...(chargeAmountUSD !== undefined
+                  ? { amountUSD: chargeAmountUSD }
+                  : {}),
+              },
             ];
             log(ctx, "Upsell usage charge created", {
               shop,
@@ -381,6 +390,7 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
               editID,
               shopifyChargeId: chargeID,
               netShopAmount,
+              amountUSD: chargeAmountUSD,
             });
           }
         }

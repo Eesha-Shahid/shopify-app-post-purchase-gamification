@@ -378,7 +378,7 @@ const reportUsageEvent = async (
   editID: string | null,
   amount: number,
   currencyCode: string,
-): Promise<string> => {
+): Promise<{ idempotencyKey: string; usdAmount: number }> => {
   if (amount <= 0) {
      throw new Error(
       `reportUsageEvent received non-positive amount: ${amount}`,
@@ -426,7 +426,7 @@ const reportUsageEvent = async (
       response.status,
     );
   }
-  return idempotencyKey;
+  return { idempotencyKey, usdAmount };
 };
 
 export {

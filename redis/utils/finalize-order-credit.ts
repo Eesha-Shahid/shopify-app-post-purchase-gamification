@@ -7,7 +7,10 @@ import { log, error } from "app/utils/logger";
 import db from "app/db.server";
 import { ShopContext } from "app/definitions/types";
 import { isWithinTrial } from "app/utils/trial.server";
-import { checkActiveSubscription, reportUsageEvent } from "redis/api/shopify/billing.server";
+import {
+  checkActiveSubscription,
+  reportUsageEvent,
+} from "redis/api/shopify/billing.server";
 
 interface FinalizeOrderCreditParams {
   context: ShopContext;
@@ -112,6 +115,7 @@ export async function finalizeOrderCreditGrant(
   const usageLineItem = resolveResponse.data;
 
   let chargeID: string | undefined;
+  let chargeAmountUSD: number | undefined;
 
   if (usageLineItem) {
     // Shop is still on the legacy Billing API subscription.
@@ -120,7 +124,8 @@ export async function finalizeOrderCreditGrant(
         context,
         {
           id: usageLineItem.id,
-          currencyCode: usageLineItem.plan.pricingDetails.cappedAmount.currencyCode,
+          currencyCode:
+            usageLineItem.plan.pricingDetails.cappedAmount.currencyCode,
         },
         {
           shopMoney: subtotalShopMoney,
@@ -142,34 +147,57 @@ export async function finalizeOrderCreditGrant(
     chargeID = recordCreateResponse.data;
   } else {
     // No legacy subscription — shop should be on Shopify App Pricing instead.
-    const hasAppPricingSubscription = await checkActiveSubscription(context.shop);
+    const hasAppPricingSubscription = await checkActiveSubscription(
+      context.shop,
+    );
     if (!hasAppPricingSubscription) {
-      error(ctx, "No active usage subscription at usage-charge time (neither legacy nor App Pricing)", {
-        orderID,
-      });
+      error(
+        ctx,
+        "No active usage subscription at usage-charge time (neither legacy nor App Pricing)",
+        {
+          orderID,
+        },
+      );
       return { emailQueued };
     }
 
     try {
-      chargeID = await reportUsageEvent(
+      const result = await reportUsageEvent(
         context.shop,
         orderID,
         editID,
         Number(subtotalShopMoney.amount),
         subtotalShopMoney.currencyCode,
       );
-      log(ctx, "reportUsageEvent succeeded", { orderID, idempotencyKey: chargeID });
+      chargeID = result.idempotencyKey;
+      chargeAmountUSD = result.usdAmount;
+      log(ctx, "reportUsageEvent succeeded", {
+        orderID,
+        idempotencyKey: chargeID,
+        usdAmount: chargeAmountUSD,
+      });
     } catch (reportErr) {
-      throw new Error(`Usage charge failed: ${reportErr instanceof Error ? reportErr.message : reportErr}`); // → BullMQ retry
+      throw new Error(
+        `Usage charge failed: ${reportErr instanceof Error ? reportErr.message : reportErr}`,
+      ); // → BullMQ retry
     }
   }
 
   try {
     await db.orderAndPrize.update({
       where: { id: BigInt(orderID) },
-      data: { usageChargeId: chargeID },
+      data: {
+        usageChargeId: chargeID,
+        ...(chargeAmountUSD !== undefined
+          ? { usageChargeAmountUSD: chargeAmountUSD }
+          : {}),
+      },
     });
-    log(ctx, "Persisted usageChargeId to db", { orderID, usageChargeId: chargeID });
+    log(ctx, "Persisted usageChargeId to db", {
+      orderID,
+      usageChargeId: chargeID,
+      usageChargeAmountUSD: chargeAmountUSD,
+    });
   } catch (persistErr) {
     error(
       ctx,

@@ -1,6 +1,11 @@
 import { log } from "app/utils/logger";
 import { GET_ORDER_LINE_ITEMS, GET_ORDER } from "./query";
-import { IOrder, IShopifyPriceSet, IShopifyRefund, ShopContext } from "app/definitions/types";
+import {
+  IOrder,
+  IShopifyPriceSet,
+  IShopifyRefund,
+  ShopContext,
+} from "app/definitions/types";
 import { cache } from "redis/cache";
 import {
   prepareFailedResponse,
@@ -18,7 +23,12 @@ import {
 } from "redis/utils/scoped-credit";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import { GetOrderLineItemsResponse, OrderLineItemNode } from "redis/types";
-import { appCreditCreate, getUsageRecordAmounts, resolveUsageLineItem } from "./billing.server";
+import {
+  appCreditCreate,
+  checkActiveSubscription,
+  getUsageRecordAmounts,
+  resolveUsageLineItem,
+} from "./billing.server";
 import { convertCurrency } from "app/utils/currency";
 
 const getOrderByID = async (
@@ -81,16 +91,15 @@ const getOrderByID = async (
   // Metric: Per-line-item refund data
   // Usage: For SPECIFIC scope, we must know WHICH product
   // a refund applies to.
-  const refundedLineItems = refunds.flatMap(
-    (refund: IShopifyRefund) =>
-      (refund.refundLineItems?.edges ?? []).map(
-        (edge: {
-          node: { lineItem: { id: string }; subtotalSet: IShopifyPriceSet };
-        }) => ({
-          lineItemID: edge.node.lineItem.id,
-          refundedAmount: Number(edge.node.subtotalSet.shopMoney.amount),
-        }),
-      ),
+  const refundedLineItems = refunds.flatMap((refund: IShopifyRefund) =>
+    (refund.refundLineItems?.edges ?? []).map(
+      (edge: {
+        node: { lineItem: { id: string }; subtotalSet: IShopifyPriceSet };
+      }) => ({
+        lineItemID: edge.node.lineItem.id,
+        refundedAmount: Number(edge.node.subtotalSet.shopMoney.amount),
+      }),
+    ),
   );
 
   // Per-refund shipping total — shared by refundedProductAmount (cumulative,
@@ -273,15 +282,26 @@ const updateOrderStatus = async (
     const [usageLineItemResponse] = await resolveAll([
       resolveUsageLineItem(context),
     ]);
-    const usageLineItemCurrencyCode = usageLineItemResponse.data
-      ? usageLineItemResponse.data.plan.pricingDetails.cappedAmount
-          .currencyCode
+    let usageLineItemCurrencyCode = usageLineItemResponse.data
+      ? usageLineItemResponse.data.plan.pricingDetails.cappedAmount.currencyCode
       : null;
+
+    if (!usageLineItemCurrencyCode) {
+      // No legacy subscription — if the shop has moved to Shopify App
+      // Pricing instead, credit back in USD, since App Events charges are
+      // reported in USD for these shops.
+      const hasAppPricingSubscription = await checkActiveSubscription(
+        context.shop,
+      );
+      if (hasAppPricingSubscription) {
+        usageLineItemCurrencyCode = "USD";
+      }
+    }
 
     if (!usageLineItemCurrencyCode) {
       log(
         ctx,
-        "Could not resolve usage line item / currency — credit issuance will be skipped if needed",
+        "Could not resolve usage line item / currency (neither legacy nor App Pricing) — credit issuance will be skipped if needed",
         { shop: context.shop, orderID, error: usageLineItemResponse.error },
       );
     }
@@ -306,50 +326,84 @@ const updateOrderStatus = async (
       // Credit back whatever usage charge for this order hasn't already
       // been credited via earlier partial-refund credits — otherwise a
       // refund-then-cancel sequence would double-credit the refunded part.
-      const chargeIDsForOrder = [
-        result.usageChargeId,
-        ...(
-          (result.editUsageCharges as unknown as Array<{
-            shopifyChargeId: string;
-          }>) ?? []
-        ).map((c) => c.shopifyChargeId),
-      ].filter((id): id is string => !!id);
+      type EditUsageCharge = {
+        editID: string;
+        shopifyChargeId: string;
+        amountUSD?: number;
+      };
+      const editCharges =
+        (result.editUsageCharges as unknown as EditUsageCharge[]) ?? [];
 
-      if (chargeIDsForOrder.length > 0 && usageLineItemCurrencyCode) {
-        const [amountsResponse] = await resolveAll([
-          getUsageRecordAmounts(context, chargeIDsForOrder),
-        ]);
+      // Charges we have a locally-stored USD amount for (App Events path)
+      // are summed directly — Shopify has no read-back API for those.
+      // Charges without one are assumed legacy (real AppUsageRecord IDs)
+      // and looked up live, same as before.
+      const legacyChargeIDs: string[] = [];
+      let locallyTrackedTotal = 0;
 
-        if (amountsResponse.error) {
-          log(
-            ctx,
-            "Failed to fetch usage record amounts for cancellation credit, skipping credit",
-            { shop: context.shop, orderID, error: amountsResponse.error },
-          );
+      if (result.usageChargeId) {
+        if (result.usageChargeAmountUSD != null) {
+          locallyTrackedTotal += result.usageChargeAmountUSD;
         } else {
-          // These amounts came back from AppUsageRecord objects, which are
-          // already in the subscription's billing currency — same currency
-          // appUsageRecordCreate charged them in. No conversion needed.
-          const totalUsageCharged = chargeIDsForOrder.reduce(
-            (sum, id) => sum + (amountsResponse.data[id] ?? 0),
-            0,
-          );
-          const alreadyCreditedSoFar = alreadyCredited.reduce(
-            (sum, c) => sum + (c.amount ?? 0),
-            0,
-          );
-          const outstanding = Math.max(
-            totalUsageCharged - alreadyCreditedSoFar,
-            0,
-          );
+          legacyChargeIDs.push(result.usageChargeId);
+        }
+      }
+      for (const c of editCharges) {
+        if (!c.shopifyChargeId) continue;
+        if (c.amountUSD != null) {
+          locallyTrackedTotal += c.amountUSD;
+        } else {
+          legacyChargeIDs.push(c.shopifyChargeId);
+        }
+      }
 
-          if (outstanding > 0) {
-            creditIntent = {
-              idempotencyKey: `cancel-${orderID}`,
-              amount: outstanding,
-              currencyCode: usageLineItemCurrencyCode,
-            };
+      if (
+        (legacyChargeIDs.length > 0 || locallyTrackedTotal > 0) &&
+        usageLineItemCurrencyCode
+      ) {
+        let totalUsageCharged = locallyTrackedTotal;
+
+        if (legacyChargeIDs.length > 0) {
+          const [amountsResponse] = await resolveAll([
+            getUsageRecordAmounts(context, legacyChargeIDs),
+          ]);
+
+          if (amountsResponse.error) {
+            log(
+              ctx,
+              "Failed to fetch legacy usage record amounts for cancellation credit, using locally-tracked total only",
+              {
+                shop: context.shop,
+                orderID,
+                error: amountsResponse.error,
+              },
+            );
+          } else {
+            // These amounts came back from AppUsageRecord objects, which are
+            // already in the subscription's billing currency — same currency
+            // appUsageRecordCreate charged them in. No conversion needed.
+            totalUsageCharged += legacyChargeIDs.reduce(
+              (sum, id) => sum + (amountsResponse.data[id] ?? 0),
+              0,
+            );
           }
+        }
+
+        const alreadyCreditedSoFar = alreadyCredited.reduce(
+          (sum, c) => sum + (c.amount ?? 0),
+          0,
+        );
+        const outstanding = Math.max(
+          totalUsageCharged - alreadyCreditedSoFar,
+          0,
+        );
+
+        if (outstanding > 0) {
+          creditIntent = {
+            idempotencyKey: `cancel-${orderID}`,
+            amount: outstanding,
+            currencyCode: usageLineItemCurrencyCode,
+          };
         }
       }
     } else if (status === OrderStatus.Refunded) {
@@ -405,8 +459,7 @@ const updateOrderStatus = async (
 
         // Everything else (ALL scope, or a legacy pre-scoping order with no
         // snapshot) uses order totals.
-        const isScoped =
-          campaign.scopeType === "SPECIFIC" && !!scopedLineItems;
+        const isScoped = campaign.scopeType === "SPECIFIC" && !!scopedLineItems;
 
         log(ctx, "Fetched order from Shopify for refund recompute", {
           shop: context.shop,
