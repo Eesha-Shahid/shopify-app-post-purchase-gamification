@@ -1,7 +1,7 @@
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /**
- * Days left in the shop's one-time 7-day trial, rounded up so a partial
+ * Days left in the shop's one-time 30-day trial, rounded up so a partial
  * day still counts as a full day of access. Returns 0 once trialEndsAt
  * has passed, or if the shop has no trial window recorded at all.
  */
