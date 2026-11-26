@@ -205,3 +205,14 @@ export const FIND_PARTNER_SHOP_ID = `#graphql
     }
   }
 `;
+
+export const GET_ACTIVE_SUBSCRIPTION = `#graphql
+  query GetActiveSubscription($appId: ID!, $shopId: ID!) {
+    activeSubscription(appId: $appId, shopId: $shopId) {
+      billingPeriod
+      cancelAtEndOfCycle
+      trialEndsAt
+      legacySubscriptionId
+    }
+  }
+`;

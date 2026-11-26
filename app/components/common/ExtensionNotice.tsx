@@ -49,7 +49,7 @@ function InactiveRow({
       gap="base"
     >
       <s-stack direction="block" gap="none">
-        <s-text>{name}</s-text>
+        <text className="font-medium">{name}</text>
         <s-text color="subdued">{description}</s-text>
       </s-stack>
       <s-badge tone={tone as "success" | "warning" | "critical"}>
@@ -146,7 +146,7 @@ export function ExtensionNotice({
   return (
     <s-section heading="Storefront setup">
 
-      {(
+      <div className="mb-4">
         <InactiveRow
           name="Cart drawer compatibility"
           status="available"
@@ -165,7 +165,7 @@ export function ExtensionNotice({
                 : { tone: "critical", label: "Not compatible" }
           }
         />
-      )}
+      </div>
 
       {loading && (
         <s-stack direction="block" gap="base">

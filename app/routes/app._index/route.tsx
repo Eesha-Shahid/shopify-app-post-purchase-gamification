@@ -8,31 +8,21 @@ import {
   useRouteLoaderData,
   redirect as rrRedirect,
 } from "react-router";
-import { ButtonVariant, PageSize, PlanType } from "app/constants/enums";
+import { ButtonVariant, PageSize } from "app/constants/enums";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "app/shopify.server";
 import { IRootData } from "../app";
 import { Typography } from "app/components";
 import { useState, useEffect } from "react";
-import { isDevelopmentStore } from "app/api";
+import { redirectToPricingPlans } from "app/utils/billing.server";
+import { checkActiveSubscription } from "redis/api/shopify/billing.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { admin, session, billing } = await authenticate.admin(request);
-  const isTest = await isDevelopmentStore(admin);
+  const { session, redirect } = await authenticate.admin(request);
+  const hasActiveSubscription = await checkActiveSubscription(session.shop, session.accessToken!);
 
-  const { hasActivePayment } = await billing.check({
-    plans: [PlanType.UsagePlan],
-    isTest
-  });
-
-  if (!hasActivePayment) {
-    const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
-    const shop = session.shop.replace(".myshopify.com", "");
-    return await billing.request({
-      plan: PlanType.UsagePlan,
-      isTest,
-      returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/dashboard`,
-    });
+  if (!hasActiveSubscription) {
+    return redirectToPricingPlans(session.shop, redirect);
   }
 
   // Once authenticated, send them where you want:
@@ -40,16 +30,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
-  const { admin, billing, session } = await authenticate.admin(request);
-  const shop = session.shop.replace(".myshopify.com", "");
-  const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
-  const isTest = await isDevelopmentStore(admin);
-
-  return billing.request({
-    plan: PlanType.UsagePlan,
-    isTest,
-    returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/dashboard`,
-  });
+  const { session, redirect } = await authenticate.admin(request);
+  return redirectToPricingPlans(session.shop, redirect);
 };
 
 export default function Index() {
