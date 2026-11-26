@@ -36,7 +36,7 @@ export type IRootData = {
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
-  const hasActiveSubscription = await checkActiveSubscription(session.shop);
+  const hasActiveSubscription = await checkActiveSubscription(session.shop, session.accessToken!);;
 
   // const subscription = appSubscriptions[0];
   // await billing.cancel({

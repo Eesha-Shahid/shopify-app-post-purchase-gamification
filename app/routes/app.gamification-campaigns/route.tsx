@@ -1,14 +1,13 @@
 /* eslint-disable jsx-a11y/no-static-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { useEffect, useState } from "react";
-import { getGamificationCampaigns, isDevelopmentStore } from "app/api";
+import { getGamificationCampaigns } from "app/api";
 import { authenticate } from "app/shopify.server";
 import { CustomEmptyState, PageLayout, Typography } from "app/components";
 import { GAME_LABELS, STATUS_LABELS, SORT_MAP } from "app/constants";
 import { formatDateString } from "app/utils/date";
 
 import {
-  PlanType,
   PageSize,
   ToneValue,
   ButtonVariant,
@@ -34,55 +33,21 @@ import { IGamificationCampaign } from "app/definitions/types";
 import { IRootData } from "../app";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { BOOK_CALL_URL, SETUP_GUIDE_URL } from "app/constants/onboarding";
-import prisma from "app/db.server";
-import { getRemainingTrialDays } from "app/utils/trial.server";
+import { redirectToPricingPlans } from "app/utils/billing.server";
 import { checkActiveSubscription } from "redis/api/shopify/billing.server";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { session, redirect } = await authenticate.admin(request);
-
-  const shopRecord = await prisma.shop.findUnique({
-    where: { domain: session.shop },
-    select: { trialEndsAt: true },
-  });
-  const stillInCustomTrial =
-    shopRecord?.trialEndsAt != null && shopRecord.trialEndsAt > new Date();
-  if (stillInCustomTrial) {
-    throw new Response(
-      "Billing setup is temporarily unavailable, please try again shortly.",
-      { status: 503 },
-    );
-  }
-
-  const storeHandle = session.shop.replace(".myshopify.com", "");
-  return redirect(
-    `https://admin.shopify.com/store/${storeHandle}/charges/${process.env.SHOPIFY_ADMIN_APP_SLUG}/pricing_plans`,
-    { target: "_top" },
-  );
+  return redirectToPricingPlans(session.shop, redirect);
 };
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
-    const { admin, billing, session } = await authenticate.admin(request);
-    const isTest = await isDevelopmentStore(admin);
-    const hasActiveSubscription = await checkActiveSubscription(session.shop);
+    const { redirect, session } = await authenticate.admin(request);
+    const hasActiveSubscription = await checkActiveSubscription(session.shop, session.accessToken!);
 
     if (!hasActiveSubscription) {
-      const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
-      const shop = session.shop.replace(".myshopify.com", "");
-
-      const shopRecord = await prisma.shop.findUnique({
-        where: { domain: session.shop },
-        select: { trialEndsAt: true },
-      });
-      const trialDays = getRemainingTrialDays(shopRecord?.trialEndsAt ?? null);
-
-      return await billing.request({
-        plan: PlanType.UsagePlan,
-        isTest,
-        trialDays,
-        returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/gamification-campaigns`,
-      });
+      return redirectToPricingPlans(session.shop, redirect);
     }
 
     const [campaigns] = await resolveAll([
@@ -522,7 +487,7 @@ export function ErrorBoundary() {
         style={{
           display: "flex",
           flexDirection: "column",
-          minHeight: "65vh",
+          minHeight: "70vh",
         }}
       >
         <s-section padding="none">

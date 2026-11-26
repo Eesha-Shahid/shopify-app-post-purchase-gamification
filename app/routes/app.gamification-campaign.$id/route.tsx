@@ -5,7 +5,6 @@ import { authenticate } from "app/shopify.server";
 import {
   ButtonVariant,
   PageSize,
-  PlanType,
   ToneValue,
 } from "app/constants/enums";
 import {
@@ -24,7 +23,6 @@ import {
   deleteGamificationCampaign,
   updateGamificationCampaign,
   getGamificationCampaignById,
-  isDevelopmentStore,
 } from "app/api";
 
 import {
@@ -99,8 +97,7 @@ import { previewGenerationQueue } from "redis/queue";
 import { log } from "app/utils/logger";
 import { SUPPORTED_PREVIEW_GAME_TYPES } from "app/constants";
 import { BOOK_CALL_URL, SETUP_GUIDE_URL } from "app/constants/onboarding";
-import prisma from "app/db.server";
-import { getRemainingTrialDays } from "app/utils/trial.server";
+import { redirectToPricingPlans } from "app/utils/billing.server";
 import { checkActiveSubscription } from "redis/api/shopify/billing.server";
 
 export const loader: LoaderFunction = async ({
@@ -108,7 +105,7 @@ export const loader: LoaderFunction = async ({
   request,
 }: LoaderFunctionArgs) => {
   try {
-    const { admin, billing, session } = await authenticate.admin(request);
+    const { admin, redirect, session } = await authenticate.admin(request);
 
     const { id } = params;
     const numericId = Number(id);
@@ -117,25 +114,10 @@ export const loader: LoaderFunction = async ({
       throw new HttpError("Missing or Invalid Campaign ID", 400);
     }
 
-    const isTest = await isDevelopmentStore(admin);
-    const hasActiveSubscription = await checkActiveSubscription(session.shop);
+    const hasActiveSubscription = await checkActiveSubscription(session.shop, session.accessToken!);
 
     if (!hasActiveSubscription) {
-      const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
-      const shop = session.shop.replace(".myshopify.com", "");
-
-      const shopRecord = await prisma.shop.findUnique({
-        where: { domain: session.shop },
-        select: { trialEndsAt: true },
-      });
-      const trialDays = getRemainingTrialDays(shopRecord?.trialEndsAt ?? null);
-
-      return await billing.request({
-        plan: PlanType.UsagePlan,
-        isTest,
-        trialDays,
-        returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/gamification-campaign/${id}`,
-      });
+      return redirectToPricingPlans(session.shop, redirect);
     }
 
     const [shop] = await resolveAll([getShopDetails(admin)]);
@@ -209,24 +191,7 @@ export const action: ActionFunction = async ({
   const formAction = formData.get("formAction");
 
   if (formAction === "billing") {
-    const shopRecord = await prisma.shop.findUnique({
-      where: { domain: session.shop },
-      select: { trialEndsAt: true },
-    });
-    const stillInCustomTrial =
-      shopRecord?.trialEndsAt != null && shopRecord.trialEndsAt > new Date();
-    if (stillInCustomTrial) {
-      throw new Response(
-        "Billing setup is temporarily unavailable, please try again shortly.",
-        { status: 503 },
-      );
-    }
-
-    const storeHandle = session.shop.replace(".myshopify.com", "");
-    return redirect(
-      `https://admin.shopify.com/store/${storeHandle}/charges/${process.env.SHOPIFY_ADMIN_APP_SLUG}/pricing_plans`,
-      { target: "_top" },
-    );
+    return redirectToPricingPlans(session.shop, redirect);
   }
 
   const campaign: Record<string, unknown> = {};
@@ -786,13 +751,23 @@ export default function GamificationCampaign() {
     >
       <s-text color="subdued">
         Need help creating your Spend &amp; Win campaign?{" "}
-        <s-link href={SETUP_GUIDE_URL} target="_blank">
+        <a
+          href={SETUP_GUIDE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ color: "#2F6CFF" }}
+        >
           View Setup Guide ↗
-        </s-link>
+        </a>
         {" | "}
-        <s-link href={BOOK_CALL_URL} target="_blank">
+        <a
+          href={BOOK_CALL_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ color: "#2F6CFF" }}
+        >
           Book a Free Setup Call ↗
-        </s-link>
+        </a>
       </s-text>
 
       <GamificationCampaignForm

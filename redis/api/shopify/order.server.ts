@@ -30,6 +30,7 @@ import {
   resolveUsageLineItem,
 } from "./billing.server";
 import { convertCurrency } from "app/utils/currency";
+import { USAGE_FEE_RATE } from "redis/utils/billing";
 
 const getOrderByID = async (
   context: ShopContext,
@@ -292,7 +293,8 @@ const updateOrderStatus = async (
       // reported in USD for these shops.
       const hasAppPricingSubscription = await checkActiveSubscription(
         context.shop,
-      );
+        context.accessToken!,
+       );
       if (hasAppPricingSubscription) {
         usageLineItemCurrencyCode = "USD";
       }
@@ -448,7 +450,7 @@ const updateOrderStatus = async (
         } else if (matchedRefund && matchedRefund.merchandiseAmount > 0) {
           creditIntent = {
             idempotencyKey: refundID!,
-            amount: matchedRefund.merchandiseAmount * 0.019,
+            amount: matchedRefund.merchandiseAmount * USAGE_FEE_RATE,
             currencyCode,
           };
         }

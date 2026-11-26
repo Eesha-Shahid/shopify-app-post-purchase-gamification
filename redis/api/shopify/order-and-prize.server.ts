@@ -248,7 +248,7 @@ const createOrderAndPrizeFallback = async (params: {
   const hasLegacyUsageSubscription =
     !resolveResponse.error && !!resolveResponse.data;
   const hasActiveSubscription =
-    hasLegacyUsageSubscription || (await checkActiveSubscription(shop));
+    hasLegacyUsageSubscription || (await checkActiveSubscription(shop, accessToken));
 
   if (!hasActiveSubscription) {
     log(

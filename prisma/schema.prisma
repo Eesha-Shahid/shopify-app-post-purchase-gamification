@@ -21,6 +21,7 @@ model Shop {
   lastName              String?
   hasSeenWelcomePopup   Boolean @default(false)
   partnerShopId         String?
+  adminShopGID          String?
   hasActiveSubscription Boolean @default(false)
 
   subscriptionCheckedAt DateTime?

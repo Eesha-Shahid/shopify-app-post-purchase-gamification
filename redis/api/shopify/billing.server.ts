@@ -17,6 +17,7 @@ import {
   APP_EVENTS_TOKEN_TTL_MS,
   SUBSCRIPTION_CHECK_TTL_MS,
 } from "redis/utils/billing";
+import { log } from "app/utils/logger";
 
 type ActiveSubscriptionLineItem = {
   plan: {
@@ -223,7 +224,7 @@ const partnerFetch = async (
   variables: Record<string, unknown>,
 ) => {
   const response = await fetch(
-    `https://partners.shopify.com/${process.env.SHOPIFY_PARTNER_ORGANIZATION_ID}/api/2026-04/graphql.json`,
+    `https://partners.shopify.com/${process.env.SHOPIFY_PARTNER_ORGANIZATION_ID}/api/2026-10/graphql.json`,
     {
       method: "POST",
       headers: {
@@ -308,9 +309,83 @@ const appCreditCreate = async (
   return data?.appCreditCreate?.appCredit;
 };
 
+// activeSubscription needs the plain Admin API shop GID (gid://shopify/Shop/...),
+// a different GID namespace than resolvePartnerShopId's Partner-API-scoped one.
+const resolveAdminShopGID = async (
+  shopDomain: string,
+  accessToken: string,
+): Promise<string> => {
+  const cached = await db.shop.findUnique({ where: { domain: shopDomain } });
+  if (cached?.adminShopGID) return cached.adminShopGID;
+
+  const response = await fetch(
+    `https://${shopDomain}/admin/api/2025-10/graphql.json`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Shopify-Access-Token": accessToken,
+      },
+      body: JSON.stringify({ query: `{ shop { id } }` }),
+    },
+  );
+  const body = await response.json();
+  if (!response.ok || body.errors) {
+    throw new HttpError(
+      `Failed to resolve admin shop GID: ${JSON.stringify(body.errors ?? body)}`,
+    );
+  }
+  const adminShopGID = body.data.shop.id;
+
+  await db.shop.upsert({
+    where: { domain: shopDomain },
+    update: { adminShopGID },
+    create: { domain: shopDomain, adminShopGID },
+  });
+  return adminShopGID;
+};
+
+let cachedAdminAppGID: string | null = null;
+
+// activeSubscription also needs the Admin API's app GID (gid://shopify/App/...),
+// not SHOPIFY_PARTNER_APP_ID (which is Partner-API-scoped, fine for
+// appCreditCreate/resolvePartnerShopId but wrong here, same namespace
+// mismatch as the shop GID above).
+const resolveAdminAppGID = async (
+  shopDomain: string,
+  accessToken: string,
+): Promise<string> => {
+  if (cachedAdminAppGID) return cachedAdminAppGID;
+
+  const response = await fetch(
+    `https://${shopDomain}/admin/api/2025-10/graphql.json`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Shopify-Access-Token": accessToken,
+      },
+      body: JSON.stringify({
+        query: `{ currentAppInstallation { app { id } } }`,
+      }),
+    },
+  );
+  const body = await response.json();
+  if (!response.ok || body.errors) {
+    throw new HttpError(
+      `Failed to resolve admin app GID: ${JSON.stringify(body.errors ?? body)}`,
+    );
+  }
+  const appGID: string = body.data.currentAppInstallation.app.id;
+  cachedAdminAppGID = appGID;
+  return appGID;
+};
+
 const checkActiveSubscription = async (
   shopDomain: string,
+  accessToken: string,
 ): Promise<boolean> => {
+  const ctx = "billing.server.ts | " + shopDomain;
   const shopRecord = await db.shop.findUnique({
     where: { domain: shopDomain },
   });
@@ -319,12 +394,19 @@ const checkActiveSubscription = async (
     Date.now() - shopRecord.subscriptionCheckedAt.getTime() <
       SUBSCRIPTION_CHECK_TTL_MS;
 
+  log(ctx, "Testing subscription status", {
+    isFresh,
+    lastChecked: shopRecord?.subscriptionCheckedAt,
+  });
+
   if (isFresh) return shopRecord!.hasActiveSubscription;
 
   try {
-    const shopId = await resolvePartnerShopId(shopDomain);
+    const shopId = await resolveAdminShopGID(shopDomain, accessToken);
+    const appId = await resolveAdminAppGID(shopDomain, accessToken);
+    log(ctx, "Checking active subscription via Partner API", { appId, shopId });
     const data = await partnerFetch(GET_ACTIVE_SUBSCRIPTION, {
-      appId: process.env.SHOPIFY_PARTNER_APP_ID,
+      appId,
       shopId,
     });
     const hasActiveSubscription = data?.activeSubscription != null;
@@ -332,6 +414,10 @@ const checkActiveSubscription = async (
     await db.shop.update({
       where: { domain: shopDomain },
       data: { hasActiveSubscription, subscriptionCheckedAt: new Date() },
+    });
+    log(ctx, "Active subscription check complete", {
+      hasActiveSubscription,
+      subscriptionCheckedAt: new Date(),
     });
     return hasActiveSubscription;
   } catch (error) {
@@ -374,16 +460,15 @@ const getAppEventsAccessToken = async (): Promise<string> => {
 
 const reportUsageEvent = async (
   shopDomain: string,
+  accessToken: string,
   orderID: string,
   editID: string | null,
   amount: number,
   currencyCode: string,
 ): Promise<{ idempotencyKey: string; usdAmount: number }> => {
   if (amount <= 0) {
-     throw new Error(
-      `reportUsageEvent received non-positive amount: ${amount}`,
-     );
-   }
+    throw new Error(`reportUsageEvent received non-positive amount: ${amount}`);
+  }
 
   // App Events usage pricing is USD-only — convert instead of rejecting,
   // same pattern appUsageRecordCreate already uses for cross-currency orders.
@@ -392,7 +477,7 @@ const reportUsageEvent = async (
     usdAmount = await convertCurrency(amount, currencyCode, "USD");
   }
 
-  const shopId = await resolvePartnerShopId(shopDomain);
+  const shopId = await resolveAdminShopGID(shopDomain, accessToken);
   const token = await getAppEventsAccessToken();
   const idempotencyKey = editID
     ? `usage_${orderID}_edit_${editID}`

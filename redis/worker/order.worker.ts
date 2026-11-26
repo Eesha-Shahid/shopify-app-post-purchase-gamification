@@ -48,7 +48,7 @@ const worker = new Worker<OrderJobData>(
     // Gate on whichever one applies, don't assume everyone's still legacy.
     const hasActiveSubscription =
       hasLegacyUsageSubscription ||
-      (await checkActiveSubscription(context.shop));
+      (await checkActiveSubscription(context.shop, context.accessToken!));
 
     if (!hasActiveSubscription) {
       log(

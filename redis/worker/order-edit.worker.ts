@@ -22,11 +22,12 @@ import {
   toIOrderLineItem,
 } from "redis/utils/order-line-items";
 import { resolveAll } from "redis/utils";
-import { isWithinTrial } from "app/utils/trial.server";
+import { isWithinTrial } from "app/utils/billing.server";
 import {
   checkActiveSubscription,
   reportUsageEvent,
 } from "redis/api/shopify/billing.server";
+import { USAGE_FEE_RATE } from "redis/utils/billing";
 
 export const orderEditWorker = new Worker<OrderEditJobData>(
   `order-edit${QUEUE_SUFFIX}`,
@@ -342,7 +343,7 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
           } else {
             // No legacy subscription — shop should be on Shopify App Pricing instead.
             const hasAppPricingSubscription =
-              await checkActiveSubscription(shop);
+              await checkActiveSubscription(shop, session.accessToken!);
             if (!hasAppPricingSubscription) {
               error(
                 ctx,
@@ -357,13 +358,17 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
               try {
                 const result = await reportUsageEvent(
                   shop,
+                  session.accessToken!,
                   orderID,
                   editID,
                   netShopAmount,
                   shopCurrencyCode,
                 );
                 chargeID = result.idempotencyKey;
-                chargeAmountUSD = result.usdAmount;
+                // Store the actual billed dollar amount (reported value ×
+                // meter rate), not the raw reported value — see
+                // finalize-order-edit.ts for why.
+                chargeAmountUSD = result.usdAmount * USAGE_FEE_RATE;
               } catch (reportErr) {
                 // Nothing persisted yet — safe for BullMQ to retry the whole job.
                 throw new Error(
@@ -390,7 +395,7 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
               editID,
               shopifyChargeId: chargeID,
               netShopAmount,
-              amountUSD: chargeAmountUSD,
+              billedAmountUSD: chargeAmountUSD,
             });
           }
         }

@@ -6,11 +6,12 @@ import { appUsageRecordCreate, resolveUsageLineItem } from "redis/api";
 import { log, error } from "app/utils/logger";
 import db from "app/db.server";
 import { ShopContext } from "app/definitions/types";
-import { isWithinTrial } from "app/utils/trial.server";
+import { isWithinTrial } from "app/utils/billing.server";
 import {
   checkActiveSubscription,
   reportUsageEvent,
 } from "redis/api/shopify/billing.server";
+import { USAGE_FEE_RATE } from "./billing";
 
 interface FinalizeOrderCreditParams {
   context: ShopContext;
@@ -149,6 +150,7 @@ export async function finalizeOrderCreditGrant(
     // No legacy subscription — shop should be on Shopify App Pricing instead.
     const hasAppPricingSubscription = await checkActiveSubscription(
       context.shop,
+      context.accessToken!
     );
     if (!hasAppPricingSubscription) {
       error(
@@ -164,18 +166,25 @@ export async function finalizeOrderCreditGrant(
     try {
       const result = await reportUsageEvent(
         context.shop,
+        context.accessToken!,
         orderID,
         editID,
         Number(subtotalShopMoney.amount),
         subtotalShopMoney.currencyCode,
       );
       chargeID = result.idempotencyKey;
-      chargeAmountUSD = result.usdAmount;
-      log(ctx, "reportUsageEvent succeeded", {
+      // Store the actual dollar amount Shopify will bill (reported value
+      // × the meter's per-unit rate), not the raw reported value itself —
+      // this is what updateOrderStatus's cancellation reconciliation sums
+      // directly against legacy AppUsageRecord amounts, which are already
+      // real billed dollars.
+      chargeAmountUSD = result.usdAmount * USAGE_FEE_RATE;
+       log(ctx, "reportUsageEvent succeeded", {
         orderID,
         idempotencyKey: chargeID,
-        usdAmount: chargeAmountUSD,
-      });
+        reportedValueUSD: result.usdAmount,
+        billedAmountUSD: chargeAmountUSD,
+       });
     } catch (reportErr) {
       throw new Error(
         `Usage charge failed: ${reportErr instanceof Error ? reportErr.message : reportErr}`,

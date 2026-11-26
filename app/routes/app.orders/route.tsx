@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
-import { ButtonVariant, PageSize, PlanType } from "app/constants/enums";
+import { ButtonVariant, PageSize } from "app/constants/enums";
 import { authenticate } from "app/shopify.server";
 import { resolveAll } from "app/utils";
 
 import {
   getGamificationCampaigns,
   getOrdersAndPrizesByCampaignID,
-  isDevelopmentStore,
 } from "app/api";
 
 import {
@@ -39,51 +38,22 @@ import {
   IGamificationCampaign,
 } from "app/definitions/types";
 import { boundary } from "@shopify/shopify-app-react-router/server";
-import prisma from "app/db.server";
-import { getRemainingTrialDays } from "app/utils/trial.server";
+import { redirectToPricingPlans } from "app/utils/billing.server";
 import { checkActiveSubscription } from "redis/api/shopify/billing.server";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { redirect, session } = await authenticate.admin(request);
-  const shopRecord = await prisma.shop.findUnique({
-    where: { domain: session.shop },
-    select: { trialEndsAt: true },
-  });
-  const stillInCustomTrial = shopRecord?.trialEndsAt != null && shopRecord.trialEndsAt > new Date();
-  if (stillInCustomTrial) {
-    throw new Response("Billing setup is temporarily unavailable, please try again shortly.", { status: 503 });
-  }
-
-  const storeHandle = session.shop.replace(".myshopify.com", "");
-  return redirect(
-    `https://admin.shopify.com/store/${storeHandle}/charges/${process.env.SHOPIFY_ADMIN_APP_SLUG}/pricing_plans`,
-    { target: "_top" },
-  );
+  return redirectToPricingPlans(session.shop, redirect);
 };
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
-    const { admin, billing, session } = await authenticate.admin(request);
+    const { admin, redirect, session } = await authenticate.admin(request);
     const shop = session.shop;
-    const isTest = await isDevelopmentStore(admin);
-    const hasActiveSubscription = await checkActiveSubscription(session.shop);
+    const hasActiveSubscription = await checkActiveSubscription(session.shop, session.accessToken!);
 
     if (!hasActiveSubscription) {
-      const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
-      const shop = session.shop.replace(".myshopify.com", "");
-
-      const shopRecord = await prisma.shop.findUnique({
-        where: { domain: session.shop },
-        select: { trialEndsAt: true },
-      });
-      const trialDays = getRemainingTrialDays(shopRecord?.trialEndsAt ?? null);
-
-      return await billing.request({
-        plan: PlanType.UsagePlan,
-        isTest,
-        trialDays,
-        returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/orders`,
-      });
+      return redirectToPricingPlans(session.shop, redirect);
     }
 
     const url = new URL(request.url);

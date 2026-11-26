@@ -12,7 +12,6 @@ import {
   getGamificationCampaigns,
   getShopDetails,
   getThemeCompatibility,
-  isDevelopmentStore,
 } from "app/api";
 import {
   DateRangePicker,
@@ -24,7 +23,6 @@ import {
 import {
   ButtonVariant,
   PageSize,
-  PlanType,
   ToneValue,
 } from "app/constants/enums";
 import {
@@ -41,54 +39,21 @@ import {
   useRevalidator,
 } from "react-router";
 import { BOOK_CALL_URL, SETUP_GUIDE_URL } from "app/constants/onboarding";
-import prisma from "app/db.server";
-import { getRemainingTrialDays } from "app/utils/trial.server";
+import { redirectToPricingPlans } from "app/utils/billing.server";
 import { checkActiveSubscription } from "redis/api/shopify/billing.server";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { redirect, session } = await authenticate.admin(request);
-  const shopRecord = await prisma.shop.findUnique({
-    where: { domain: session.shop },
-    select: { trialEndsAt: true },
-  });
-  const stillInCustomTrial =
-    shopRecord?.trialEndsAt != null && shopRecord.trialEndsAt > new Date();
-  if (stillInCustomTrial) {
-    throw new Response(
-      "Billing setup is temporarily unavailable, please try again shortly.",
-      { status: 503 },
-    );
-  }
-
-  const storeHandle = session.shop.replace(".myshopify.com", "");
-  return redirect(
-    `https://admin.shopify.com/store/${storeHandle}/charges/${process.env.SHOPIFY_ADMIN_APP_SLUG}/pricing_plans`,
-    { target: "_top" },
-  );
+  return redirectToPricingPlans(session.shop, redirect);
 };
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
-    const { admin, billing, session } = await authenticate.admin(request);
-    const isTest = await isDevelopmentStore(admin);
-    const hasActiveSubscription = await checkActiveSubscription(session.shop);
+    const { admin, redirect, session } = await authenticate.admin(request);
+    const hasActiveSubscription = await checkActiveSubscription(session.shop, session.accessToken!);
 
     if (!hasActiveSubscription) {
-      const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
-      const shop = session.shop.replace(".myshopify.com", "");
-
-      const shopRecord = await prisma.shop.findUnique({
-        where: { domain: session.shop },
-        select: { trialEndsAt: true },
-      });
-      const trialDays = getRemainingTrialDays(shopRecord?.trialEndsAt ?? null);
-
-      return await billing.request({
-        plan: PlanType.UsagePlan,
-        isTest,
-        trialDays,
-        returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/dashboard`,
-      });
+      return redirectToPricingPlans(session.shop, redirect);
     }
 
     const shopSubdomain = session.shop.replace(".myshopify.com", "");
@@ -173,7 +138,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       themeCompatibility,
     };
   } catch (error) {
-    console.log({ error });
+    console.log({ dashboardError: error });
     if (error instanceof Response) throw error;
     return {
       metrics: null,
@@ -373,43 +338,47 @@ export default function Dashboard() {
               themeCompatibility={themeCompatibility}
             />
 
-            <s-section heading="Need Help Getting Started?">
-              <s-stack direction="block" gap="small">
-                <s-text>
-                  <s-text type="strong">Quick Start Guide:</s-text> Learn how to
-                  set up and launch your first Spend &amp; Win campaign.{" "}
-                  <a
-                    href={SETUP_GUIDE_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ color: "#2F6CFF" }}
-                  >
-                    View Setup Guide ↗
-                  </a>
-                </s-text>
-                <s-text>
-                  <s-text type="strong">Free Setup Assistance:</s-text> Want our
-                  team to help you set up your Spend &amp; Win campaign to
-                  increase average order value and revenue?{" "}
-                  <a
-                    href={BOOK_CALL_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ color: "#2F6CFF" }}
-                  >
-                    Book a Free Setup Call ↗
-                  </a>
-                </s-text>
-              </s-stack>
-            </s-section>
+            <div className="my-4">
+              <s-section heading="Need Help Getting Started?">
+                <s-stack direction="block" gap="small">
+                  <s-text>
+                    <s-text type="strong">Quick Start Guide:</s-text> Learn how to
+                    set up and launch your first Spend &amp; Win campaign.{" "}
+                    <a
+                      href={SETUP_GUIDE_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: "#2F6CFF" }}
+                    >
+                      View Setup Guide ↗
+                    </a>
+                  </s-text>
+                  <s-text>
+                    <s-text type="strong">Free Setup Assistance:</s-text> Want our
+                    team to help you set up your Spend &amp; Win campaign to
+                    increase average order value and revenue?{" "}
+                    <a
+                      href={BOOK_CALL_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: "#2F6CFF" }}
+                    >
+                      Book a Free Setup Call ↗
+                    </a>
+                  </s-text>
+                </s-stack>
+              </s-section>
+            </div>
 
-            <WelcomeMessage
-              title="Welcome!"
-              subtitle="New to Gamification Post Purchase?"
-              message="By gamifying post purchase, it encourages customers to spend more on your store to win prizes. This increases revenue, average order value and lifetime customer value."
-              btnText="Create New Gamification Campaign"
-              onBtnClick={() => navigate("/app/create-gamification-campaign")}
-            />
+            <div className="mt-8">
+              <WelcomeMessage
+                title="Welcome!"
+                subtitle="New to Gamification Post Purchase?"
+                message="By gamifying post purchase, it encourages customers to spend more on your store to win prizes. This increases revenue, average order value and lifetime customer value."
+                btnText="Create New Gamification Campaign"
+                onBtnClick={() => navigate("/app/create-gamification-campaign")}
+              />
+            </div>
           </s-box>
         )}
       </>
@@ -430,35 +399,37 @@ export default function Dashboard() {
             themeCompatibility={themeCompatibility}
           />
 
-          <s-section heading="Need Help Getting Started?">
-            <s-stack direction="block" gap="small">
-              <s-text>
-                <s-text type="strong">Quick Start Guide:</s-text> Learn how to
-                set up and launch your first Spend &amp; Win campaign.{" "}
-                <a
-                  href={SETUP_GUIDE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ color: "#2F6CFF" }}
-                >
-                  View Setup Guides ↗
-                </a>
-              </s-text>
-              <s-text>
-                <s-text type="strong">Free Setup Assistance:</s-text> Want our
-                team to help you set up your Spend &amp; Win campaign to
-                increase average order value and revenue?{" "}
-                <a
-                  href={BOOK_CALL_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ color: "#2F6CFF" }}
-                >
-                  Book a Free Setup Call ↗
-                </a>
-              </s-text>
-            </s-stack>
-          </s-section>
+          <div className="my-2">
+            <s-section heading="Need Help Getting Started?">
+              <s-stack direction="block" gap="small">
+                <s-text>
+                  <s-text type="strong">Quick Start Guide:</s-text> Learn how to
+                  set up and launch your first Spend &amp; Win campaign.{" "}
+                  <a
+                    href={SETUP_GUIDE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "#2F6CFF" }}
+                  >
+                    View Setup Guides ↗
+                  </a>
+                </s-text>
+                <s-text>
+                  <s-text type="strong">Free Setup Assistance:</s-text> Want our
+                  team to help you set up your Spend &amp; Win campaign to
+                  increase average order value and revenue?{" "}
+                  <a
+                    href={BOOK_CALL_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "#2F6CFF" }}
+                  >
+                    Book a Free Setup Call ↗
+                  </a>
+                </s-text>
+              </s-stack>
+            </s-section>
+          </div>
 
           <s-stack direction="inline" gap="small" alignItems="center">
             <DateRangePicker
@@ -470,13 +441,15 @@ export default function Dashboard() {
 
           {renderMetrics()}
 
-          <WelcomeMessage
-            title="Welcome Back!"
-            subtitle="Keep the momentum going."
-            message="Manage your ongoing gamification campaigns and continue turning post-purchase moments into engaging experiences, helping you boost repeat orders, increase average order value, and grow overall revenue."
-            btnText="Manage Gamification Campaign"
-            onBtnClick={() => navigate("/app/gamification-campaigns")}
-          />
+          <div className="mt-8">
+            <WelcomeMessage
+              title="Welcome Back!"
+              subtitle="Keep the momentum going."
+              message="Manage your ongoing gamification campaigns and continue turning post-purchase moments into engaging experiences, helping you boost repeat orders, increase average order value, and grow overall revenue."
+              btnText="Manage Gamification Campaign"
+              onBtnClick={() => navigate("/app/gamification-campaigns")}
+            />
+          </div>
         </PageLayout>
       )}
     </>
