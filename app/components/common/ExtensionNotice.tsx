@@ -251,7 +251,7 @@ export function ExtensionNotice({
                     variant={ButtonVariant.Primary}
                     onClick={() => window.open(checkoutEditorUrl, "_blank")}
                   >
-                    Open checkout editor
+                    Open thank you page editor
                   </s-button>
                 </s-box>
               </s-stack>
