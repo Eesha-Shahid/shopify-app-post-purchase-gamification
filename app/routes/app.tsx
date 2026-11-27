@@ -178,7 +178,7 @@ export default function App() {
                 d="M 65,65 m -58,0 a 58,58 0 1,1 116,0 a 58,58 0 1,1 -116,0"
               />
             </defs>
-            <text fontSize="8" letterSpacing="2.2" fill="#202223">
+            <text fontSize="8.5" letterSpacing="3" fill="#202223">
               <textPath href="#shopxr-get-started-ring" startOffset="0">
                 GETTING STARTED GUIDE • GETTING STARTED GUIDE •
               </textPath>
