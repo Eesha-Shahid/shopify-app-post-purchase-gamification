@@ -185,35 +185,72 @@ export default function App() {
             </text>
           </svg>
 
-          <button
-            type="button"
-            className="shopxr-floating-widget"
-            onClick={() => {
-              const openBtn = document.getElementById(
-                "open-get-started-modal",
-              ) as HTMLElement | null;
-              openBtn?.click();
-            }}
-            aria-label="Get Started Tutorial"
+          <div
             style={{
-              width: "56px",
-              height: "56px",
-              borderRadius: "50%",
-              border: "none",
-              boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
-              cursor: "pointer",
-              padding: 0,
-              overflow: "hidden",
               position: "relative",
-              zIndex: 1,
+              width: "110px",
+              height: "110px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
             }}
           >
-            <img
-              src={TUTORIAL_ICON_URL}
-              alt="Get Started Tutorial"
-              style={{ width: "100%", height: "100%", objectFit: "cover" }}
-            />
-          </button>
+            <svg
+              viewBox="0 0 130 130"
+              width="110"
+              height="110"
+              aria-hidden="true"
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                pointerEvents: "none",
+                animation: "shopxr-rotate-text 10s linear infinite",
+              }}
+            >
+              <defs>
+                <path
+                  id="shopxr-get-started-ring"
+                  d="M 65,65 m -58,0 a 58,58 0 1,1 116,0 a 58,58 0 1,1 -116,0"
+                />
+              </defs>
+              <text fontSize="8" letterSpacing="2.2" fill="#202223">
+                <textPath href="#shopxr-get-started-ring" startOffset="0">
+                  GETTING STARTED GUIDE • GETTING STARTED GUIDE •
+                </textPath>
+              </text>
+            </svg>
+
+            <button
+              type="button"
+              className="shopxr-floating-widget"
+              onClick={() => {
+                const openBtn = document.getElementById(
+                  "open-get-started-modal",
+                ) as HTMLElement | null;
+                openBtn?.click();
+              }}
+              aria-label="Get Started Tutorial"
+              style={{
+                width: "56px",
+                height: "56px",
+                borderRadius: "50%",
+                border: "none",
+                boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
+                cursor: "pointer",
+                padding: 0,
+                overflow: "hidden",
+                position: "relative",
+                zIndex: 1,
+              }}
+            >
+              <img
+                src={TUTORIAL_ICON_URL}
+                alt="Get Started Tutorial"
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+              />
+            </button>
+          </div>
         </div>
 
         <a
