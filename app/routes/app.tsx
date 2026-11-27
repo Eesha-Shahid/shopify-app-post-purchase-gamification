@@ -157,17 +157,17 @@ export default function App() {
         <div
           style={{
             position: "relative",
-            width: "92px",
-            height: "92px",
+            width: "110px",
+            height: "110px",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
           }}
         >
           <svg
-            viewBox="0 0 100 100"
-            width="92"
-            height="92"
+            viewBox="0 0 130 130"
+            width="110"
+            height="110"
             aria-hidden="true"
             style={{
               position: "absolute",
@@ -180,82 +180,45 @@ export default function App() {
             <defs>
               <path
                 id="shopxr-get-started-ring"
-                d="M 50,50 m -42,0 a 42,42 0 1,1 84,0 a 42,42 0 1,1 -84,0"
+                d="M 65,65 m -58,0 a 58,58 0 1,1 116,0 a 58,58 0 1,1 -116,0"
               />
             </defs>
-            <text fontSize="8.5" letterSpacing="2.5" fill="#202223">
+            <text fontSize="8" letterSpacing="2.2" fill="#202223">
               <textPath href="#shopxr-get-started-ring" startOffset="0">
                 GETTING STARTED GUIDE • GETTING STARTED GUIDE •
               </textPath>
             </text>
           </svg>
 
-          <div
+          <button
+            type="button"
+            className="shopxr-floating-widget"
+            onClick={() => {
+              const openBtn = document.getElementById(
+                "open-get-started-modal",
+              ) as HTMLElement | null;
+              openBtn?.click();
+            }}
+            aria-label="Get Started Tutorial"
             style={{
+              width: "56px",
+              height: "56px",
+              borderRadius: "50%",
+              border: "none",
+              boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
+              cursor: "pointer",
+              padding: 0,
+              overflow: "hidden",
               position: "relative",
-              width: "110px",
-              height: "110px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
+              zIndex: 1,
             }}
           >
-            <svg
-              viewBox="0 0 130 130"
-              width="110"
-              height="110"
-              aria-hidden="true"
-              style={{
-                position: "absolute",
-                top: 0,
-                left: 0,
-                pointerEvents: "none",
-                animation: "shopxr-rotate-text 10s linear infinite",
-              }}
-            >
-              <defs>
-                <path
-                  id="shopxr-get-started-ring"
-                  d="M 65,65 m -58,0 a 58,58 0 1,1 116,0 a 58,58 0 1,1 -116,0"
-                />
-              </defs>
-              <text fontSize="8" letterSpacing="2.2" fill="#202223">
-                <textPath href="#shopxr-get-started-ring" startOffset="0">
-                  GETTING STARTED GUIDE • GETTING STARTED GUIDE •
-                </textPath>
-              </text>
-            </svg>
-
-            <button
-              type="button"
-              className="shopxr-floating-widget"
-              onClick={() => {
-                const openBtn = document.getElementById(
-                  "open-get-started-modal",
-                ) as HTMLElement | null;
-                openBtn?.click();
-              }}
-              aria-label="Get Started Tutorial"
-              style={{
-                width: "56px",
-                height: "56px",
-                borderRadius: "50%",
-                border: "none",
-                boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
-                cursor: "pointer",
-                padding: 0,
-                overflow: "hidden",
-                position: "relative",
-                zIndex: 1,
-              }}
-            >
-              <img
-                src={TUTORIAL_ICON_URL}
-                alt="Get Started Tutorial"
-                style={{ width: "100%", height: "100%", objectFit: "cover" }}
-              />
-            </button>
-          </div>
+            <img
+              src={TUTORIAL_ICON_URL}
+              alt="Get Started Tutorial"
+              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+            />
+          </button>
         </div>
 
         <a
