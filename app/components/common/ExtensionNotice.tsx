@@ -64,13 +64,17 @@ export function ExtensionNotice({
   cartThemeEditorUrl,
   checkoutEditorUrl,
   currentThemeId,
-  themeCompatibility
+  themeCompatibility,
+  hasExistingCampaign,
+  onCampaignButtonClick,
 }: {
   themeEditorUrl: string;
   cartThemeEditorUrl: string;
   checkoutEditorUrl: string;
   currentThemeId: string | null;
   themeCompatibility?: { status: string; themeId: string | null; themeName: string | null } | null;
+  hasExistingCampaign: boolean;
+  onCampaignButtonClick: () => void;
 }) {
   const shopify = useAppBridge();
   const [extensions, setExtensions] = useState<ExtensionInfo[]>([]);
@@ -134,38 +138,18 @@ export function ExtensionNotice({
   const hasAnyActivations =
     themeActivations.length + checkoutExtensions.length > 0;
   const hasAppEmbedIssues = inactiveAppEmbeds.length > 0;
+  // Cart page block is optional — it's shown when incomplete, but doesn't
+  // block the "storefront setup complete" state the other two sections do.
   const hasAppBlockIssues = inactiveAppBlocks.length > 0;
   const hasCheckoutIssues = unresolvedCheckout.length > 0;
-  const hasAnythingToShow =
-    hasAppEmbedIssues || hasAppBlockIssues || hasCheckoutIssues;
+  const hasRequiredIssues = hasAppEmbedIssues || hasCheckoutIssues;
   const isAllSetUp =
-    !loading && !error && hasAnyActivations && !hasAnythingToShow;
+    !loading && !error && hasAnyActivations && !hasRequiredIssues;
 
   let sectionsRendered = 0;
 
   return (
     <s-section heading="Storefront setup">
-
-      {(
-        <InactiveRow
-          name="Cart drawer compatibility"
-          status="available"
-          description={
-            !themeCompatibility
-              ? "We haven't confirmed the cart drawer widget can place itself on your theme yet. Open your storefront with the cart drawer open to verify."
-              : themeCompatibility.status === "COMPATIBLE"
-                ? "The cart drawer progress widget found its injection point on your theme."
-                : "The cart drawer widget checked your theme and couldn't find a place to display. It may not work correctly in your cart drawer."
-          }
-          badge={
-            !themeCompatibility
-              ? { tone: "warning", label: "Not verified" }
-              : themeCompatibility.status === "COMPATIBLE"
-                ? { tone: "success", label: "Compatible" }
-                : { tone: "critical", label: "Not compatible" }
-          }
-        />
-      )}
 
       {loading && (
         <s-stack direction="block" gap="base">
@@ -180,20 +164,41 @@ export function ExtensionNotice({
       )}
 
       {isAllSetUp && (
-        <s-banner tone="success" heading="You're all set up">
-          <s-text>
-            Your gamification widgets are active and visible to customers on
-            your storefront.
-          </s-text>
+         <s-banner tone="success" heading="Storefront setup complete!">
+          <s-stack direction="block" gap="base">
+            <s-text>
+              Your ShopXR widgets are enabled. You&apos;re now ready to
+              create your first Spend &amp; Win campaign and start
+              rewarding your customers.
+            </s-text>
+            <s-text color="subdued">
+              Note: Your widgets and game will only be visible to
+              customers when a campaign is live.
+            </s-text>
+            <s-box>
+              <s-button
+                variant={ButtonVariant.Primary}
+                onClick={onCampaignButtonClick}
+              >
+                {hasExistingCampaign
+                  ? "Manage Gamification Campaign"
+                  : "Create Your First Campaign"}
+              </s-button>
+            </s-box>
+          </s-stack>
         </s-banner>
       )}
 
-      {!loading && !error && hasAnythingToShow && (
+      {!loading && !error && hasRequiredIssues && (
         <s-stack direction="block" gap="large">
-          <s-text>
-            Your gamification widgets need to be enabled before customers can
-            see them on your storefront.
-          </s-text>
+          <s-stack direction="block" gap="small-200">
+            <s-text>
+              You&apos;re just a few quick steps away from bringing
+              gamification to your store! Follow the steps below to
+              enable your ShopXR widgets and get started.
+            </s-text>
+            <s-heading>Enable ShopXR widgets</s-heading>
+          </s-stack>
 
           {hasAppEmbedIssues && (
             <>
@@ -230,46 +235,16 @@ export function ExtensionNotice({
             </>
           )}
 
-          {hasAppBlockIssues && (
-            <>
-              {sectionsRendered++ > 0 && <s-divider />}
-              <s-stack direction="block" gap="base">
-                <s-heading>Cart page block</s-heading>
-                <SetupSteps steps={APP_BLOCK_SETUP_STEPS} />
-                <s-box>
-                  <s-button
-                    variant={ButtonVariant.Primary}
-                    onClick={() => window.open(cartThemeEditorUrl, "_blank")}
-                  >
-                    Open cart page editor
-                  </s-button>
-                </s-box>
-              </s-stack>
-
-              <s-stack direction="block" gap="base">
-                {inactiveAppBlocks.map((item, i) => (
-                  <s-stack
-                    key={`${item.extensionHandle}:${item.handle}`}
-                    direction="block"
-                    gap="base"
-                  >
-                    {i > 0 && <s-divider />}
-                    <InactiveRow
-                      name={item.name}
-                      status="available"
-                      description={getActivationDescription(item.handle)}
-                    />
-                  </s-stack>
-                ))}
-              </s-stack>
-            </>
-          )}
-
           {hasCheckoutIssues && (
             <>
               {sectionsRendered++ > 0 && <s-divider />}
               <s-stack direction="block" gap="base">
-                <s-heading>Checkout setup</s-heading>
+                <s-heading>Thank you page setup</s-heading>
+                <s-text color="subdued">
+                  Display your game on the Thank You page, allowing
+                  customers to play instantly for a chance to win prizes
+                  after completing their purchase.
+                </s-text>
                 <SetupSteps steps={CHECKOUT_SETUP_STEPS} />
                 <s-box>
                   <s-button
@@ -296,6 +271,46 @@ export function ExtensionNotice({
               </s-stack>
             </>
           )}
+        </s-stack>
+      )}
+
+      {/* Optional — shown independently of the required sections above,
+        so it doesn't block "storefront setup complete" and still
+        surfaces even after the required widgets are done. */}
+      {!loading && !error && hasAppBlockIssues && (
+        <s-stack direction="block" gap="base">
+          <s-heading>(Optional): Cart page setup</s-heading>
+          <s-text color="subdued">
+            Display a credit progress bar on your cart page to
+            encourage customers to spend more and earn additional game
+            credits.
+          </s-text>
+          <SetupSteps steps={APP_BLOCK_SETUP_STEPS} />
+          <s-box>
+            <s-button
+              variant={ButtonVariant.Primary}
+              onClick={() => window.open(cartThemeEditorUrl, "_blank")}
+            >
+              Open cart page editor
+            </s-button>
+          </s-box>
+
+          <s-stack direction="block" gap="base">
+            {inactiveAppBlocks.map((item, i) => (
+              <s-stack
+                key={`${item.extensionHandle}:${item.handle}`}
+                direction="block"
+                gap="base"
+              >
+                {i > 0 && <s-divider />}
+                <InactiveRow
+                  name={item.name}
+                  status="available"
+                  description={getActivationDescription(item.handle)}
+                />
+              </s-stack>
+            ))}
+          </s-stack>
         </s-stack>
       )}
     </s-section>

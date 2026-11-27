@@ -100,8 +100,9 @@ const KIND_DESCRIPTIONS: Record<string, string> = {
   checkout_extension: "Shows a game to customers after checkout.",
   "cart-progress": "Prompts customers to spend more for game credits on the cart page.",
   "cart-progress-auto": "Automatically prompts customers to spend more in the cart drawer.",
-  "game-bar": "Reminds customers they have game credits to play.",
-  "icon-widget": "Lets customers view game details and prizes.",
+  "game-bar": "Reminds logged-in customers to use their available game credits.",
+  "icon-widget":
+    "Lets customers explore game details and prizes as they shop, encouraging them to spend more for a chance to win.",
 };
 
 export function getActivationDescription(kind: string): string {
