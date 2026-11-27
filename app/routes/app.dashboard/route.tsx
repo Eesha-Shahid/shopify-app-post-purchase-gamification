@@ -336,6 +336,10 @@ export default function Dashboard() {
               checkoutEditorUrl={checkoutEditorUrl}
               currentThemeId={currentThemeId}
               themeCompatibility={themeCompatibility}
+              hasExistingCampaign={false}
+              onCampaignButtonClick={() =>
+                navigate("/app/create-gamification-campaign")
+              }
             />
 
             <div className="my-4">
@@ -397,6 +401,8 @@ export default function Dashboard() {
             checkoutEditorUrl={checkoutEditorUrl}
             currentThemeId={currentThemeId}
             themeCompatibility={themeCompatibility}
+            hasExistingCampaign={true}
+            onCampaignButtonClick={() => navigate("/app/gamification-campaigns")}
           />
 
           <div className="my-2">
