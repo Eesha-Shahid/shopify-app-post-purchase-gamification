@@ -100,8 +100,9 @@ const KIND_DESCRIPTIONS: Record<string, string> = {
   checkout_extension: "Shows a game to customers after checkout.",
   "cart-progress": "Prompts customers to spend more for game credits on the cart page.",
   "cart-progress-auto": "Automatically prompts customers to spend more in the cart drawer.",
-  "game-bar": "Reminds customers they have game credits to play.",
-  "icon-widget": "Lets customers view game details and prizes.",
+  "game-bar": "Reminds logged-in customers to use their available game credits.",
+  "icon-widget":
+    "Lets customers explore game details and prizes as they shop, encouraging them to spend more for a chance to win.",
 };
 
 export function getActivationDescription(kind: string): string {
@@ -118,19 +119,18 @@ export const APP_EMBED_SETUP_STEPS = [
   'Click "Open theme editor" below, or go to Online Store → Themes → Customize.',
   "In the left sidebar, click App embeds.",
   "Toggle on each item listed below.",
-  "Click Save — changes go live on your storefront immediately.",
+  "Click Save. Changes go live on your storefront immediately.",
 ];
 
 export const APP_BLOCK_SETUP_STEPS = [
   'Click "Open cart page editor" below — this opens the theme editor directly on your Cart page.',
   'Find the Subtotal section, click "Add block", then choose "Cart Credit Progress" under Apps.',
   "Drag the block above the Subtotal price so it displays correctly.",
-  "Click Save — changes go live on your storefront immediately.",
+  "Click Save. Changes go live on your storefront immediately.",
 ];
 
 export const CHECKOUT_SETUP_STEPS = [
-  'Click "Open checkout editor" below, or go to Settings → Checkout → Customize.',
-  'In the page selector at the top, switch from "Checkout" to "Thank you" (under Post purchase).',
-  'Go to App blocks in the left sidebar, choose the "Post-purchase gamification" block, and add it to the page.',
-  "Click Save in the checkout editor — changes go live immediately.",
+  'Click "Open thank you page editor" below. This opens the editor directly on your Thank You page with the Apps panel open.',
+  'Choose the "Post-purchase gamification" block, and add it to the page.',
+  "Click Save. Changes go live on your storefront immediately.",
 ];
