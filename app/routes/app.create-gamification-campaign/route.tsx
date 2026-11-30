@@ -30,6 +30,7 @@ import {
   useRouteError,
   useRevalidator,
   useFetcher,
+  isRouteErrorResponse,
 } from "react-router";
 
 // Types
@@ -627,6 +628,15 @@ export function ErrorBoundary() {
   const navigate = useNavigate();
   const revalidator = useRevalidator();
   const error = useRouteError();
+
+  // This route defines its own boundary, so it intercepts
+  // the bounce before it ever reaches the parent's fix. Must be checked
+  // here before any hooks below, so the script actually executes
+  // instead of getting swallowed as plain error text.
+  if (isRouteErrorResponse(error) && error.status === 200) {
+    return boundary.error(error);
+  }
+  
   console.error("CreateGamificationCampaign route error:", error);
 
   return (

@@ -28,6 +28,7 @@ import {
   useNavigation,
   HeadersFunction,
   useRouteError,
+  isRouteErrorResponse,
 } from "react-router";
 
 // Types
@@ -264,6 +265,15 @@ export const headers: HeadersFunction = (headersArgs) => {
 
 export function ErrorBoundary() {
   const error = useRouteError();
+
+  // This route defines its own boundary, so it intercepts
+  // the bounce before it ever reaches the parent's fix. Must be checked
+  // here before any hooks below, so the script actually executes
+  // instead of getting swallowed as plain error text.
+  if (isRouteErrorResponse(error) && error.status === 200) {
+    return boundary.error(error);
+  }
+  
   console.error("OrdersAndPrizesWon route error:", error);
   return (
     <PageLayout title="Order & Prizes Won">
