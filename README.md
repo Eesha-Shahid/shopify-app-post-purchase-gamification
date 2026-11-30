@@ -78,6 +78,8 @@ After checkout the credits keep following the order: an **upsell** edit adds cre
 
 ### Theme app extension (`extensions/announcement-bar`)
 
+<img src="docs/assets/theme-extension.svg" alt="Theme app extension: four blocks calling the app proxy" width="100%" />
+
 Four Liquid blocks. They have no theme-editor settings of their own: everything they show comes from the app at runtime, so merchants only switch them on.
 
 | Block | Type | Where it appears | What it does |
@@ -101,6 +103,8 @@ All four blocks talk to one endpoint, `/apps/proxy` (prefix `apps`, subpath `pro
 **Theme compatibility.** Cart drawers differ from theme to theme. The drawer block pings once per theme to say whether it found a place to render. The dashboard shows that result for the merchant's live theme, so they know whether to add the cart-page block instead.
 
 ### Checkout UI extension (`extensions/post-purchase-gamification`)
+
+<img src="docs/assets/checkout-extension.svg" alt="Checkout UI extension: two targets and how the thank-you block loads its data" width="100%" />
 
 A Preact extension (`api_version 2026-07`, network and API access enabled, English and French locales) with two targets:
 
@@ -128,6 +132,8 @@ Once everything is on, the card turns into *"Storefront setup complete!"*.
 
 ## The admin app
 
+<img src="docs/assets/admin.svg" alt="Admin dashboard with metrics, storefront setup and theme compatibility" width="100%" />
+
 Embedded with App Bridge and Polaris web components (`<s-page>`, `<s-section>`, `<s-banner>`…). Every admin page checks billing first and sends merchants without an active plan to Shopify's approval screen.
 
 | Page | Route | What merchants do there |
@@ -142,6 +148,8 @@ Embedded with App Bridge and Polaris web components (`<s-page>`, `<s-section>`, 
 **Onboarding.** After a merchant approves the plan, a one-time **welcome popup** opens with a getting-started video, the setup guide, a link to book a call and WhatsApp support. `Shop.hasSeenWelcomePopup` remembers it has been shown, and an uninstall resets it.
 
 ### The campaign editor
+
+<img src="docs/assets/campaign-editor.svg" alt="Campaign editor with game selection, credit rule, schedule, prizes and live preview" width="100%" />
 
 | Section | Fields |
 | --- | --- |
@@ -169,6 +177,8 @@ A campaign's status is worked out from its dates: **scheduled** before the start
 The storefront versions live in `shopxr-gamification-app/` (Vite, React, zustand, deployed to Netlify). The admin has its own copies in `app/components/games/` for the live preview. Prototypes for a claw machine, a flappy-bird game with a leaderboard, whack-a-mole and a 3D lane runner are also there, but can't be selected yet.
 
 ## Game credits
+
+<img src="docs/assets/credits.svg" alt="Credits for one order through an upsell, plays, a partial refund and a cancellation" width="100%" />
 
 All credit maths lives in `redis/utils/scoped-credit.ts` and the order, order-edit and order-status workers.
 
@@ -240,6 +250,8 @@ Billing uses Shopify's app subscriptions (`app/shopify.server.ts`, `redis/api/sh
 
 ### Background workers
 
+<img src="docs/assets/workers.svg" alt="The seven BullMQ queues, what triggers them and what they do" width="100%" />
+
 Queue names get a `-staging` suffix outside production (`redis/queue-env.ts`), so staging and production can share one Redis without taking each other's jobs.
 
 | Queue | Fed by | Job |
@@ -256,6 +268,8 @@ Most jobs retry 3–5 times with exponential backoff, and job IDs are built from
 
 ## Merchant lifecycle
 
+<img src="docs/assets/lifecycle.svg" alt="Merchant lifecycle: install, trial, onboarding, uninstall and reinstall" width="100%" />
+
 `Shop` records each install (`installedAt`, contact name, email and phone, `uninstalledAt`).
 
 - **Install / reinstall** (`afterAuth`): registers webhooks, writes the backend-URL metafield, upserts the shop, sends a `shop_installed` event to **Resend** (which starts the welcome automation), removes the contact from the churned audience and marks them `installed`.
@@ -263,6 +277,8 @@ Most jobs retry 3–5 times with exponential backoff, and job IDs are built from
 - Staging sends `_staging` event names, and `TEST_EMAIL_OVERRIDE` sends all mail to one inbox during testing.
 
 ## Analytics
+
+<img src="docs/assets/analytics.svg" alt="Nightly analytics sync and the dashboard it feeds" width="100%" />
 
 A nightly GitHub Action (`sync-analytics.yml`, 23:59 UTC) calls `/api/cron/sync-analytics`. It saves one `ShopAnalytics` row per shop per month: average order value, repeat-customer rate, customer lifetime value, revenue from gamified orders, ShopXR revenue, monthly revenue, games played and credits issued. Mid-month runs compute month-to-date figures. `backfill-analytics.yml` recomputes chosen past months on demand. Every run is logged in `CronLog`.
 
