@@ -274,69 +274,9 @@ Production analytics leave out Shopify **test orders** (`-test:true`); staging o
 
 ## Data model
 
-```mermaid
-erDiagram
-    GamificationCampaign ||--o{ Prize : offers
-    GamificationCampaign ||--o{ OrderAndPrize : "credits orders"
-    OrderAndPrize ||--o{ GameSession : "one per play"
-    Prize |o--o{ GameSession : "won in"
-    File |o--o| Prize : image
-    File |o--o| GamificationCampaign : "backgrounds, gift boxes, preview"
-    FeatureFlag ||--o{ FeatureFlagShop : whitelists
+<img src="docs/assets/data-model.svg" alt="Data model: GamificationCampaign, Prize, OrderAndPrize, GameSession, File and Shop with their keys and relationships, plus supporting tables" width="100%" />
 
-    Shop {
-        string domain PK
-        string contactEmail
-        datetime installedAt
-        datetime uninstalledAt
-        datetime trialEndsAt
-        string partnerShopId
-        bool hasSeenWelcomePopup
-    }
-    GamificationCampaign {
-        int id PK
-        string shop
-        int status "active, draft, scheduled, ended"
-        datetime start
-        datetime end
-        int gameType "1-5"
-        int creditPerAmount
-        enum scopeType "ALL, SPECIFIC"
-        json scopedResources "products, variants, collections"
-        int playCount
-        string generatedPreviewImageID
-    }
-    Prize {
-        int type "coupon, free product, custom, none"
-        int winningProbabilityMode "1 percent, 2 Nth play"
-        int winningProbabilityValue
-        string discountCode
-        bigint[] products
-    }
-    OrderAndPrize {
-        bigint id PK "Shopify order id"
-        int originalCredit
-        int remainingCredit
-        int creditUsage
-        json scopedLineItems
-        string gameToken UK
-        string hmac UK
-        int status "active, cancelled, refunded, partial"
-        string usageChargeId
-        json editUsageCharges
-        string pendingEditId
-        json refundAppCredits
-        bool isInternalTest
-    }
-    GameSession {
-        string sessionID UK
-        enum status "PENDING, COMPLETED"
-        int playNumber
-        json prizeSnapshot
-    }
-```
-
-Campaigns, orders, widget settings and analytics are keyed by the shop's domain, which is also `Shop`'s primary key. Other tables: `WidgetSettings` (Icon Widget look per shop), `ThemeCompatibility` (per shop and theme), `ShopAnalytics` and `CronLog` (nightly metrics), `Session` (Shopify sessions) and `User` / `UserSession` / `Account` / `Verification` (internal auth tables).
+`Session` (Shopify sessions) and `User` / `UserSession` / `Account` / `Verification` (internal auth tables) are left out of the diagram.
 
 ### Migration history
 
