@@ -26,6 +26,7 @@ import {
   useRouteLoaderData,
   HeadersFunction,
   useRouteError,
+  isRouteErrorResponse,
 } from "react-router";
 
 // Types
@@ -463,6 +464,7 @@ export const headers: HeadersFunction = (headersArgs) => {
 
 export function ErrorBoundary() {
   const error = useRouteError();
+  
   const [filterValue, setFilterValue] = useState<FilterType>(FilterType.All);
   const [sortValue, setSortValue] = useState<CampaignSortValue>(
     CampaignSortValue.Campaign,
@@ -479,6 +481,15 @@ export function ErrorBoundary() {
     [CampaignSortValue.Game]: "string",
   };
   const sortOptions = SORT_MAP[SORT_TYPE_MAP[sortValue] ?? "default"];
+
+  // This route defines its own boundary, so it intercepts
+  // the bounce before it ever reaches the parent's fix. Must be checked
+  // here before any hooks below, so the script actually executes
+  // instead of getting swallowed as plain error text.
+  if (isRouteErrorResponse(error) && error.status === 200) {
+    return boundary.error(error);
+  }
+
   console.error("GamificationCampaigns route error:", error);
 
   return (

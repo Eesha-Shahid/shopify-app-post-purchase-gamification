@@ -37,6 +37,7 @@ import {
   useLocation,
   useRouteError,
   useRevalidator,
+  isRouteErrorResponse,
 } from "react-router";
 import { BOOK_CALL_URL, SETUP_GUIDE_URL } from "app/constants/onboarding";
 import { redirectToPricingPlans } from "app/utils/billing.server";
@@ -470,16 +471,17 @@ export function ErrorBoundary() {
   const revalidator = useRevalidator();
   const error = useRouteError();
   const location = useLocation();
-
+  
   const rootData = useRouteLoaderData("routes/app") as IRootData | undefined;
   const ianaTimezone = rootData?.ianaTimezone ?? "UTC";
-
+  
   const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
   const [activeDateRange, setActiveDateRange] = useState<DateRange>({
     since: getMonthStart(now.dateStr),
     until: now.dateStr,
   });
 
+  
   const handleDateRangeChange = (
     valueOrUpdater: DateRange | ((prev: DateRange) => DateRange),
   ) => {
@@ -489,7 +491,7 @@ export function ErrorBoundary() {
         : valueOrUpdater,
     );
   };
-
+  
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const currentStart = params.get("startDate");
@@ -505,6 +507,14 @@ export function ErrorBoundary() {
       );
     }
   }, [activeDateRange, navigate, location.search]);
+  
+  // This route defines its own boundary, so it intercepts
+  // the bounce before it ever reaches the parent's fix. Must be checked
+  // here before any hooks below, so the script actually executes
+  // instead of getting swallowed as plain error text.
+  if (isRouteErrorResponse(error) && error.status === 200) {
+    return boundary.error(error);
+  }
 
   console.error("Dashboard route error:", error);
 
