@@ -389,7 +389,13 @@ const checkActiveSubscription = async (
   const shopRecord = await db.shop.findUnique({
     where: { domain: shopDomain },
   });
+  // Only trust the cache for a positive result. A cached "false" right after
+  // a merchant approves a plan is exactly the stale state that caused the
+  // first order/upsell after install to silently skip usage charges and
+  // upsell eligibility — it must always be re-verified live. A cached
+  // "true" is stable enough to trust for the TTL window.
   const isFresh =
+    shopRecord?.hasActiveSubscription === true &&
     shopRecord?.subscriptionCheckedAt != null &&
     Date.now() - shopRecord.subscriptionCheckedAt.getTime() <
       SUBSCRIPTION_CHECK_TTL_MS;
