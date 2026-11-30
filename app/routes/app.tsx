@@ -218,6 +218,17 @@ export default function App() {
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const isRouteError = isRouteErrorResponse(error);
 
+  // Shopify's library throws a Response with status 200 containing an App
+  // Bridge "bounce" page (a script tag that performs a top-level redirect)
+  // for auth/billing flows that need to escape the iframe — this isn't a
+  // real error, and must go through the library's own boundary.error,
+  // which knows how to execute it. Our styled card only renders text, so
+  // it was swallowing the script and showing its source instead of
+  // letting the redirect happen.
+  if (isRouteError && error.status === 200) {
+    return boundary.error(error);
+  }
+
   const title = isRouteError
     ? `${error.status} ${error.statusText}`
     : error instanceof Error
