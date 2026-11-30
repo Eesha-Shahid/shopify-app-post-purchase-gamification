@@ -415,6 +415,7 @@ const checkActiveSubscription = async (
       appId,
       shopId,
     });
+    log(ctx, "Raw activeSubscription response", { activeSubscription: data?.activeSubscription });
     const hasActiveSubscription = data?.activeSubscription != null;
 
     await db.shop.update({
