@@ -99,11 +99,10 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     // (an app block) must be manually placed there, unlike app embeds
     // which are toggled globally regardless of which page is open.
     const cartThemeEditorUrl = `https://admin.shopify.com/store/${shopSubdomain}/themes/current/editor?previewPath=%2Fcart`;
-    const checkoutEditorUrl = `https://admin.shopify.com/store/${shopSubdomain}/settings/checkout/editor`;
+    const checkoutEditorUrl = `https://admin.shopify.com/store/${shopSubdomain}/settings/checkout/editor?page=thank-you&context=apps`;
 
     const [shop] = await resolveAll([getShopDetails(admin)]);
     if (shop.error) throw new Error(shop.error);
-    const ianaTz = shop.data?.ianaTimezone;
 
     const currentThemeId = toNumericThemeId(await getCurrentThemeId(admin));
     const themeCompatibility = currentThemeId
@@ -111,7 +110,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       : null;
 
     const [campaigns] = await resolveAll([
-      getGamificationCampaigns(session.shop, ianaTz),
+      getGamificationCampaigns(session.shop),
     ]);
     if (campaigns.error) throw new Error(campaigns.error);
 
@@ -372,6 +371,10 @@ export default function Dashboard() {
               checkoutEditorUrl={checkoutEditorUrl}
               currentThemeId={currentThemeId}
               themeCompatibility={themeCompatibility}
+              hasExistingCampaign={false}
+              onCampaignButtonClick={() =>
+                navigate("/app/create-gamification-campaign")
+              }
             />
 
             <s-section heading="Need Help Getting Started?">
@@ -429,6 +432,8 @@ export default function Dashboard() {
             checkoutEditorUrl={checkoutEditorUrl}
             currentThemeId={currentThemeId}
             themeCompatibility={themeCompatibility}
+            hasExistingCampaign={true}
+            onCampaignButtonClick={() => navigate("/app/gamification-campaigns")}
           />
 
           <s-section heading="Need Help Getting Started?">
