@@ -294,7 +294,7 @@ const updateOrderStatus = async (
       const hasAppPricingSubscription = await checkActiveSubscription(
         context.shop,
         context.accessToken!,
-       );
+      );
       if (hasAppPricingSubscription) {
         usageLineItemCurrencyCode = "USD";
       }
@@ -445,7 +445,10 @@ const updateOrderStatus = async (
           result.usageChargeId != null ||
           result.usageChargeAmountUSD != null ||
           (
-            (result.editUsageCharges as unknown as Array<{ shopifyChargeId?: string; amountUSD?: number }>) ?? []
+            (result.editUsageCharges as unknown as Array<{
+              shopifyChargeId?: string;
+              amountUSD?: number;
+            }>) ?? []
           ).length > 0;
 
         if (refundID && !matchedRefund) {
@@ -454,8 +457,11 @@ const updateOrderStatus = async (
             "Refund ID from webhook not found in order's refunds list, skipping credit issuance",
             { shop: context.shop, orderID, refundID },
           );
-
-        } else if (matchedRefund && matchedRefund.merchandiseAmount > 0 && hasAnyChargeOnOrder) {
+        } else if (
+          matchedRefund &&
+          matchedRefund.merchandiseAmount > 0 &&
+          hasAnyChargeOnOrder
+        ) {
           creditIntent = {
             idempotencyKey: refundID!,
             amount: matchedRefund.merchandiseAmount * USAGE_FEE_RATE,
@@ -467,7 +473,7 @@ const updateOrderStatus = async (
             "Refund matched but order was never actually charged (e.g. trial period) — skipping credit issuance",
             { shop: context.shop, orderID, refundID },
           );
-         }
+        }
 
         // SPECIFIC scope with a scopedLineItems snapshot present means this
         // order's credit was originally computed per-product, so refunds

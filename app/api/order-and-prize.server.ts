@@ -98,11 +98,18 @@ const getOrdersAndPrizesByCampaignID = async (
 
     // Collect every usage-charge id across ALL orders up front — one
     // batched Shopify call instead of one per row in the table.
-    const getEditChargeIDs = (orderAndPrize: (typeof ordersAndPrizes)[number]) =>
-      ((orderAndPrize.editUsageCharges as unknown as Array<{ shopifyChargeId: string }>) ?? [])
-        .map((c) => c.shopifyChargeId);
+    const getEditChargeIDs = (
+      orderAndPrize: (typeof ordersAndPrizes)[number],
+    ) =>
+      (
+        (orderAndPrize.editUsageCharges as unknown as Array<{
+          shopifyChargeId: string;
+        }>) ?? []
+      ).map((c) => c.shopifyChargeId);
 
-    const getRefundCreditTotal = (orderAndPrize: (typeof ordersAndPrizes)[number]) =>
+    const getRefundCreditTotal = (
+      orderAndPrize: (typeof ordersAndPrizes)[number],
+    ) =>
       (
         (orderAndPrize.refundAppCredits as unknown as Array<{
           refundID: string;
@@ -118,75 +125,97 @@ const getOrdersAndPrizesByCampaignID = async (
       getUsageRecordAmounts(admin, allChargeIDs),
     ]);
     if (amountsResponse.error) {
-      error(ctx, "Failed to fetch usage record amounts, amounts will show as 0", {
-        campaignID, error: amountsResponse.error,
-      });
+      error(
+        ctx,
+        "Failed to fetch usage record amounts, amounts will show as 0",
+        {
+          campaignID,
+          error: amountsResponse.error,
+        },
+      );
     }
     const amountById: Record<string, number> = amountsResponse.error
       ? {}
       : amountsResponse.data;
 
-    const data = await mapWithConcurrency(ordersAndPrizes, 8, async (orderAndPrize) => {
-      try {
-        const [response] = await resolveAll([
-          getOrderByID(admin, Number(orderAndPrize.id)),
-        ]);
-        if (response.error) throw new Error(response.error);
-        const order = response.data as IOrder;
+    const data = await mapWithConcurrency(
+      ordersAndPrizes,
+      8,
+      async (orderAndPrize) => {
+        try {
+          const [response] = await resolveAll([
+            getOrderByID(admin, Number(orderAndPrize.id)),
+          ]);
+          if (response.error) throw new Error(response.error);
+          const order = response.data as IOrder;
 
-        const chargeIDsForOrder = [
-          orderAndPrize.usageChargeId,
-          ...getEditChargeIDs(orderAndPrize),
-        ].filter((id): id is string => !!id);
+          const chargeIDsForOrder = [
+            orderAndPrize.usageChargeId,
+            ...getEditChargeIDs(orderAndPrize),
+          ].filter((id): id is string => !!id);
 
-        const totalAmountCharged = Math.max(
-          chargeIDsForOrder.reduce((sum, id) => sum + (amountById[id] ?? 0), 0) -
-            getRefundCreditTotal(orderAndPrize),
-          0,
-        );
+          const totalAmountCharged = Math.max(
+            chargeIDsForOrder.reduce(
+              (sum, id) => sum + (amountById[id] ?? 0),
+              0,
+            ) - getRefundCreditTotal(orderAndPrize),
+            0,
+          );
 
-        return {
-          id: Number(orderAndPrize.id),
-          orderNumber: Number(orderAndPrize.orderNumber),
-          customerID: Number(orderAndPrize.customerID),
-          status: orderAndPrize.status,
-          createdAt: orderAndPrize.createdAt,
-          order: {
-            spentAmount: order.spentAmount,
-            refundAmount: order.refundAmount,
-            subtotalAmount: order.subtotalAmount,
-            customerName: order.customerName,
-          },
-          remainingCredit: orderAndPrize.remainingCredit,
-          totalAmountCharged,
-          gameLink:
-            orderAndPrize.gameToken && orderAndPrize.hmac
-              ? buildGameLink(shop, orderAndPrize.gameToken, orderAndPrize.hmac)
-              : null,
-          prizes: orderAndPrize.sessions
-            .filter((item) => {
-              if (!item.prizeID || item.status === "PENDING") return false;
-              const snapshot = item.prizeSnapshot as unknown as PrizeSnapshot | undefined;
-              return snapshot?.type !== 4;
-            })
-            .map((item) => {
-              const snapshot = item.prizeSnapshot as unknown as PrizeSnapshot | undefined;
-              return snapshot ? snapshot.name : item.prize?.name;
-            }),
-        } as unknown as Omit<IOrderAndPrize, "campaign">;
-      } catch {
-        error(ctx,
-          `Skipping orderAndPrize id=${orderAndPrize.id} (orderNumber=${orderAndPrize.orderNumber}) for campaignID=${campaignID}:`,
-          `Failed to fetch order details from Shopify`);
-        return null;
-      }
-    });
+          return {
+            id: Number(orderAndPrize.id),
+            orderNumber: Number(orderAndPrize.orderNumber),
+            customerID: Number(orderAndPrize.customerID),
+            status: orderAndPrize.status,
+            createdAt: orderAndPrize.createdAt,
+            order: {
+              spentAmount: order.spentAmount,
+              refundAmount: order.refundAmount,
+              subtotalAmount: order.subtotalAmount,
+              customerName: order.customerName,
+            },
+            remainingCredit: orderAndPrize.remainingCredit,
+            totalAmountCharged,
+            gameLink:
+              orderAndPrize.gameToken && orderAndPrize.hmac
+                ? buildGameLink(
+                    shop,
+                    orderAndPrize.gameToken,
+                    orderAndPrize.hmac,
+                  )
+                : null,
+            prizes: orderAndPrize.sessions
+              .filter((item) => {
+                if (!item.prizeID || item.status === "PENDING") return false;
+                const snapshot = item.prizeSnapshot as unknown as
+                  PrizeSnapshot | undefined;
+                return snapshot?.type !== 4;
+              })
+              .map((item) => {
+                const snapshot = item.prizeSnapshot as unknown as
+                  PrizeSnapshot | undefined;
+                return snapshot ? snapshot.name : item.prize?.name;
+              }),
+          } as unknown as Omit<IOrderAndPrize, "campaign">;
+        } catch {
+          error(
+            ctx,
+            `Skipping orderAndPrize id=${orderAndPrize.id} (orderNumber=${orderAndPrize.orderNumber}) for campaignID=${campaignID}:`,
+            `Failed to fetch order details from Shopify`,
+          );
+          return null;
+        }
+      },
+    );
 
     const filteredData = data.filter(
       (item): item is Omit<IOrderAndPrize, "campaign"> => item !== null,
     );
 
-    return prepareSuccessResponse(filteredData, "Orders And Prizes Fetched Successfully");
+    return prepareSuccessResponse(
+      filteredData,
+      "Orders And Prizes Fetched Successfully",
+    );
   } catch (error) {
     if (error instanceof HttpError) {
       return prepareFailedResponse(error.message, null, error.status);
@@ -203,9 +232,9 @@ const getOrderAndPrizeByID = async (
     if (!orderID) throw new HttpError("Missing Order ID", 400);
     const data = await db.orderAndPrize.findUnique({
       where: { id: orderID, shop: shop },
-      include: { 
+      include: {
         campaign: { include: { generatedPreviewImage: true } },
-        sessions: { include: { prize: true } } 
+        sessions: { include: { prize: true } },
       },
     });
     if (!data) throw new HttpError("Order And Prize Not Found", 404);
@@ -218,12 +247,17 @@ const getOrderAndPrizeByID = async (
       customerID: Number(data.customerID),
       gameType: data.campaign?.gameType,
       prizes: sessions.map(
-        (prize: Partial<IPrize> & { orderAndPrizeID: bigint }) => ({
-          ...prize,
-          orderAndPrizeID: Number(prize.orderAndPrizeID),
-          products: (
-            (prize as unknown as { products: bigint[] }).products ?? []
-          ).map((productID: bigint) => Number(productID)),
+        (session) => ({
+          ...session,
+          orderAndPrizeID: Number(session.orderAndPrizeID),
+          prize: session.prize
+            ? {
+                ...session.prize,
+                products: (session.prize.products ?? []).map((productID) =>
+                  Number(productID),
+                ),
+              }
+            : null,
         }),
       ),
     };
@@ -268,7 +302,9 @@ const getOrderAndPrizeByToken = async (shop: string, token: string) => {
     const expired =
       data.campaign?.status === 2 || data.campaign?.deletedAt != null;
 
-    const gameVisuals = data.campaign ? buildGameVisualsPayload(data.campaign) : null;
+    const gameVisuals = data.campaign
+      ? buildGameVisualsPayload(data.campaign)
+      : null;
 
     return prepareSuccessResponse(
       {
@@ -282,7 +318,9 @@ const getOrderAndPrizeByToken = async (shop: string, token: string) => {
         playCount: data.campaign?.playCount,
         prizes: data.campaign?.prizes.map((prize) => ({
           ...prize,
-          products: (prize.products ?? []).map((productID) => Number(productID)),
+          products: (prize.products ?? []).map((productID) =>
+            Number(productID),
+          ),
           winningProbability: {
             mode: prize.winningProbabilityMode,
             value: prize.winningProbabilityValue,
@@ -298,13 +336,18 @@ const getOrderAndPrizeByToken = async (shop: string, token: string) => {
     if (error instanceof HttpError) {
       return prepareFailedResponse(error.message, null, error.status);
     }
-    return prepareFailedResponse(error, "Failed to Fetch Order And Prizes By Token");
+    return prepareFailedResponse(
+      error,
+      "Failed to Fetch Order And Prizes By Token",
+    );
   }
 };
 
 const startGameSession = async (
   shop: string,
-  orderAndPrize: Pick<OrderAndPrize, "campaignID" | "remainingCredit"> & { id: number },
+  orderAndPrize: Pick<OrderAndPrize, "campaignID" | "remainingCredit"> & {
+    id: number;
+  },
 ): Promise<Response> => {
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
@@ -336,7 +379,9 @@ const startGameSession = async (
 
     let session = null;
     if (!expired) {
-      const [gameSession] = await resolveAll([createGameSession(orderAndPrize.id)]);
+      const [gameSession] = await resolveAll([
+        createGameSession(orderAndPrize.id),
+      ]);
       if (gameSession.error) throw new Error(gameSession.error);
       session = gameSession.data;
     }
@@ -404,7 +449,10 @@ const claimGamePrize = async (
     );
 
     if (campaign.expired) {
-      error(ctx, `Order [${orderAndPrize.order.orderNumber}] Gamification Campaign has expired!`)
+      error(
+        ctx,
+        `Order [${orderAndPrize.order.orderNumber}] Gamification Campaign has expired!`,
+      );
       return prepareSuccessResponse(
         { success: false, expired: campaign.expired },
         "Gamification Campaign has expired!",
@@ -423,13 +471,19 @@ const claimGamePrize = async (
     }
 
     if (sessionResult.data.status === GamePlayStatus.COMPLETED) {
-      error(ctx, `Order [${orderAndPrize.order.orderNumber}] Session Processed `)
+      error(
+        ctx,
+        `Order [${orderAndPrize.order.orderNumber}] Session Processed `,
+      );
       return prepareSuccessResponse({
         success: false,
         code: "SESSION_PROCESSED",
       });
     } else if (gameType && gameType !== campaign.gameType) {
-      error(ctx, `Order [${orderAndPrize.order.orderNumber}] Invalid Game Type `)
+      error(
+        ctx,
+        `Order [${orderAndPrize.order.orderNumber}] Invalid Game Type `,
+      );
       return prepareSuccessResponse(
         {
           success: false,
@@ -439,7 +493,10 @@ const claimGamePrize = async (
         "Invalid Game Type",
       );
     } else if (orderAndPrize.remainingCredit <= 0) {
-      error(ctx, `Order [${orderAndPrize.order.orderNumber}] Credit Not Sufficient Enough To Deduct`)
+      error(
+        ctx,
+        `Order [${orderAndPrize.order.orderNumber}] Credit Not Sufficient Enough To Deduct`,
+      );
       return prepareSuccessResponse(
         {
           success: false,
@@ -452,7 +509,10 @@ const claimGamePrize = async (
     // Step 5: Credit based prize — atomic DB writes
     const txResult = await db.$transaction(
       async (tx) => {
-        log(ctx, `Order [${orderAndPrize.order.orderNumber}] Attempting to update order...`)
+        log(
+          ctx,
+          `Order [${orderAndPrize.order.orderNumber}] Attempting to update order...`,
+        );
         const updatedOrder = await tx.orderAndPrize.update({
           where: {
             id: orderAndPrize.id,
@@ -473,9 +533,16 @@ const claimGamePrize = async (
             },
           },
         });
-        log(ctx, `Order [${orderAndPrize.order.orderNumber}] Updated order`, updatedOrder)
+        log(
+          ctx,
+          `Order [${orderAndPrize.order.orderNumber}] Updated order`,
+          updatedOrder,
+        );
 
-        log(ctx, `Order [${orderAndPrize.order.orderNumber}] Attempting to update campaign...`)
+        log(
+          ctx,
+          `Order [${orderAndPrize.order.orderNumber}] Attempting to update campaign...`,
+        );
         const updatedCampaign = await tx.gamificationCampaign.update({
           where: { id: campaign.id },
           data: {
@@ -487,9 +554,16 @@ const claimGamePrize = async (
             playCount: true,
           },
         });
-        log(ctx, `Order [${orderAndPrize.order.orderNumber}] Updated campaign`, updatedCampaign)
+        log(
+          ctx,
+          `Order [${orderAndPrize.order.orderNumber}] Updated campaign`,
+          updatedCampaign,
+        );
 
-        log(ctx, `Order [${orderAndPrize.order.orderNumber}] Attempting to update session [1]...`)
+        log(
+          ctx,
+          `Order [${orderAndPrize.order.orderNumber}] Attempting to update session [1]...`,
+        );
         const updatedSession = await tx.gameSession.update({
           where: {
             sessionID: sessionResult.data.sessionID,
@@ -500,7 +574,11 @@ const claimGamePrize = async (
             completedAt: new Date(),
           },
         });
-        log(ctx, `Order [${orderAndPrize.order.orderNumber}] Updated session [1]`, updatedSession)
+        log(
+          ctx,
+          `Order [${orderAndPrize.order.orderNumber}] Updated session [1]`,
+          updatedSession,
+        );
 
         let wonPrize = null;
         const creditPrize = await tx.prize.findFirst({
@@ -541,17 +619,23 @@ const claimGamePrize = async (
         // already been claimed at earlier playCounts — no credit prize matches this
         // playCount, and there's nothing weighted to fall back to. Treat as "no prize".
         if (!wonPrize) {
-          log(ctx, `Order [${orderAndPrize.order.orderNumber}] No prize matched — defaulting to No Prize (type 4)`)
+          log(
+            ctx,
+            `Order [${orderAndPrize.order.orderNumber}] No prize matched — defaulting to No Prize (type 4)`,
+          );
           wonPrize = {
             name: "No Prize",
             message: "Better luck next time!",
             type: 4,
             discountCode: null,
-            products: []
+            products: [],
           };
         }
 
-        log(ctx, `Order [${orderAndPrize.order.orderNumber}] Attempting to update session [2]...`)
+        log(
+          ctx,
+          `Order [${orderAndPrize.order.orderNumber}] Attempting to update session [2]...`,
+        );
         const updatedGameSession = await tx.gameSession.update({
           where: {
             sessionID: sessionResult.data.sessionID,
@@ -567,16 +651,27 @@ const claimGamePrize = async (
             },
           },
         });
-        log(ctx, `Order [${orderAndPrize.order.orderNumber}] Updated session [2]`, updatedGameSession)
+        log(
+          ctx,
+          `Order [${orderAndPrize.order.orderNumber}] Updated session [2]`,
+          updatedGameSession,
+        );
 
-        log(ctx, `Order [${orderAndPrize.order.orderNumber}] Handling prize fulfillment...`)
+        log(
+          ctx,
+          `Order [${orderAndPrize.order.orderNumber}] Handling prize fulfillment...`,
+        );
         await handlePrizeFullfilment(
           ctx,
           { shop: context.shop!, accessToken: context.accessToken! },
           orderID,
           wonPrize!,
         );
-        log(ctx, `Order [${orderAndPrize.order.orderNumber}] Prize fulfillment successful [2]`, updatedGameSession)
+        log(
+          ctx,
+          `Order [${orderAndPrize.order.orderNumber}] Prize fulfillment successful [2]`,
+          updatedGameSession,
+        );
 
         return {
           gameDetails: {
@@ -601,7 +696,7 @@ const claimGamePrize = async (
       {
         success: true,
         gameDetails: txResult.gameDetails,
-        session: txResult.session
+        session: txResult.session,
       },
       "Prize Added to Order and Prize Successfully",
     );
@@ -634,7 +729,7 @@ const handlePrizeFullfilment = async (
   ctx: string,
   context: ShopContext,
   orderID: number,
-  prize: Pick<Prize, 'type' | 'name' | 'message' | 'discountCode' | 'products'> ,
+  prize: Pick<Prize, "type" | "name" | "message" | "discountCode" | "products">,
 ) => {
   let success = false;
   try {
@@ -789,24 +884,26 @@ const handlePrizeFullfilment = async (
 
 const ELIGIBLE_GAME_VISUALS_TYPES = [1, 2];
 
-const buildGameVisualsPayload = (campaign: {
-  gameVisualsEnabled: boolean;
-  gameType: number;
-  backgroundImage: { id: string; url: string } | null;
-  backgroundImageMobile: { id: string; url: string } | null;
-  giftBoxClosedImage: { id: string; url: string } | null;
-  giftBoxOpenImage: { id: string; url: string } | null;
-  textFont: string | null;
-  buttonTextFont: string | null;
-  congratsMessageColorEnabled: boolean;
-  congratsMessageColor: string | null;
-  playAgainTextColorEnabled: boolean;
-  playAgainTextColor: string | null;
-  playAgainButtonColorEnabled: boolean;
-  playAgainButtonColor: string | null;
-  playAgainButtonBorderColorEnabled: boolean;
-  playAgainButtonBorderColor: string | null;
-} | null) => {
+const buildGameVisualsPayload = (
+  campaign: {
+    gameVisualsEnabled: boolean;
+    gameType: number;
+    backgroundImage: { id: string; url: string } | null;
+    backgroundImageMobile: { id: string; url: string } | null;
+    giftBoxClosedImage: { id: string; url: string } | null;
+    giftBoxOpenImage: { id: string; url: string } | null;
+    textFont: string | null;
+    buttonTextFont: string | null;
+    congratsMessageColorEnabled: boolean;
+    congratsMessageColor: string | null;
+    playAgainTextColorEnabled: boolean;
+    playAgainTextColor: string | null;
+    playAgainButtonColorEnabled: boolean;
+    playAgainButtonColor: string | null;
+    playAgainButtonBorderColorEnabled: boolean;
+    playAgainButtonBorderColor: string | null;
+  } | null,
+) => {
   if (
     !campaign ||
     !campaign.gameVisualsEnabled ||
@@ -828,7 +925,8 @@ const buildGameVisualsPayload = (campaign: {
     playAgainTextColor: campaign.playAgainTextColor,
     playAgainButtonColorEnabled: campaign.playAgainButtonColorEnabled,
     playAgainButtonColor: campaign.playAgainButtonColor,
-    playAgainButtonBorderColorEnabled: campaign.playAgainButtonBorderColorEnabled,
+    playAgainButtonBorderColorEnabled:
+      campaign.playAgainButtonBorderColorEnabled,
     playAgainButtonBorderColor: campaign.playAgainButtonBorderColor,
   };
 };
@@ -841,5 +939,5 @@ export {
   startGameSession,
   claimGamePrize,
   handlePrizeFullfilment,
-  buildGameVisualsPayload
+  buildGameVisualsPayload,
 };
