@@ -441,19 +441,33 @@ const updateOrderStatus = async (
           ? refunds?.find((r) => r.id.endsWith(`/${refundID}`))
           : undefined;
 
+        const hasAnyChargeOnOrder =
+          result.usageChargeId != null ||
+          result.usageChargeAmountUSD != null ||
+          (
+            (result.editUsageCharges as unknown as Array<{ shopifyChargeId?: string; amountUSD?: number }>) ?? []
+          ).length > 0;
+
         if (refundID && !matchedRefund) {
           log(
             ctx,
             "Refund ID from webhook not found in order's refunds list, skipping credit issuance",
             { shop: context.shop, orderID, refundID },
           );
-        } else if (matchedRefund && matchedRefund.merchandiseAmount > 0) {
+
+        } else if (matchedRefund && matchedRefund.merchandiseAmount > 0 && hasAnyChargeOnOrder) {
           creditIntent = {
             idempotencyKey: refundID!,
             amount: matchedRefund.merchandiseAmount * USAGE_FEE_RATE,
             currencyCode,
           };
-        }
+        } else if (matchedRefund && matchedRefund.merchandiseAmount > 0) {
+          log(
+            ctx,
+            "Refund matched but order was never actually charged (e.g. trial period) — skipping credit issuance",
+            { shop: context.shop, orderID, refundID },
+          );
+         }
 
         // SPECIFIC scope with a scopedLineItems snapshot present means this
         // order's credit was originally computed per-product, so refunds
