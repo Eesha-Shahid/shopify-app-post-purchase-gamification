@@ -40,6 +40,16 @@ scopes = "read_product_listings, read_products, write_products, read_files, writ
 url = "https://post-purchase-gamification.shopxr.org/app/proxy"
 subpath = "proxy"
 prefix = "apps"
+
+[network_access]
+allowed_navigation_hosts = [
+  "post-purchase-gamification.shopxr.org",
+  "shopify-app-post-purchase-gamification.fly.dev",
+]
+allowed_sources = [
+  "https://post-purchase-gamification.shopxr.org",
+  "https://shopify-app-post-purchase-gamification.fly.dev",
+]
  
 [auth]
 redirect_urls = ["https://post-purchase-gamification.shopxr.org/auth/callback", "https://post-purchase-gamification.shopxr.org/auth/shopify/callback", "https://post-purchase-gamification.shopxr.org/api/auth/callback"]
