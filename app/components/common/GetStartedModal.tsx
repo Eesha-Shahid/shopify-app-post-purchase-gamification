@@ -22,11 +22,11 @@ export default function GetStartedModal({ id }: { id: string }) {
 
     // s-modal is built on the native <dialog> element, which fires "close"
     // regardless of how it was closed — X button, backdrop click, Escape key.
-    modalEl.addEventListener("close", stopVideo);
+    modalEl.addEventListener("hide", stopVideo);
     modalEl.addEventListener("show", restoreVideo);
 
     return () => {
-      modalEl.removeEventListener("close", stopVideo);
+      modalEl.removeEventListener("hide", stopVideo);
       modalEl.removeEventListener("show", restoreVideo);
     };
   }, []);
