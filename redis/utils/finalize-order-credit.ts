@@ -5,7 +5,7 @@ import { getShopDetails } from "redis/api/shopify/shop.server";
 import { appUsageRecordCreate, resolveUsageLineItem } from "redis/api";
 import { log, error } from "app/utils/logger";
 import db from "app/db.server";
-import { ShopContext } from "app/definitions/types";
+import { IOrderLineItem, ShopContext } from "app/definitions/types";
 import { isWithinTrial } from "app/utils/billing.server";
 import {
   checkActiveSubscription,
@@ -13,6 +13,7 @@ import {
   reportUsageEvent,
 } from "redis/api/shopify/billing.server";
 import { USAGE_FEE_RATE } from "./billing";
+import { Prisma } from "@prisma/client";
 
 interface FinalizeOrderCreditParams {
   context: ShopContext;
@@ -27,6 +28,7 @@ interface FinalizeOrderCreditParams {
   subtotalPresentmentMoney: { amount: string; currencyCode: string };
   alreadyExisted: boolean;
   remainingCredit: number;
+  lineItems: IOrderLineItem[];
 }
 
 /**
@@ -55,6 +57,7 @@ export async function finalizeOrderCreditGrant(
     subtotalPresentmentMoney,
     alreadyExisted,
     remainingCredit,
+    lineItems,
   } = params;
 
   if (remainingCredit < 1) {
@@ -202,6 +205,13 @@ export async function finalizeOrderCreditGrant(
   }
 
   try {
+    const chargedLineItems: Record<string, number> = {};
+    for (const item of lineItems) {
+      if (item.amount > 0) {
+        chargedLineItems[item.lineItemID] = item.amount;
+      }
+    }
+
     await db.orderAndPrize.update({
       where: { id: BigInt(orderID) },
       data: {
@@ -209,12 +219,16 @@ export async function finalizeOrderCreditGrant(
         ...(chargeAmountUSD !== undefined
           ? { usageChargeAmountUSD: chargeAmountUSD }
           : {}),
+        ...(Object.keys(chargedLineItems).length > 0
+          ? { chargedLineItems: chargedLineItems as unknown as Prisma.InputJsonValue }
+          : {}),
       },
     });
     log(ctx, "Persisted usageChargeId to db", {
       orderID,
       usageChargeId: chargeID,
       usageChargeAmountUSD: chargeAmountUSD,
+      chargedLineItemCount: Object.keys(chargedLineItems).length,
     });
   } catch (persistErr) {
     error(

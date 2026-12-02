@@ -143,6 +143,7 @@ const worker = new Worker<OrderJobData>(
       },
       alreadyExisted,
       remainingCredit,
+      lineItems
     });
 
     log(ctx, "Order job finished", { orderID, emailQueued });

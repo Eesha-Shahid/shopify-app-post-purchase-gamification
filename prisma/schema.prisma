@@ -183,6 +183,7 @@ model OrderAndPrize {
   editUsageCharges     Json? /// Array<{ editID: string; shopifyChargeId: string; amountUSD?: number }>
   editUsageCredits     Json? // tracks credits issued when an order edit removes more value than it adds
   refundAppCredits     Json? // tracks credits issued when an order is refunded
+  chargedLineItems     Json? // Record<lineItemGID, outstandingChargedValue>
   isInternalTest       Boolean  @default(false)
 
   sessions GameSession[]
