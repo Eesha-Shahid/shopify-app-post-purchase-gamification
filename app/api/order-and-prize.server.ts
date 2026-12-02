@@ -117,6 +117,16 @@ const getOrdersAndPrizesByCampaignID = async (
         }>) ?? []
       ).reduce((sum, c) => sum + (c.amount ?? 0), 0);
 
+    const getEditCreditTotal = (
+      orderAndPrize: (typeof ordersAndPrizes)[number],
+    ) =>
+      (
+        (orderAndPrize.editUsageCredits as unknown as Array<{
+          editID: string;
+          amount: number;
+        }>) ?? []
+      ).reduce((sum, c) => sum + (c.amount ?? 0), 0);
+
     const allChargeIDs = ordersAndPrizes
       .flatMap((o) => [o.usageChargeId, ...getEditChargeIDs(o)])
       .filter((id): id is string => !!id);
@@ -158,7 +168,8 @@ const getOrdersAndPrizesByCampaignID = async (
             chargeIDsForOrder.reduce(
               (sum, id) => sum + (amountById[id] ?? 0),
               0,
-            ) - getRefundCreditTotal(orderAndPrize),
+            ) - getRefundCreditTotal(orderAndPrize) 
+              - getEditCreditTotal(orderAndPrize),
             0,
           );
 
