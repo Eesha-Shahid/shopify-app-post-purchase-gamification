@@ -214,7 +214,7 @@ export const GET_ACTIVE_SUBSCRIPTION = `#graphql
       trialEndsAt
       legacySubscriptionId
       currentBillingCycle {
-        start
+        startTime
       }
     }
   }
