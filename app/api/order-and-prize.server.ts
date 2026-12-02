@@ -115,7 +115,9 @@ const getOrdersAndPrizesByCampaignID = async (
     // App Pricing charges carry their actual billed USD amount locally
     // (there's no Shopify read-back API for App Events charges), so they're
     // excluded here and summed directly via getLocallyTrackedTotal instead.
-    const getLegacyChargeIDs = (orderAndPrize: (typeof ordersAndPrizes)[number]) => {
+    const getLegacyChargeIDs = (
+      orderAndPrize: (typeof ordersAndPrizes)[number],
+    ) => {
       const ids: string[] = [];
       if (
         orderAndPrize.usageChargeId &&
@@ -124,12 +126,15 @@ const getOrdersAndPrizesByCampaignID = async (
         ids.push(orderAndPrize.usageChargeId);
       }
       for (const c of getEditCharges(orderAndPrize)) {
-        if (c.shopifyChargeId && c.amountUSD == null) ids.push(c.shopifyChargeId);
+        if (c.shopifyChargeId && c.amountUSD == null)
+          ids.push(c.shopifyChargeId);
       }
       return ids;
     };
 
-    const getLocallyTrackedTotal = (orderAndPrize: (typeof ordersAndPrizes)[number]) => {
+    const getLocallyTrackedTotal = (
+      orderAndPrize: (typeof ordersAndPrizes)[number],
+    ) => {
       let total = 0;
       if (orderAndPrize.usageChargeAmountUSD != null) {
         total += orderAndPrize.usageChargeAmountUSD;
@@ -146,6 +151,16 @@ const getOrdersAndPrizesByCampaignID = async (
       (
         (orderAndPrize.refundAppCredits as unknown as Array<{
           refundID: string;
+          amount: number;
+        }>) ?? []
+      ).reduce((sum, c) => sum + (c.amount ?? 0), 0);
+
+    const getEditCreditTotal = (
+      orderAndPrize: (typeof ordersAndPrizes)[number],
+    ) =>
+      (
+        (orderAndPrize.editUsageCredits as unknown as Array<{
+          editID: string;
           amount: number;
         }>) ?? []
       ).reduce((sum, c) => sum + (c.amount ?? 0), 0);
@@ -180,18 +195,19 @@ const getOrdersAndPrizesByCampaignID = async (
           if (response.error) throw new Error(response.error);
           const order = response.data as IOrder;
 
-        const legacyChargeIDsForOrder = getLegacyChargeIDs(orderAndPrize);
-        const locallyTrackedTotal = getLocallyTrackedTotal(orderAndPrize);
+          const legacyChargeIDsForOrder = getLegacyChargeIDs(orderAndPrize);
+          const locallyTrackedTotal = getLocallyTrackedTotal(orderAndPrize);
 
-        const totalAmountCharged = Math.max(
-          legacyChargeIDsForOrder.reduce(
-            (sum, id) => sum + (amountById[id] ?? 0),
+          const totalAmountCharged = Math.max(
+            legacyChargeIDsForOrder.reduce(
+              (sum, id) => sum + (amountById[id] ?? 0),
+              0,
+            ) +
+              locallyTrackedTotal -
+              getRefundCreditTotal(orderAndPrize) -
+              getEditCreditTotal(orderAndPrize),
             0,
-          ) +
-            locallyTrackedTotal -
-            getRefundCreditTotal(orderAndPrize),
-          0,
-        );
+          );
 
           return {
             id: Number(orderAndPrize.id),
@@ -277,20 +293,18 @@ const getOrderAndPrizeByID = async (
       orderNumber: Number(data.orderNumber),
       customerID: Number(data.customerID),
       gameType: data.campaign?.gameType,
-      prizes: sessions.map(
-        (session) => ({
-          ...session,
-          orderAndPrizeID: Number(session.orderAndPrizeID),
-          prize: session.prize
-            ? {
-                ...session.prize,
-                products: (session.prize.products ?? []).map((productID) =>
-                  Number(productID),
-                ),
-              }
-            : null,
-        }),
-      ),
+      prizes: sessions.map((session) => ({
+        ...session,
+        orderAndPrizeID: Number(session.orderAndPrizeID),
+        prize: session.prize
+          ? {
+              ...session.prize,
+              products: (session.prize.products ?? []).map((productID) =>
+                Number(productID),
+              ),
+            }
+          : null,
+      })),
     };
 
     return prepareSuccessResponse(
@@ -620,7 +634,7 @@ const claimGamePrize = async (
             winningProbabilityValue: updatedCampaign.playCount,
             deletedAt: null,
           },
-          include: { imageFile: true }
+          include: { imageFile: true },
         });
         wonPrize = creditPrize ?? null;
 
@@ -631,7 +645,7 @@ const claimGamePrize = async (
               winningProbabilityMode: 1,
               deletedAt: null,
             },
-            include: { imageFile: true }
+            include: { imageFile: true },
           });
 
           const totalWeight = weightedPrizes.reduce(
@@ -727,7 +741,10 @@ const claimGamePrize = async (
       { timeout: 120000 },
     );
 
-    if (txResult.gameDetails.prize.type === 1 || txResult.gameDetails.prize.type === 3) {
+    if (
+      txResult.gameDetails.prize.type === 1 ||
+      txResult.gameDetails.prize.type === 3
+    ) {
       // Klaviyo owns this email once connected — if it isn't, skip the
       // customer lookup entirely rather than fetching it for nothing,
       // handlePrizeFullfilment already queued the Resend fallback inside
@@ -737,10 +754,11 @@ const claimGamePrize = async (
       });
 
       if (klaviyoIntegration) {
-        const { email: customerEmail, name: customerName } = await getCustomerDetails(
-          context.shop,
-          Number(orderAndPrize.customerID),
-        );
+        const { email: customerEmail, name: customerName } =
+          await getCustomerDetails(
+            context.shop,
+            Number(orderAndPrize.customerID),
+          );
 
         if (customerEmail) {
           const prize = txResult.gameDetails.prize;
@@ -814,7 +832,10 @@ const handlePrizeFullfilment = async (
     const klaviyoIntegration = await db.integration.findUnique({
       where: { shop_provider: { shop: context.shop, provider: "KLAVIYO" } },
     });
-    const klaviyoFeatureEnabled = await isFeatureEnabled("klaviyo", context.shop);
+    const klaviyoFeatureEnabled = await isFeatureEnabled(
+      "klaviyo",
+      context.shop,
+    );
     const useKlaviyo = !!klaviyoIntegration && klaviyoFeatureEnabled;
 
     let name = null;
