@@ -38,3 +38,7 @@ export const orderEditQueue = new Queue(`order-edit${QUEUE_SUFFIX}`, {
   connection: redis,
   defaultJobOptions: DEFAULT_JOB_OPTIONS
 })
+export const orderPaidQueue = new Queue(`order-paid${QUEUE_SUFFIX}`, {
+  connection: redis,
+  defaultJobOptions: DEFAULT_JOB_OPTIONS,
+});

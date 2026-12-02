@@ -109,6 +109,7 @@ export const GET_ORDER_LINE_ITEMS = `#graphql
   query GetOrderLineItems($id: ID!) {
     order(id: $id) {
       id
+      totalOutstandingSet { shopMoney { amount } }
       lineItems(first: 250) {
         edges {
           node {

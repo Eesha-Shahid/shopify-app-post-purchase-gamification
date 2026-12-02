@@ -318,7 +318,6 @@ const createOrderAndPrizeFallback = async (params: {
     subtotalPresentmentMoney: order.subtotalPriceSet.presentmentMoney,
     alreadyExisted: false,
     remainingCredit,
-    lineItems
   });
 
   log(ctx, "Fallback OrderAndPrize created from order-edit", {

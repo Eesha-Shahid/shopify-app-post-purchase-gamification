@@ -5,7 +5,7 @@ import { getShopDetails } from "redis/api/shopify/shop.server";
 import { appUsageRecordCreate, resolveUsageLineItem } from "redis/api";
 import { log, error } from "app/utils/logger";
 import db from "app/db.server";
-import { IOrderLineItem, ShopContext } from "app/definitions/types";
+import { ShopContext } from "app/definitions/types";
 import { isWithinTrial } from "app/utils/billing.server";
 import {
   checkActiveSubscription,
@@ -13,7 +13,6 @@ import {
   reportUsageEvent,
 } from "redis/api/shopify/billing.server";
 import { USAGE_FEE_RATE } from "./billing";
-import { Prisma } from "@prisma/client";
 
 interface FinalizeOrderCreditParams {
   context: ShopContext;
@@ -28,42 +27,21 @@ interface FinalizeOrderCreditParams {
   subtotalPresentmentMoney: { amount: string; currencyCode: string };
   alreadyExisted: boolean;
   remainingCredit: number;
-  lineItems: IOrderLineItem[];
 }
 
-/**
- * Everything that happens AFTER an OrderAndPrize row gets credit for the
- * first time: queueing the claim-link email and billing the merchant's
- * usage-based subscription for this credit grant (1.9% of subtotal).
- *
- * Shared between order.worker.ts (normal order-creation path) and
- * order-edit.worker.ts (fallback path — an order that earned 0 credit at
- * creation, but now qualifies after an upsell addition).
- */
 export async function finalizeOrderCreditGrant(
   params: FinalizeOrderCreditParams,
 ): Promise<{ emailQueued: boolean; usageChargeId?: string }> {
   const ctx = "utils/finalize-order-credit.ts";
   const {
-    context,
-    orderID,
-    orderNumber,
-    editID = null,
-    contactEmail,
-    billingName,
-    gameToken,
-    hmac,
-    subtotalShopMoney,
-    subtotalPresentmentMoney,
-    alreadyExisted,
-    remainingCredit,
-    lineItems,
+    context, orderID, orderNumber, editID = null, contactEmail,
+    billingName, gameToken, hmac, subtotalShopMoney, subtotalPresentmentMoney,
+    alreadyExisted, remainingCredit,
   } = params;
 
   if (remainingCredit < 1) {
     log(ctx, "No remaining credit, stopping before email/usage charge", {
-      orderID,
-      remainingCredit,
+      orderID, remainingCredit,
     });
     return { emailQueued: false };
   }
@@ -71,10 +49,7 @@ export async function finalizeOrderCreditGrant(
   let emailQueued = false;
   if (!alreadyExisted && contactEmail) {
     const [shopResponse] = await resolveAll([getShopDetails(context)]);
-    log(ctx, "getShopDetails result", {
-      orderID,
-      error: shopResponse.error ?? null,
-    });
+    log(ctx, "getShopDetails result", { orderID, error: shopResponse.error ?? null });
     if (!shopResponse.error) {
       await emailQueue.add("gamification-link", {
         type: "gamification-link",
@@ -89,9 +64,7 @@ export async function finalizeOrderCreditGrant(
     }
   } else {
     log(ctx, "Skipped email queue", {
-      orderID,
-      alreadyExisted,
-      hasContactEmail: !!contactEmail,
+      orderID, alreadyExisted, hasContactEmail: !!contactEmail,
     });
   }
 
@@ -104,8 +77,7 @@ export async function finalizeOrderCreditGrant(
 
   if (isWithinTrial(shopRecord?.trialEndsAt ?? null)) {
     log(ctx, "Shop is within free trial window, skipping usage charge", {
-      orderID,
-      trialEndsAt: shopRecord?.trialEndsAt,
+      orderID, trialEndsAt: shopRecord?.trialEndsAt,
     });
     return { emailQueued };
   }
@@ -113,8 +85,7 @@ export async function finalizeOrderCreditGrant(
   const [resolveResponse] = await resolveAll([resolveUsageLineItem(context)]);
   if (resolveResponse.error) {
     error(ctx, "Failed to resolve legacy usage line item", {
-      orderID,
-      error: resolveResponse.error,
+      orderID, error: resolveResponse.error,
     });
   }
   const usageLineItem = resolveResponse.data;
@@ -123,14 +94,12 @@ export async function finalizeOrderCreditGrant(
   let chargeAmountUSD: number | undefined;
 
   if (usageLineItem) {
-    // Shop is still on the legacy Billing API subscription.
     const [recordCreateResponse] = await resolveAll([
       appUsageRecordCreate(
         context,
         {
           id: usageLineItem.id,
-          currencyCode:
-            usageLineItem.plan.pricingDetails.cappedAmount.currencyCode,
+          currencyCode: usageLineItem.plan.pricingDetails.cappedAmount.currencyCode,
         },
         {
           shopMoney: subtotalShopMoney,
@@ -141,94 +110,55 @@ export async function finalizeOrderCreditGrant(
     ]);
 
     log(ctx, "appUsageRecordCreate result", {
-      orderID,
-      error: recordCreateResponse.error ?? null,
-      usageChargeId: recordCreateResponse.data ?? null,
+      orderID, error: recordCreateResponse.error ?? null, usageChargeId: recordCreateResponse.data ?? null,
     });
 
     if (recordCreateResponse.error) {
-      throw new Error(`Usage charge failed: ${recordCreateResponse.error}`); // → BullMQ retry
+      throw new Error(`Usage charge failed: ${recordCreateResponse.error}`);
     }
     chargeID = recordCreateResponse.data;
   } else {
-    // No legacy subscription — shop should be on Shopify App Pricing instead.
     const hasAppPricingSubscription = await checkActiveSubscription(
-      context.shop,
-      context.accessToken!
+      context.shop, context.accessToken!,
     );
     if (!hasAppPricingSubscription) {
-      error(
-        ctx,
-        "No active usage subscription at usage-charge time (neither legacy nor App Pricing)",
-        {
-          orderID,
-        },
-      );
+      error(ctx, "No active usage subscription at usage-charge time (neither legacy nor App Pricing)", { orderID });
       return { emailQueued };
     }
 
     const isInTrial = !(await hasActiveBillingCycle(context.shop, context.accessToken!));
     if (isInTrial) {
-      log(ctx, "Shop is within App Pricing trial (no active billing cycle), skipping usage charge", {
-        orderID,
-      });
+      log(ctx, "Shop is within App Pricing trial (no active billing cycle), skipping usage charge", { orderID });
       return { emailQueued };
     }
 
     try {
       const result = await reportUsageEvent(
-        context.shop,
-        context.accessToken!,
-        orderID,
-        editID,
-        Number(subtotalShopMoney.amount),
-        subtotalShopMoney.currencyCode,
+        context.shop, context.accessToken!, orderID, editID,
+        Number(subtotalShopMoney.amount), subtotalShopMoney.currencyCode,
       );
       chargeID = result.idempotencyKey;
-      // Store the actual dollar amount Shopify will bill (reported value
-      // × the meter's per-unit rate), not the raw reported value itself —
-      // this is what updateOrderStatus's cancellation reconciliation sums
-      // directly against legacy AppUsageRecord amounts, which are already
-      // real billed dollars.
       chargeAmountUSD = result.usdAmount * USAGE_FEE_RATE;
-       log(ctx, "reportUsageEvent succeeded", {
-        orderID,
-        idempotencyKey: chargeID,
-        reportedValueUSD: result.usdAmount,
-        billedAmountUSD: chargeAmountUSD,
-       });
+      log(ctx, "reportUsageEvent succeeded", {
+        orderID, idempotencyKey: chargeID, reportedValueUSD: result.usdAmount, billedAmountUSD: chargeAmountUSD,
+      });
     } catch (reportErr) {
       throw new Error(
         `Usage charge failed: ${reportErr instanceof Error ? reportErr.message : reportErr}`,
-      ); // → BullMQ retry
+      );
     }
   }
 
   try {
-    const chargedLineItems: Record<string, number> = {};
-    for (const item of lineItems) {
-      if (item.amount > 0) {
-        chargedLineItems[item.lineItemID] = item.amount;
-      }
-    }
-
     await db.orderAndPrize.update({
       where: { id: BigInt(orderID) },
       data: {
         usageChargeId: chargeID,
-        ...(chargeAmountUSD !== undefined
-          ? { usageChargeAmountUSD: chargeAmountUSD }
-          : {}),
-        ...(Object.keys(chargedLineItems).length > 0
-          ? { chargedLineItems: chargedLineItems as unknown as Prisma.InputJsonValue }
-          : {}),
+        ...(chargeAmountUSD !== undefined ? { usageChargeAmountUSD: chargeAmountUSD } : {}),
       },
     });
     log(ctx, "Persisted usageChargeId to db", {
-      orderID,
-      usageChargeId: chargeID,
-      usageChargeAmountUSD: chargeAmountUSD,
-      chargedLineItemCount: Object.keys(chargedLineItems).length,
+      orderID, usageChargeId: chargeID, usageChargeAmountUSD: chargeAmountUSD,
     });
   } catch (persistErr) {
     error(

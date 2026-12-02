@@ -696,12 +696,17 @@ const updateOrderStatus = async (
 const getOrderLineItemsByID = async (
   admin: AdminApiContext,
   orderGID: string,
-): Promise<OrderLineItemNode[]> => {
+): Promise<{ lineItems: OrderLineItemNode[]; totalOutstanding: number }> => {
   const response = await admin.graphql(GET_ORDER_LINE_ITEMS, {
     variables: { id: orderGID },
   });
   const body: GetOrderLineItemsResponse = await response.json();
-  return body.data?.order?.lineItems?.edges?.map((e) => e.node) ?? [];
+  return {
+    lineItems: body.data?.order?.lineItems?.edges?.map((e) => e.node) ?? [],
+    totalOutstanding: Number(
+      body.data?.order?.totalOutstandingSet?.shopMoney?.amount ?? 0,
+    ),
+  };
 };
 
 export {
