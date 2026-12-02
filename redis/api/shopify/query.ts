@@ -213,6 +213,9 @@ export const GET_ACTIVE_SUBSCRIPTION = `#graphql
       cancelAtEndOfCycle
       trialEndsAt
       legacySubscriptionId
+      currentBillingCycle {
+        start
+      }
     }
   }
 `;

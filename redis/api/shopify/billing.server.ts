@@ -521,6 +521,21 @@ const reportUsageEvent = async (
   return { idempotencyKey, usdAmount };
 };
 
+// App Events usage billing has no active billing cycle during an App
+// Pricing trial (currentBillingCycle is null) — any usage event sent then
+// comes back PERIOD_CLOSED on Shopify's side and is silently never billed.
+// Call this right before reportUsageEvent so we don't record a charge in
+// our own DB that Shopify never actually collects.
+const hasActiveBillingCycle = async (
+  shopDomain: string,
+  accessToken: string,
+): Promise<boolean> => {
+  const shopId = await resolveAdminShopGID(shopDomain, accessToken);
+  const appId = await resolveAdminAppGID(shopDomain, accessToken);
+  const data = await partnerFetch(GET_ACTIVE_SUBSCRIPTION, { appId, shopId });
+  return data?.activeSubscription?.currentBillingCycle != null;
+};
+
 export {
   resolveUsageLineItem,
   appUsageRecordCreate,
@@ -528,4 +543,5 @@ export {
   appCreditCreate,
   checkActiveSubscription,
   reportUsageEvent,
+  hasActiveBillingCycle
 };

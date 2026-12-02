@@ -181,7 +181,8 @@ model OrderAndPrize {
   usageChargeAmountUSD Float? // only set when usageChargeId came from reportUsageEvent
   pendingEditId        String?
   editUsageCharges     Json? /// Array<{ editID: string; shopifyChargeId: string; amountUSD?: number }>
-  refundAppCredits     Json? // array of refund IDs already credited, for idempotency
+  editUsageCredits     Json? // tracks credits issued when an order edit removes more value than it adds
+  refundAppCredits     Json? // tracks credits issued when an order is refunded
   isInternalTest       Boolean  @default(false)
 
   sessions GameSession[]

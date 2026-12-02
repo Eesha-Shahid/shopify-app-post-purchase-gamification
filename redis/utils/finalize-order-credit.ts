@@ -11,6 +11,7 @@ import { isFeatureEnabled } from "app/utils/feature-flag.server";
 import { isWithinTrial } from "app/utils/billing.server";
 import {
   checkActiveSubscription,
+  hasActiveBillingCycle,
   reportUsageEvent,
 } from "redis/api/shopify/billing.server";
 import { USAGE_FEE_RATE } from "./billing";
@@ -209,6 +210,14 @@ export async function finalizeOrderCreditGrant(
           orderID,
         },
       );
+      return { emailQueued };
+    }
+
+    const isInTrial = !(await hasActiveBillingCycle(context.shop, context.accessToken!));
+    if (isInTrial) {
+      log(ctx, "Shop is within App Pricing trial (no active billing cycle), skipping usage charge", {
+        orderID,
+      });
       return { emailQueued };
     }
 
