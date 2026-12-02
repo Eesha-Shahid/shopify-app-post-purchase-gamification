@@ -65,7 +65,7 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
 
     const { admin, session } = await unauthenticated.admin(shop);
 
-    // Step 1 - Fetch the order’s current state
+    // Step 1 - Fetch the order's current state
     const orderGID = `gid://shopify/Order/${orderID}`;
     const allLineItems = await getOrderLineItemsByID(admin, orderGID);
 
@@ -291,6 +291,23 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
         }>)
       : [];
 
+    // Per-line-item outstanding charged value (base, shop currency) — caps
+    // how much a removal can ever credit back, so we never refund a usage
+    // fee for value that was never actually billed (e.g. an item added
+    // during trial, or while the shop had no active subscription, both of
+    // which silently skip charging without throwing).
+    const existingChargedLineItems: Record<string, number> =
+      orderAndPrizeResult.data.chargedLineItems &&
+      typeof orderAndPrizeResult.data.chargedLineItems === "object"
+        ? (orderAndPrizeResult.data.chargedLineItems as unknown as Record<
+            string,
+            number
+          >)
+        : {};
+    const updatedChargedLineItems: Record<string, number> = {
+      ...existingChargedLineItems,
+    };
+
     const alreadyChargedForThisEdit = existingEditCharges.some(
       (c) => c.editID === editID,
     );
@@ -465,6 +482,22 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
                 : {}),
             },
           ];
+
+          // Track exactly how much of each added item's value was actually
+          // billed, so a later removal of these same items can only ever
+          // credit back up to this amount — never more.
+          for (const item of creditableAdded) {
+            const addedValue = deltaAmount(
+              item,
+              addedDeltaByGID.get(item.id)!,
+              "discounted",
+            );
+            if (addedValue > 0) {
+              updatedChargedLineItems[item.id] =
+                (updatedChargedLineItems[item.id] ?? 0) + addedValue;
+            }
+          }
+
           log(ctx, "Upsell usage charge created", {
             shop,
             orderID,
@@ -481,69 +514,101 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
       shopCurrencyCode &&
       !alreadyCreditedForThisEdit
     ) {
-      // This edit net-removed more value than it added — credit back the
-      // usage fee for the removed portion, same way a refund does.
-      const removedAmount = Math.abs(netShopAmount);
-      const context = { shop, accessToken: session.accessToken! };
-
-      const [resolveResponse] = await resolveAll([
-        resolveUsageLineItem(context),
-      ]);
-      let creditCurrencyCode = resolveResponse.data
-        ? resolveResponse.data.plan.pricingDetails.cappedAmount.currencyCode
-        : null;
-
-      if (!creditCurrencyCode) {
-        const hasAppPricingSubscription = await checkActiveSubscription(
-          shop,
-          session.accessToken!,
+      // This edit net-removed more value than it added. Only credit back
+      // what was actually charged for the specific items being removed —
+      // cap each item's creditable value to what's tracked in
+      // chargedLineItems, rather than assuming every removal corresponds
+      // to a prior charge (it doesn't, if the addition happened during a
+      // trial or while the shop had no active subscription at the time).
+      let creditableRemovedAmount = 0;
+      for (const item of removedItems) {
+        const delta = removedDeltaByGID.get(item.id)!;
+        const itemRemovedValue = deltaAmount(item, delta, "original");
+        const trackedValue = updatedChargedLineItems[item.id] ?? 0;
+        const creditableForItem = Math.max(
+          0,
+          Math.min(itemRemovedValue, trackedValue),
         );
-        if (hasAppPricingSubscription) creditCurrencyCode = "USD";
+        if (creditableForItem > 0) {
+          creditableRemovedAmount += creditableForItem;
+          const remaining = trackedValue - creditableForItem;
+          if (remaining > 0.000001) {
+            updatedChargedLineItems[item.id] = remaining;
+          } else {
+            delete updatedChargedLineItems[item.id];
+          }
+        }
       }
 
-      if (!creditCurrencyCode) {
+      if (creditableRemovedAmount <= 0) {
         log(
           ctx,
-          "Could not resolve usage line item / currency (neither legacy nor App Pricing) — edit credit skipped",
+          "Removed value was never actually charged (trial, no active subscription, or other skip at addition time) — skipping credit-back entirely",
           { shop, orderID, editID },
         );
       } else {
-        try {
-          let creditAmount = removedAmount * USAGE_FEE_RATE;
-          if (creditCurrencyCode !== shopCurrencyCode) {
-            creditAmount = await convertCurrency(
+        const context = { shop, accessToken: session.accessToken! };
+
+        const [resolveResponse] = await resolveAll([
+          resolveUsageLineItem(context),
+        ]);
+        let creditCurrencyCode = resolveResponse.data
+          ? resolveResponse.data.plan.pricingDetails.cappedAmount.currencyCode
+          : null;
+
+        if (!creditCurrencyCode) {
+          const hasAppPricingSubscription = await checkActiveSubscription(
+            shop,
+            session.accessToken!,
+          );
+          if (hasAppPricingSubscription) creditCurrencyCode = "USD";
+        }
+
+        if (!creditCurrencyCode) {
+          log(
+            ctx,
+            "Could not resolve usage line item / currency (neither legacy nor App Pricing) — edit credit skipped",
+            { shop, orderID, editID },
+          );
+        } else {
+          try {
+            let creditAmount = creditableRemovedAmount * USAGE_FEE_RATE;
+            if (creditCurrencyCode !== shopCurrencyCode) {
+              creditAmount = await convertCurrency(
+                creditAmount,
+                shopCurrencyCode,
+                creditCurrencyCode,
+              );
+            }
+
+            await appCreditCreate(
+              context,
+              `[Order #${orderID} edit ${editID}] Upsell removal credit - 1.9% of ${creditableRemovedAmount.toFixed(2)} ${shopCurrencyCode}`,
               creditAmount,
-              shopCurrencyCode,
               creditCurrencyCode,
             );
+
+            updatedEditCredits = [
+              ...existingEditCredits,
+              { editID, amount: creditAmount, currencyCode: creditCurrencyCode },
+            ];
+
+            log(ctx, "Upsell removal credit issued", {
+              shop,
+              orderID,
+              editID,
+              creditAmount,
+              creditableRemovedAmount,
+              currencyCode: creditCurrencyCode,
+            });
+          } catch (creditErr) {
+            error(ctx, "Failed to issue upsell removal credit", {
+              shop,
+              orderID,
+              editID,
+              error: creditErr,
+            });
           }
-
-          await appCreditCreate(
-            context,
-            `[Order #${orderID} edit ${editID}] Upsell removal credit - 1.9% of ${removedAmount.toFixed(2)} ${shopCurrencyCode}`,
-            creditAmount,
-            creditCurrencyCode,
-          );
-
-          updatedEditCredits = [
-            ...existingEditCredits,
-            { editID, amount: creditAmount, currencyCode: creditCurrencyCode },
-          ];
-
-          log(ctx, "Upsell removal credit issued", {
-            shop,
-            orderID,
-            editID,
-            creditAmount,
-            currencyCode: creditCurrencyCode,
-          });
-        } catch (creditErr) {
-          error(ctx, "Failed to issue upsell removal credit", {
-            shop,
-            orderID,
-            editID,
-            error: creditErr,
-          });
         }
       }
     } else if (alreadyChargedForThisEdit || alreadyCreditedForThisEdit) {
@@ -571,6 +636,7 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
           remainingCredit: freshRemainingCredit,
           editUsageCharges: updatedEditCharges,
           editUsageCredits: updatedEditCredits,
+          chargedLineItems: updatedChargedLineItems as unknown as Prisma.InputJsonValue,
           pendingEditId: null,
           ...(updatedScopedLineItems !== undefined
             ? { scopedLineItems: updatedScopedLineItems as unknown as Prisma.InputJsonValue }
