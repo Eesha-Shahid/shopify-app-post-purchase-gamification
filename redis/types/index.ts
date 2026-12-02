@@ -98,8 +98,8 @@ export interface OrderEditJobData {
   orderID: string;
   editID: string;
   appID?: string;
-  addedLineItemIDs: string[];
-  removedLineItemIDs: string[];
+  addedLineItems: { id: string; delta: number }[];
+  removedLineItems: { id: string; delta: number }[];
 }
 interface OrderLineItemMoney {
   amount: string;

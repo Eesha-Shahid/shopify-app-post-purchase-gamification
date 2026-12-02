@@ -7,11 +7,12 @@ import { redis } from "redis/client";
 import { QUEUE_SUFFIX } from "redis/queue-env";
 import {
   appUsageRecordCreate,
+  appCreditCreate,
   createOrderAndPrizeFallback,
   getOrderLineItemsByID,
   resolveUsageLineItem,
 } from "redis/api";
-import { OrderEditJobData } from "redis/types";
+import { OrderEditJobData, OrderLineItemNode } from "redis/types";
 import {
   getScopedLineItems,
   calculateScopedSpentAmount,
@@ -23,24 +24,42 @@ import {
 } from "redis/utils/order-line-items";
 import { resolveAll } from "redis/utils";
 import { isWithinTrial } from "app/utils/billing.server";
+import { convertCurrency } from "app/utils/currency";
 import {
   checkActiveSubscription,
+  hasActiveBillingCycle,
   reportUsageEvent,
 } from "redis/api/shopify/billing.server";
 import { USAGE_FEE_RATE } from "redis/utils/billing";
+import { Prisma } from "@prisma/client";
+
+// Per-unit price applied to just the quantity delta this specific edit
+// introduced, rather than the line item's current full total — the full
+// total double-counts any portion of this line that was already charged
+// in a previous edit (e.g. a quantity bump on an item added earlier).
+// Assumes originalTotalSet/discountedTotalSet correspond to the line's
+// original `quantity`, which holds for both newly-added items (where
+// delta === quantity, so this reduces to the full total, same as before)
+// and quantity increases on pre-existing items.
+function deltaAmount(
+  item: OrderLineItemNode,
+  delta: number,
+  totalSet: "original" | "discounted",
+  moneyField: "shopMoney" | "presentmentMoney" = "shopMoney",
+): number {
+  if (item.quantity <= 0) return 0;
+  const set = totalSet === "original" ? item.originalTotalSet : item.discountedTotalSet;
+  const total = Number(set?.[moneyField]?.amount ?? 0);
+  const unitPrice = total / item.quantity;
+  return unitPrice * delta;
+}
 
 export const orderEditWorker = new Worker<OrderEditJobData>(
   `order-edit${QUEUE_SUFFIX}`,
   async (job) => {
     const ctx = "worker/order-edit.worker.ts";
-    const {
-      shop,
-      orderID,
-      editID,
-      appID,
-      addedLineItemIDs,
-      removedLineItemIDs,
-    } = job.data;
+    const { shop, orderID, editID, appID, addedLineItems, removedLineItems } =
+      job.data;
 
     log(ctx, "Processing order edit job", { shop, orderID, editID, appID });
 
@@ -74,16 +93,21 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
     });
 
     // Step 2 - Figure out what changed in this edit
-    const addedGIDs = new Set(
-      addedLineItemIDs.map((id) => `gid://shopify/LineItem/${id}`),
+    const addedDeltaByGID = new Map(
+      addedLineItems.map((a) => [`gid://shopify/LineItem/${a.id}`, a.delta]),
     );
-    const removedGIDs = new Set(
-      (removedLineItemIDs ?? []).map((id) => `gid://shopify/LineItem/${id}`),
+    const removedDeltaByGID = new Map(
+      (removedLineItems ?? []).map((r) => [
+        `gid://shopify/LineItem/${r.id}`,
+        r.delta,
+      ]),
     );
 
-    const addedItems = allLineItems.filter((item) => addedGIDs.has(item.id));
+    const addedItems = allLineItems.filter((item) =>
+      addedDeltaByGID.has(item.id),
+    );
     const removedItems = allLineItems.filter((item) =>
-      removedGIDs.has(item.id),
+      removedDeltaByGID.has(item.id),
     );
 
     // Meaning nothing changed
@@ -95,8 +119,8 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
           shop,
           orderID,
           editID,
-          addedLineItemIDs,
-          removedLineItemIDs,
+          addedLineItems,
+          removedLineItems,
         },
       );
       return { skipped: true };
@@ -107,7 +131,8 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
     // billed at order-creation time). NOT used for credit calculation —
     // see combinedAmount below for that.
     const creditableAdded = addedItems.filter(
-      (item) => calculateNetAmount(item) > 0,
+      (item) =>
+        deltaAmount(item, addedDeltaByGID.get(item.id)!, "discounted") > 0,
     );
 
     // Step 3 - Load the existing credit record for this order
@@ -242,117 +267,167 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
       updatedRemainingCredit,
     });
 
-    // Step 5 - Charge the usage fee for the upsell
+    // Step 5 - Charge the usage fee for the upsell, or credit it back if
+    // this edit net-removed value instead
     const existingEditCharges: Array<{
       editID: string;
       shopifyChargeId: string;
-    }> = (orderAndPrizeResult.data.editUsageCharges as any) ?? [];
+    }> = Array.isArray(orderAndPrizeResult.data.editUsageCharges)
+      ? (orderAndPrizeResult.data.editUsageCharges as unknown as Array<{
+          editID: string;
+          shopifyChargeId: string;
+        }>)
+      : [];
+
+    const existingEditCredits: Array<{
+      editID: string;
+      amount: number;
+      currencyCode: string;
+    }> = Array.isArray(orderAndPrizeResult.data.editUsageCredits)
+      ? (orderAndPrizeResult.data.editUsageCredits as unknown as Array<{
+          editID: string;
+          amount: number;
+          currencyCode: string;
+        }>)
+      : [];
 
     const alreadyChargedForThisEdit = existingEditCharges.some(
       (c) => c.editID === editID,
     );
+    const alreadyCreditedForThisEdit = existingEditCredits.some(
+      (c) => c.editID === editID,
+    );
 
     let updatedEditCharges = existingEditCharges;
+    let updatedEditCredits = existingEditCredits;
 
-    if (creditDelta > 0 && !alreadyChargedForThisEdit) {
-      const sum = (moneys: { amount: string }[]) =>
-        moneys.reduce((total, m) => total + Number(m.amount), 0);
-
-      const addedShopMoney = creditableAdded.map(
-        (i) => i.discountedTotalSet.shopMoney,
-      );
-      const addedPresentmentMoney = creditableAdded.map(
-        (i) => i.discountedTotalSet.presentmentMoney,
-      );
-      const removedShopMoney = removedItems.map(
-        (i) => i.originalTotalSet.shopMoney,
-      );
-      const removedPresentmentMoney = removedItems.map(
-        (i) => i.originalTotalSet.presentmentMoney,
+    const netShopAmount =
+      creditableAdded.reduce(
+        (sum, i) =>
+          sum + deltaAmount(i, addedDeltaByGID.get(i.id)!, "discounted"),
+        0,
+      ) -
+      removedItems.reduce(
+        (sum, i) =>
+          sum + deltaAmount(i, removedDeltaByGID.get(i.id)!, "original"),
+        0,
       );
 
-      const netShopAmount = sum(addedShopMoney) - sum(removedShopMoney);
-      const netPresentmentAmount =
-        sum(addedPresentmentMoney) - sum(removedPresentmentMoney);
-      const shopCurrencyCode =
-        addedShopMoney[0]?.currencyCode ?? removedShopMoney[0]?.currencyCode;
-      const presentmentCurrencyCode =
-        addedPresentmentMoney[0]?.currencyCode ??
-        removedPresentmentMoney[0]?.currencyCode;
+    const netPresentmentAmount =
+      creditableAdded.reduce(
+        (sum, i) =>
+          sum +
+          deltaAmount(
+            i,
+            addedDeltaByGID.get(i.id)!,
+            "discounted",
+            "presentmentMoney",
+          ),
+        0,
+      ) -
+      removedItems.reduce(
+        (sum, i) =>
+          sum +
+          deltaAmount(
+            i,
+            removedDeltaByGID.get(i.id)!,
+            "original",
+            "presentmentMoney",
+          ),
+        0,
+      );
 
-      if (netShopAmount > 0 && shopCurrencyCode && presentmentCurrencyCode) {
-        const shopRecord = await prisma.shop.findUnique({
-          where: { domain: shop },
-          select: { trialEndsAt: true },
-        });
+    const shopCurrencyCode =
+      creditableAdded[0]?.discountedTotalSet?.shopMoney?.currencyCode ??
+      removedItems[0]?.originalTotalSet?.shopMoney?.currencyCode;
+    const presentmentCurrencyCode =
+      creditableAdded[0]?.discountedTotalSet?.presentmentMoney?.currencyCode ??
+      removedItems[0]?.originalTotalSet?.presentmentMoney?.currencyCode;
 
-        if (isWithinTrial(shopRecord?.trialEndsAt ?? null)) {
-          log(
-            ctx,
-            "Shop is within free trial window, skipping upsell usage charge",
-            {
-              shop,
-              orderID,
-              editID,
-              trialEndsAt: shopRecord?.trialEndsAt,
-            },
-          );
-        } else {
-          const context = { shop, accessToken: session.accessToken! };
-          const [resolveResponse] = await resolveAll([
-            resolveUsageLineItem(context),
+    if (
+      creditDelta > 0 &&
+      netShopAmount > 0 &&
+      shopCurrencyCode &&
+      presentmentCurrencyCode &&
+      !alreadyChargedForThisEdit
+    ) {
+      const shopRecord = await prisma.shop.findUnique({
+        where: { domain: shop },
+        select: { trialEndsAt: true },
+      });
+
+      if (isWithinTrial(shopRecord?.trialEndsAt ?? null)) {
+        log(
+          ctx,
+          "Shop is within free trial window, skipping upsell usage charge",
+          { shop, orderID, editID, trialEndsAt: shopRecord?.trialEndsAt },
+        );
+      } else {
+        const context = { shop, accessToken: session.accessToken! };
+        const [resolveResponse] = await resolveAll([
+          resolveUsageLineItem(context),
+        ]);
+
+        const usageLineItem = resolveResponse.error
+          ? null
+          : resolveResponse.data;
+        let chargeID: string | undefined;
+        let chargeAmountUSD: number | undefined;
+
+        if (usageLineItem) {
+          // Shop is still on the legacy Billing API subscription.
+          const [chargeResponse] = await resolveAll([
+            appUsageRecordCreate(
+              context,
+              {
+                id: usageLineItem.id,
+                currencyCode:
+                  usageLineItem.plan.pricingDetails.cappedAmount.currencyCode,
+              },
+              {
+                shopMoney: {
+                  amount: netShopAmount.toFixed(2),
+                  currencyCode: shopCurrencyCode,
+                },
+                presentmentMoney: {
+                  amount: netPresentmentAmount.toFixed(2),
+                  currencyCode: presentmentCurrencyCode,
+                },
+              },
+              `[Order #${orderID} edit ${editID}] Upsell credit fee - 1.9% of ${netShopAmount.toFixed(2)} ${shopCurrencyCode}`,
+            ),
           ]);
 
-          const usageLineItem = resolveResponse.error
-            ? null
-            : resolveResponse.data;
-          let chargeID: string | undefined;
-          let chargeAmountUSD: number | undefined;
-
-          if (usageLineItem) {
-            // Shop is still on the legacy Billing API subscription.
-            const [chargeResponse] = await resolveAll([
-              appUsageRecordCreate(
-                context,
-                {
-                  id: usageLineItem.id,
-                  currencyCode:
-                    usageLineItem.plan.pricingDetails.cappedAmount.currencyCode,
-                },
-                {
-                  shopMoney: {
-                    amount: netShopAmount.toFixed(2),
-                    currencyCode: shopCurrencyCode,
-                  },
-                  presentmentMoney: {
-                    amount: netPresentmentAmount.toFixed(2),
-                    currencyCode: presentmentCurrencyCode,
-                  },
-                },
-                `[Order #${orderID} edit ${editID}] Upsell credit fee - 1.9% of ${netShopAmount.toFixed(2)} ${shopCurrencyCode}`,
-              ),
-            ]);
-
-            if (chargeResponse.error) {
-              // Nothing persisted yet — safe for BullMQ to retry the whole job.
-              throw new Error(
-                `Upsell usage charge failed: ${chargeResponse.error}`,
-              );
-            }
-            chargeID = chargeResponse.data;
+          if (chargeResponse.error) {
+            // Nothing persisted yet — safe for BullMQ to retry the whole job.
+            throw new Error(
+              `Upsell usage charge failed: ${chargeResponse.error}`,
+            );
+          }
+          chargeID = chargeResponse.data;
+        } else {
+          // No legacy subscription — shop should be on Shopify App Pricing instead.
+          const hasAppPricingSubscription = await checkActiveSubscription(
+            shop,
+            session.accessToken!,
+          );
+          if (!hasAppPricingSubscription) {
+            error(
+              ctx,
+              "No active usage subscription at upsell-charge time (neither legacy nor App Pricing)",
+              { shop, orderID, editID },
+            );
           } else {
-            // No legacy subscription — shop should be on Shopify App Pricing instead.
-            const hasAppPricingSubscription =
-              await checkActiveSubscription(shop, session.accessToken!);
-            if (!hasAppPricingSubscription) {
-              error(
+            const isInTrial = !(await hasActiveBillingCycle(
+              shop,
+              session.accessToken!,
+            ));
+
+            if (isInTrial) {
+              log(
                 ctx,
-                "No active usage subscription at upsell-charge time (neither legacy nor App Pricing)",
-                {
-                  shop,
-                  orderID,
-                  editID,
-                },
+                "Shop is within App Pricing trial (no active billing cycle), skipping upsell usage charge",
+                { shop, orderID, editID },
               );
             } else {
               try {
@@ -377,31 +452,102 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
               }
             }
           }
+        }
 
-          if (chargeID) {
-            updatedEditCharges = [
-              ...existingEditCharges,
-              {
-                editID,
-                shopifyChargeId: chargeID,
-                ...(chargeAmountUSD !== undefined
-                  ? { amountUSD: chargeAmountUSD }
-                  : {}),
-              },
-            ];
-            log(ctx, "Upsell usage charge created", {
-              shop,
-              orderID,
+        if (chargeID) {
+          updatedEditCharges = [
+            ...existingEditCharges,
+            {
               editID,
               shopifyChargeId: chargeID,
-              netShopAmount,
-              billedAmountUSD: chargeAmountUSD,
-            });
-          }
+              ...(chargeAmountUSD !== undefined
+                ? { amountUSD: chargeAmountUSD }
+                : {}),
+            },
+          ];
+          log(ctx, "Upsell usage charge created", {
+            shop,
+            orderID,
+            editID,
+            shopifyChargeId: chargeID,
+            netShopAmount,
+            billedAmountUSD: chargeAmountUSD,
+          });
         }
       }
-    } else if (alreadyChargedForThisEdit) {
-      log(ctx, "Upsell already charged for this edit, skipping charge", {
+    } else if (
+      creditDelta < 0 &&
+      netShopAmount < 0 &&
+      shopCurrencyCode &&
+      !alreadyCreditedForThisEdit
+    ) {
+      // This edit net-removed more value than it added — credit back the
+      // usage fee for the removed portion, same way a refund does.
+      const removedAmount = Math.abs(netShopAmount);
+      const context = { shop, accessToken: session.accessToken! };
+
+      const [resolveResponse] = await resolveAll([
+        resolveUsageLineItem(context),
+      ]);
+      let creditCurrencyCode = resolveResponse.data
+        ? resolveResponse.data.plan.pricingDetails.cappedAmount.currencyCode
+        : null;
+
+      if (!creditCurrencyCode) {
+        const hasAppPricingSubscription = await checkActiveSubscription(
+          shop,
+          session.accessToken!,
+        );
+        if (hasAppPricingSubscription) creditCurrencyCode = "USD";
+      }
+
+      if (!creditCurrencyCode) {
+        log(
+          ctx,
+          "Could not resolve usage line item / currency (neither legacy nor App Pricing) — edit credit skipped",
+          { shop, orderID, editID },
+        );
+      } else {
+        try {
+          let creditAmount = removedAmount * USAGE_FEE_RATE;
+          if (creditCurrencyCode !== shopCurrencyCode) {
+            creditAmount = await convertCurrency(
+              creditAmount,
+              shopCurrencyCode,
+              creditCurrencyCode,
+            );
+          }
+
+          await appCreditCreate(
+            context,
+            `[Order #${orderID} edit ${editID}] Upsell removal credit - 1.9% of ${removedAmount.toFixed(2)} ${shopCurrencyCode}`,
+            creditAmount,
+            creditCurrencyCode,
+          );
+
+          updatedEditCredits = [
+            ...existingEditCredits,
+            { editID, amount: creditAmount, currencyCode: creditCurrencyCode },
+          ];
+
+          log(ctx, "Upsell removal credit issued", {
+            shop,
+            orderID,
+            editID,
+            creditAmount,
+            currencyCode: creditCurrencyCode,
+          });
+        } catch (creditErr) {
+          error(ctx, "Failed to issue upsell removal credit", {
+            shop,
+            orderID,
+            editID,
+            error: creditErr,
+          });
+        }
+      }
+    } else if (alreadyChargedForThisEdit || alreadyCreditedForThisEdit) {
+      log(ctx, "Upsell already charged/credited for this edit, skipping", {
         shop,
         orderID,
         editID,
@@ -424,9 +570,10 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
           originalCredit: updatedOriginalCredit,
           remainingCredit: freshRemainingCredit,
           editUsageCharges: updatedEditCharges,
+          editUsageCredits: updatedEditCredits,
           pendingEditId: null,
           ...(updatedScopedLineItems !== undefined
-            ? { scopedLineItems: updatedScopedLineItems as any }
+            ? { scopedLineItems: updatedScopedLineItems as unknown as Prisma.InputJsonValue }
             : {}),
         },
       });
