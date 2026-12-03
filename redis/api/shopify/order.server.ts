@@ -339,7 +339,7 @@ const updateOrderStatus = async (
       idempotencyKey: string;
       amount: number;
       currencyCode: string; // the currency `amount` is expressed in right now
-      scopedBasisDelta?: number; // SPECIFIC scope only: raw scoped-dollar amount this credit covers, to add to scopedRefundCreditedBasis once the credit actually succeeds
+      scopedBasisDelta?: number; // raw product-refund-dollar amount this credit covers (either scope), to add to scopedRefundCreditedBasis once the credit actually succeeds
     } | null = null;
 
     if (status === OrderStatus.Cancelled) {
@@ -456,6 +456,7 @@ const updateOrderStatus = async (
           refundAmount,
           spentAmount,
           refundedLineItems,
+          refundedProductAmount,
           refunds,
           currencyCode,
         } = responseOrder as IOrder;
@@ -498,19 +499,24 @@ const updateOrderStatus = async (
         } else if (matchedRefund && hasAnyChargeOnOrder) {
           let creditBasisAmount = 0;
 
+          // Shared by both branches below: how much product-refund basis
+          // has already been turned into app credit for this order so far
+          // (across every prior refund), so we only ever credit the delta.
+          const alreadyCreditedBasis = result.scopedRefundCreditedBasis ?? 0;
+
           if (isScoped) {
            // Don't rely on matchedRefund's own refundLineItems alone —
            // Shopify can split one user-facing refund into two Refund
-           // objects: removing a line item via an order edit creates a 
-           // zero-money Refund carrying the itemized line-item link, 
-           // while the actual payment refund that follows carries the 
-           // money but no items of its own. Matching only the money-bearing 
-           // refund's own refundLineItems misses the item link entirely. 
-           // Instead, recompute the total scoped amount refunded across 
+           // objects: removing a line item via an order edit creates a
+           // zero-money Refund carrying the itemized line-item link,
+           // while the actual payment refund that follows carries the
+           // money but no items of its own. Matching only the money-bearing
+           // refund's own refundLineItems misses the item link entirely.
+           // Instead, recompute the total scoped amount refunded across
            // the WHOLE order to date — the same aggregate `refundedLineItems`
-           // the game-credit recompute below already uses successfully — 
+           // the game-credit recompute below already uses successfully —
            // and credit only the delta against what's already been turned into
-           // app credit so far. A genuinely flat, never-itemized-anywhere 
+           // app credit so far. A genuinely flat, never-itemized-anywhere
            // refund still correctly contributes nothing, since it never appears
            // in `refundedLineItems` under any refund object.
            const scopedLineItemIDs = new Set(
@@ -523,21 +529,24 @@ const updateOrderStatus = async (
                  : sum,
              0,
            );
-           const alreadyCreditedScopedBasis =
-             result.scopedRefundCreditedBasis ?? 0;
            creditBasisAmount = Math.max(
-             scopedRefundedToDate - alreadyCreditedScopedBasis,
+             scopedRefundedToDate - alreadyCreditedBasis,
              0,
            );
-          } else if (matchedRefund.merchandiseAmount > 0) {
-            // ALL scope (or legacy, unscoped) — itemized refund, use its
-            // merchandise amount directly, same as before.
-            creditBasisAmount = matchedRefund.merchandiseAmount;
           } else {
-            // ALL scope, flat amount-based refund (no itemization) — fall
-            // back to the refund's own order adjustments, which already
-            // exclude shipping and tax, instead of skipping entirely.
-            creditBasisAmount = matchedRefund.orderAdjustmentAmount ?? 0;
+            // ALL scope (or legacy, unscoped) — same split-refund-object
+            // problem as SPECIFIC scope: an order-edit removal can put the
+            // itemized amount on a zero-money sibling Refund object instead
+            // of this matched one, so merchandiseAmount/orderAdjustmentAmount
+            // on matchedRefund alone can read $0 even though the order has
+            // genuinely had product value refunded. Use refundedProductAmount
+            // instead — already aggregated across every refund on the order,
+            // shipping/tax excluded — minus what's already been credited,
+            // same pattern as the SPECIFIC-scope branch above.
+            creditBasisAmount = Math.max(
+              refundedProductAmount - alreadyCreditedBasis,
+              0,
+            );
           }
 
           if (creditBasisAmount > 0) {
@@ -545,12 +554,12 @@ const updateOrderStatus = async (
               idempotencyKey: refundID!,
               amount: creditBasisAmount * USAGE_FEE_RATE,
               currencyCode,
-              ...(isScoped ? { scopedBasisDelta: creditBasisAmount } : {}),
+              scopedBasisDelta: creditBasisAmount,
             };
           } else {
             log(
               ctx,
-              "No creditable merchandise amount for this refund (unscoped items, trial period, or no charge basis found) — skipping credit issuance",
+              "No creditable refund amount for this order (trial period, nothing refunded yet, or already fully credited) — skipping credit issuance",
               { shop: context.shop, orderID, refundID, isScoped },
             );
           }
