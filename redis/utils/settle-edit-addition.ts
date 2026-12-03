@@ -1,11 +1,13 @@
 import { log } from "app/utils/logger";
 import { IOrderLineItem, IScopedResource } from "app/definitions/types";
 import {
+  computeScopedRefund,
   getScopedLineItems,
   IScopedLineItemSnapshot,
 } from "redis/utils/scoped-credit";
 import { PendingEditAddition } from "redis/types";
 import { chargeUsageFee } from "./charge-usage-fee";
+import { getOrderByID } from "redis/api";
 
 interface SettlePendingAdditionsParams {
   shop: string;
@@ -88,6 +90,22 @@ export async function settlePendingAdditionsForEdit(
   }
   const updatedScopedLineItems = Array.from(scopedByLineItem.values());
 
+  // Refunds don't shrink this snapshot — they're tracked separately via
+  // Shopify's own refund data, fetched fresh here since neither caller has
+  // it. Needed only for remainingCredit below (the customer's actual
+  // playable balance) — originalCredit stays gross/refund-unaware, since
+  // it feeds the "Total Game Credits Issued" dashboard metric in
+  // analytics.server.ts, which should never shrink after a refund.
+  const orderForRefunds = await getOrderByID(
+    { shop, accessToken },
+    Number(orderID),
+  );
+  if (!orderForRefunds) {
+    log(ctx, "Could not fetch order for refund-aware credit recompute, proceeding as if no refunds exist", {
+      shop, orderID, editID,
+    });
+  }
+
   // Charge 1.9% of the SCOPED portion only — same basis as the credit —
   // not every added item regardless of scope.
   const scopedShopAmount = newScopedEntries.reduce(
@@ -157,16 +175,22 @@ export async function settlePendingAdditionsForEdit(
   const newCreditTotal = Math.floor(combinedAmount / campaign.creditPerAmount);
   const creditDelta = newCreditTotal - originalCredit;
   const updatedOriginalCredit = Math.max(originalCredit + creditDelta, 0);
-  const updatedRemainingCredit = Math.max(
-    updatedOriginalCredit - creditUsage,
-    0,
+  // Without this, remainingCredit would be recomputed from the gross
+  // (pre-refund) combinedAmount above — silently restoring credit for
+  // merchandise that was already refunded earlier on this order.
+  const refundAware = computeScopedRefund(
+    updatedScopedLineItems,
+    orderForRefunds?.refundedLineItems ?? [],
+    campaign.creditPerAmount,
+    creditUsage,
   );
+  const updatedRemainingCredit = refundAware.remainingCredit;
 
   log(ctx, "Settled pending additions for edit", {
     shop,
     orderID,
     editID,
-    combinedAmount,
+    remainingScopedAmount: refundAware.remainingScopedAmount,
     updatedOriginalCredit,
     updatedRemainingCredit,
   });
