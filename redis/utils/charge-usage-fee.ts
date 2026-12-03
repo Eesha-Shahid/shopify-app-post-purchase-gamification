@@ -117,9 +117,16 @@ export async function chargeUsageFee(
       shopAmount,
       shopCurrencyCode,
     );
+    const chargeAmountUSD = result.usdAmount * USAGE_FEE_RATE;
+    log(ctx, "reportUsageEvent succeeded", {
+      shop, orderID, editID,
+      idempotencyKey: result.idempotencyKey,
+      reportedValueUSD: result.usdAmount,
+      billedAmountUSD: chargeAmountUSD,
+    });
     return {
       chargeID: result.idempotencyKey,
-      chargeAmountUSD: result.usdAmount * USAGE_FEE_RATE,
+      chargeAmountUSD,
     };
   } catch (reportErr) {
     throw new Error(

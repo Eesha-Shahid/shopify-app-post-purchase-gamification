@@ -121,6 +121,29 @@ const getOrderByID = async (
       0,
     );
 
+  const getRefundLineItems = (refund: IShopifyRefund) =>
+    (refund.refundLineItems?.edges ?? []).map(
+      (edge: {
+        node: { lineItem: { id: string }; subtotalSet: IShopifyPriceSet };
+      }) => ({
+        lineItemID: edge.node.lineItem.id,
+        refundedAmount: Number(edge.node.subtotalSet.shopMoney.amount),
+      }),
+    );
+
+  // The merchant-typed "Refund amount" field (not tied to any line item or
+  // shipping) shows up as its own OrderAdjustment, with amountSet already
+  // excluding both shipping (tracked separately via refundShippingLines)
+  // and tax (tracked separately via taxAmountSet on the adjustment) — the
+  // one reliable way to credit back a non-itemized refund without
+  // accidentally including shipping/tax.
+  const getOrderAdjustmentAmount = (refund: IShopifyRefund) =>
+    (refund.orderAdjustments?.edges ?? []).reduce(
+      (sum: number, edge: { node: { amountSet: IShopifyPriceSet } }) =>
+        sum + Number(edge.node.amountSet?.shopMoney?.amount ?? 0),
+      0,
+    );
+
   // Metric: Product-only refund total
   // Usage: For ALL scope, regardless of whether the refund was itemized
   // or entered as a flat amount, since we need to know how much refund
@@ -155,6 +178,8 @@ const getOrderByID = async (
       id: r.id,
       amount: parseFloat(r.totalRefundedSet?.shopMoney?.amount ?? "0"),
       merchandiseAmount: getMerchandiseAmount(r),
+      refundLineItems: getRefundLineItems(r),
+      orderAdjustmentAmount: getOrderAdjustmentAmount(r),
     })),
     note: order.note,
     lineItems,
@@ -451,30 +476,6 @@ const updateOrderStatus = async (
             }>) ?? []
           ).length > 0;
 
-        if (refundID && !matchedRefund) {
-          log(
-            ctx,
-            "Refund ID from webhook not found in order's refunds list, skipping credit issuance",
-            { shop: context.shop, orderID, refundID },
-          );
-        } else if (
-          matchedRefund &&
-          matchedRefund.merchandiseAmount > 0 &&
-          hasAnyChargeOnOrder
-        ) {
-          creditIntent = {
-            idempotencyKey: refundID!,
-            amount: matchedRefund.merchandiseAmount * USAGE_FEE_RATE,
-            currencyCode,
-          };
-        } else if (matchedRefund && matchedRefund.merchandiseAmount > 0) {
-          log(
-            ctx,
-            "Refund matched but order was never actually charged (e.g. trial period) — skipping credit issuance",
-            { shop: context.shop, orderID, refundID },
-          );
-        }
-
         // SPECIFIC scope with a scopedLineItems snapshot present means this
         // order's credit was originally computed per-product, so refunds
         // must also be matched per-product.
@@ -482,6 +483,63 @@ const updateOrderStatus = async (
         // Everything else (ALL scope, or a legacy pre-scoping order with no
         // snapshot) uses order totals.
         const isScoped = campaign.scopeType === "SPECIFIC" && !!scopedLineItems;
+
+        const scopedSnapshot = isScoped
+          ? (scopedLineItems as unknown as IScopedLineItemSnapshot[])
+          : [];
+
+        if (refundID && !matchedRefund) {
+          log(
+            ctx,
+            "Refund ID from webhook not found in order's refunds list, skipping credit issuance",
+            { shop: context.shop, orderID, refundID },
+          );
+        } else if (matchedRefund && hasAnyChargeOnOrder) {
+          let creditBasisAmount = 0;
+
+          if (isScoped) {
+            // Only credit back the portion of THIS refund that actually
+            // falls within the campaign's scope — never the refund's full
+            // merchandise amount, which may include unscoped products.
+            // A flat amount-based refund has no refundLineItems at all, so
+            // this naturally comes out to 0 — we deliberately do nothing in
+            // that case on a scoped campaign, since there's no way to know
+            // which product the money was meant to come off of.
+            const scopedLineItemIDs = new Set(
+              scopedSnapshot.map((i) => i.lineItemID),
+            );
+            creditBasisAmount = (matchedRefund.refundLineItems ?? []).reduce(
+              (sum, item) =>
+                scopedLineItemIDs.has(item.lineItemID)
+                  ? sum + item.refundedAmount
+                  : sum,
+              0,
+            );
+          } else if (matchedRefund.merchandiseAmount > 0) {
+            // ALL scope (or legacy, unscoped) — itemized refund, use its
+            // merchandise amount directly, same as before.
+            creditBasisAmount = matchedRefund.merchandiseAmount;
+          } else {
+            // ALL scope, flat amount-based refund (no itemization) — fall
+            // back to the refund's own order adjustments, which already
+            // exclude shipping and tax, instead of skipping entirely.
+            creditBasisAmount = matchedRefund.orderAdjustmentAmount ?? 0;
+          }
+
+          if (creditBasisAmount > 0) {
+            creditIntent = {
+              idempotencyKey: refundID!,
+              amount: creditBasisAmount * USAGE_FEE_RATE,
+              currencyCode,
+            };
+          } else {
+            log(
+              ctx,
+              "No creditable merchandise amount for this refund (unscoped items, trial period, or no charge basis found) — skipping credit issuance",
+              { shop: context.shop, orderID, refundID, isScoped },
+            );
+          }
+        }
 
         log(ctx, "Fetched order from Shopify for refund recompute", {
           shop: context.shop,
@@ -492,9 +550,6 @@ const updateOrderStatus = async (
         });
 
         if (isScoped) {
-          const scopedSnapshot =
-            scopedLineItems as unknown as IScopedLineItemSnapshot[];
-
           if (scopedSnapshot.length === 0) {
             // Nothing was ever scoped-in for this order
             remainingCredit = 0;

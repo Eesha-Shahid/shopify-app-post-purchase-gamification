@@ -54,6 +54,13 @@ export const GET_ORDER = `
             }
           }
         }
+        orderAdjustments(first: 50) {
+          edges {
+            node {
+              amountSet { shopMoney { amount } }
+            }
+          }
+        }
       }
     }
   }
