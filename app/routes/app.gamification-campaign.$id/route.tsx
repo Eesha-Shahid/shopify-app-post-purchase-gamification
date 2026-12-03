@@ -2,8 +2,17 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { IRootData } from "../app";
 import { HttpError, parseError } from "app/utils/error";
 import { authenticate } from "app/shopify.server";
-import { ButtonVariant, PageSize, PlanType, ToneValue } from "app/constants/enums";
-import { CampaignErrorState, GamificationCampaignForm, PageLayout, Typography } from "app/components";
+import {
+  ButtonVariant,
+  PageSize,
+  ToneValue,
+} from "app/constants/enums";
+import {
+  CampaignErrorState,
+  GamificationCampaignForm,
+  PageLayout,
+  Typography,
+} from "app/components";
 import { JAPANESE_FONTS, STANDARD_FONTS } from "app/constants/fonts";
 
 import {
@@ -14,10 +23,14 @@ import {
   deleteGamificationCampaign,
   updateGamificationCampaign,
   getGamificationCampaignById,
-  isDevelopmentStore,
 } from "app/api";
 
-import { capitalize, resolveAll, prepareFailedResponse, replaceFilesForCompare } from "app/utils";
+import {
+  capitalize,
+  resolveAll,
+  prepareFailedResponse,
+  replaceFilesForCompare,
+} from "app/utils";
 
 import {
   getShopLocalDateTimeStrings,
@@ -84,15 +97,15 @@ import { previewGenerationQueue } from "redis/queue";
 import { log } from "app/utils/logger";
 import { SUPPORTED_PREVIEW_GAME_TYPES } from "app/constants";
 import { BOOK_CALL_URL, SETUP_GUIDE_URL } from "app/constants/onboarding";
-import prisma from "app/db.server";
-import { getRemainingTrialDays } from "app/utils/trial.server";
+import { redirectToPricingPlans } from "app/utils/billing.server";
+import { checkActiveSubscription } from "redis/api/shopify/billing.server";
 
 export const loader: LoaderFunction = async ({
   params,
   request,
 }: LoaderFunctionArgs) => {
   try {
-    const { admin, billing, session } = await authenticate.admin(request);
+    const { admin, redirect, session } = await authenticate.admin(request);
 
     const { id } = params;
     const numericId = Number(id);
@@ -101,28 +114,10 @@ export const loader: LoaderFunction = async ({
       throw new HttpError("Missing or Invalid Campaign ID", 400);
     }
 
-    const isTest = await isDevelopmentStore(admin);
-    const { hasActivePayment } = await billing.check({
-      plans: [PlanType.UsagePlan],
-      isTest,
-    });
+    const hasActiveSubscription = await checkActiveSubscription(session.shop, session.accessToken!);
 
-    if (!hasActivePayment) {
-      const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
-      const shop = session.shop.replace(".myshopify.com", "");
-
-      const shopRecord = await prisma.shop.findUnique({
-        where: { domain: session.shop },
-        select: { trialEndsAt: true },
-      });
-      const trialDays = getRemainingTrialDays(shopRecord?.trialEndsAt ?? null);
-
-      return await billing.request({
-        plan: PlanType.UsagePlan,
-        isTest,
-        trialDays,
-        returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/gamification-campaign/${id}`,
-      });
+    if (!hasActiveSubscription) {
+      return redirectToPricingPlans(session.shop, redirect);
     }
 
     const [shop] = await resolveAll([getShopDetails(admin)]);
@@ -144,8 +139,8 @@ export const loader: LoaderFunction = async ({
     const campaignData = campaign.data;
     if (!campaignData) throw new Error("Campaign not found");
     const startZoned = fromUTCToZoned(
-      campaignData.start as unknown as string, 
-      ianaTimezone
+      campaignData.start as unknown as string,
+      ianaTimezone,
     );
     const endZoned = fromUTCToZoned(
       campaignData.end as unknown as string,
@@ -154,9 +149,9 @@ export const loader: LoaderFunction = async ({
 
     const availableFonts = Array.from(
       new Set([
-        ...STANDARD_FONTS, 
+        ...STANDARD_FONTS,
         ...JAPANESE_FONTS,
-        ...(shopFonts.data ?? [])
+        ...(shopFonts.data ?? []),
       ]),
     );
 
@@ -189,33 +184,24 @@ export const action: ActionFunction = async ({
   const { id } = params;
   const numericId = Number(id);
 
-  const { admin, billing, session, redirect } = await authenticate.admin(request);
+  const { admin, session, redirect } =
+    await authenticate.admin(request);
 
   const formData = await request.formData();
   const formAction = formData.get("formAction");
 
   if (formAction === "billing") {
-    const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
-    const shop = session.shop.replace(".myshopify.com", "");
-    const isTest = await isDevelopmentStore(admin);
-
-    const shopRecord = await prisma.shop.findUnique({
-      where: { domain: session.shop },
-      select: { trialEndsAt: true },
-    });
-    const trialDays = getRemainingTrialDays(shopRecord?.trialEndsAt ?? null);
-    
-    return await billing.request({
-      plan: PlanType.UsagePlan,
-      isTest,
-      trialDays,
-      returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/gamification-campaign/${id}`,
-    });
+    return redirectToPricingPlans(session.shop, redirect);
   }
 
   const campaign: Record<string, unknown> = {};
   for (const [key, value] of formData.entries()) {
-    if (key === "prizes" || key === "gameVisuals" || key === "scopedResources" || key === "scopeType") {
+    if (
+      key === "prizes" ||
+      key === "gameVisuals" ||
+      key === "scopedResources" ||
+      key === "scopeType"
+    ) {
       campaign[key] = JSON.parse(value as string);
     } else if (["id", "status", "gameType", "creditPerAmount"].includes(key)) {
       campaign[key] = Number(value);
@@ -230,12 +216,16 @@ export const action: ActionFunction = async ({
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { startDate, endDate, startTime, endTime, setEndDate, createdAt, formAction: _formAction,
-    ianaTimezone, gameVisuals,
+    ianaTimezone,
+    gameVisuals,
     ...rest
   } = campaign as typeof campaign & {
     gameVisuals: Omit<
       IGameVisuals,
-      "backgroundImage" | "backgroundImageMobile" | "giftBoxClosedImage" | "giftBoxOpenImage"
+      | "backgroundImage"
+      | "backgroundImageMobile"
+      | "giftBoxClosedImage"
+      | "giftBoxOpenImage"
     >;
   };
 
@@ -306,7 +296,9 @@ export const action: ActionFunction = async ({
             ).map(
               (
                 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                { winningProbability, campaignID, ...prize }: IPrize & { campaignID: number },
+                { winningProbability, campaignID,
+                  ...prize
+                }: IPrize & { campaignID: number },
                 index: number,
               ) => ({
                 ...prize,
@@ -340,11 +332,15 @@ export const action: ActionFunction = async ({
 
         const shouldRegeneratePreview =
           resolvedGameVisuals.gameVisualsEnabled &&
-          campaign.gameType as number in SUPPORTED_PREVIEW_GAME_TYPES && 
+          (campaign.gameType as number) in SUPPORTED_PREVIEW_GAME_TYPES &&
           campaign.status === 1 &&
           updateResponse.data?.visualsRelevantToPreviewChanged;
 
-        log(ctx, `Checking if preview generation is needed for campaign ${numericId}`, { gameVisualsEnabled: resolvedGameVisuals.gameVisualsEnabled });
+        log(
+          ctx,
+          `Checking if preview generation is needed for campaign ${numericId}`,
+          { gameVisualsEnabled: resolvedGameVisuals.gameVisualsEnabled },
+        );
         if (shouldRegeneratePreview) {
           log(ctx, `Enqueuing preview generation for campaign ${numericId}`);
           await previewGenerationQueue.add(
@@ -358,7 +354,7 @@ export const action: ActionFunction = async ({
           );
           log(ctx, `Enqueued preview generation for campaign ${numericId}`);
         }
-        
+
         return {
           success: true,
           message: updateResponse?.message,
@@ -453,7 +449,8 @@ export default function GamificationCampaign() {
               playAgainTextColor: playAgainTextColor ?? null,
               playAgainButtonColorEnabled: playAgainButtonColorEnabled ?? false,
               playAgainButtonColor: playAgainButtonColor ?? null,
-              playAgainButtonBorderColorEnabled: playAgainButtonBorderColorEnabled ?? false,
+              playAgainButtonBorderColorEnabled:
+                playAgainButtonBorderColorEnabled ?? false,
               playAgainButtonBorderColor: playAgainButtonBorderColor ?? null,
             },
           } as GamificationCampaignFormState)
@@ -532,7 +529,12 @@ export default function GamificationCampaign() {
     for (const [key, value] of Object.entries(
       editedData as GamificationCampaignFormState,
     )) {
-      if (key === "gameVisuals" || key === "scopedResources" || key === "scopeType") continue; // handled separately below
+      if (
+        key === "gameVisuals" ||
+        key === "scopedResources" ||
+        key === "scopeType"
+      )
+        continue; // handled separately below
       if (value instanceof File) {
         formData.append(
           key,
@@ -554,8 +556,14 @@ export default function GamificationCampaign() {
       ...gameVisualsRest
     } = editedData!.gameVisuals;
     formData.append("gameVisuals", JSON.stringify(gameVisualsRest));
-    formData.append("scopedResources", JSON.stringify(editedData!.scopedResources ?? []));
-    formData.append("scopeType", JSON.stringify(editedData!.scopeType ?? "ALL"));
+    formData.append(
+      "scopedResources",
+      JSON.stringify(editedData!.scopedResources ?? []),
+    );
+    formData.append(
+      "scopeType",
+      JSON.stringify(editedData!.scopeType ?? "ALL"),
+    );
 
     const appendVisualImage = (fieldKey: string, image: CustomFile | null) => {
       if (!image || !image.url) return; // removed/never set -> absent, resolves to null server-side
@@ -663,7 +671,14 @@ export default function GamificationCampaign() {
     <s-page inlineSize={PageSize.Large}>
       <s-section padding="base">
         <s-box paddingBlock="large-200">
-          <s-stack direction="block" alignItems="center" alignContent="center" justifyContent="center" gap="small" blockSize="100%">
+          <s-stack
+            direction="block"
+            alignItems="center"
+            alignContent="center"
+            justifyContent="center"
+            gap="small"
+            blockSize="100%"
+          >
             <s-box maxInlineSize="200px" maxBlockSize="200px" overflow="hidden">
               <s-image
                 alt="Access denied icon"
@@ -676,15 +691,24 @@ export default function GamificationCampaign() {
             <Typography type="heading" text="Access Restricted" size="base" />
             <s-stack direction="block" alignItems="center" rowGap="small">
               <s-text>
-                This page is inaccessible because your account does not have an active subscription.
+                This page is inaccessible because your account does not have an
+                active subscription.
               </s-text>
               {!isClient ? (
-                <s-button variant={ButtonVariant.Primary} disabled>Loading…</s-button>
+                <s-button variant={ButtonVariant.Primary} disabled>
+                  Loading…
+                </s-button>
               ) : (
-                <fetcher.Form method="post"> 
+                <fetcher.Form method="post">
                   <input type="hidden" name="formAction" value="billing" />
-                  <s-button variant={ButtonVariant.Primary} type="submit" disabled={isLoading}>
-                    {isLoading ? "Redirecting to billing..." : "Purchase a subscription"}
+                  <s-button
+                    variant={ButtonVariant.Primary}
+                    type="submit"
+                    disabled={isLoading}
+                  >
+                    {isLoading
+                      ? "Redirecting to billing..."
+                      : "Purchase a subscription"}
                   </s-button>
                 </fetcher.Form>
               )}
@@ -702,7 +726,11 @@ export default function GamificationCampaign() {
   if (loadError || !campaign) {
     return (
       <CampaignErrorState
-        heading={!campaign && !loadError ? "Campaign not found" : "Couldn't load this campaign"}
+        heading={
+          !campaign && !loadError
+            ? "Campaign not found"
+            : "Couldn't load this campaign"
+        }
         message={
           loadError ??
           "This campaign may have been deleted or doesn't exist. Go back to your campaign list to continue."
@@ -723,15 +751,25 @@ export default function GamificationCampaign() {
     >
       <s-text color="subdued">
         Need help creating your Spend &amp; Win campaign?{" "}
-        <s-link href={SETUP_GUIDE_URL} target="_blank">
+        <a
+          href={SETUP_GUIDE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ color: "#2F6CFF" }}
+        >
           View Setup Guide ↗
-        </s-link>
+        </a>
         {" | "}
-        <s-link href={BOOK_CALL_URL} target="_blank">
+        <a
+          href={BOOK_CALL_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ color: "#2F6CFF" }}
+        >
           Book a Free Setup Call ↗
-        </s-link>
+        </a>
       </s-text>
-      
+
       <GamificationCampaignForm
         data={editedData ?? []}
         setData={
@@ -814,10 +852,20 @@ export function ErrorBoundary() {
   const navigate = useNavigate();
   const revalidator = useRevalidator();
   const error = useRouteError();
+
+  // This route defines its own boundary, so it intercepts
+  // the bounce before it ever reaches the parent's fix. Must be checked
+  // here before any hooks below, so the script actually executes
+  // instead of getting swallowed as plain error text.
+  if (isRouteErrorResponse(error) && error.status === 200) {
+    return boundary.error(error);
+  }
+
   console.error("GamificationCampaign route error:", error);
 
   const isNotFound =
-    isRouteErrorResponse(error) && (error.status === 404 || error.status === 400);
+    isRouteErrorResponse(error) &&
+    (error.status === 404 || error.status === 400);
 
   return (
     <CampaignErrorState

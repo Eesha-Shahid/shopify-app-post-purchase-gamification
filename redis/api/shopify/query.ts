@@ -54,6 +54,13 @@ export const GET_ORDER = `
             }
           }
         }
+        orderAdjustments(first: 50) {
+          edges {
+            node {
+              amountSet { shopMoney { amount } }
+            }
+          }
+        }
       }
     }
   }
@@ -109,6 +116,7 @@ export const GET_ORDER_LINE_ITEMS = `#graphql
   query GetOrderLineItems($id: ID!) {
     order(id: $id) {
       id
+      totalOutstandingSet { shopMoney { amount } }
       lineItems(first: 250) {
         edges {
           node {
@@ -201,6 +209,20 @@ export const FIND_PARTNER_SHOP_ID = `#graphql
         pageInfo {
           hasNextPage
         }
+      }
+    }
+  }
+`;
+
+export const GET_ACTIVE_SUBSCRIPTION = `#graphql
+  query GetActiveSubscription($appId: ID!, $shopId: ID!) {
+    activeSubscription(appId: $appId, shopId: $shopId) {
+      billingPeriod
+      cancelAtEndOfCycle
+      trialEndsAt
+      legacySubscriptionId
+      currentBillingCycle {
+        startTime
       }
     }
   }

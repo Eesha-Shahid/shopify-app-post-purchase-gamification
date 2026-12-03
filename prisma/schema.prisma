@@ -14,18 +14,21 @@ enum CreditScopeType {
 }
 
 model Shop {
-  domain       String   @id
-  contactEmail String?
-  contactPhone String?
-  firstName      String?
-  lastName       String?
-  hasSeenWelcomePopup Boolean  @default(false)
-  partnerShopId String?
+  domain                String  @id
+  contactEmail          String?
+  contactPhone          String?
+  firstName             String?
+  lastName              String?
+  hasSeenWelcomePopup   Boolean @default(false)
+  partnerShopId         String?
+  adminShopGID          String?
+  hasActiveSubscription Boolean @default(false)
 
-  installedAt    DateTime  @default(now())
-  uninstalledAt  DateTime?
-  trialEndsAt         DateTime?
-  updatedAt    DateTime @updatedAt
+  subscriptionCheckedAt DateTime?
+  installedAt           DateTime  @default(now())
+  uninstalledAt         DateTime?
+  trialEndsAt           DateTime?
+  updatedAt             DateTime  @updatedAt
 }
 
 model Session {
@@ -162,23 +165,27 @@ model GamificationCampaign {
 }
 
 model OrderAndPrize {
-  id               BigInt   @id
-  shop             String
-  orderNumber      BigInt
-  customerID       BigInt
-  remainingCredit  Int
-  originalCredit   Int
-  creditUsage      Int
-  gameToken        String   @unique
-  hmac             String   @unique
-  createdAt        DateTime @default(now())
-  status           Int      @default(0) // 0 = active, 1 = cancelled, 2 = refunded, 3 = partially refunded
-  scopedLineItems  Json? // [{ lineItemID: "gid://shopify/LineItem/...", productID: "gid://shopify/Product/...", amount: 42.50 }]
-  usageChargeId    String?
-  pendingEditId    String?
-  editUsageCharges Json?
-  refundAppCredits Json? // array of refund IDs already credited, for idempotency
-  isInternalTest   Boolean  @default(false)
+  id                        BigInt   @id
+  shop                      String
+  orderNumber               BigInt
+  customerID                BigInt
+  remainingCredit           Int
+  originalCredit            Int
+  creditUsage               Int
+  gameToken                 String   @unique
+  hmac                      String   @unique
+  createdAt                 DateTime @default(now())
+  status                    Int      @default(0) // 0 = active, 1 = cancelled, 2 = refunded, 3 = partially refunded
+  scopedLineItems           Json? // [{ lineItemID: "gid://shopify/LineItem/...", productID: "gid://shopify/Product/...", amount: 42.50 }]
+  usageChargeId             String?
+  usageChargeAmountUSD      Float? // only set when usageChargeId came from reportUsageEvent
+  pendingEditId             String?
+  editUsageCharges          Json? /// Array<{ editID: string; shopifyChargeId: string; amountUSD?: number }>
+  editUsageCredits          Json? // LEGACY - tracks credits issued when an order edit removes more value than it adds
+  refundAppCredits          Json? // tracks credits issued when an order is refunded
+  scopedRefundCreditedBasis Float?   @default(0) // SPECIFIC-scope only: cumulative scoped-dollar basis already turned into app credit so far, across all refunds on this order. Needed because Shopify can split one user-facing refund (e.g. a removed line item) into two Refund objects — one carrying the itemized line-item link with zero money, one carrying the money with no items of its own — so credit basis must be recomputed from the order's whole refund history each time, not from a single matched Refund object, with this field tracking how much of that cumulative total has already been credited to avoid double-crediting on the next refund.
+  pendingEditAdditions      Json? // Array<{ editID, lineItemID, productID, variantID, collectionIDs, amountShop, amountPresentment, shopCurrencyCode, presentmentCurrencyCode, addedAt }> — additions not yet confirmed paid
+  isInternalTest            Boolean  @default(false)
 
   sessions GameSession[]
 

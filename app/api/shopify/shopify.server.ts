@@ -1260,7 +1260,21 @@ const upsertShopOnInstall = async (admin: AdminApiContext, shop: string) => {
   try {
     const [shopResponse] = await resolveAll([getShopDetails(admin)]);
     const shopData = shopResponse.data ?? null;
-    log(ctx, `Fetched shop details for ${shop}: ${JSON.stringify(shopData)}`);
+    log(
+      ctx,
+      `Fetched shop details for ${shop}: ${JSON.stringify({
+        id: shopData?.id ?? null,
+        domain: shopData?.myshopifyDomain ?? null,
+        name: shopData?.name ?? null,
+        plan: `${shopData.plan?.displayName ?? null} | ${shopData.plan?.shopifyPlus ?? null} (partner development=${shopData.plan?.partnerDevelopment ? "enabled" : "disabled"})`,
+        firstName: shopData.billingAddress?.firstName ?? null,
+        lastName: shopData?.billingAddress?.lastName ?? null,
+        email: shopData?.email ?? shopData?.contactEmail ?? null,
+        phone: shopData?.billingAddress?.phone ?? null,
+        country: shopData?.billingAddress?.country ?? null,
+        createdAt: shopData?.createdAt ?? null,
+      })}`,
+    );
 
     const contactEmail = shopData?.email ?? shopData?.contactEmail ?? null;
     const contactPhone = shopData?.billingAddress?.phone ?? null;
@@ -1284,7 +1298,6 @@ const upsertShopOnInstall = async (admin: AdminApiContext, shop: string) => {
           contactPhone,
           firstName,
           lastName,
-          trialEndsAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
         },
       });
       log(ctx, `Created new Shop row for ${shop}`);
@@ -1334,5 +1347,5 @@ export {
   setAppBackendUrlMetafield,
   getCurrentThemeId,
   isDevelopmentStore,
-  upsertShopOnInstall
+  upsertShopOnInstall,
 };

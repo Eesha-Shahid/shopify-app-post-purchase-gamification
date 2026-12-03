@@ -10,7 +10,6 @@ import {
   getWidgetSettings,
   createGamificationCampaign,
   getShopFonts,
-  isDevelopmentStore,
 } from "app/api";
 
 import { resolveAll, prepareFailedResponse } from "app/utils";
@@ -31,11 +30,12 @@ import {
   useRouteError,
   useRevalidator,
   useFetcher,
+  isRouteErrorResponse,
 } from "react-router";
 
 // Types
 import { IRootData } from "../app";
-import { ButtonVariant, PageSize, PlanType, ToneValue } from "app/constants/enums";
+import { ButtonVariant, PageSize, ToneValue } from "app/constants/enums";
 import {
   GamificationCampaignState,
   GamificationCampaignFormState,
@@ -53,36 +53,17 @@ import { previewGenerationQueue } from "redis/queue";
 import { log } from "app/utils/logger";
 import { SUPPORTED_PREVIEW_GAME_TYPES } from "app/constants";
 import { BOOK_CALL_URL, SETUP_GUIDE_URL } from "app/constants/onboarding";
-import prisma from "app/db.server";
-import { getRemainingTrialDays } from "app/utils/trial.server";
+import { redirectToPricingPlans } from "app/utils/billing.server";
+import { checkActiveSubscription } from "redis/api/shopify/billing.server";
 
 export const loader: LoaderFunction = async ({
   request,
 }: LoaderFunctionArgs) => {
-  const { admin, billing, session } = await authenticate.admin(request);
-  const isTest = await isDevelopmentStore(admin);
-  
-  const { hasActivePayment } = await billing.check({
-    plans: [PlanType.UsagePlan],
-    isTest,
-  });
+  const { admin, redirect, session } = await authenticate.admin(request);
+  const hasActiveSubscription = await checkActiveSubscription(session.shop, session.accessToken!);
 
-  if (!hasActivePayment) {
-    const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
-    const shop = session.shop.replace(".myshopify.com", "");
-
-    const shopRecord = await prisma.shop.findUnique({
-      where: { domain: session.shop },
-      select: { trialEndsAt: true },
-    });
-    const trialDays = getRemainingTrialDays(shopRecord?.trialEndsAt ?? null);
-
-    return await billing.request({
-      plan: PlanType.UsagePlan,
-      isTest,
-      trialDays,
-      returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/create-gamification-campaign`,
-    });
+  if (!hasActiveSubscription) {
+    return redirectToPricingPlans(session.shop, redirect);
   }
 
   try {
@@ -117,28 +98,13 @@ export const action: ActionFunction = async ({
   request,
 }: LoaderFunctionArgs) => {
   const ctx = "create-gamification-campaign: action";
-  const { admin, billing, redirect, session } = await authenticate.admin(request);
+  const { admin, redirect, session } = await authenticate.admin(request);
 
   const formData = await request.formData();
   const formAction = formData.get("formAction");
 
   if (formAction === "billing") {
-    const appSlug = process.env.SHOPIFY_ADMIN_APP_SLUG;
-    const shop = session.shop.replace(".myshopify.com", "");
-    const isTest = await isDevelopmentStore(admin);
-
-    const shopRecord = await prisma.shop.findUnique({
-      where: { domain: session.shop },
-      select: { trialEndsAt: true },
-    });
-    const trialDays = getRemainingTrialDays(shopRecord?.trialEndsAt ?? null);
-
-    return await billing.request({
-      plan: PlanType.UsagePlan,
-      isTest,
-      trialDays,
-      returnUrl: `https://admin.shopify.com/store/${shop}/apps/${appSlug}/app/create-gamification-campaign`,
-    });
+    return redirectToPricingPlans(session.shop, redirect);
   }
 
   try {
@@ -662,6 +628,15 @@ export function ErrorBoundary() {
   const navigate = useNavigate();
   const revalidator = useRevalidator();
   const error = useRouteError();
+
+  // This route defines its own boundary, so it intercepts
+  // the bounce before it ever reaches the parent's fix. Must be checked
+  // here before any hooks below, so the script actually executes
+  // instead of getting swallowed as plain error text.
+  if (isRouteErrorResponse(error) && error.status === 200) {
+    return boundary.error(error);
+  }
+  
   console.error("CreateGamificationCampaign route error:", error);
 
   return (

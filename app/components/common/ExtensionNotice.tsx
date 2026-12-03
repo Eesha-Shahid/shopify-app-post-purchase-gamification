@@ -49,7 +49,7 @@ function InactiveRow({
       gap="base"
     >
       <s-stack direction="block" gap="none">
-        <s-text>{name}</s-text>
+        <text className="font-medium">{name}</text>
         <s-text color="subdued">{description}</s-text>
       </s-stack>
       <s-badge tone={tone as "success" | "warning" | "critical"}>
