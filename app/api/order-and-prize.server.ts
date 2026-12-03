@@ -104,8 +104,41 @@ const getOrdersAndPrizesByCampaignID = async (
       (
         (orderAndPrize.editUsageCharges as unknown as Array<{
           shopifyChargeId: string;
+          amountUSD?: number;
         }>) ?? []
-      ).map((c) => c.shopifyChargeId);
+      );
+
+    // Charges we have a locally-stored USD amount for (App Events path) are
+    // summed directly — Shopify has no read-back API for those synthetic
+    // `usage_...` idempotency keys (see reportUsageEvent). Charges without
+    // one are legacy (real AppUsageRecord GIDs) and looked up live, same
+    // split the cancellation-credit path in
+    // redis/api/shopify/order.server.ts already uses.
+    const getLegacyChargeIDs = (
+      orderAndPrize: (typeof ordersAndPrizes)[number],
+    ): string[] => {
+      const ids: string[] = [];
+      if (
+        orderAndPrize.usageChargeId &&
+        orderAndPrize.usageChargeAmountUSD == null
+      ) {
+        ids.push(orderAndPrize.usageChargeId);
+      }
+      for (const c of getEditChargeIDs(orderAndPrize)) {
+        if (c.shopifyChargeId && c.amountUSD == null) ids.push(c.shopifyChargeId);
+      }
+      return ids;
+    };
+
+    const getLocallyTrackedTotal = (
+      orderAndPrize: (typeof ordersAndPrizes)[number],
+    ): number => {
+      let total = orderAndPrize.usageChargeAmountUSD ?? 0;
+      for (const c of getEditChargeIDs(orderAndPrize)) {
+        if (c.amountUSD != null) total += c.amountUSD;
+      }
+      return total;
+    };
 
     const getRefundCreditTotal = (
       orderAndPrize: (typeof ordersAndPrizes)[number],
@@ -127,9 +160,7 @@ const getOrdersAndPrizesByCampaignID = async (
         }>) ?? []
       ).reduce((sum, c) => sum + (c.amount ?? 0), 0);
 
-    const allChargeIDs = ordersAndPrizes
-      .flatMap((o) => [o.usageChargeId, ...getEditChargeIDs(o)])
-      .filter((id): id is string => !!id);
+    const allChargeIDs = ordersAndPrizes.flatMap(getLegacyChargeIDs);
 
     const [amountsResponse] = await resolveAll([
       getUsageRecordAmounts(admin, allChargeIDs),
@@ -159,18 +190,17 @@ const getOrdersAndPrizesByCampaignID = async (
           if (response.error) throw new Error(response.error);
           const order = response.data as IOrder;
 
-          const chargeIDsForOrder = [
-            orderAndPrize.usageChargeId,
-            ...getEditChargeIDs(orderAndPrize),
-          ].filter((id): id is string => !!id);
+          const legacyChargeIDsForOrder = getLegacyChargeIDs(orderAndPrize);
 
           const totalAmountCharged = Math.max(
-            chargeIDsForOrder.reduce(
+            legacyChargeIDsForOrder.reduce(
               (sum, id) => sum + (amountById[id] ?? 0),
               0,
-            ) - getRefundCreditTotal(orderAndPrize) 
-              - getEditCreditTotal(orderAndPrize),
-            0,
+            ) +
+              getLocallyTrackedTotal(orderAndPrize) -
+              getRefundCreditTotal(orderAndPrize) -
+              getEditCreditTotal(orderAndPrize),
+             0,
           );
 
           return {
