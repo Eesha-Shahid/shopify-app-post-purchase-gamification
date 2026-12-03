@@ -13,14 +13,14 @@ export async function action({ request }: ActionFunctionArgs) {
     return new Response(null, { status: 200 });
   }
 
-  // NOTE: not deduped by order ID alone — a merchant can add an upsell via
-  // an order edit after this order's first orders/paid event already
-  // settled, and that second payment needs its own settlement run. Scope
-  // the jobId to this specific payload (via its updated_at) so a genuinely
-  // new payment event isn't silently absorbed by the first one's completed
-  // job, while Shopify retrying the same delivery (identical updated_at)
-  // still dedupes correctly.
-  const jobId = `order-paid-${shop}-${orderID}-${payload.updated_at ?? Date.now()}`;
+  // updated_at is ISO 8601 with a timezone offset (e.g. ...T14:40:55-05:00),
+  // which contains 3 colons — BullMQ's job-ID validation only accepts a
+  // colon-containing ID that splits into exactly 3 parts, and this splits
+  // into 4, so orderPaidQueue.add() would throw before enqueueing anything
+  // at all. Convert to epoch milliseconds instead — colon-free, and still
+  // changes per genuinely distinct payment event.
+  const updatedAtMs = payload.updated_at ? Date.parse(payload.updated_at) : NaN;
+  const jobId = `order-paid-${shop}-${orderID}-${Number.isNaN(updatedAtMs) ? Date.now() : updatedAtMs}`;
   await orderPaidQueue.add(
     "process-order-paid",
     { shop, orderID: String(orderID) },
