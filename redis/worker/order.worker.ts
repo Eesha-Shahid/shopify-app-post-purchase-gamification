@@ -103,6 +103,7 @@ const worker = new Worker<OrderJobData>(
       alreadyExisted,
       usageChargeId: existingChargeId,
       remainingCredit,
+      scopedSpentAmount
     } = createResult.data;
 
     log(ctx, "Order and prize resolved", {
@@ -125,6 +126,18 @@ const worker = new Worker<OrderJobData>(
       return { done: true, remainingCredit };
     }
 
+    const fullShopAmount = Number(subtotalPriceSet.shop_money.amount);
+    const fullPresentmentAmount = Number(subtotalPriceSet.presentment_money.amount);
+    // Charge 1.9% of the SCOPED amount only, not the order's full
+    // subtotal — presentment money isn't broken out per line item at
+    // order-creation time, so apply the ratio the order's own subtotal
+    // implies.
+    const chargeableShopAmount = scopedSpentAmount ?? fullShopAmount;
+    const chargeablePresentmentAmount =
+      fullShopAmount > 0
+        ? fullPresentmentAmount * (chargeableShopAmount / fullShopAmount)
+        : chargeableShopAmount;
+
     const { emailQueued, usageChargeId } = await finalizeOrderCreditGrant({
       context,
       orderID,
@@ -135,11 +148,11 @@ const worker = new Worker<OrderJobData>(
       gameToken,
       hmac,
       subtotalShopMoney: {
-        amount: subtotalPriceSet.shop_money.amount,
+        amount: chargeableShopAmount.toFixed(2),
         currencyCode: subtotalPriceSet.shop_money.currency_code,
       },
       subtotalPresentmentMoney: {
-        amount: subtotalPriceSet.presentment_money.amount,
+        amount: chargeablePresentmentAmount.toFixed(2),
         currencyCode: subtotalPriceSet.presentment_money.currency_code,
       },
       alreadyExisted,

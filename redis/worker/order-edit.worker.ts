@@ -3,6 +3,7 @@ import { unauthenticated } from "app/shopify.server";
 import prisma from "app/db.server";
 import { error, log } from "app/utils/logger";
 import { getOrderAndPrizeByID } from "app/api";
+import { getUsageRecordAmounts } from "redis/api/shopify/billing.server";
 import { redis } from "redis/client";
 import { QUEUE_SUFFIX } from "redis/queue-env";
 import {
@@ -13,6 +14,7 @@ import { OrderEditJobData, OrderLineItemNode, PendingEditAddition } from "redis/
 import { IScopedLineItemSnapshot } from "redis/utils/scoped-credit";
 import { settlePendingAdditionsForEdit } from "redis/utils/settle-edit-addition";
 import { Prisma } from "@prisma/client";
+import { resolveAll } from "app/utils";
 
 function deltaAmount(
   item: OrderLineItemNode,
@@ -236,6 +238,53 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
     });
 
     log(ctx, "Order edit processed", { shop, orderID, editID, updatedRemainingCredit });
+
+    // Total usage fee charged to date for this order — legacy Billing API
+    // charges don't store their USD amount locally (only App Pricing's
+    // reportUsageEvent does), so those are looked up live from Shopify;
+    // App Pricing charges already carry their amount locally. Same split
+    // the admin orders-and-prizes table already relies on.
+    const legacyChargeIDs: string[] = [];
+    let locallyTrackedTotal = 0;
+
+    if (orderAndPrizeResult.data.usageChargeId) {
+      if (orderAndPrizeResult.data.usageChargeAmountUSD != null) {
+        locallyTrackedTotal += orderAndPrizeResult.data.usageChargeAmountUSD;
+      } else {
+        legacyChargeIDs.push(orderAndPrizeResult.data.usageChargeId);
+      }
+    }
+    for (const c of updatedEditCharges) {
+      if (c.amountUSD != null) {
+        locallyTrackedTotal += c.amountUSD;
+      } else if (c.shopifyChargeId) {
+        legacyChargeIDs.push(c.shopifyChargeId);
+      }
+    }
+
+    const [amountsResponse] = await resolveAll([
+      getUsageRecordAmounts(
+        { shop, accessToken: session.accessToken! },
+        legacyChargeIDs,
+      ),
+    ]);
+    if (amountsResponse.error) {
+      error(ctx, "Failed to fetch legacy usage record amounts for total-charged log, total may be understated", {
+        shop, orderID, error: amountsResponse.error,
+      });
+    }
+    const legacyTotal = amountsResponse.error
+      ? 0
+      : Object.values(amountsResponse.data as Record<string, number>).reduce(
+          (sum, amt) => sum + amt, 0,
+        );
+
+    log(ctx, "Total usage fee charged to date for this order", {
+      shop, orderID,
+      locallyTrackedTotal,
+      legacyTotal,
+      totalChargedUSD: locallyTrackedTotal + legacyTotal,
+    });
 
     return { updatedOriginalCredit, updatedRemainingCredit };
   },
