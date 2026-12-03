@@ -1,6 +1,11 @@
 import { log } from "app/utils/logger";
 import { GET_ORDER_LINE_ITEMS, GET_ORDER } from "./query";
-import { IOrder, IShopifyPriceSet, IShopifyRefund, ShopContext } from "app/definitions/types";
+import {
+  IOrder,
+  IShopifyPriceSet,
+  IShopifyRefund,
+  ShopContext,
+} from "app/definitions/types";
 import { cache } from "redis/cache";
 import {
   prepareFailedResponse,
@@ -18,8 +23,14 @@ import {
 } from "redis/utils/scoped-credit";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import { GetOrderLineItemsResponse, OrderLineItemNode } from "redis/types";
-import { appCreditCreate, getUsageRecordAmounts, resolveUsageLineItem } from "./billing.server";
+import {
+  appCreditCreate,
+  checkActiveSubscription,
+  getUsageRecordAmounts,
+  resolveUsageLineItem,
+} from "./billing.server";
 import { convertCurrency } from "app/utils/currency";
+import { USAGE_FEE_RATE } from "redis/utils/billing";
 
 const getOrderByID = async (
   context: ShopContext,
@@ -81,16 +92,15 @@ const getOrderByID = async (
   // Metric: Per-line-item refund data
   // Usage: For SPECIFIC scope, we must know WHICH product
   // a refund applies to.
-  const refundedLineItems = refunds.flatMap(
-    (refund: IShopifyRefund) =>
-      (refund.refundLineItems?.edges ?? []).map(
-        (edge: {
-          node: { lineItem: { id: string }; subtotalSet: IShopifyPriceSet };
-        }) => ({
-          lineItemID: edge.node.lineItem.id,
-          refundedAmount: Number(edge.node.subtotalSet.shopMoney.amount),
-        }),
-      ),
+  const refundedLineItems = refunds.flatMap((refund: IShopifyRefund) =>
+    (refund.refundLineItems?.edges ?? []).map(
+      (edge: {
+        node: { lineItem: { id: string }; subtotalSet: IShopifyPriceSet };
+      }) => ({
+        lineItemID: edge.node.lineItem.id,
+        refundedAmount: Number(edge.node.subtotalSet.shopMoney.amount),
+      }),
+    ),
   );
 
   // Per-refund shipping total — shared by refundedProductAmount (cumulative,
@@ -108,6 +118,29 @@ const getOrderByID = async (
     (refund.refundLineItems?.edges ?? []).reduce(
       (sum: number, edge: { node: { subtotalSet: IShopifyPriceSet } }) =>
         sum + Number(edge.node.subtotalSet?.shopMoney?.amount ?? 0),
+      0,
+    );
+
+  const getRefundLineItems = (refund: IShopifyRefund) =>
+    (refund.refundLineItems?.edges ?? []).map(
+      (edge: {
+        node: { lineItem: { id: string }; subtotalSet: IShopifyPriceSet };
+      }) => ({
+        lineItemID: edge.node.lineItem.id,
+        refundedAmount: Number(edge.node.subtotalSet.shopMoney.amount),
+      }),
+    );
+
+  // The merchant-typed "Refund amount" field (not tied to any line item or
+  // shipping) shows up as its own OrderAdjustment, with amountSet already
+  // excluding both shipping (tracked separately via refundShippingLines)
+  // and tax (tracked separately via taxAmountSet on the adjustment) — the
+  // one reliable way to credit back a non-itemized refund without
+  // accidentally including shipping/tax.
+  const getOrderAdjustmentAmount = (refund: IShopifyRefund) =>
+    (refund.orderAdjustments?.edges ?? []).reduce(
+      (sum: number, edge: { node: { amountSet: IShopifyPriceSet } }) =>
+        sum + Number(edge.node.amountSet?.shopMoney?.amount ?? 0),
       0,
     );
 
@@ -145,6 +178,8 @@ const getOrderByID = async (
       id: r.id,
       amount: parseFloat(r.totalRefundedSet?.shopMoney?.amount ?? "0"),
       merchandiseAmount: getMerchandiseAmount(r),
+      refundLineItems: getRefundLineItems(r),
+      orderAdjustmentAmount: getOrderAdjustmentAmount(r),
     })),
     note: order.note,
     lineItems,
@@ -273,15 +308,27 @@ const updateOrderStatus = async (
     const [usageLineItemResponse] = await resolveAll([
       resolveUsageLineItem(context),
     ]);
-    const usageLineItemCurrencyCode = usageLineItemResponse.data
-      ? usageLineItemResponse.data.plan.pricingDetails.cappedAmount
-          .currencyCode
+    let usageLineItemCurrencyCode = usageLineItemResponse.data
+      ? usageLineItemResponse.data.plan.pricingDetails.cappedAmount.currencyCode
       : null;
+
+    if (!usageLineItemCurrencyCode) {
+      // No legacy subscription — if the shop has moved to Shopify App
+      // Pricing instead, credit back in USD, since App Events charges are
+      // reported in USD for these shops.
+      const hasAppPricingSubscription = await checkActiveSubscription(
+        context.shop,
+        context.accessToken!,
+      );
+      if (hasAppPricingSubscription) {
+        usageLineItemCurrencyCode = "USD";
+      }
+    }
 
     if (!usageLineItemCurrencyCode) {
       log(
         ctx,
-        "Could not resolve usage line item / currency — credit issuance will be skipped if needed",
+        "Could not resolve usage line item / currency (neither legacy nor App Pricing) — credit issuance will be skipped if needed",
         { shop: context.shop, orderID, error: usageLineItemResponse.error },
       );
     }
@@ -292,6 +339,7 @@ const updateOrderStatus = async (
       idempotencyKey: string;
       amount: number;
       currencyCode: string; // the currency `amount` is expressed in right now
+      scopedBasisDelta?: number; // raw product-refund-dollar amount this credit covers (either scope), to add to scopedRefundCreditedBasis once the credit actually succeeds
     } | null = null;
 
     if (status === OrderStatus.Cancelled) {
@@ -306,50 +354,84 @@ const updateOrderStatus = async (
       // Credit back whatever usage charge for this order hasn't already
       // been credited via earlier partial-refund credits — otherwise a
       // refund-then-cancel sequence would double-credit the refunded part.
-      const chargeIDsForOrder = [
-        result.usageChargeId,
-        ...(
-          (result.editUsageCharges as unknown as Array<{
-            shopifyChargeId: string;
-          }>) ?? []
-        ).map((c) => c.shopifyChargeId),
-      ].filter((id): id is string => !!id);
+      type EditUsageCharge = {
+        editID: string;
+        shopifyChargeId: string;
+        amountUSD?: number;
+      };
+      const editCharges =
+        (result.editUsageCharges as unknown as EditUsageCharge[]) ?? [];
 
-      if (chargeIDsForOrder.length > 0 && usageLineItemCurrencyCode) {
-        const [amountsResponse] = await resolveAll([
-          getUsageRecordAmounts(context, chargeIDsForOrder),
-        ]);
+      // Charges we have a locally-stored USD amount for (App Events path)
+      // are summed directly — Shopify has no read-back API for those.
+      // Charges without one are assumed legacy (real AppUsageRecord IDs)
+      // and looked up live, same as before.
+      const legacyChargeIDs: string[] = [];
+      let locallyTrackedTotal = 0;
 
-        if (amountsResponse.error) {
-          log(
-            ctx,
-            "Failed to fetch usage record amounts for cancellation credit, skipping credit",
-            { shop: context.shop, orderID, error: amountsResponse.error },
-          );
+      if (result.usageChargeId) {
+        if (result.usageChargeAmountUSD != null) {
+          locallyTrackedTotal += result.usageChargeAmountUSD;
         } else {
-          // These amounts came back from AppUsageRecord objects, which are
-          // already in the subscription's billing currency — same currency
-          // appUsageRecordCreate charged them in. No conversion needed.
-          const totalUsageCharged = chargeIDsForOrder.reduce(
-            (sum, id) => sum + (amountsResponse.data[id] ?? 0),
-            0,
-          );
-          const alreadyCreditedSoFar = alreadyCredited.reduce(
-            (sum, c) => sum + (c.amount ?? 0),
-            0,
-          );
-          const outstanding = Math.max(
-            totalUsageCharged - alreadyCreditedSoFar,
-            0,
-          );
+          legacyChargeIDs.push(result.usageChargeId);
+        }
+      }
+      for (const c of editCharges) {
+        if (!c.shopifyChargeId) continue;
+        if (c.amountUSD != null) {
+          locallyTrackedTotal += c.amountUSD;
+        } else {
+          legacyChargeIDs.push(c.shopifyChargeId);
+        }
+      }
 
-          if (outstanding > 0) {
-            creditIntent = {
-              idempotencyKey: `cancel-${orderID}`,
-              amount: outstanding,
-              currencyCode: usageLineItemCurrencyCode,
-            };
+      if (
+        (legacyChargeIDs.length > 0 || locallyTrackedTotal > 0) &&
+        usageLineItemCurrencyCode
+      ) {
+        let totalUsageCharged = locallyTrackedTotal;
+
+        if (legacyChargeIDs.length > 0) {
+          const [amountsResponse] = await resolveAll([
+            getUsageRecordAmounts(context, legacyChargeIDs),
+          ]);
+
+          if (amountsResponse.error) {
+            log(
+              ctx,
+              "Failed to fetch legacy usage record amounts for cancellation credit, using locally-tracked total only",
+              {
+                shop: context.shop,
+                orderID,
+                error: amountsResponse.error,
+              },
+            );
+          } else {
+            // These amounts came back from AppUsageRecord objects, which are
+            // already in the subscription's billing currency — same currency
+            // appUsageRecordCreate charged them in. No conversion needed.
+            totalUsageCharged += legacyChargeIDs.reduce(
+              (sum, id) => sum + (amountsResponse.data[id] ?? 0),
+              0,
+            );
           }
+        }
+
+        const alreadyCreditedSoFar = alreadyCredited.reduce(
+          (sum, c) => sum + (c.amount ?? 0),
+          0,
+        );
+        const outstanding = Math.max(
+          totalUsageCharged - alreadyCreditedSoFar,
+          0,
+        );
+
+        if (outstanding > 0) {
+          creditIntent = {
+            idempotencyKey: `cancel-${orderID}`,
+            amount: outstanding,
+            currencyCode: usageLineItemCurrencyCode,
+          };
         }
       }
     } else if (status === OrderStatus.Refunded) {
@@ -374,6 +456,7 @@ const updateOrderStatus = async (
           refundAmount,
           spentAmount,
           refundedLineItems,
+          refundedProductAmount,
           refunds,
           currencyCode,
         } = responseOrder as IOrder;
@@ -385,19 +468,15 @@ const updateOrderStatus = async (
           ? refunds?.find((r) => r.id.endsWith(`/${refundID}`))
           : undefined;
 
-        if (refundID && !matchedRefund) {
-          log(
-            ctx,
-            "Refund ID from webhook not found in order's refunds list, skipping credit issuance",
-            { shop: context.shop, orderID, refundID },
-          );
-        } else if (matchedRefund && matchedRefund.merchandiseAmount > 0) {
-          creditIntent = {
-            idempotencyKey: refundID!,
-            amount: matchedRefund.merchandiseAmount * 0.019,
-            currencyCode,
-          };
-        }
+        const hasAnyChargeOnOrder =
+          result.usageChargeId != null ||
+          result.usageChargeAmountUSD != null ||
+          (
+            (result.editUsageCharges as unknown as Array<{
+              shopifyChargeId?: string;
+              amountUSD?: number;
+            }>) ?? []
+          ).length > 0;
 
         // SPECIFIC scope with a scopedLineItems snapshot present means this
         // order's credit was originally computed per-product, so refunds
@@ -405,8 +484,86 @@ const updateOrderStatus = async (
 
         // Everything else (ALL scope, or a legacy pre-scoping order with no
         // snapshot) uses order totals.
-        const isScoped =
-          campaign.scopeType === "SPECIFIC" && !!scopedLineItems;
+        const isScoped = campaign.scopeType === "SPECIFIC" && !!scopedLineItems;
+
+        const scopedSnapshot = isScoped
+          ? (scopedLineItems as unknown as IScopedLineItemSnapshot[])
+          : [];
+
+        if (refundID && !matchedRefund) {
+          log(
+            ctx,
+            "Refund ID from webhook not found in order's refunds list, skipping credit issuance",
+            { shop: context.shop, orderID, refundID },
+          );
+        } else if (matchedRefund && hasAnyChargeOnOrder) {
+          let creditBasisAmount = 0;
+
+          // Shared by both branches below: how much product-refund basis
+          // has already been turned into app credit for this order so far
+          // (across every prior refund), so we only ever credit the delta.
+          const alreadyCreditedBasis = result.scopedRefundCreditedBasis ?? 0;
+
+          if (isScoped) {
+           // Don't rely on matchedRefund's own refundLineItems alone —
+           // Shopify can split one user-facing refund into two Refund
+           // objects: removing a line item via an order edit creates a
+           // zero-money Refund carrying the itemized line-item link,
+           // while the actual payment refund that follows carries the
+           // money but no items of its own. Matching only the money-bearing
+           // refund's own refundLineItems misses the item link entirely.
+           // Instead, recompute the total scoped amount refunded across
+           // the WHOLE order to date — the same aggregate `refundedLineItems`
+           // the game-credit recompute below already uses successfully —
+           // and credit only the delta against what's already been turned into
+           // app credit so far. A genuinely flat, never-itemized-anywhere
+           // refund still correctly contributes nothing, since it never appears
+           // in `refundedLineItems` under any refund object.
+           const scopedLineItemIDs = new Set(
+             scopedSnapshot.map((i) => i.lineItemID),
+           );
+           const scopedRefundedToDate = (refundedLineItems ?? []).reduce(
+             (sum, item) =>
+               scopedLineItemIDs.has(item.lineItemID)
+                 ? sum + item.refundedAmount
+                 : sum,
+             0,
+           );
+           creditBasisAmount = Math.max(
+             scopedRefundedToDate - alreadyCreditedBasis,
+             0,
+           );
+          } else {
+            // ALL scope (or legacy, unscoped) — same split-refund-object
+            // problem as SPECIFIC scope: an order-edit removal can put the
+            // itemized amount on a zero-money sibling Refund object instead
+            // of this matched one, so merchandiseAmount/orderAdjustmentAmount
+            // on matchedRefund alone can read $0 even though the order has
+            // genuinely had product value refunded. Use refundedProductAmount
+            // instead — already aggregated across every refund on the order,
+            // shipping/tax excluded — minus what's already been credited,
+            // same pattern as the SPECIFIC-scope branch above.
+            creditBasisAmount = Math.max(
+              refundedProductAmount - alreadyCreditedBasis,
+              0,
+            );
+          }
+
+          if (creditBasisAmount > 0) {
+            creditIntent = {
+              idempotencyKey: refundID!,
+              amount: creditBasisAmount * USAGE_FEE_RATE,
+              currencyCode,
+              scopedBasisDelta: creditBasisAmount,
+            };
+          } else {
+            log(
+              ctx,
+              "No creditable refund amount for this order (trial period, nothing refunded yet, or already fully credited) — skipping credit issuance",
+              { shop: context.shop, orderID, refundID, isScoped },
+            );
+          }
+        }
 
         log(ctx, "Fetched order from Shopify for refund recompute", {
           shop: context.shop,
@@ -417,9 +574,6 @@ const updateOrderStatus = async (
         });
 
         if (isScoped) {
-          const scopedSnapshot =
-            scopedLineItems as unknown as IScopedLineItemSnapshot[];
-
           if (scopedSnapshot.length === 0) {
             // Nothing was ever scoped-in for this order
             remainingCredit = 0;
@@ -570,6 +724,13 @@ const updateOrderStatus = async (
               ...alreadyCredited,
               { refundID: creditIntent.idempotencyKey, amount: creditAmount },
             ],
+            ...(creditIntent.scopedBasisDelta
+             ? {
+                 scopedRefundCreditedBasis:
+                   (result.scopedRefundCreditedBasis ?? 0) +
+                   creditIntent.scopedBasisDelta,
+               }
+             : {}),
           },
         });
 
@@ -621,12 +782,17 @@ const updateOrderStatus = async (
 const getOrderLineItemsByID = async (
   admin: AdminApiContext,
   orderGID: string,
-): Promise<OrderLineItemNode[]> => {
+): Promise<{ lineItems: OrderLineItemNode[]; totalOutstanding: number }> => {
   const response = await admin.graphql(GET_ORDER_LINE_ITEMS, {
     variables: { id: orderGID },
   });
   const body: GetOrderLineItemsResponse = await response.json();
-  return body.data?.order?.lineItems?.edges?.map((e) => e.node) ?? [];
+  return {
+    lineItems: body.data?.order?.lineItems?.edges?.map((e) => e.node) ?? [],
+    totalOutstanding: Number(
+      body.data?.order?.totalOutstandingSet?.shopMoney?.amount ?? 0,
+    ),
+  };
 };
 
 export {

@@ -36,6 +36,13 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     // and this also means a retried/duplicate webhook delivery no
     // longer re-resets the flag pointlessly.
     hasSeenWelcomePopup: false,
+    // Force a live re-check on reinstall instead of trusting a
+      // pre-uninstall cache — Shopify may or may not have actually
+      // cancelled the subscription by the time the merchant reinstalls,
+      // and the TTL alone isn't enough since reinstalls often happen
+      // within the 5-minute cache window during testing/real use.
+      hasActiveSubscription: false,
+      subscriptionCheckedAt: null,
   },
   });
   log(ctx, `Claimed ${claimed.count} Shop row(s) for ${shop}`);

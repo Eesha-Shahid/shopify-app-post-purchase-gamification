@@ -98,8 +98,8 @@ export interface OrderEditJobData {
   orderID: string;
   editID: string;
   appID?: string;
-  addedLineItemIDs: string[];
-  removedLineItemIDs: string[];
+  addedLineItems: { id: string; delta: number }[];
+  removedLineItems: { id: string; delta: number }[];
 }
 interface OrderLineItemMoney {
   amount: string;
@@ -130,9 +130,28 @@ export interface GetOrderLineItemsResponse {
   data?: {
     order?: {
       id: string;
+      totalOutstandingSet?: { shopMoney: { amount: string } };
       lineItems?: {
         edges: Array<{ node: OrderLineItemNode }>;
       };
     } | null;
   };
+}
+
+export interface PendingEditAddition {
+  editID: string;
+  lineItemID: string;
+  productID: string;
+  variantID: string | null;
+  collectionIDs: string[];
+  amountShop: number;
+  amountPresentment: number;
+  shopCurrencyCode: string;
+  presentmentCurrencyCode: string;
+  addedAt: string;
+}
+
+export interface OrderPaidJobData {
+  shop: string;
+  orderID: string;
 }

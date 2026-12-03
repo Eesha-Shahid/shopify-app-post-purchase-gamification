@@ -8,6 +8,7 @@ import { createOrderAndPrize, resolveUsageLineItem } from "redis/api";
 import { log, error } from "app/utils/logger";
 import { QUEUE_SUFFIX } from "redis/queue-env";
 import { finalizeOrderCreditGrant } from "redis/utils/finalize-order-credit";
+import { checkActiveSubscription } from "redis/api/shopify/billing.server";
 
 const worker = new Worker<OrderJobData>(
   `orders${QUEUE_SUFFIX}`,
@@ -40,12 +41,23 @@ const worker = new Worker<OrderJobData>(
       hasData: !!resolveResponse.data,
     });
     if (resolveResponse.error) throw new Error(resolveResponse.error);
-    const usageLineItem = resolveResponse.data;
+    const hasLegacyUsageSubscription = !!resolveResponse.data;
 
-    if (!usageLineItem) {
-      log(ctx, "Skipped: shop has no active usage-based subscription", {
-        shop: context.shop,
-      });
+    // A shop can be on either billing system right now — legacy Billing API
+    // or Shopify App Pricing — until per-shop CLI migration finishes.
+    // Gate on whichever one applies, don't assume everyone's still legacy.
+    const hasActiveSubscription =
+      hasLegacyUsageSubscription ||
+      (await checkActiveSubscription(context.shop, context.accessToken!));
+
+    if (!hasActiveSubscription) {
+      log(
+        ctx,
+        "Skipped: shop has no active usage-based subscription (legacy or App Pricing)",
+        {
+          shop: context.shop,
+        },
+      );
       return { skipped: true, reason: "no active usage subscription" };
     }
 
@@ -91,6 +103,7 @@ const worker = new Worker<OrderJobData>(
       alreadyExisted,
       usageChargeId: existingChargeId,
       remainingCredit,
+      scopedSpentAmount
     } = createResult.data;
 
     log(ctx, "Order and prize resolved", {
@@ -113,6 +126,18 @@ const worker = new Worker<OrderJobData>(
       return { done: true, remainingCredit };
     }
 
+    const fullShopAmount = Number(subtotalPriceSet.shop_money.amount);
+    const fullPresentmentAmount = Number(subtotalPriceSet.presentment_money.amount);
+    // Charge 1.9% of the SCOPED amount only, not the order's full
+    // subtotal — presentment money isn't broken out per line item at
+    // order-creation time, so apply the ratio the order's own subtotal
+    // implies.
+    const chargeableShopAmount = scopedSpentAmount ?? fullShopAmount;
+    const chargeablePresentmentAmount =
+      fullShopAmount > 0
+        ? fullPresentmentAmount * (chargeableShopAmount / fullShopAmount)
+        : chargeableShopAmount;
+
     const { emailQueued, usageChargeId } = await finalizeOrderCreditGrant({
       context,
       orderID,
@@ -122,11 +147,11 @@ const worker = new Worker<OrderJobData>(
       gameToken,
       hmac,
       subtotalShopMoney: {
-        amount: subtotalPriceSet.shop_money.amount,
+        amount: chargeableShopAmount.toFixed(2),
         currencyCode: subtotalPriceSet.shop_money.currency_code,
       },
       subtotalPresentmentMoney: {
-        amount: subtotalPriceSet.presentment_money.amount,
+        amount: chargeablePresentmentAmount.toFixed(2),
         currencyCode: subtotalPriceSet.presentment_money.currency_code,
       },
       alreadyExisted,

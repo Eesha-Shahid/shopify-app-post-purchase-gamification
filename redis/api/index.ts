@@ -13,6 +13,7 @@ import {
 } from "./resend/resend.server";
 
 import {
+  appCreditCreate,
   appUsageRecordCreate,
   resolveUsageLineItem,
 } from "./shopify/billing.server";
@@ -42,6 +43,7 @@ export {
 
   // Billing
   appUsageRecordCreate,
+  appCreditCreate,
   resolveUsageLineItem,
 
   // Order And Prize

@@ -23,6 +23,7 @@ import {
   calculateNetAmount,
   toIOrderLineItem,
 } from "redis/utils/order-line-items";
+import { checkActiveSubscription } from "./billing.server";
 
 const getOrderAndPrizeByID = async (
   shop: string,
@@ -105,11 +106,22 @@ const createOrderAndPrize = async (
       throw new Error(orderAndPrizeResult.error);
 
     if (orderAndPrizeResult.data) {
+      const existingScopedLineItems = Array.isArray(
+        orderAndPrizeResult.data.scopedLineItems,
+      )
+        ? (orderAndPrizeResult.data.scopedLineItems as Array<{ amount: number }>)
+        : [];
+      const existingScopedSpentAmount = existingScopedLineItems.reduce(
+        (sum, item) => sum + item.amount,
+        0,
+      );
+
       return prepareSuccessResponse(
         {
           alreadyExisted: true,
           remainingCredit: orderAndPrizeResult.data.remainingCredit,
           usageChargeId: orderAndPrizeResult.data.usageChargeId ?? null,
+          scopedSpentAmount: existingScopedSpentAmount,
         },
         "Order And Prize Already Exists",
       );
@@ -182,6 +194,7 @@ const createOrderAndPrize = async (
     return prepareSuccessResponse(
       {
         remainingCredit: orderAndPrize.remainingCredit,
+        scopedSpentAmount,
       },
       "Order And Prize Created Successfully",
     );
@@ -244,10 +257,15 @@ const createOrderAndPrizeFallback = async (params: {
   // credit at all — a shop without an active subscription shouldn't get
   // credit here either, even via the fallback path.
   const [resolveResponse] = await resolveAll([resolveUsageLineItem(context)]);
-  if (resolveResponse.error || !resolveResponse.data) {
+  const hasLegacyUsageSubscription =
+    !resolveResponse.error && !!resolveResponse.data;
+  const hasActiveSubscription =
+    hasLegacyUsageSubscription || (await checkActiveSubscription(shop, accessToken));
+
+  if (!hasActiveSubscription) {
     log(
       ctx,
-      "Skipped fallback creation: shop has no active usage subscription",
+      "Skipped fallback creation: shop has no active usage subscription (legacy or App Pricing)",
       {
         shop,
         orderID,
@@ -297,18 +315,35 @@ const createOrderAndPrizeFallback = async (params: {
     };
   }
 
-  const { remainingCredit } = createResult.data;
+  const { remainingCredit, scopedSpentAmount } = createResult.data;
+
+  const fullShopAmount = Number(order.subtotalPriceSet.shopMoney.amount);
+  const fullPresentmentAmount = Number(order.subtotalPriceSet.presentmentMoney.amount);
+  // Charge 1.9% of the SCOPED amount only — same basis as the credit —
+  // not the order's full subtotal.
+  const chargeableShopAmount = scopedSpentAmount ?? fullShopAmount;
+  const chargeablePresentmentAmount =
+    fullShopAmount > 0
+      ? fullPresentmentAmount * (chargeableShopAmount / fullShopAmount)
+      : chargeableShopAmount;
 
   const { emailQueued, usageChargeId } = await finalizeOrderCreditGrant({
     context,
     orderID,
     orderNumber,
+    editID,
     contactEmail: order.customer.defaultEmailAddress?.emailAddress,
     billingName: order.billingAddress?.name ?? order.customer.displayName,
     gameToken,
     hmac,
-    subtotalShopMoney: order.subtotalPriceSet.shopMoney,
-    subtotalPresentmentMoney: order.subtotalPriceSet.presentmentMoney,
+    subtotalShopMoney: {
+      amount: chargeableShopAmount.toFixed(2),
+      currencyCode: order.subtotalPriceSet.shopMoney.currencyCode,
+    },
+    subtotalPresentmentMoney: {
+      amount: chargeablePresentmentAmount.toFixed(2),
+      currencyCode: order.subtotalPriceSet.presentmentMoney.currencyCode,
+    },
     alreadyExisted: false,
     remainingCredit,
   });

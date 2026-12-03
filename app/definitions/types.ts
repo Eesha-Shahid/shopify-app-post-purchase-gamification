@@ -158,6 +158,8 @@ export interface IOrderRefund {
   id: string;
   amount: number; // this specific refund's totalRefundedSet amount
   merchandiseAmount: number; // sum of this refund's refundLineItems subtotals only — excludes shipping/tax;
+  refundLineItems: IOrderRefundedLineItem[]; // THIS refund's own itemized breakdown — not the order-wide cumulative list
+  orderAdjustmentAmount: number; // sum of this refund's orderAdjustments (a merchant-typed "Refund amount" not tied to any line item) — already excludes shipping (tracked separately via refundShippingLines) and tax (tracked separately via taxAmountSet)
 }
 export interface IOrder {
   id: number;
@@ -253,6 +255,13 @@ export interface IShopifyRefund {
       node: {
         lineItem: { id: string };
         subtotalSet: IShopifyPriceSet;
+      };
+    }[];
+  };
+  orderAdjustments: {
+    edges: {
+      node: {
+        amountSet: IShopifyPriceSet;
       };
     }[];
   };

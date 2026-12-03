@@ -44,8 +44,8 @@ export async function action({ request }: ActionFunctionArgs) {
       orderID: String(orderID),
       editID: String(editID),
       appID: appID != null ? String(appID) : undefined,
-      addedLineItemIDs: additions.map((a) => String(a.id)),
-      removedLineItemIDs: removals.map((r) => String(r.id)),
+      addedLineItems: additions.map((a) => ({ id: String(a.id), delta: a.delta })),
+      removedLineItems: removals.map((r) => ({ id: String(r.id), delta: r.delta })),
     },
     { jobId, attempts: 5, backoff: { type: "exponential", delay: 2000 } },
   );
