@@ -68,10 +68,25 @@ export async function settlePendingAdditionsForEdit(
     campaign.scopeType,
     campaign.scopedResources,
   );
-  const updatedScopedLineItems = [
-    ...existingScopedLineItems,
-    ...newScopedEntries,
-  ];
+
+  // Merge by lineItemID rather than concatenating — an edit can add more
+  // of a line item that's already in the scoped snapshot (e.g. a quantity
+  // increase), and keeping two separate entries for the same lineItemID
+  // breaks computeScopedRefund: it subtracts that line item's FULL
+  // refunded total from every matching entry independently, so refunding
+  // just one unit zeroes out credit for units that were never refunded.
+  const scopedByLineItem = new Map<string, IScopedLineItemSnapshot>(
+    existingScopedLineItems.map((item) => [item.lineItemID, { ...item }]),
+  );
+  for (const entry of newScopedEntries) {
+    const existing = scopedByLineItem.get(entry.lineItemID);
+    if (existing) {
+      existing.amount += entry.amount;
+    } else {
+      scopedByLineItem.set(entry.lineItemID, { ...entry });
+    }
+  }
+  const updatedScopedLineItems = Array.from(scopedByLineItem.values());
 
   // Charge 1.9% of the SCOPED portion only — same basis as the credit —
   // not every added item regardless of scope.

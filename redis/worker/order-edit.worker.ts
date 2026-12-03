@@ -6,11 +6,12 @@ import { getOrderAndPrizeByID } from "app/api";
 import { getUsageRecordAmounts } from "redis/api/shopify/billing.server";
 import { redis } from "redis/client";
 import { QUEUE_SUFFIX } from "redis/queue-env";
+import { createOrderAndPrizeFallback, getOrderLineItemsByID } from "redis/api";
 import {
-  createOrderAndPrizeFallback,
-  getOrderLineItemsByID,
-} from "redis/api";
-import { OrderEditJobData, OrderLineItemNode, PendingEditAddition } from "redis/types";
+  OrderEditJobData,
+  OrderLineItemNode,
+  PendingEditAddition,
+} from "redis/types";
 import { IScopedLineItemSnapshot } from "redis/utils/scoped-credit";
 import { settlePendingAdditionsForEdit } from "redis/utils/settle-edit-addition";
 import { Prisma } from "@prisma/client";
@@ -23,7 +24,8 @@ function deltaAmount(
   moneyField: "shopMoney" | "presentmentMoney" = "shopMoney",
 ): number {
   if (item.quantity <= 0) return 0;
-  const set = totalSet === "original" ? item.originalTotalSet : item.discountedTotalSet;
+  const set =
+    totalSet === "original" ? item.originalTotalSet : item.discountedTotalSet;
   const total = Number(set?.[moneyField]?.amount ?? 0);
   const unitPrice = total / item.quantity;
   return unitPrice * delta;
@@ -46,7 +48,9 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
 
     if (allLineItems.length === 0) {
       error(ctx, "Order not found or has no line items via GraphQL", {
-        shop, orderID, editID,
+        shop,
+        orderID,
+        editID,
       });
       return { error: "order_not_found" };
     }
@@ -70,7 +74,11 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
 
     if (addedItems.length === 0 && removedItems.length === 0) {
       log(ctx, "Neither added nor removed line item IDs found, skipping", {
-        shop, orderID, editID, addedLineItems, removedLineItems,
+        shop,
+        orderID,
+        editID,
+        addedLineItems,
+        removedLineItems,
       });
       return { skipped: true };
     }
@@ -80,18 +88,31 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
         deltaAmount(item, addedDeltaByGID.get(item.id)!, "discounted") > 0,
     );
 
-    const orderAndPrizeResponse = await getOrderAndPrizeByID(shop, Number(orderID));
+    const orderAndPrizeResponse = await getOrderAndPrizeByID(
+      shop,
+      Number(orderID),
+    );
     const orderAndPrizeResult = await orderAndPrizeResponse.json();
 
     if (orderAndPrizeResult.error) {
       if (orderAndPrizeResponse.status === 404) {
-        log(ctx, "No existing OrderAndPrize record — attempting fallback creation", {
-          shop, orderID, editID,
-        });
+        log(
+          ctx,
+          "No existing OrderAndPrize record — attempting fallback creation",
+          {
+            shop,
+            orderID,
+            editID,
+          },
+        );
         return await createOrderAndPrizeFallback({
-          shop, orderID, editID, admin,
+          shop,
+          orderID,
+          editID,
+          admin,
           accessToken: session.accessToken!,
-          orderGID, allLineItems,
+          orderGID,
+          allLineItems,
         });
       } else {
         error(ctx, orderAndPrizeResult.error);
@@ -117,7 +138,9 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
     });
 
     const existingEditCharges: Array<{
-      editID: string; shopifyChargeId: string; amountUSD?: number;
+      editID: string;
+      shopifyChargeId: string;
+      amountUSD?: number;
     }> = Array.isArray(orderAndPrizeResult.data.editUsageCharges)
       ? orderAndPrizeResult.data.editUsageCharges
       : [];
@@ -148,18 +171,73 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
     let updatedPendingEditAdditions = existingPendingAdditions;
 
     if (removedItems.length > 0) {
-      const removedGIDs = new Set(removedItems.map((i) => i.id));
-      const droppedCount = updatedPendingEditAdditions.filter((p) =>
-        removedGIDs.has(p.lineItemID),
-      ).length;
-      updatedPendingEditAdditions = updatedPendingEditAdditions.filter(
-        (p) => !removedGIDs.has(p.lineItemID),
+      // A removal can take back only SOME of the quantity an earlier unpaid
+      // edit added (e.g. add 2 units, later remove 1 before payment) — drop
+      // only the removed portion of the pending amount, not the whole
+      // entry, or the retained quantity never gets its usage charge or
+      // game credit once the order is paid. removedDeltaByGID's delta is
+      // negative (Shopify's own convention), so deltaAmount() already
+      // returns the dollar amount to subtract.
+      const removedAmountByGID = new Map(
+        removedItems.map((item) => [
+          item.id,
+          {
+            shop: deltaAmount(
+              item,
+              removedDeltaByGID.get(item.id)!,
+              "discounted",
+            ),
+            presentment: deltaAmount(
+              item,
+              removedDeltaByGID.get(item.id)!,
+              "discounted",
+              "presentmentMoney",
+            ),
+          },
+        ]),
       );
-      log(ctx, "Processed removals (no charge/credit change without a refund)", {
-        shop, orderID, editID,
-        removedCount: removedItems.length,
-        droppedPendingAdditions: droppedCount,
-      });
+
+      let droppedCount = 0;
+      const nextPendingAdditions: PendingEditAddition[] = [];
+      for (const addition of updatedPendingEditAdditions) {
+        const removedAmount = removedAmountByGID.get(addition.lineItemID);
+        if (!removedAmount) {
+          nextPendingAdditions.push(addition);
+          continue;
+        }
+        const remainingShop = addition.amountShop + removedAmount.shop;
+        const remainingPresentment =
+          addition.amountPresentment + removedAmount.presentment;
+        if (remainingShop <= 0) {
+          droppedCount++;
+          // Fully consumed — carry any excess removal to the next pending
+          // entry for this line item (multiple unpaid edits can each add
+          // to the same line item).
+          removedAmountByGID.set(addition.lineItemID, {
+            shop: remainingShop,
+            presentment: remainingPresentment,
+          });
+          continue;
+        }
+        nextPendingAdditions.push({
+          ...addition,
+          amountShop: remainingShop,
+          amountPresentment: remainingPresentment,
+        });
+        removedAmountByGID.delete(addition.lineItemID);
+      }
+      updatedPendingEditAdditions = nextPendingAdditions;
+      log(
+        ctx,
+        "Processed removals (reduced pending additions by removed amount)",
+        {
+          shop,
+          orderID,
+          editID,
+          removedCount: removedItems.length,
+          droppedPendingAdditions: droppedCount,
+        },
+      );
     }
 
     if (
@@ -174,10 +252,19 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
         lineItemID: item.id,
         productID: item.product?.id ?? "",
         variantID: item.variant?.id ?? null,
-        collectionIDs: (item.product?.collections?.edges ?? []).map((e) => e.node.id),
-        amountShop: deltaAmount(item, addedDeltaByGID.get(item.id)!, "discounted"),
+        collectionIDs: (item.product?.collections?.edges ?? []).map(
+          (e) => e.node.id,
+        ),
+        amountShop: deltaAmount(
+          item,
+          addedDeltaByGID.get(item.id)!,
+          "discounted",
+        ),
         amountPresentment: deltaAmount(
-          item, addedDeltaByGID.get(item.id)!, "discounted", "presentmentMoney",
+          item,
+          addedDeltaByGID.get(item.id)!,
+          "discounted",
+          "presentmentMoney",
         ),
         shopCurrencyCode:
           item.discountedTotalSet?.shopMoney?.currencyCode ?? "USD",
@@ -187,11 +274,21 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
       }));
 
       if (!isPaidNow) {
-        updatedPendingEditAdditions = [...updatedPendingEditAdditions, ...newEntries];
-        log(ctx, "Addition has an outstanding balance — deferring charge/credit until paid", {
-          shop, orderID, editID, totalOutstanding,
-          itemCount: newEntries.length,
-        });
+        updatedPendingEditAdditions = [
+          ...updatedPendingEditAdditions,
+          ...newEntries,
+        ];
+        log(
+          ctx,
+          "Addition has an outstanding balance — deferring charge/credit until paid",
+          {
+            shop,
+            orderID,
+            editID,
+            totalOutstanding,
+            itemCount: newEntries.length,
+          },
+        );
       } else {
         const settled = await settlePendingAdditionsForEdit({
           shop,
@@ -213,7 +310,11 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
         updatedRemainingCredit = settled.updatedRemainingCredit;
       }
     } else if (alreadyChargedForThisEdit || alreadyPendingForThisEdit) {
-      log(ctx, "Already charged/pending for this edit, skipping", { shop, orderID, editID });
+      log(ctx, "Already charged/pending for this edit, skipping", {
+        shop,
+        orderID,
+        editID,
+      });
     }
 
     await prisma.$transaction(async (tx) => {
@@ -229,15 +330,23 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
         data: {
           originalCredit: updatedOriginalCredit,
           remainingCredit: freshRemainingCredit,
-          editUsageCharges: updatedEditCharges as unknown as Prisma.InputJsonValue,
-          scopedLineItems: updatedScopedLineItems as unknown as Prisma.InputJsonValue,
-          pendingEditAdditions: updatedPendingEditAdditions as unknown as Prisma.InputJsonValue,
+          editUsageCharges:
+            updatedEditCharges as unknown as Prisma.InputJsonValue,
+          scopedLineItems:
+            updatedScopedLineItems as unknown as Prisma.InputJsonValue,
+          pendingEditAdditions:
+            updatedPendingEditAdditions as unknown as Prisma.InputJsonValue,
           pendingEditId: null,
         },
       });
     });
 
-    log(ctx, "Order edit processed", { shop, orderID, editID, updatedRemainingCredit });
+    log(ctx, "Order edit processed", {
+      shop,
+      orderID,
+      editID,
+      updatedRemainingCredit,
+    });
 
     // Total usage fee charged to date for this order — legacy Billing API
     // charges don't store their USD amount locally (only App Pricing's
@@ -269,18 +378,26 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
       ),
     ]);
     if (amountsResponse.error) {
-      error(ctx, "Failed to fetch legacy usage record amounts for total-charged log, total may be understated", {
-        shop, orderID, error: amountsResponse.error,
-      });
+      error(
+        ctx,
+        "Failed to fetch legacy usage record amounts for total-charged log, total may be understated",
+        {
+          shop,
+          orderID,
+          error: amountsResponse.error,
+        },
+      );
     }
     const legacyTotal = amountsResponse.error
       ? 0
       : Object.values(amountsResponse.data as Record<string, number>).reduce(
-          (sum, amt) => sum + amt, 0,
+          (sum, amt) => sum + amt,
+          0,
         );
 
     log(ctx, "Total usage fee charged to date for this order", {
-      shop, orderID,
+      shop,
+      orderID,
       locallyTrackedTotal,
       legacyTotal,
       totalChargedUSD: locallyTrackedTotal + legacyTotal,
