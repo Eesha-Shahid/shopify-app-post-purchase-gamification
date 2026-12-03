@@ -339,6 +339,7 @@ const updateOrderStatus = async (
       idempotencyKey: string;
       amount: number;
       currencyCode: string; // the currency `amount` is expressed in right now
+      scopedBasisDelta?: number; // SPECIFIC scope only: raw scoped-dollar amount this credit covers, to add to scopedRefundCreditedBasis once the credit actually succeeds
     } | null = null;
 
     if (status === OrderStatus.Cancelled) {
@@ -498,23 +499,36 @@ const updateOrderStatus = async (
           let creditBasisAmount = 0;
 
           if (isScoped) {
-            // Only credit back the portion of THIS refund that actually
-            // falls within the campaign's scope — never the refund's full
-            // merchandise amount, which may include unscoped products.
-            // A flat amount-based refund has no refundLineItems at all, so
-            // this naturally comes out to 0 — we deliberately do nothing in
-            // that case on a scoped campaign, since there's no way to know
-            // which product the money was meant to come off of.
-            const scopedLineItemIDs = new Set(
-              scopedSnapshot.map((i) => i.lineItemID),
-            );
-            creditBasisAmount = (matchedRefund.refundLineItems ?? []).reduce(
-              (sum, item) =>
-                scopedLineItemIDs.has(item.lineItemID)
-                  ? sum + item.refundedAmount
-                  : sum,
-              0,
-            );
+           // Don't rely on matchedRefund's own refundLineItems alone —
+           // Shopify can split one user-facing refund into two Refund
+           // objects: removing a line item via an order edit creates a 
+           // zero-money Refund carrying the itemized line-item link, 
+           // while the actual payment refund that follows carries the 
+           // money but no items of its own. Matching only the money-bearing 
+           // refund's own refundLineItems misses the item link entirely. 
+           // Instead, recompute the total scoped amount refunded across 
+           // the WHOLE order to date — the same aggregate `refundedLineItems`
+           // the game-credit recompute below already uses successfully — 
+           // and credit only the delta against what's already been turned into
+           // app credit so far. A genuinely flat, never-itemized-anywhere 
+           // refund still correctly contributes nothing, since it never appears
+           // in `refundedLineItems` under any refund object.
+           const scopedLineItemIDs = new Set(
+             scopedSnapshot.map((i) => i.lineItemID),
+           );
+           const scopedRefundedToDate = (refundedLineItems ?? []).reduce(
+             (sum, item) =>
+               scopedLineItemIDs.has(item.lineItemID)
+                 ? sum + item.refundedAmount
+                 : sum,
+             0,
+           );
+           const alreadyCreditedScopedBasis =
+             result.scopedRefundCreditedBasis ?? 0;
+           creditBasisAmount = Math.max(
+             scopedRefundedToDate - alreadyCreditedScopedBasis,
+             0,
+           );
           } else if (matchedRefund.merchandiseAmount > 0) {
             // ALL scope (or legacy, unscoped) — itemized refund, use its
             // merchandise amount directly, same as before.
@@ -531,6 +545,7 @@ const updateOrderStatus = async (
               idempotencyKey: refundID!,
               amount: creditBasisAmount * USAGE_FEE_RATE,
               currencyCode,
+              ...(isScoped ? { scopedBasisDelta: creditBasisAmount } : {}),
             };
           } else {
             log(
@@ -700,6 +715,13 @@ const updateOrderStatus = async (
               ...alreadyCredited,
               { refundID: creditIntent.idempotencyKey, amount: creditAmount },
             ],
+            ...(creditIntent.scopedBasisDelta
+             ? {
+                 scopedRefundCreditedBasis:
+                   (result.scopedRefundCreditedBasis ?? 0) +
+                   creditIntent.scopedBasisDelta,
+               }
+             : {}),
           },
         });
 
