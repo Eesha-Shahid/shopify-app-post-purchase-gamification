@@ -26,14 +26,14 @@ export function withCors(request: Request, response: Response) {
       "X-Requested-With",
       "X-Game-Hmac",
     ],
-    origin: "http://localhost:5173",
+    origin: process.env.VITE_APP_URL,
   });
 }
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const ctx = "api/game/start";
   log(ctx, "Incoming External Game Request", {
-    allowedOrigin: "http://localhost:5173",
+    allowedOrigin: process.env.VITE_APP_URL,
     origin: request.headers.get("origin"),
   });
 
@@ -41,7 +41,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     return new Response(null, {
       status: 200,
       headers: {
-        "Access-Control-Allow-Origin": "http://localhost:5173",
+        "Access-Control-Allow-Origin": process.env.VITE_APP_URL!,
         "Access-Control-Allow-Methods": "GET, OPTIONS",
         "Access-Control-Allow-Headers":
           "Content-Type, Accept, Authorization, X-Requested-With, X-Game-Hmac",

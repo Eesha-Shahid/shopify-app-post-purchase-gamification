@@ -24,7 +24,7 @@ export function withCors(request: Request, response: Response) {
       "X-Requested-With",
       "X-Game-Hmac",
     ],
-    origin: "http://localhost:5173",
+    origin: process.env.VITE_APP_URL,
   });
 }
 
@@ -40,7 +40,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 export const action = async ({ request }: LoaderFunctionArgs) => {
   const ctx = "api/game/claim";
   log(ctx, "Incoming External Game Request", {
-    allowedOrigin: "http://localhost:5173",
+    allowedOrigin: process.env.VITE_APP_URL,
     origin: request.headers.get("origin"),
   });
 
