@@ -9,9 +9,6 @@ export const GET_ORDER = `
         defaultEmailAddress {
           emailAddress
         }
-        defaultPhoneNumber {
-          phoneNumber
-        }
       }
       totalPriceSet { shopMoney { amount } }
       subtotalPriceSet { shopMoney { amount } }

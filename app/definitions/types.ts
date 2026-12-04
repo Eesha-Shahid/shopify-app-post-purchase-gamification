@@ -176,7 +176,7 @@ export interface IOrder {
   netAmount: number;
   customerName: string;
   customerEmail: string | null;
-  customerPhone: string | null;
+  // customerPhone: string | null;
   currencyCode: string;
   lineItems: IOrderLineItem[];
   refundedLineItems: IOrderRefundedLineItem[];
@@ -211,9 +211,9 @@ export interface IShopifyOrder {
     defaultEmailAddress: {
       emailAddress: string;
     };
-    defaultPhoneNumber: {
-      phoneNumber: string;
-    }
+    // defaultPhoneNumber: {
+    //   phoneNumber: string;
+    // }
   }
   totalPriceSet: IShopifyPriceSet;
   subtotalPriceSet: IShopifyPriceSet;
