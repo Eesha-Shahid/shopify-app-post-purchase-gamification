@@ -416,7 +416,17 @@ const checkActiveSubscription = async (
       shopId,
     });
     log(ctx, "Raw activeSubscription response", { activeSubscription: data?.activeSubscription });
-    const hasActiveSubscription = data?.activeSubscription != null;
+    let hasActiveSubscription = data?.activeSubscription != null;
+
+    if (!hasActiveSubscription) {
+      hasActiveSubscription = await checkLegacyActiveSubscription(
+        shopDomain,
+        accessToken,
+      );
+      log(ctx, "Partner API had no managed pricing contract, fell back to legacy Billing API check", {
+        hasActiveSubscription,
+      });
+    }
 
     await db.shop.update({
       where: { domain: shopDomain },
@@ -536,6 +546,46 @@ const hasActiveBillingCycle = async (
   return data?.activeSubscription?.currentBillingCycle != null;
 };
 
+// activeSubscription on the Partner API only returns non-null once a shop
+// has an active Shopify App Pricing (managed pricing) contract — it's null
+// for every shop still on the legacy Billing API, even one with a
+// perfectly valid, paying subscription there. Moves to App Pricing take
+// effect at each shop's own next billing cycle (scheduled, not immediate),
+// so until every shop has actually migrated, this fallback is what keeps
+// existing merchants from being locked out.
+const checkLegacyActiveSubscription = async (
+  shopDomain: string,
+  accessToken: string,
+): Promise<boolean> => {
+  try {
+    const response = await fetch(
+      `https://${shopDomain}/admin/api/2025-10/graphql.json`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Shopify-Access-Token": accessToken,
+        },
+        body: JSON.stringify({ query: GET_CURRENT_APP }),
+      },
+    );
+    const body = await response.json();
+    if (!response.ok || body.errors) {
+      console.error(
+        `Legacy subscription check failed for ${shopDomain}:`,
+        body.errors ?? body,
+      );
+      return false;
+    }
+    const activeSubscriptions =
+      body.data?.currentAppInstallation?.activeSubscriptions ?? [];
+    return activeSubscriptions.length > 0;
+  } catch (error) {
+    console.error(`Legacy subscription check threw for ${shopDomain}:`, error);
+    return false;
+  }
+};
+
 export {
   resolveUsageLineItem,
   appUsageRecordCreate,
@@ -543,5 +593,6 @@ export {
   appCreditCreate,
   checkActiveSubscription,
   reportUsageEvent,
-  hasActiveBillingCycle
+  hasActiveBillingCycle,
+  checkLegacyActiveSubscription
 };

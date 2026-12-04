@@ -254,11 +254,60 @@ const getOrdersAndPrizesByCampaignID = async (
         }
       },
     );
+          return {
+            id: Number(orderAndPrize.id),
+            orderNumber: Number(orderAndPrize.orderNumber),
+            customerID: Number(orderAndPrize.customerID),
+            status: orderAndPrize.status,
+            createdAt: orderAndPrize.createdAt,
+            order: {
+              spentAmount: order.spentAmount,
+              refundAmount: order.refundAmount,
+              subtotalAmount: order.subtotalAmount,
+              customerName: order.customerName,
+            },
+            remainingCredit: orderAndPrize.remainingCredit,
+            totalAmountCharged,
+            gameLink:
+              orderAndPrize.gameToken && orderAndPrize.hmac
+                ? buildGameLink(
+                    shop,
+                    orderAndPrize.gameToken,
+                    orderAndPrize.hmac,
+                  )
+                : null,
+            prizes: orderAndPrize.sessions
+              .filter((item) => {
+                if (!item.prizeID || item.status === "PENDING") return false;
+                const snapshot = item.prizeSnapshot as unknown as
+                  PrizeSnapshot | undefined;
+                return snapshot?.type !== 4;
+              })
+              .map((item) => {
+                const snapshot = item.prizeSnapshot as unknown as
+                  PrizeSnapshot | undefined;
+                return snapshot ? snapshot.name : item.prize?.name;
+              }),
+          } as unknown as Omit<IOrderAndPrize, "campaign">;
+        } catch {
+          error(
+            ctx,
+            `Skipping orderAndPrize id=${orderAndPrize.id} (orderNumber=${orderAndPrize.orderNumber}) for campaignID=${campaignID}:`,
+            `Failed to fetch order details from Shopify`,
+          );
+          return null;
+        }
+      },
+    );
 
     const filteredData = data.filter(
       (item): item is Omit<IOrderAndPrize, "campaign"> => item !== null,
     );
 
+    return prepareSuccessResponse(
+      filteredData,
+      "Orders And Prizes Fetched Successfully",
+    );
     return prepareSuccessResponse(
       filteredData,
       "Orders And Prizes Fetched Successfully",
