@@ -17,6 +17,7 @@ import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 const getOrderByID = async (
   admin: AdminApiContext,
   orderID: number,
+  shop?: string,
 ): Promise<Response> => {
   try {
     if (!orderID) throw new HttpError("Missing Order ID", 400);
@@ -39,7 +40,7 @@ const getOrderByID = async (
 
     if (!order) {
       throw new HttpError(
-        `Order ${orderID} not found on Shopify (gid://shopify/Order/${orderID}) — likely deleted, or belongs to a different shop than ${admin.rest?.session?.shop ?? "unknown"}`,
+        `Order ${orderID} not found on Shopify (gid://shopify/Order/${orderID}) — likely deleted, or belongs to a different shop than ${shop ?? "unknown"}`,
         400,
       );
     }
