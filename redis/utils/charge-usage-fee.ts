@@ -82,7 +82,14 @@ export async function chargeUsageFee(
     if (chargeResponse.error) {
       throw new Error(`Usage charge failed: ${chargeResponse.error}`);
     }
-    return { chargeID: chargeResponse.data };
+    log(ctx, "appUsageRecordCreate succeeded", {
+      shop, orderID, editID,
+      idempotencyKey: chargeResponse.data.id,
+      billedAmount: chargeResponse.data.amount,
+      currencyCode: chargeResponse.data.currencyCode,
+    });
+
+    return { chargeID: chargeResponse.data.id };
   }
 
   const hasAppPricingSubscription = await checkActiveSubscription(

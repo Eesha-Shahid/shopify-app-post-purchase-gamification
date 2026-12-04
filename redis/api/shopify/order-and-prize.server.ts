@@ -72,7 +72,7 @@ const createOrderAndPrize = async (
     IOrder,
     | "customerName"
     | "customerEmail"
-    | "customerPhone"
+    // | "customerPhone"
     | "refundAmount"
     | "refundedProductAmount"
     | "subtotalAmount"
