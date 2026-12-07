@@ -172,63 +172,36 @@ export const GET_FILE = (fileID: string) => `
   }
 `;
 
-export const GET_ORDER = (orderID: number) => `#graphql
-  query {
-    order(id: "gid://shopify/Order/${orderID}") {
-      id
-      name
-      note
-      app {
+// Only the fields the Orders & Prizes table shows, for many orders at once.
+export const GET_ORDER_SUMMARIES = `#graphql
+  query OrderSummaries($ids: [ID!]!) {
+    nodes(ids: $ids) {
+      ... on Order {
         id
-      }
-      customer {
-        id
-        firstName
-        lastName
-        displayName
-        defaultEmailAddress {
-          emailAddress
+        customer {
+          displayName
         }
-      }
-      billingAddress {
-        name
-      }
-      shippingAddress {
-        name
-      }
-      originalTotalPriceSet {
-        shopMoney {
-          amount
+        totalPriceSet {
+          shopMoney {
+            amount
+          }
         }
-      }
-      totalPriceSet {
-        shopMoney {
-          amount
+        subtotalPriceSet {
+          shopMoney {
+            amount
+          }
         }
-      }
-      subtotalPriceSet {
-        shopMoney {
-          amount
+        totalRefundedSet {
+          shopMoney {
+            amount
+          }
         }
-      }
-      totalRefundedSet {
-        shopMoney {
-          amount
-          currencyCode
-        }
-      }
-      netPaymentSet {
-        shopMoney {
-          amount
-          currencyCode
-        }
-      }
-      refunds {
-        refundLineItems(first: 250) {
-          edges {
-            node {
-              lineItem { id }
-              subtotalSet { shopMoney { amount } }
+        refunds {
+          refundLineItems(first: 250) {
+            edges {
+              node {
+                subtotalSet { shopMoney { amount } }
+              }
             }
           }
         }
