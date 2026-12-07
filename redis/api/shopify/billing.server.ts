@@ -153,7 +153,11 @@ const appUsageRecordCreate = async (
       );
     }
     return prepareSuccessResponse(
-      appUsageRecord.id,
+      {
+        id: appUsageRecord.id,
+        amount,
+        currencyCode: subscriptionCurrency,
+      },
       "App Usage Record Created Successfully",
     );
   } catch (error) {

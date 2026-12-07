@@ -31,9 +31,12 @@
       const response = await fetch('/apps/proxy?block=icon_widget');
       const result = await response.json();
 
-      if (!result.data) return;
+      if (!result.data || !result.data.settings) return;
 
       const { settings, gameDetails } = result.data;
+      const isPreview = window.Shopify && window.Shopify.designMode;
+
+      if (!gameDetails && !isPreview) return;
 
       const widgetTypeMap = {
         1: 'treasure-box-icon',
@@ -122,7 +125,7 @@
       // Modal Info
       const prizeContainer = document.getElementById('popup-prizes');
 
-      gameDetails.prizes.forEach((prize) => {
+      (gameDetails?.prizes ?? []).forEach((prize) => {
         if (prize.type === 4) return;
 
         const prizeDiv = document.createElement('div');
@@ -156,20 +159,20 @@
       });
 
       // Credit text
-      const scopedTitles = (gameDetails.scopedResources ?? []).map((r) =>
+      const scopedTitles = (gameDetails?.scopedResources ?? []).map((r) =>
         r.variantTitles && r.variantTitles.length > 0
           ? `${r.title} (${r.variantTitles.join(', ')})`
           : r.title
       );
-      const scopeText = gameDetails.scopeType === 'SPECIFIC' && (gameDetails.scopedResources ?? []).length > 0
+      const scopeText = gameDetails?.scopeType === 'SPECIFIC' && (gameDetails?.scopedResources ?? []).length > 0
         ? ` on <strong>${(gameDetails.scopedResources ?? []).map((r) =>
             r.variantTitles?.length ? `${r.title} (${r.variantTitles.join(', ')})` : r.title
           ).join(', ')}</strong>`
         : '';
 
-      document.getElementById('credit-text').innerHTML = `
-        For every <strong>$${gameDetails.creditPerAmount} spent</strong>${scopeText} you earn <strong>1 Game Credit</strong>. Use your Game Credits to unlock exciting games and stand a chance to win exclusive prizes with every play.
-      `;
+      document.getElementById('credit-text').innerHTML = gameDetails
+        ? `For every <strong>$${gameDetails.creditPerAmount} spent</strong>${scopeText} you earn <strong>1 Game Credit</strong>. Use your Game Credits to unlock exciting games and stand a chance to win exclusive prizes with every play.`
+        : `Preview mode — no active campaign right now. Create one so customers see real prizes and credit details here.`;
 
       // Popup functionality
       const popup = document.getElementById('icon-popup');

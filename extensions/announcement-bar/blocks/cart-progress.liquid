@@ -101,12 +101,18 @@
       const response = await fetch('/apps/proxy?block=cart_progress');
       const result = await response.json();
 
-      if (!result?.data?.creditPerAmount) return;
-
-      const creditPerAmount = Number(result.data.creditPerAmount);
       const container = document.getElementById('gamification-cart-progress');
       const textEl = document.getElementById('gamification-cart-progress-text');
 
+      if (!result?.data?.creditPerAmount) {
+        if (window.Shopify && window.Shopify.designMode) {
+          textEl.textContent = 'Spend more to earn rewards on this order.';
+          container.style.display = 'flex';
+        }
+        return;
+      }
+
+      const creditPerAmount = Number(result.data.creditPerAmount);
       let lastKnownTotal = null;
 
       function getCartData() {

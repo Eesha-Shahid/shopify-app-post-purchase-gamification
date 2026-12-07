@@ -190,7 +190,7 @@ const getOrdersAndPrizesByCampaignID = async (
       async (orderAndPrize) => {
         try {
           const [response] = await resolveAll([
-            getOrderByID(admin, Number(orderAndPrize.id)),
+            getOrderByID(admin, Number(orderAndPrize.id), shop),
           ]);
           if (response.error) throw new Error(response.error);
           const order = response.data as IOrder;
