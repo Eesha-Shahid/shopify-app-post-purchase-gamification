@@ -20,7 +20,7 @@ import {
 } from "./order-and-prize.server";
 
 import {
-  getOrderByID,
+  getOrderSummariesByIDs,
   getOrdersList,
   getAverageOrderValue,
   getRevenueDistribution,
@@ -104,7 +104,7 @@ export {
   deleteFiles,
 
   // Order
-  getOrderByID,
+  getOrderSummariesByIDs,
   getOrdersList,
   getCustomerDetails,
   getRevenueDistribution,
