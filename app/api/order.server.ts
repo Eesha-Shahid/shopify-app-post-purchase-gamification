@@ -17,19 +17,32 @@ import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 const getOrderByID = async (
   admin: AdminApiContext,
   orderID: number,
+  shop?: string,
 ): Promise<Response> => {
   try {
     if (!orderID) throw new HttpError("Missing Order ID", 400);
 
     const [response] = await resolveAll([admin.graphql(GET_ORDER(orderID))]);
-    if (response.error) throw new Error(response.error);
-    if (!response.data) throw new HttpError("Invalid Order ID", 400);
+    if (response.error) {
+      throw new Error(
+        `Shopify GraphQL request failed for order ${orderID}: ${response.error}`,
+      );
+    }
+    if (!response.data) {
+      throw new HttpError(
+        `No data returned from Shopify for order ${orderID}`,
+        400,
+      );
+    }
 
     const body = response.data;
     const order = body.order as IShopifyOrder;
 
     if (!order) {
-      throw new HttpError("Invalid or deleted Order ID", 400);
+      throw new HttpError(
+        `Order ${orderID} not found on Shopify (gid://shopify/Order/${orderID}) — likely deleted, or belongs to a different shop than ${shop ?? "unknown"}`,
+        400,
+      );
     }
 
     const refundedLineItems = (order.refunds ?? []).flatMap((refund: any) =>
@@ -44,9 +57,9 @@ const getOrderByID = async (
       0,
     );
     const netProductCost = Math.max(
-     Number(order.subtotalPriceSet.shopMoney.amount) - refundedProductAmount,
-     0,
-   );
+      Number(order.subtotalPriceSet.shopMoney.amount) - refundedProductAmount,
+      0,
+    );
 
     const data = {
       id: order.id,
@@ -57,8 +70,8 @@ const getOrderByID = async (
       netAmount: Number(order.netPaymentSet.shopMoney.amount),
       customerName: order.customer.displayName,
       customerEmail: order.customer.defaultEmailAddress?.emailAddress,
-      customerPhone: order.customer.defaultPhoneNumber?.phoneNumber,
-    } as Partial<IOrder> & { id: string; };
+      // customerPhone: order.customer.defaultPhoneNumber?.phoneNumber,
+    } as Partial<IOrder> & { id: string };
 
     return prepareSuccessResponse(data, "Fetched Order Successfully");
   } catch (error: unknown) {
@@ -181,7 +194,9 @@ const getAverageOrderValue = async (
 
     let totalRevenue = 0;
     for (const order of orders) {
-      totalRevenue += parseFloat(order.originalTotalPriceSet.shopMoney.amount ?? "0");
+      totalRevenue += parseFloat(
+        order.originalTotalPriceSet.shopMoney.amount ?? "0",
+      );
     }
     const averageOrderValue = parseFloat(
       (totalRevenue / orders.length).toFixed(2),

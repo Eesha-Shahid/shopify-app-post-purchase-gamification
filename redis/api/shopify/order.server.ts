@@ -54,12 +54,36 @@ const getOrderByID = async (
   );
 
   const body = await response.json();
-  if (!response.ok || body.errors) {
-    console.error("GraphQL error:", body.errors ?? body);
-    throw new Error("Failed to fetch order from Shopify");
+  if (!response.ok) {
+    console.error("GraphQL request failed:", body.errors ?? body);
+    throw new Error(
+      `Failed to fetch order ${orderID} from Shopify (HTTP ${response.status})`,
+    );
   }
 
-  const { order } = body.data;
+  const { order } = body.data ?? {};
+
+  // Shopify returns partial data alongside field-level errors — e.g. a
+  // Protected Customer Data field this app isn't approved for, such as
+  // customer.defaultPhoneNumber (see shopify.dev/docs/apps/launch/billing/
+  // protected-customer-data). That field comes back null, but the rest of
+  // the order is still valid and shouldn't be thrown away over it. Only
+  // treat it as fatal if there's no order data left to fall back on.
+  if (body.errors?.length) {
+    if (order) {
+      console.warn(
+        `GraphQL returned partial data for order ${orderID} (shop ${context.shop}):`,
+        body.errors,
+      );
+    } else {
+      console.error("GraphQL error:", body.errors);
+      throw new Error(
+        `Failed to fetch order ${orderID} from Shopify: ${body.errors
+          .map((e: { message: string }) => e.message)
+          .join("; ")}`,
+      );
+    }
+  }
 
   if (!order) {
     return null;
@@ -169,7 +193,7 @@ const getOrderByID = async (
     netAmount: Number(order.netPaymentSet.shopMoney.amount),
     customerName: order.customer.displayName,
     customerEmail: order.customer.defaultEmailAddress?.emailAddress,
-    customerPhone: order.customer.defaultPhoneNumber?.phoneNumber,
+    // customerPhone: order.customer.defaultPhoneNumber?.phoneNumber,
     currencyCode:
       order.netPaymentSet?.shopMoney?.currencyCode ??
       order.totalRefundedSet?.shopMoney?.currencyCode ??

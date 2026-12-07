@@ -116,7 +116,14 @@ export async function finalizeOrderCreditGrant(
     if (recordCreateResponse.error) {
       throw new Error(`Usage charge failed: ${recordCreateResponse.error}`);
     }
-    chargeID = recordCreateResponse.data;
+    chargeID = recordCreateResponse.data.id;
+    log(ctx, "appUsageRecordCreate succeeded", {
+      orderID,
+      idempotencyKey: chargeID,
+      billedAmount: recordCreateResponse.data.amount,
+      currencyCode: recordCreateResponse.data.currencyCode,
+    });
+
   } else {
     const hasAppPricingSubscription = await checkActiveSubscription(
       context.shop, context.accessToken!,

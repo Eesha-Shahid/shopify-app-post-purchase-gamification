@@ -14,7 +14,7 @@ import {
   getGamificationCampaignById,
   getActiveGamificationCampaign,
   calculateScopedCartProgress,
-  upsertThemeCompatibility
+  upsertThemeCompatibility,
 } from "app/api";
 import { BlockHandle } from "app/constants/enums";
 import { error, log } from "app/utils/logger";
@@ -23,21 +23,30 @@ import { IPrize } from "app/definitions/types";
 export const loader: LoaderFunction = async ({
   request,
 }: LoaderFunctionArgs) => {
-  const ctx = "proxy.tsx";
-  const { admin, session, storefront } = await authenticate.public.appProxy(request);
-  log(ctx, "Incoming App Proxy Request", {
-    shop: session?.shop,
-    host: request.headers.get("host"),
-  });
+  const baseCtx = "proxy.tsx ";
+  const { admin, session, storefront } =
+    await authenticate.public.appProxy(request);
+  // log(ctx, "Incoming App Proxy Request", {
+  //   shop: session?.shop,
+  //   host: request.headers.get("host"),
+  // });
 
   if (!session || !storefront) {
+    log(baseCtx, "Unauthorized App Proxy Request", {
+      shop: session?.shop ?? "unknown",
+      host: request.headers.get("host"),
+    });
     return prepareFailedResponse("You are not authorized", null, 401);
   }
 
+  const ctx = `${baseCtx} | ${session.shop}`;
   const url = new URL(request.url);
   const blockID = url.searchParams.get("block");
 
   if (!blockID) {
+    log(ctx, "Missing Block Type", {
+      blockID,
+    });
     return prepareFailedResponse("Missing Block Type", null, 400);
   }
 
@@ -46,14 +55,14 @@ export const loader: LoaderFunction = async ({
   );
 
   const errMsg = `Failed To Fetch ${
-    match === BlockHandle.GameBar 
-      ? "Customer Game" 
-      : BlockHandle.IconWidget 
+    match === BlockHandle.GameBar
+      ? "Customer Game"
+      : BlockHandle.IconWidget
         ? "Icon Widget"
         : BlockHandle.CartProgress
           ? "Cart Progress"
           : "Theme Ping"
-    } 
+  } 
     Data`;
 
   try {
@@ -61,6 +70,9 @@ export const loader: LoaderFunction = async ({
       case BlockHandle.GameBar: {
         const customerID = url.searchParams.get("id");
         if (customerID === "null") {
+          log(ctx, "Customer Not Logged In", {
+            customerID,
+          });
           return prepareSuccessResponse(null, "Customer not logged in!");
         }
 
@@ -171,6 +183,9 @@ export const loader: LoaderFunction = async ({
         return prepareFailedResponse("Unknown Block Type", null, 400);
     }
   } catch (err) {
+    log(ctx, errMsg, {
+      error: err instanceof Error ? err.message : String(err),
+    });
     error(ctx, errMsg, `${err} ${500} ${getStatusText(500)}`);
     return prepareFailedResponse(err, errMsg);
   }

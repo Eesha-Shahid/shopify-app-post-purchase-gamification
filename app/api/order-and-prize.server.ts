@@ -101,12 +101,10 @@ const getOrdersAndPrizesByCampaignID = async (
     const getEditChargeIDs = (
       orderAndPrize: (typeof ordersAndPrizes)[number],
     ) =>
-      (
-        (orderAndPrize.editUsageCharges as unknown as Array<{
-          shopifyChargeId: string;
-          amountUSD?: number;
-        }>) ?? []
-      );
+      (orderAndPrize.editUsageCharges as unknown as Array<{
+        shopifyChargeId: string;
+        amountUSD?: number;
+      }>) ?? [];
 
     // Charges we have a locally-stored USD amount for (App Events path) are
     // summed directly — Shopify has no read-back API for those synthetic
@@ -125,7 +123,8 @@ const getOrdersAndPrizesByCampaignID = async (
         ids.push(orderAndPrize.usageChargeId);
       }
       for (const c of getEditChargeIDs(orderAndPrize)) {
-        if (c.shopifyChargeId && c.amountUSD == null) ids.push(c.shopifyChargeId);
+        if (c.shopifyChargeId && c.amountUSD == null)
+          ids.push(c.shopifyChargeId);
       }
       return ids;
     };
@@ -185,7 +184,7 @@ const getOrdersAndPrizesByCampaignID = async (
       async (orderAndPrize) => {
         try {
           const [response] = await resolveAll([
-            getOrderByID(admin, Number(orderAndPrize.id)),
+            getOrderByID(admin, Number(orderAndPrize.id), shop),
           ]);
           if (response.error) throw new Error(response.error);
           const order = response.data as IOrder;
@@ -200,7 +199,7 @@ const getOrdersAndPrizesByCampaignID = async (
               getLocallyTrackedTotal(orderAndPrize) -
               getRefundCreditTotal(orderAndPrize) -
               getEditCreditTotal(orderAndPrize),
-             0,
+            0,
           );
 
           return {
@@ -238,11 +237,15 @@ const getOrdersAndPrizesByCampaignID = async (
                 return snapshot ? snapshot.name : item.prize?.name;
               }),
           } as unknown as Omit<IOrderAndPrize, "campaign">;
-        } catch {
+        } catch (err) {
           error(
             ctx,
-            `Skipping orderAndPrize id=${orderAndPrize.id} (orderNumber=${orderAndPrize.orderNumber}) for campaignID=${campaignID}:`,
-            `Failed to fetch order details from Shopify`,
+            `Skipping orderAndPrize id=${orderAndPrize.id} (orderNumber=${orderAndPrize.orderNumber}) for campaignID=${campaignID}`,
+            {
+              shop,
+              orderID: Number(orderAndPrize.id),
+              reason: err instanceof Error ? err.message : String(err),
+            },
           );
           return null;
         }
@@ -287,20 +290,18 @@ const getOrderAndPrizeByID = async (
       orderNumber: Number(data.orderNumber),
       customerID: Number(data.customerID),
       gameType: data.campaign?.gameType,
-      prizes: sessions.map(
-        (session) => ({
-          ...session,
-          orderAndPrizeID: Number(session.orderAndPrizeID),
-          prize: session.prize
-            ? {
-                ...session.prize,
-                products: (session.prize.products ?? []).map((productID) =>
-                  Number(productID),
-                ),
-              }
-            : null,
-        }),
-      ),
+      prizes: sessions.map((session) => ({
+        ...session,
+        orderAndPrizeID: Number(session.orderAndPrizeID),
+        prize: session.prize
+          ? {
+              ...session.prize,
+              products: (session.prize.products ?? []).map((productID) =>
+                Number(productID),
+              ),
+            }
+          : null,
+      })),
     };
 
     return prepareSuccessResponse(
