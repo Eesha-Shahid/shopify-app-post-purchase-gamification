@@ -95,6 +95,11 @@ export const loader: LoaderFunction = async ({
         if (activeCampaign.error) throw new Error(activeCampaign.error);
         if (widgetResponse.error) throw new Error(widgetResponse.error);
 
+        const settings = {
+          ...widgetResponse.data,
+          iconDisplay: widgetResponse.data.iconDisplay === "enabled",
+        };
+
         if (activeCampaign.data) {
           const [campaign] = await resolveAll([
             getGamificationCampaignById(session.shop, activeCampaign.data.id),
@@ -113,15 +118,15 @@ export const loader: LoaderFunction = async ({
                   imageFile: prize.imageFile,
                 })),
               },
-              settings: {
-                ...widgetResponse.data,
-                iconDisplay: widgetResponse.data.iconDisplay === "enabled",
-              },
+              settings,
             },
             "Icon Widget Data Fetched Successfully.",
           );
         }
-        return prepareSuccessResponse(null, "No Active Campaign Currently");
+        return prepareSuccessResponse(
+          { gameDetails: null, settings },
+          "No Active Campaign Currently",
+        );
       }
       case BlockHandle.CartProgress: {
         const [activeCampaign] = await resolveAll([
