@@ -274,6 +274,10 @@ export function ExtensionNotice({
         </s-stack>
       )}
 
+      {!loading && !error && hasRequiredIssues && hasAppBlockIssues && (
+        <s-divider />
+      )}
+
       {/* Optional — shown independently of the required sections above,
         so it doesn't block "storefront setup complete" and still
         surfaces even after the required widgets are done. */}
