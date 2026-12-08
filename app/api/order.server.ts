@@ -10,76 +10,88 @@ import {
   prepareFailedResponse,
 } from "app/utils";
 import { HttpError } from "app/utils/error";
-import { GET_ORDER, GET_ORDERS_LIST } from "./shopify/query";
+import { GET_ORDER_SUMMARIES, GET_ORDERS_LIST } from "./shopify/query";
+import {
+  graphqlWithThrottleRetry,
+  sleep,
+} from "app/utils/shopify-throttle.server";
 import { addVariantsToOrder } from "./shopify/shopify.server";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 
-const getOrderByID = async (
-  admin: AdminApiContext,
-  orderID: number,
-  shop?: string,
-): Promise<Response> => {
-  try {
-    if (!orderID) throw new HttpError("Missing Order ID", 400);
+// Shopify caps a single query at 1,000 cost points, which bounds the batch size.
+const ORDER_SUMMARY_BATCH_SIZE = 25;
 
-    const [response] = await resolveAll([admin.graphql(GET_ORDER(orderID))]);
-    if (response.error) {
-      throw new Error(
-        `Shopify GraphQL request failed for order ${orderID}: ${response.error}`,
-      );
-    }
-    if (!response.data) {
-      throw new HttpError(
-        `No data returned from Shopify for order ${orderID}`,
-        400,
-      );
-    }
+type MoneyBag = { shopMoney: { amount: string } };
 
-    const body = response.data;
-    const order = body.order as IShopifyOrder;
+type OrderSummaryNode = {
+  id: string;
+  customer: { displayName: string } | null;
+  totalPriceSet: MoneyBag;
+  subtotalPriceSet: MoneyBag;
+  totalRefundedSet: MoneyBag;
+  refunds: {
+    refundLineItems: { edges: { node: { subtotalSet: MoneyBag } }[] };
+  }[];
+};
 
-    if (!order) {
-      throw new HttpError(
-        `Order ${orderID} not found on Shopify (gid://shopify/Order/${orderID}) — likely deleted, or belongs to a different shop than ${shop ?? "unknown"}`,
-        400,
-      );
-    }
+export type OrderSummary = {
+  spentAmount: number;
+  refundAmount: number;
+  subtotalAmount: number;
+  customerName: string;
+};
 
-    const refundedLineItems = (order.refunds ?? []).flatMap((refund: any) =>
-      (refund.refundLineItems?.edges ?? []).map((edge: any) => ({
-        lineItemID: edge.node.lineItem.id,
-        refundedAmount: Number(edge.node.subtotalSet.shopMoney.amount),
-      })),
-    );
-
-    const refundedProductAmount = (refundedLineItems ?? []).reduce(
-      (sum, r) => sum + r.refundedAmount,
+const toOrderSummary = (
+  order: OrderSummaryNode & { customer: { displayName: string } },
+): OrderSummary => {
+  const refundedProductAmount = order.refunds
+    .flatMap((refund) => refund.refundLineItems.edges)
+    .reduce(
+      (sum, { node }) => sum + Number(node.subtotalSet.shopMoney.amount),
       0,
     );
-    const netProductCost = Math.max(
+
+  return {
+    spentAmount: Number(order.totalPriceSet.shopMoney.amount),
+    refundAmount: Number(order.totalRefundedSet.shopMoney.amount),
+    subtotalAmount: Math.max(
       Number(order.subtotalPriceSet.shopMoney.amount) - refundedProductAmount,
       0,
-    );
+    ),
+    customerName: order.customer.displayName,
+  };
+};
 
-    const data = {
-      id: order.id,
-      orderNumber: Number(order.name.replace(/^#/, "")),
-      spentAmount: Number(order.totalPriceSet.shopMoney.amount),
-      refundAmount: Number(order.totalRefundedSet.shopMoney.amount),
-      subtotalAmount: netProductCost,
-      netAmount: Number(order.netPaymentSet.shopMoney.amount),
-      customerName: order.customer.displayName,
-      customerEmail: order.customer.defaultEmailAddress?.emailAddress,
-      // customerPhone: order.customer.defaultPhoneNumber?.phoneNumber,
-    } as Partial<IOrder> & { id: string };
+// Keyed by numeric order ID. Orders Shopify doesn't return (deleted, or no
+// customer) are absent. A batch that still fails after retries throws, so
+// callers never get a silently partial result.
+const getOrderSummariesByIDs = async (
+  admin: AdminApiContext,
+  orderIDs: number[],
+): Promise<Map<number, OrderSummary>> => {
+  const summaries = new Map<number, OrderSummary>();
+  let cooldownMs = 0;
+  for (let i = 0; i < orderIDs.length; i += ORDER_SUMMARY_BATCH_SIZE) {
+    const batch = orderIDs.slice(i, i + ORDER_SUMMARY_BATCH_SIZE);
+    await sleep(cooldownMs);
 
-    return prepareSuccessResponse(data, "Fetched Order Successfully");
-  } catch (error: unknown) {
-    if (error instanceof HttpError) {
-      return prepareFailedResponse(error.message, null, error.status);
-    }
-    return prepareFailedResponse(error, `Failed to Fetch Order ${orderID}`);
+    const response = await graphqlWithThrottleRetry<{
+      nodes: (OrderSummaryNode | null)[];
+    }>(admin, GET_ORDER_SUMMARIES, {
+      ids: batch.map((id) => `gid://shopify/Order/${id}`),
+    });
+    cooldownMs = response.cooldownMs;
+
+    // `nodes` comes back in the same order as the requested IDs.
+    response.data.nodes.forEach((order, index) => {
+      const customer = order?.customer;
+      if (order && customer) {
+        summaries.set(batch[index], toOrderSummary({ ...order, customer }));
+      }
+    });
   }
+
+  return summaries;
 };
 
 const getOrdersList = async (
@@ -242,7 +254,7 @@ const addFreeProductsToOrder = async (
 };
 
 export {
-  getOrderByID,
+  getOrderSummariesByIDs,
   getOrdersList,
   getRevenueDistribution,
   getAverageOrderValue,
