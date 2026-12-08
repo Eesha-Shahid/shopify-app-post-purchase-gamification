@@ -177,7 +177,11 @@ const GamificationCampaignForm = ({
             scopedResources={data.scopedResources}
             scopeType={data.scopeType}
             onChange={(scopeType, resources) =>
-              setData((prev) => ({ ...prev, scopeType, scopedResources: resources }))
+              setData((prev) => ({
+                ...prev,
+                scopeType,
+                scopedResources: resources,
+              }))
             }
           />
         </s-stack>
@@ -235,16 +239,15 @@ const GamificationCampaignForm = ({
         />
       )}
       <SectionLayout title="Shopify POS Orders">
-       <s-checkbox
-         label="Exclude Shopify POS orders from this campaign. Orders placed through Shopify POS will not count towards game credits or qualify for this campaign."
-         checked={data.excludePosOrders}
-         onInput={(e) =>
-           setData((prev) =>
-             updateState(prev, "excludePosOrders", e.currentTarget.checked),
-           )
-         }
-       />
-     </SectionLayout>
+        <s-checkbox
+          label="Exclude Shopify POS orders from this campaign. Orders placed through Shopify POS will not count towards game credits or qualify for this campaign."
+          checked={data.excludePosOrders}
+          onInput={(e) => {
+            const checked = e.currentTarget.checked;
+            setData((prev) => updateState(prev, "excludePosOrders", checked));
+          }}
+        />
+      </SectionLayout>
       <SectionLayout title="Campaign Schedule Dates">
         <DateScheduler
           error={
@@ -288,7 +291,8 @@ const GamificationCampaignForm = ({
   );
 
   const sectionTwoMarkup = () => (
-    <div className="flex flex-col"
+    <div
+      className="flex flex-col"
       style={{
         rowGap: "24px",
         height: "100%",
