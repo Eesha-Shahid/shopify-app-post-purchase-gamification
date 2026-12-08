@@ -6,6 +6,7 @@ import { HttpError } from "app/utils/error";
 import {
   AWARD_APP_CREDIT,
   FIND_PARTNER_SHOP_ID,
+  GET_ACTIVE_APP_SUBSCRIPTIONS,
   GET_ACTIVE_SUBSCRIPTION,
   GET_CURRENT_APP,
 } from "./query";
@@ -385,6 +386,38 @@ const resolveAdminAppGID = async (
   return appGID;
 };
 
+// Dev-store test subscriptions don't auto-cancel when the store converts to
+// a real paid plan — Shopify just leaves them "active" forever. The Partner
+// API's activeSubscription query (used below) doesn't expose a `test` field
+// at all, so this checks the Admin API's currentAppInstallation directly,
+// which does.
+const hasOnlyTestSubscriptions = async (
+  shopDomain: string,
+  accessToken: string,
+): Promise<boolean> => {
+  const response = await fetch(
+    `https://${shopDomain}/admin/api/2025-10/graphql.json`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Shopify-Access-Token": accessToken,
+      },
+      body: JSON.stringify({ query: GET_ACTIVE_APP_SUBSCRIPTIONS }),
+    },
+  );
+  const body = await response.json();
+  if (!response.ok || body.errors) {
+    console.error("GraphQL error:", body.errors ?? body);
+    return false;
+  }
+  const subs = body.data?.currentAppInstallation?.activeSubscriptions ?? [];
+  const active = subs.filter((s: { status: string }) => s.status === "ACTIVE");
+  return (
+    active.length > 0 && active.every((s: { test: boolean }) => s.test === true)
+  );
+};
+
 const checkActiveSubscription = async (
   shopDomain: string,
   accessToken: string,
@@ -419,17 +452,44 @@ const checkActiveSubscription = async (
       appId,
       shopId,
     });
-    log(ctx, "Raw activeSubscription response", { activeSubscription: data?.activeSubscription });
+    log(ctx, "Raw activeSubscription response", {
+      activeSubscription: data?.activeSubscription,
+    });
     let hasActiveSubscription = data?.activeSubscription != null;
+
+    if (hasActiveSubscription) {
+      const isDevStoreNow = await isDevelopmentStore({
+        shop: shopDomain,
+        accessToken,
+      });
+      if (!isDevStoreNow) {
+        const onlyTestSubs = await hasOnlyTestSubscriptions(
+          shopDomain,
+          accessToken,
+        );
+        if (onlyTestSubs) {
+          log(
+            ctx,
+            "Store converted off dev-store status but is still riding a test subscription, treating as unsubscribed",
+            { shopDomain },
+          );
+          hasActiveSubscription = false;
+        }
+      }
+    }
 
     if (!hasActiveSubscription) {
       hasActiveSubscription = await checkLegacyActiveSubscription(
         shopDomain,
         accessToken,
       );
-      log(ctx, "Partner API had no managed pricing contract, fell back to legacy Billing API check", {
-        hasActiveSubscription,
-      });
+      log(
+        ctx,
+        "Partner API had no managed pricing contract, fell back to legacy Billing API check",
+        {
+          hasActiveSubscription,
+        },
+      );
     }
 
     await db.shop.update({
@@ -598,5 +658,5 @@ export {
   checkActiveSubscription,
   reportUsageEvent,
   hasActiveBillingCycle,
-  checkLegacyActiveSubscription
+  checkLegacyActiveSubscription,
 };
