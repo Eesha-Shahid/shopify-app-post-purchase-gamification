@@ -29,29 +29,37 @@
 ></a>
 
 <script type="application/javascript">
+  function renderGameBar(credits, link, isPreviewLabel) {
+    const bar = document.getElementById("gamification-game-bar");
+    bar.href = link ?? "#";
+    bar.style.display = "block";
+    bar.className = "gamification-game-bar";
+    document.body.style.paddingBottom = "50px";
+    bar.innerHTML = `
+      ${isPreviewLabel ? "(Preview) " : ""}You have <strong>${credits}</strong> game credit${credits !== 1 ? "s" : ""} remaining.
+      Click to play and claim your prizes now! 🎮
+    `;
+  }
+
   document.addEventListener("DOMContentLoaded", async () => {
     try {
       let customerID = {{ customer.id | default: "null" | json }};
       // {% comment %} customerID = 8834506817712; // testing override {% endcomment %}
+      const isPreview = window.Shopify && window.Shopify.designMode;
 
-      if (!customerID) return;
+      if (!customerID) {
+        if (isPreview) renderGameBar(3, null, true);
+        return;
+      }
 
       const response = await fetch(`/apps/proxy?block=game_bar&id=${customerID}`);
       const result = await response.json();
 
       if (result?.data && result.data.credits > 0 && result.data.enabled) {
-        const bar = document.getElementById("gamification-game-bar");
-
-        bar.href = result.data.link;
-        bar.style.display = "block";
-        bar.className = "gamification-game-bar";
-        document.body.style.paddingBottom = "50px";
-        bar.innerHTML = `
-          You have <strong>${result.data.credits}</strong> game credit${result.data.credits !== 1 ? "s" : ""} remaining. 
-          Click to play and claim your prizes now! 🎮
-        `;
+        renderGameBar(result.data.credits, result.data.link, false);
+      } else if (isPreview) {
+        renderGameBar(3, null, true);
       }
-      // You have 3 game credits remaining. Click to play and claim your prizes now! 🎮
     } catch (err) {
       console.error("Game bar fetch failed", err);
     }

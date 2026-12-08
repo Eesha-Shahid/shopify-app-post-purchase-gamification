@@ -275,13 +275,32 @@
 
     async function init() {
       await fetchCreditPerAmount();
-      if (!creditPerAmount) return;
 
       document.addEventListener('click', (e) => {
         if (e.target.closest('[data-open-prizes]')) {
           openPrizesModal();
         }
       });
+
+      if (!creditPerAmount) {
+        const container = findSubtotalContainer();
+        if (window.Shopify && window.Shopify.designMode && container) {
+          const previewMessage = buildMessage({
+            scopedSubtotal: 0,
+            creditPerAmount: 100,
+            isScoped: false,
+            scopeLabel: null,
+          });
+          el.innerHTML = `
+            <div class="gamification-cart-progress-auto__icon">${GIFT_ICON_SVG}</div>
+            <span class="gamification-cart-progress-auto__text">
+              (Preview) ${previewMessage}
+            </span>
+          `;
+        }
+        reportCompatibility(!!container);
+        return;
+      }
 
       // CHANGED: capture starting total, render, report compatibility once
       const initialCart = await getCartData();
