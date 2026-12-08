@@ -12,17 +12,15 @@ import {
   prepareFailedResponse,
   prepareSuccessResponse,
   calculateCampaignStatus,
-  mapWithConcurrency,
 } from "app/utils";
 import {
-  IOrder,
   IPrize,
   PrizeSnapshot,
   IOrderAndPrize,
   ShopContext,
 } from "app/definitions/types";
 import {
-  getOrderByID,
+  getOrderSummariesByIDs,
   getGameSession,
   createGameSession,
   checkGamificationCampaignExpiryStatus,
@@ -184,80 +182,71 @@ const getOrdersAndPrizesByCampaignID = async (
       ? {}
       : amountsResponse.data;
 
-        const data = await mapWithConcurrency(
-      ordersAndPrizes,
-      8,
-      async (orderAndPrize) => {
-        try {
-          const [response] = await resolveAll([
-            getOrderByID(admin, Number(orderAndPrize.id), shop),
-          ]);
-          if (response.error) throw new Error(response.error);
-          const order = response.data as IOrder;
-
-          const legacyChargeIDsForOrder = getLegacyChargeIDs(orderAndPrize);
-          const locallyTrackedTotal = getLocallyTrackedTotal(orderAndPrize);
-
-          const totalAmountCharged = Math.max(
-            legacyChargeIDsForOrder.reduce(
-              (sum, id) => sum + (amountById[id] ?? 0),
-              0,
-            ) +
-              locallyTrackedTotal -
-              getRefundCreditTotal(orderAndPrize) -
-              getEditCreditTotal(orderAndPrize),
-            0,
-          );
-
-          return {
-            id: Number(orderAndPrize.id),
-            orderNumber: Number(orderAndPrize.orderNumber),
-            customerID: Number(orderAndPrize.customerID),
-            status: orderAndPrize.status,
-            createdAt: orderAndPrize.createdAt,
-            order: {
-              spentAmount: order.spentAmount,
-              refundAmount: order.refundAmount,
-              subtotalAmount: order.subtotalAmount,
-              customerName: order.customerName,
-            },
-            remainingCredit: orderAndPrize.remainingCredit,
-            totalAmountCharged,
-            gameLink:
-              orderAndPrize.gameToken && orderAndPrize.hmac
-                ? buildGameLink(
-                    shop,
-                    orderAndPrize.gameToken,
-                    orderAndPrize.hmac,
-                  )
-                : null,
-            prizes: orderAndPrize.sessions
-              .filter((item) => {
-                if (!item.prizeID || item.status === "PENDING") return false;
-                const snapshot = item.prizeSnapshot as unknown as
-                  PrizeSnapshot | undefined;
-                return snapshot?.type !== 4;
-              })
-              .map((item) => {
-                const snapshot = item.prizeSnapshot as unknown as
-                  PrizeSnapshot | undefined;
-                return snapshot ? snapshot.name : item.prize?.name;
-              }),
-          } as unknown as Omit<IOrderAndPrize, "campaign">;
-        } catch (err) {
-          error(
-            ctx,
-            `Skipping orderAndPrize id=${orderAndPrize.id} (orderNumber=${orderAndPrize.orderNumber}) for campaignID=${campaignID}`,
-            {
-              shop,
-              orderID: Number(orderAndPrize.id),
-              reason: err instanceof Error ? err.message : String(err),
-            },
-          );
-          return null;
-        }
-      },
+    const orderSummaries = await getOrderSummariesByIDs(
+      admin,
+      ordersAndPrizes.map((orderAndPrize) => Number(orderAndPrize.id)),
     );
+
+    const data = ordersAndPrizes.map((orderAndPrize) => {
+      const order = orderSummaries.get(Number(orderAndPrize.id));
+      if (!order) {
+        error(
+          ctx,
+          `Skipping orderAndPrize id=${orderAndPrize.id} (orderNumber=${orderAndPrize.orderNumber}) for campaignID=${campaignID}`,
+          { shop, reason: "Order deleted or has no customer on Shopify" },
+        );
+        return null;
+      }
+
+      const legacyChargeIDsForOrder = getLegacyChargeIDs(orderAndPrize);
+
+      const totalAmountCharged = Math.max(
+        legacyChargeIDsForOrder.reduce(
+          (sum, id) => sum + (amountById[id] ?? 0),
+          0,
+        ) +
+          getLocallyTrackedTotal(orderAndPrize) -
+          getRefundCreditTotal(orderAndPrize) -
+          getEditCreditTotal(orderAndPrize),
+        0,
+      );
+
+      return {
+        id: Number(orderAndPrize.id),
+        orderNumber: Number(orderAndPrize.orderNumber),
+        customerID: Number(orderAndPrize.customerID),
+        status: orderAndPrize.status,
+        createdAt: orderAndPrize.createdAt,
+        order: {
+          spentAmount: order.spentAmount,
+          refundAmount: order.refundAmount,
+          subtotalAmount: order.subtotalAmount,
+          customerName: order.customerName,
+        },
+        remainingCredit: orderAndPrize.remainingCredit,
+        totalAmountCharged,
+        gameLink:
+          orderAndPrize.gameToken && orderAndPrize.hmac
+            ? buildGameLink(
+                shop,
+                orderAndPrize.gameToken,
+                orderAndPrize.hmac,
+              )
+            : null,
+        prizes: orderAndPrize.sessions
+          .filter((item) => {
+            if (!item.prizeID || item.status === "PENDING") return false;
+            const snapshot = item.prizeSnapshot as unknown as
+              PrizeSnapshot | undefined;
+            return snapshot?.type !== 4;
+          })
+          .map((item) => {
+            const snapshot = item.prizeSnapshot as unknown as
+              PrizeSnapshot | undefined;
+            return snapshot ? snapshot.name : item.prize?.name;
+          }),
+      } as unknown as Omit<IOrderAndPrize, "campaign">;
+    });
 
     const filteredData = data.filter(
       (item): item is Omit<IOrderAndPrize, "campaign"> => item !== null,
