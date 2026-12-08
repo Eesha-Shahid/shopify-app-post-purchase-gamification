@@ -285,11 +285,16 @@
       if (!creditPerAmount) {
         const container = findSubtotalContainer();
         if (window.Shopify && window.Shopify.designMode && container) {
-          const el = ensureElement(container);
+          const previewMessage = buildMessage({
+            scopedSubtotal: 0,
+            creditPerAmount: 100,
+            isScoped: false,
+            scopeLabel: null,
+          });
           el.innerHTML = `
             <div class="gamification-cart-progress-auto__icon">${GIFT_ICON_SVG}</div>
             <span class="gamification-cart-progress-auto__text">
-              Spend more to earn rewards on this order.
+              (Preview) ${previewMessage}
             </span>
           `;
         }

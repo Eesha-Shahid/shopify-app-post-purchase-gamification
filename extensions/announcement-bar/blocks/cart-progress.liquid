@@ -106,7 +106,12 @@
 
       if (!result?.data?.creditPerAmount) {
         if (window.Shopify && window.Shopify.designMode) {
-          textEl.textContent = 'Spend more to earn rewards on this order.';
+          textEl.innerHTML = '(Preview) ' + buildMessage({
+            scopedSubtotal: 0,
+            creditPerAmount: 100,
+            isScoped: false,
+            scopeLabel: null,
+          });
           container.style.display = 'flex';
         }
         return;
