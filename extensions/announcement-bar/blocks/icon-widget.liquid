@@ -186,11 +186,17 @@
         : '';
 
       document.getElementById('credit-text').innerHTML = gameDetails
-        ? `${isPreviewDummy ? '(Preview) ' : ''}For every <strong>$${gameDetails.creditPerAmount} spent</strong>${scopeText} you earn <strong>1 Game Credit</strong>. Use your Game Credits to unlock exciting games and stand a chance to win exclusive prizes with every play.`
+        ? `For every <strong>$${gameDetails.creditPerAmount} spent</strong>${scopeText} you earn <strong>1 Game Credit</strong>. Use your Game Credits to unlock exciting games and stand a chance to win exclusive prizes with every play.`
         : '';
 
       // Popup functionality
       const popup = document.getElementById('icon-popup');
+
+      if (isPreviewDummy) {
+        const heading = document.querySelector('#icon-popup .popup-header h2');
+        if (heading) heading.textContent = 'Prizes You Can Win (Preview)';
+      }
+
       const overlay = document.getElementById('icon-popup-overlay');
       const closeBtn = popup.querySelector('.close-btn');
 
