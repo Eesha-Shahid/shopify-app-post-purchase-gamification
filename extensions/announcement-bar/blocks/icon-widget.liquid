@@ -33,10 +33,25 @@
 
       if (!result.data || !result.data.settings) return;
 
-      const { settings, gameDetails } = result.data;
+      const { settings } = result.data;
+      let { gameDetails } = result.data;
       const isPreview = window.Shopify && window.Shopify.designMode;
 
       if (!gameDetails && !isPreview) return;
+
+      const isPreviewDummy = isPreview && !gameDetails;
+      if (isPreviewDummy) {
+        gameDetails = {
+          creditPerAmount: 100,
+          scopeType: 'ALL',
+          scopedResources: [],
+          prizes: [
+            { type: 1, name: 'Free Shipping', imageFile: null },
+            { type: 2, name: '10% Off Coupon', imageFile: null },
+            { type: 3, name: 'Mystery Gift', imageFile: null },
+          ],
+        };
+      }
 
       const widgetTypeMap = {
         1: 'treasure-box-icon',
@@ -171,8 +186,8 @@
         : '';
 
       document.getElementById('credit-text').innerHTML = gameDetails
-        ? `<strong>$${gameDetails.creditPerAmount} spent</strong>${scopeText} earns you <strong>1 Game Credit</strong>. Use your Game Credits to unlock exciting games and stand a chance to win exclusive prizes with every play.`
-        : `Preview mode — no active campaign right now. Create one so customers see real prizes and credit details here.`;
+        ? `${isPreviewDummy ? '(Preview) ' : ''}For every <strong>$${gameDetails.creditPerAmount} spent</strong>${scopeText} you earn <strong>1 Game Credit</strong>. Use your Game Credits to unlock exciting games and stand a chance to win exclusive prizes with every play.`
+        : '';
 
       // Popup functionality
       const popup = document.getElementById('icon-popup');
