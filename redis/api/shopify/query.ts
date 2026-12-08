@@ -147,6 +147,7 @@ export const GET_ORDER_DETAILS_FOR_CREDIT_FALLBACK = `#graphql
   query GetOrderDetailsForCreditFallback($id: ID!) {
     order(id: $id) {
       name
+      sourceName
       customer {
         id
         displayName

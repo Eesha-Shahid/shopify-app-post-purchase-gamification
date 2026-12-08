@@ -124,6 +124,7 @@ model GamificationCampaign {
   scopeType       CreditScopeType @default(ALL)
   scopedResources Json? // [{ type: "COLLECTION" | "PRODUCT", id: "gid://shopify/...", title: "..." }]
   playCount       Int             @default(0)
+  excludePosOrders Boolean        @default(false)
   createdAt       DateTime        @default(now())
   deletedAt       DateTime?
 

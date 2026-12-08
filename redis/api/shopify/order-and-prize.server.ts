@@ -100,6 +100,16 @@ const createOrderAndPrize = async (
     }
     const fullCampaign = fullCampaignResponse.data as IGamificationCampaign;
 
+    if (fullCampaign.excludePosOrders && order.sourceName === "pos") {
+     log(ctx, "Skipping OrderAndPrize creation: POS order excluded by campaign setting", {
+       orderID: order.id,
+     });
+     return prepareSuccessResponse(
+       null,
+       "Order Excluded: Shopify POS orders are excluded from this campaign",
+     );
+   }
+
     const orderAndPrizeResponse = await getOrderAndPrizeByID(shop, order.id);
     const orderAndPrizeResult = await orderAndPrizeResponse.json();
     if (orderAndPrizeResult.error && orderAndPrizeResponse.status !== 404)
@@ -284,6 +294,7 @@ const createOrderAndPrizeFallback = async (params: {
     refundedLineItems: [],
     gameToken,
     hmac,
+    sourceName: order.sourceName,
   });
   const createResult = await createResponse.json();
 
