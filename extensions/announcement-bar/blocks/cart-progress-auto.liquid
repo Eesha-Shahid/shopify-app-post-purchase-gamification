@@ -285,6 +285,7 @@
       if (!creditPerAmount) {
         const container = findSubtotalContainer();
         if (window.Shopify && window.Shopify.designMode && container) {
+          const el = ensureElement(container);
           const previewMessage = buildMessage({
             scopedSubtotal: 0,
             creditPerAmount: 100,
