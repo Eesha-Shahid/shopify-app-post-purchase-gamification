@@ -286,8 +286,9 @@
         const container = findSubtotalContainer();
         if (window.Shopify && window.Shopify.designMode && container) {
           const el = ensureElement(container);
+          const cart = await getCartData();
           const previewMessage = buildMessage({
-            scopedSubtotal: 0,
+            scopedSubtotal: cart.total_price / 100,
             creditPerAmount: 100,
             isScoped: false,
             scopeLabel: null,
