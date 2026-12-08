@@ -386,17 +386,20 @@ const resolveAdminAppGID = async (
   return appGID;
 };
 
-// Dev-store test subscriptions don't auto-cancel when the store converts to
-// a real paid plan — Shopify just leaves them "active" forever. The Partner
-// API's activeSubscription query (used below) doesn't expose a `test` field
-// at all, so this checks the Admin API's currentAppInstallation directly,
-// which does.
-const hasOnlyTestSubscriptions = async (
+// Guards against a dev-store test subscription staying "active" after the
+// store converts to a real paid plan (Shopify's own docs don't guarantee
+// this never happens, this is the condition we're protecting against). The
+// Partner API's activeSubscription query (used below) doesn't expose a
+// `test` field at all, so this checks the Admin API's currentAppInstallation
+// directly, which does. Throws on verification failure rather than
+// defaulting to a result, the caller's own catch block falls back to the
+// last cached subscription status instead of silently granting access.
+const hasLiveActiveSubscription = async (
   shopDomain: string,
   accessToken: string,
 ): Promise<boolean> => {
   const response = await fetch(
-    `https://${shopDomain}/admin/api/2025-10/graphql.json`,
+    `https://${shopDomain}/admin/api/2026-04/graphql.json`,
     {
       method: "POST",
       headers: {
@@ -407,14 +410,19 @@ const hasOnlyTestSubscriptions = async (
     },
   );
   const body = await response.json();
-  if (!response.ok || body.errors) {
-    console.error("GraphQL error:", body.errors ?? body);
-    return false;
+  if (
+    !response.ok ||
+    body.errors?.length ||
+    !body.data?.currentAppInstallation
+  ) {
+    throw new Error(
+      `Unable to verify app subscription for ${shopDomain}: ${JSON.stringify(body.errors ?? body)}`,
+    );
   }
-  const subs = body.data?.currentAppInstallation?.activeSubscriptions ?? [];
-  const active = subs.filter((s: { status: string }) => s.status === "ACTIVE");
-  return (
-    active.length > 0 && active.every((s: { test: boolean }) => s.test === true)
+  const subs = body.data.currentAppInstallation.activeSubscriptions;
+  return subs.some(
+    (s: { status: string; test: boolean }) =>
+      s.status === "ACTIVE" && s.test === false,
   );
 };
 
@@ -457,27 +465,6 @@ const checkActiveSubscription = async (
     });
     let hasActiveSubscription = data?.activeSubscription != null;
 
-    if (hasActiveSubscription) {
-      const isDevStoreNow = await isDevelopmentStore({
-        shop: shopDomain,
-        accessToken,
-      });
-      if (!isDevStoreNow) {
-        const onlyTestSubs = await hasOnlyTestSubscriptions(
-          shopDomain,
-          accessToken,
-        );
-        if (onlyTestSubs) {
-          log(
-            ctx,
-            "Store converted off dev-store status but is still riding a test subscription, treating as unsubscribed",
-            { shopDomain },
-          );
-          hasActiveSubscription = false;
-        }
-      }
-    }
-
     if (!hasActiveSubscription) {
       hasActiveSubscription = await checkLegacyActiveSubscription(
         shopDomain,
@@ -490,6 +477,27 @@ const checkActiveSubscription = async (
           hasActiveSubscription,
         },
       );
+    }
+
+    if (hasActiveSubscription) {
+      const isDevStoreNow = await isDevelopmentStore({
+        shop: shopDomain,
+        accessToken,
+      });
+      if (!isDevStoreNow) {
+        hasActiveSubscription = await hasLiveActiveSubscription(
+          shopDomain,
+          accessToken,
+        );
+        log(
+          ctx,
+          "Verified live (non-test) subscription status for non-dev store",
+          {
+            shopDomain,
+            hasActiveSubscription,
+          },
+        );
+      }
     }
 
     await db.shop.update({
