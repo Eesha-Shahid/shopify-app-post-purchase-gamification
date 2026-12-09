@@ -224,3 +224,15 @@ export const GET_ACTIVE_SUBSCRIPTION = `#graphql
     }
   }
 `;
+
+export const GET_ACTIVE_APP_SUBSCRIPTIONS = `#graphql
+  query GetActiveAppSubscriptions {
+    currentAppInstallation {
+      activeSubscriptions {
+        id
+        test
+        status
+      }
+    }
+  }
+`;
