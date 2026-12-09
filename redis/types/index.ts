@@ -91,6 +91,7 @@ export type OrderJobData = {
     shop_money: { amount: string; currency_code: string };
     presentment_money: { amount: string; currency_code: string };
   };
+  sourceName?: string;
 };
 
 export interface OrderEditJobData {

@@ -114,7 +114,7 @@ export const action: ActionFunction = async ({
         campaign[key] = JSON.parse(value as string);
       } else if (["status", "gameType", "creditPerAmount"].includes(key)) {
         campaign[key] = Number(value);
-      } else if (key === "setEndDate") {
+      } else if (key === "setEndDate" || key === "excludePosOrders") {
         campaign[key] = value === "true";
       } else if (
         ["startDate", "startTime", "endDate", "endTime"].includes(key)
@@ -288,6 +288,7 @@ export default function CreateGammifcationCampaign() {
     setEndDate: false,
     playCount: 0,
     scopeType: "ALL",
+    excludePosOrders: false,
     prizes: [
       {
         id: 1,

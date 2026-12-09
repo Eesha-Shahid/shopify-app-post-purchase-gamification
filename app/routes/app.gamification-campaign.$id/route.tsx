@@ -205,7 +205,7 @@ export const action: ActionFunction = async ({
       campaign[key] = JSON.parse(value as string);
     } else if (["id", "status", "gameType", "creditPerAmount"].includes(key)) {
       campaign[key] = Number(value);
-    } else if (key === "setEndDate") {
+    } else if (key === "setEndDate" || key === "excludePosOrders") {
       campaign[key] = value === "true";
     } else if (["startDate", "startTime", "endDate", "endTime"].includes(key)) {
       campaign[key] = value === "null" ? null : value;

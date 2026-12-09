@@ -26,6 +26,7 @@ const worker = new Worker<OrderJobData>(
       contactEmail,
       billingName,
       subtotalPriceSet,
+      sourceName
     } = job.data;
 
     log(ctx, "Processing order job", {
@@ -73,6 +74,7 @@ const worker = new Worker<OrderJobData>(
       refundedLineItems,
       gameToken,
       hmac,
+      sourceName
     });
     const createResult = await createResponse.json();
     log(ctx, "createOrderAndPrize response", {
