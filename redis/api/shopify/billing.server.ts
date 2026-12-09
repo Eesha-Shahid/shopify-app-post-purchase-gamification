@@ -6,6 +6,7 @@ import { HttpError } from "app/utils/error";
 import {
   AWARD_APP_CREDIT,
   FIND_PARTNER_SHOP_ID,
+  GET_ACTIVE_APP_SUBSCRIPTIONS,
   GET_ACTIVE_SUBSCRIPTION,
   GET_CURRENT_APP,
 } from "./query";
@@ -385,6 +386,46 @@ const resolveAdminAppGID = async (
   return appGID;
 };
 
+// Guards against a dev-store test subscription staying "active" after the
+// store converts to a real paid plan (Shopify's own docs don't guarantee
+// this never happens, this is the condition we're protecting against). The
+// Partner API's activeSubscription query (used below) doesn't expose a
+// `test` field at all, so this checks the Admin API's currentAppInstallation
+// directly, which does. Throws on verification failure rather than
+// defaulting to a result, the caller's own catch block falls back to the
+// last cached subscription status instead of silently granting access.
+const hasLiveActiveSubscription = async (
+  shopDomain: string,
+  accessToken: string,
+): Promise<boolean> => {
+  const response = await fetch(
+    `https://${shopDomain}/admin/api/2026-04/graphql.json`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Shopify-Access-Token": accessToken,
+      },
+      body: JSON.stringify({ query: GET_ACTIVE_APP_SUBSCRIPTIONS }),
+    },
+  );
+  const body = await response.json();
+  if (
+    !response.ok ||
+    body.errors?.length ||
+    !body.data?.currentAppInstallation
+  ) {
+    throw new Error(
+      `Unable to verify app subscription for ${shopDomain}: ${JSON.stringify(body.errors ?? body)}`,
+    );
+  }
+  const subs = body.data.currentAppInstallation.activeSubscriptions;
+  return subs.some(
+    (s: { status: string; test: boolean }) =>
+      s.status === "ACTIVE" && s.test === false,
+  );
+};
+
 const checkActiveSubscription = async (
   shopDomain: string,
   accessToken: string,
@@ -419,7 +460,9 @@ const checkActiveSubscription = async (
       appId,
       shopId,
     });
-    log(ctx, "Raw activeSubscription response", { activeSubscription: data?.activeSubscription });
+    log(ctx, "Raw activeSubscription response", {
+      activeSubscription: data?.activeSubscription,
+    });
     let hasActiveSubscription = data?.activeSubscription != null;
 
     if (!hasActiveSubscription) {
@@ -427,9 +470,34 @@ const checkActiveSubscription = async (
         shopDomain,
         accessToken,
       );
-      log(ctx, "Partner API had no managed pricing contract, fell back to legacy Billing API check", {
-        hasActiveSubscription,
+      log(
+        ctx,
+        "Partner API had no managed pricing contract, fell back to legacy Billing API check",
+        {
+          hasActiveSubscription,
+        },
+      );
+    }
+
+    if (hasActiveSubscription) {
+      const isDevStoreNow = await isDevelopmentStore({
+        shop: shopDomain,
+        accessToken,
       });
+      if (!isDevStoreNow) {
+        hasActiveSubscription = await hasLiveActiveSubscription(
+          shopDomain,
+          accessToken,
+        );
+        log(
+          ctx,
+          "Verified live (non-test) subscription status for non-dev store",
+          {
+            shopDomain,
+            hasActiveSubscription,
+          },
+        );
+      }
     }
 
     await db.shop.update({
@@ -598,5 +666,5 @@ export {
   checkActiveSubscription,
   reportUsageEvent,
   hasActiveBillingCycle,
-  checkLegacyActiveSubscription
+  checkLegacyActiveSubscription,
 };
