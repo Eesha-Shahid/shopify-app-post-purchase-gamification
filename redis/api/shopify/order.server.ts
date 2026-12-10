@@ -204,6 +204,9 @@ const getOrderByID = async (
       merchandiseAmount: getMerchandiseAmount(r),
       refundLineItems: getRefundLineItems(r),
       orderAdjustmentAmount: getOrderAdjustmentAmount(r),
+      wentToGiftCard: (r.transactions?.edges ?? []).some(
+        (e) => e.node.gateway === "gift_card" && e.node.status === "SUCCESS",
+      ),
     })),
     note: order.note,
     lineItems,
@@ -525,7 +528,14 @@ const updateOrderStatus = async (
             "Refund ID from webhook not found in order's refunds list, skipping credit issuance",
             { shop: context.shop, orderID, refundID },
           );
-        } else if (matchedRefund && hasAnyChargeOnOrder) {
+        } else if (matchedRefund?.wentToGiftCard) {
+          log(ctx, "This refund went back to the gift card, not real money — ignoring it for credit purposes", {
+            shop: context.shop,
+            orderID,
+            refundID,
+          });
+          // remainingCredit stays exactly as it is, nothing recalculated.
+         } else if (matchedRefund && hasAnyChargeOnOrder) {
           let creditBasisAmount = 0;
 
           // Shared by both branches below: how much product-refund basis
@@ -533,7 +543,9 @@ const updateOrderStatus = async (
           // (across every prior refund), so we only ever credit the delta.
           const alreadyCreditedBasis = result.scopedRefundCreditedBasis ?? 0;
 
-          if (isScoped) {
+          if (matchedRefund?.wentToGiftCard) {
+            // Already logged and skipped above — remainingCredit unchanged.
+          } else if (isScoped) {
            // Don't rely on matchedRefund's own refundLineItems alone —
            // Shopify can split one user-facing refund into two Refund
            // objects: removing a line item via an order edit creates a
