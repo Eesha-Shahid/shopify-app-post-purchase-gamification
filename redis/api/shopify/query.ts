@@ -36,6 +36,14 @@ export const GET_ORDER = `
       refunds {
         id
         totalRefundedSet { shopMoney { amount } }
+        transactions(first: 10) {
+          edges {
+            node {
+              gateway
+              status
+            }
+          }
+        }
         refundShippingLines(first: 50) {
           edges {
             node {
