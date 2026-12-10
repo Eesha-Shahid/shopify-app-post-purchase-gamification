@@ -16,7 +16,7 @@ import { unauthenticated } from "app/shopify.server";
 import { Prisma } from "@prisma/client";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import { OrderLineItemNode } from "redis/types";
-import { GET_ORDER_DETAILS_FOR_CREDIT_FALLBACK } from "./query";
+import { GET_ORDER_DETAILS_FOR_CREDIT_FALLBACK, GET_ORDER_TRANSACTIONS } from "./query";
 import { randomUUID } from "crypto";
 import { finalizeOrderCreditGrant } from "redis/utils/finalize-order-credit";
 import {
@@ -64,6 +64,21 @@ const getOrderAndPrizeByID = async (
     }
     return prepareFailedResponse(error, "Failed to Fetch Order And Prizes");
   }
+};
+
+const getGiftCardRedeemedAmount = async (
+  admin: AdminApiContext,
+  orderID: number,
+): Promise<number> => {
+  const response = await admin.graphql(GET_ORDER_TRANSACTIONS, {
+    variables: { id: `gid://shopify/Order/${orderID}` },
+  });
+  const { data } = await response.json();
+  const transactions = data?.order?.transactions ?? [];
+
+  return transactions
+    .filter((t: any) => t.gateway === "gift_card" && t.status === "SUCCESS")
+    .reduce((sum: number, t: any) => sum + Number(t.amountSet?.shopMoney?.amount ?? 0), 0);
 };
 
 const createOrderAndPrize = async (
@@ -151,7 +166,30 @@ const createOrderAndPrize = async (
       scopeType,
       scopedResources,
     );
-    const scopedSpentAmount = scopedLineItemsSnapshot.reduce(
+
+    let finalScopedLineItems = scopedLineItemsSnapshot;
+
+    if (order.hasGiftCardPayment) {
+      const { admin } = await unauthenticated.admin(shop);
+      const giftCardAmount = await getGiftCardRedeemedAmount(admin, order.id);
+      const fullOrderAmount = order.lineItems.reduce((sum, i) => sum + i.amount, 0);
+
+      if (giftCardAmount > 0 && fullOrderAmount > 0) {
+        const giftCardRatio = Math.min(giftCardAmount / fullOrderAmount, 1);
+        finalScopedLineItems = scopedLineItemsSnapshot.map((item) => ({
+          ...item,
+          amount: item.amount * (1 - giftCardRatio),
+        }));
+        log(ctx, "Reduced scoped line items for gift card redemption", {
+          orderID: order.id,
+          giftCardAmount,
+          fullOrderAmount,
+          giftCardRatio,
+        });
+      }
+    }
+
+    const scopedSpentAmount = finalScopedLineItems.reduce(
       (sum, item) => sum + item.amount,
       0,
     );
@@ -180,8 +218,8 @@ const createOrderAndPrize = async (
         customerID: order.customerID,
         gameToken: order.gameToken,
         hmac: order.hmac,
-        scopedLineItems: scopedLineItemsSnapshot.length
-          ? (scopedLineItemsSnapshot as unknown as Prisma.InputJsonValue)
+        scopedLineItems: finalScopedLineItems.length
+          ? (finalScopedLineItems as unknown as Prisma.InputJsonValue)
           : Prisma.JsonNull,
         originalCredit: credit,
         remainingCredit: credit,
@@ -275,6 +313,11 @@ const createOrderAndPrizeFallback = async (params: {
     return { skipped: true, reason: "no active usage subscription" };
   }
 
+  const hasGiftCardPayment = (order.transactions ?? []).some(
+    (t: { gateway: string; status: string }) =>
+      t.gateway === "gift_card" && t.status === "SUCCESS",
+  );
+
   const createResponse = await createOrderAndPrize(shop, {
     id: Number(orderID),
     orderNumber,
@@ -284,7 +327,9 @@ const createOrderAndPrizeFallback = async (params: {
     refundedLineItems: [],
     gameToken,
     hmac,
+    hasGiftCardPayment,
   });
+
   const createResult = await createResponse.json();
 
   log(ctx, "createOrderAndPrize response (fallback)", {
