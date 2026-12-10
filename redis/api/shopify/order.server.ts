@@ -502,13 +502,18 @@ const updateOrderStatus = async (
             }>) ?? []
           ).length > 0;
 
-        // SPECIFIC scope with a scopedLineItems snapshot present means this
-        // order's credit was originally computed per-product, so refunds
-        // must also be matched per-product.
-
-        // Everything else (ALL scope, or a legacy pre-scoping order with no
-        // snapshot) uses order totals.
-        const isScoped = campaign.scopeType === "SPECIFIC" && !!scopedLineItems;
+        // Any order with a saved scopedLineItems snapshot had its credit
+        // computed per line item, not just SPECIFIC scope campaigns. Since
+        // the gift card fix, this snapshot is saved for ALL scope orders too,
+        // and it's the only place the gift-card-adjusted amount lives. So it
+        // must be used here too, or a gift card redemption gets ignored on
+        // refund and the order ends up with more credit than it should.
+        //
+        // Only a true legacy order with no snapshot at all falls back to
+        // order totals.
+        const isScoped =
+          !!scopedLineItems &&
+          (scopedLineItems as unknown as IScopedLineItemSnapshot[]).length > 0;
 
         const scopedSnapshot = isScoped
           ? (scopedLineItems as unknown as IScopedLineItemSnapshot[])
