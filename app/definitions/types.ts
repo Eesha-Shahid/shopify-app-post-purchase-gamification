@@ -180,9 +180,10 @@ export interface IOrder {
   // customerPhone: string | null;
   currencyCode: string;
   lineItems: IOrderLineItem[];
-  refundedLineItems: IOrderRefundedLineItem[];
+  refundedLineItems: IOrderRefundedLineItem[]; 
   refunds: IOrderRefund[]; // per-refund breakdown, not cumulative
   sourceName?: string;
+  hasGiftCardPayment: boolean;
 }
 
 export interface IOrderAndPrize {

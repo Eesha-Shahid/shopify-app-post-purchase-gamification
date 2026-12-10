@@ -63,6 +63,19 @@ export const GET_ORDER = `
   }
 `;
 
+export const GET_ORDER_TRANSACTIONS = `
+  query GetOrderTransactions($id: ID!) {
+    order(id: $id) {
+      transactions {
+        gateway
+        kind
+        status
+        amountSet { shopMoney { amount } }
+      }
+    }
+  }
+`;
+
 export const SHOP_SHOW = `
   query ShopShow {
     shop {
@@ -157,6 +170,10 @@ export const GET_ORDER_DETAILS_FOR_CREDIT_FALLBACK = `#graphql
       subtotalPriceSet {
         shopMoney { amount currencyCode }
         presentmentMoney { amount currencyCode }
+      }
+      transactions {
+        gateway
+        status
       }
     }
   }
