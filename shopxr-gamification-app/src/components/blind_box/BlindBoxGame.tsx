@@ -1,3 +1,5 @@
+import { useTranslate } from "@tolgee/react";
+import EarnRule from "@src/components/EarnRule";
 import { useState, useRef, useEffect } from "react";
 import { gsap } from "gsap";
 import { useBlindBox } from "./BlindBoxContext";
@@ -18,6 +20,7 @@ function TreasureBox({
   dimensions,
   closedBoxImg,
 }: TreasureBoxProps): JSX.Element {
+  const { t } = useTranslate();
   const tiltDirection = index % 2 === 0 ? "hover:-rotate-8" : "hover:rotate-8";
   const { height, width } = dimensions;
   return (
@@ -31,7 +34,7 @@ function TreasureBox({
     >
       <img
         src={closedBoxImg}
-        alt={`Treasure Box ${index + 1}`}
+        alt={t("treasureBox.boxAlt", { index: index + 1 })}
         className={`object-contain drop-shadow-lg ${
           isSelected
             ? width >= 2500
@@ -65,6 +68,7 @@ function TreasureBox({
 
 // Main game component with integrated animation logic
 export default function BlindBoxGame(): JSX.Element {
+  const { t } = useTranslate();
   const {
     prizes,
     gamePhase,
@@ -341,7 +345,7 @@ export default function BlindBoxGame(): JSX.Element {
         {/* Header */}
         <div className="flex justify-between items-center sticky mb-3">
           <p className="text-2xl font-bold" style={textFontStyle}>
-            Prizes You Can Win
+            {t("prizesModal.title")}
           </p>
           <XIcon
             className="cursor-pointer"
@@ -383,23 +387,9 @@ export default function BlindBoxGame(): JSX.Element {
           {/* Bottom text */}
           <div className="flex flex-col gap-3 pt-4">
             <span className="text-lg font-bold" style={textFontStyle}>
-              The more you shop, the more chances you get to win!
+              {t("prizesModal.moreYouShop")}
             </span>
-            <span className="text-lg" style={textFontStyle}>
-              <strong>${widgetSettings?.creditPerAmount} spent</strong>
-              {widgetSettings?.scopeType === "SPECIFIC" &&
-               widgetSettings.scopedResources &&
-               widgetSettings.scopedResources.length > 0 && (
-                 <> on <strong>
-                   {widgetSettings.scopedResources.map((r) =>
-                     r.variantTitles?.length ? `${r.title} (${r.variantTitles.join(', ')})` : r.title
-                   ).join(', ')}
-                 </strong></>
-               )}
-              , you'll earn <strong>1 Game Credit</strong>. Use your Game Credits to
-              unlock exciting games and stand a chance to win exclusive prizes
-              with every play.
-            </span>
+            <EarnRule widgetSettings={widgetSettings} className="text-lg" style={textFontStyle} />
           </div>
         </div>
       </div>
@@ -449,7 +439,7 @@ export default function BlindBoxGame(): JSX.Element {
         {openBoxImg && (
           <img
             src={openBoxImg}
-            alt="Prize revealed"
+            alt={t("blindBox.prizeRevealedAlt")}
             className={`object-contain drop-shadow-xl mx-auto ${
               width >= 2500
                 ? "h-84 w-84"
@@ -533,10 +523,10 @@ export default function BlindBoxGame(): JSX.Element {
               {gameSession.status === "loading" ? (
                 <span className="flex items-center justify-center gap-2">
                   <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
-                  Starting...
+                  {t("common.starting")}
                 </span>
               ) : (
-                <>Play Again</>
+                <>{t("common.playAgain")}</>
               )}
             </button>
           </div>
@@ -577,8 +567,8 @@ export default function BlindBoxGame(): JSX.Element {
 
       <GameCheckpoint
         game={{
-          name: "Treasure Box Game",
-          detail: `Click on the treasure box to open it and win amazing prizes. You have ${remainingCredit} game ${(remainingCredit ?? 0) > 1 ? "credits" : "credit"}`,
+          name: t("treasureBox.title"),
+          detail: t("treasureBox.instructions", { count: remainingCredit ?? 0 }),
           status: gameStart ? "started" : "idle",
           onStart: handleStartGame,
         }}
@@ -596,7 +586,7 @@ export default function BlindBoxGame(): JSX.Element {
               className="text-2xl! md:text-4xl! font-bold text-white mb-2"
               style={textFontStyle}
             >
-              Treasure Box Game
+              {t("treasureBox.title")}
             </h1>
 
             {(gamePhase === "initial" ||
@@ -675,11 +665,11 @@ export default function BlindBoxGame(): JSX.Element {
                 className="text-white text-xs md:text-base font-normal"
                 style={textFontStyle}
               >
-                Powered by
+                {t("common.poweredBy")}
               </span>
               <img
                 src="/logos/shopxr white logo - ecommerce post checkout purchase gamification software solution for shopify wordpress woocommerce.png"
-                alt="ShopXR Logo"
+                alt={t("common.shopxrLogoAlt")}
                 className="h-4 md:h-6 object-contain"
               />
             </div>

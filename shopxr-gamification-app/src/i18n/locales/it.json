@@ -1,0 +1,126 @@
+{
+  "blindBox": {
+    "prizeRevealedAlt": "Premio rivelato"
+  },
+  "box3d": {
+    "title": "Gioco della scatola del tesoro 3D"
+  },
+  "campaignLink": {
+    "body": "Siamo lieti di comunicarti che il tuo ordine ti ha fatto guadagnare crediti di gioco per giocare e vincere premi esclusivi.",
+    "footer": "Gioco offerto da ShopXR Post-Purchase Games",
+    "heading": "🎉 Hai ricevuto crediti di gioco!",
+    "playNow": "Gioca ora",
+    "subject": "Hai guadagnato crediti di gioco – Gioca e vinci ora!",
+    "thanks": "Grazie per aver acquistato da {store}!"
+  },
+  "cartProgress": {
+    "loading": "Verifica dell'avanzamento dei tuoi crediti di gioco...",
+    "noEligibleItems": "Nessuno degli articoli nel tuo carrello è attualmente valido per ottenere crediti di gioco. Aggiungi qualcosa da <b>{scope}</b> per iniziare a guadagnarli e avere più possibilità di <link>vincere fantastici premi</link>.",
+    "progress": "{count, plural, one {Guadagnerai <b>#</b> credito di gioco. Aggiungi altri <b>{amount}</b> per ottenere un credito aggiuntivo e avere più possibilità di <link>vincere fantastici premi</link>.} other {Guadagnerai <b>#</b> crediti di gioco. Aggiungi altri <b>{amount}</b> per ottenere un credito aggiuntivo e avere più possibilità di <link>vincere fantastici premi</link>.}}",
+    "progressScoped": "{count, plural, one {Guadagnerai <b>#</b> credito di gioco. Aggiungi altri <b>{amount}</b> da <b>{scope}</b> per ottenere un credito aggiuntivo e avere più possibilità di <link>vincere fantastici premi</link>.} other {Guadagnerai <b>#</b> crediti di gioco. Aggiungi altri <b>{amount}</b> da <b>{scope}</b> per ottenere un credito aggiuntivo e avere più possibilità di <link>vincere fantastici premi</link>.}}"
+  },
+  "checkoutProgress": {
+    "spendMoreAnother": "Spendi altri {amount} per ottenere un altro credito di gioco.",
+    "spendMoreFirst": "Spendi altri {amount} per ottenere il tuo primo credito di gioco.",
+    "willEarn": "{count, plural, one {🎮 Guadagnerai # credito di gioco con questo acquisto!} other {🎮 Guadagnerai # crediti di gioco con questo acquisto!}}"
+  },
+  "checkpoint": {
+    "backToStore": "Torna al negozio",
+    "continueShopping": "Continua lo shopping",
+    "expiredBody": "Questa sessione di gioco è scaduta. Torna più tardi o riprova con una nuova sessione.",
+    "expiredTitle": "Partita scaduta",
+    "outOfCreditsBody": "Hai utilizzato tutti i tuoi crediti di gioco. Guadagna altri crediti di gioco facendo nuovamente acquisti da noi!",
+    "outOfCreditsTitle": "Crediti di gioco esauriti",
+    "startGame": "Inizia partita"
+  },
+  "common": {
+    "greeting": "Ciao {name},",
+    "loadingGame": "CARICAMENTO PARTITA...",
+    "playAgain": "Gioca di nuovo",
+    "poweredBy": "Offerto da",
+    "previewPrefix": "(Anteprima)",
+    "shopxrLogoAlt": "Logo ShopXR",
+    "somethingWentWrong": "Qualcosa è andato storto!",
+    "starting": "Avvio...",
+    "unexpectedError": "Si è verificato un errore imprevisto!"
+  },
+  "customPrize": {
+    "contactSoon": "Ti contatteremo presto per il ritiro del premio.",
+    "defaultMessage": "Congratulazioni! Hai vinto il Premio Speciale: {prizeName}.",
+    "heading": "🏆 Hai vinto!",
+    "prizeImageAlt": "Immagine del premio",
+    "stayTuned": "Resta sintonizzato!",
+    "subject": "Hai sbloccato un premio speciale!"
+  },
+  "discountCode": {
+    "defaultMessage": "Congratulazioni! Hai vinto un codice coupon gratuito",
+    "dontWait": "Non aspettare troppo — ricompense così non durano per sempre 😉",
+    "footer": "Premio offerto da ShopXR Post-Purchase Games",
+    "heading": "🎉 Congratulazioni!",
+    "saveIt": "Salvalo e usalo per il tuo prossimo ordine per ricevere una ricompensa a sorpresa al momento del pagamento!",
+    "subject": "Hai sbloccato uno sconto speciale!"
+  },
+  "errors": {
+    "missingCredentials": "Credenziali di autenticazione mancanti.",
+    "network": "Errore di rete",
+    "serviceUnavailable": "Il servizio di gioco non è al momento disponibile. Riprova più tardi.",
+    "unauthorized": "Accesso non autorizzato."
+  },
+  "gachapon": {
+    "clickToSpin": "Clicca per girare",
+    "instructions": "{count, plural, one {Gira la leva e vinci premi fantastici. Hai # credito di gioco.} other {Gira la leva e vinci premi fantastici. Hai # crediti di gioco.}}",
+    "title": "Gira e vinci"
+  },
+  "gameBar": {
+    "message": "{count, plural, one {Hai ancora <b>{count}</b> credito di gioco. Fai clic per giocare e riscattare subito i tuoi premi! 🎮} other {Hai ancora <b>{count}</b> crediti di gioco. Fai clic per giocare e riscattare subito i tuoi premi! 🎮}}"
+  },
+  "header": {
+    "creditsLeftCanPlay": "{count, plural, one {Hai ancora # credito di gioco. Seleziona per iniziare e vincere il tuo premio.} other {Hai ancora # crediti di gioco. Seleziona per iniziare e vincere il tuo premio.}}",
+    "creditsLeftShopMore": "{count, plural, one {Hai ancora # credito di gioco. Acquista per guadagnare altri crediti di gioco.} other {Hai ancora # crediti di gioco. Acquista per guadagnare altri crediti di gioco.}}"
+  },
+  "iconWidget": {
+    "close": "Chiudi",
+    "earnRule": "Per ogni <b>{amount} spesi</b> guadagni <b>1 credito di gioco</b>. Usa i tuoi crediti di gioco per sbloccare giochi entusiasmanti e avere la possibilità di vincere premi esclusivi a ogni partita.",
+    "earnRuleScoped": "Per ogni <b>{amount} spesi</b> per <b>{products}</b> guadagni <b>1 credito di gioco</b>. Usa i tuoi crediti di gioco per sbloccare giochi entusiasmanti e avere la possibilità di vincere premi esclusivi a ogni partita.",
+    "moreYouShop": "Più acquisti, più possibilità hai di vincere!",
+    "title": "Premi che puoi vincere"
+  },
+  "prize": {
+    "couponMessage": "Congratulazioni! Hai vinto un codice coupon gratuito: {code}. Salvalo e usalo per il tuo prossimo ordine per ricevere una ricompensa a sorpresa al momento del pagamento!",
+    "customMessage": "Congratulazioni! Hai vinto il Premio Speciale: {prizeName}. Ti contatteremo presto per il ritiro del premio.",
+    "noPrizeDefaultName": "Sarà per la prossima volta",
+    "noPrizeMessage": "Grazie per aver partecipato alla nostra campagna Shop & Win. Anche se questa volta non hai vinto, speriamo che parteciperai di nuovo presto per avere altre possibilità di vincere.",
+    "productFallbackName": "prodotto",
+    "productMessage": "Congratulazioni! Hai vinto un prodotto {productName} gratuito. Lo aggiungeremo al tuo ordine di consegna e sarà presto in viaggio verso di te."
+  },
+  "prizesModal": {
+    "earnRule": "Per ogni <b>{amount} spesi</b>, guadagnerai <b>1 credito di gioco</b>. Usa i tuoi crediti di gioco per sbloccare giochi entusiasmanti e avere la possibilità di vincere premi esclusivi a ogni partita.",
+    "earnRuleScoped": "Per ogni <b>{amount} spesi</b> per <b>{products}</b>, guadagnerai <b>1 credito di gioco</b>. Usa i tuoi crediti di gioco per sbloccare giochi entusiasmanti e avere la possibilità di vincere premi esclusivi a ogni partita.",
+    "moreYouShop": "Più acquisti, più possibilità hai di vincere!",
+    "title": "Premi che puoi vincere"
+  },
+  "scratchCard": {
+    "continueScratching": "Continua a grattare...",
+    "getScratchCard": "Ottieni carta gratta e vinci",
+    "giftBoxAlt": "Pacco regalo",
+    "percentScratched": "{percent}% grattato",
+    "prizeIconAlt": "Icona del premio",
+    "readyToPlay": "Pronto a giocare?",
+    "readyToPlayBody": "Fai clic sul pulsante qui sotto per ottenere il tuo gratta e vinci!",
+    "title": "Gratta e Vinci"
+  },
+  "thankYou": {
+    "congratulations": "🎉 Congratulazioni!",
+    "earnedCredits": "{count, plural, one {Hai guadagnato <b># credito di gioco</b> con il tuo ordine. Gioca ora per riscattare un premio gratuito!} other {Hai guadagnato <b># crediti di gioco</b> con il tuo ordine. Gioca ora per riscattare un premio gratuito!}}",
+    "errorFallback": "Qualcosa non va!",
+    "errorHeading": "Errore",
+    "playToClaim": "Gioca per riscuotere",
+    "previewImageAlt": "Anteprima della ricompensa gamificata",
+    "previewNotice": "Solo anteprima. I crediti e i premi effettivi dipendono dall'ordine del cliente e dalle impostazioni della campagna."
+  },
+  "treasureBox": {
+    "boxAlt": "Scrigno del tesoro {index}",
+    "instructions": "{count, plural, one {Fai clic sul forziere per aprirlo e vincere premi fantastici. Hai # credito di gioco.} other {Fai clic sul forziere per aprirlo e vincere premi fantastici. Hai # crediti di gioco.}}",
+    "title": "Gioco della scatola del tesoro"
+  }
+}

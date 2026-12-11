@@ -102,6 +102,7 @@ export async function finalizeOrderCreditGrant(
           error(ctx, "Klaviyo send failed or unavailable, falling back to Resend", { orderID, contactEmail });
           await emailQueue.add("gamification-link", {
             type: "gamification-link",
+            shop: context.shop,
             recipient: { name: billingName ?? "there", email: contactEmail },
             sender: { name: shopResponse.data.name },
             link: buildGameLink(context.shop, gameToken, hmac),
@@ -112,6 +113,7 @@ export async function finalizeOrderCreditGrant(
       } else {
         await emailQueue.add("gamification-link", {
           type: "gamification-link",
+          shop: context.shop,
           recipient: { name: billingName ?? "there", email: contactEmail },
           sender: { name: shopResponse.data.name },
           link: buildGameLink(context.shop, gameToken, hmac),

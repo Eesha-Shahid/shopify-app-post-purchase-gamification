@@ -230,8 +230,10 @@ export function signGameToken(token: string) {
     .digest("hex");
 }
 
-export function buildGameLink(shop: string, token: string, hmac: string) {
-  return `${process.env.VITE_APP_URL}?shop=${shop}&token=${token}&hmac=${hmac}`
+// `locale` (e.g. "it") is passed as ?loc= and picks the game language; without it the game shows English.
+export function buildGameLink(shop: string, token: string, hmac: string, locale?: string | null) {
+  const localeParam = locale ? `&loc=${encodeURIComponent(locale)}` : "";
+  return `${process.env.VITE_APP_URL}?shop=${shop}&token=${token}&hmac=${hmac}${localeParam}`
 }
 
 export const unwrap = async <T>(response: Response): Promise<T> => {

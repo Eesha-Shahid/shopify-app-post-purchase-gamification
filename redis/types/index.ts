@@ -50,6 +50,7 @@ export type EmailJobData =
   | {
       type: "gamification-link";
       name: string;
+      shop?: string;
       recipient: Recipient;
       sender: Sender;
       link: string;

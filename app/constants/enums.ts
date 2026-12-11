@@ -318,7 +318,8 @@ export enum BlockHandle {
   GameBar = 'game_bar',
   IconWidget = 'icon_widget',
   CartProgress = "cart_progress", 
-  ThemePing = "theme_ping"
+  ThemePing = "theme_ping",
+  I18n = "i18n",
 }
 
 export enum OrderStatus {

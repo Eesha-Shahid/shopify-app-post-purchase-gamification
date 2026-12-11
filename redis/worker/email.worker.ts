@@ -8,6 +8,7 @@ import {
   sendSupportRequest,
 } from "redis/api/resend/resend.server";
 import { log } from "app/utils/logger";
+import { DEFAULT_LANGUAGE, getShopLanguage } from "app/utils/i18n.server";
 import { QUEUE_SUFFIX } from "../queue-env";
 
 const worker = new Worker<EmailJobData>(
@@ -35,27 +36,32 @@ const worker = new Worker<EmailJobData>(
         email = customerEmail;
 
         const recipient = { name: customerName, email: customerEmail };
+        const language = await getShopLanguage(context.shop);
 
         if (data.type === "discount_code") {
           await sendDiscountCode({
             recipient,
             sender: { name: context.name },
             prize: prize as DiscountCodePrize,
+            language,
           });
         } else {
           await sendCustomPrizeMessage({
             recipient,
             sender: { name: context.name },
             prize: prize as CustomPrize,
+            language,
           });
         }
         break;
       }
 
       case "gamification-link": {
-        const { recipient, sender, link } = data;
+        const { recipient, sender, link, shop } = data;
         email = recipient.email;
-        await sendGamificationCampaignLink({ recipient, sender, link });
+        // Jobs queued before `shop` was added are sent in English.
+        const language = shop ? await getShopLanguage(shop) : DEFAULT_LANGUAGE;
+        await sendGamificationCampaignLink({ recipient, sender, link, language });
         break;
       }
 
