@@ -470,6 +470,14 @@ const updateOrderStatus = async (
             currencyCode: usageLineItemCurrencyCode,
           };
         }
+      } else if (legacyChargeIDs.length === 0 && locallyTrackedTotal === 0) {
+        // Same as the refund case below: nothing was charged, so there's
+        // nothing to credit back on cancellation.
+        log(
+          ctx,
+          "No usage charge recorded for this order — no app credit issued for this cancellation",
+          { shop: context.shop, orderID },
+        );
       }
     } else if (status === OrderStatus.Refunded) {
       const { campaign, creditUsage, scopedLineItems } = result;
@@ -515,13 +523,18 @@ const updateOrderStatus = async (
             }>) ?? []
           ).length > 0;
 
-        // SPECIFIC scope with a scopedLineItems snapshot present means this
-        // order's credit was originally computed per-product, so refunds
-        // must also be matched per-product.
-
-        // Everything else (ALL scope, or a legacy pre-scoping order with no
-        // snapshot) uses order totals.
-        const isScoped = campaign.scopeType === "SPECIFIC" && !!scopedLineItems;
+        // Any order with a saved scopedLineItems snapshot had its credit
+        // computed per line item, not just SPECIFIC scope campaigns. Since
+        // the gift card fix, this snapshot is saved for ALL scope orders too,
+        // and it's the only place the gift-card-adjusted amount lives. So it
+        // must be used here too, or a gift card redemption gets ignored on
+        // refund and the order ends up with more credit than it should.
+        //
+        // Only a true legacy order with no snapshot at all falls back to
+        // order totals.
+        const isScoped =
+          !!scopedLineItems &&
+          (scopedLineItems as unknown as IScopedLineItemSnapshot[]).length > 0;
 
         const scopedSnapshot = isScoped
           ? (scopedLineItems as unknown as IScopedLineItemSnapshot[])
@@ -533,7 +546,14 @@ const updateOrderStatus = async (
             "Refund ID from webhook not found in order's refunds list, skipping credit issuance",
             { shop: context.shop, orderID, refundID },
           );
-        } else if (matchedRefund && hasAnyChargeOnOrder) {
+        } else if (matchedRefund?.wentToGiftCard) {
+          log(ctx, "This refund went back to the gift card, not real money — ignoring it for credit purposes", {
+            shop: context.shop,
+            orderID,
+            refundID,
+          });
+          // remainingCredit stays exactly as it is, nothing recalculated.
+         } else if (matchedRefund && hasAnyChargeOnOrder) {
           let creditBasisAmount = 0;
 
           // Shared by both branches below: how much product-refund basis
@@ -541,7 +561,9 @@ const updateOrderStatus = async (
           // (across every prior refund), so we only ever credit the delta.
           const alreadyCreditedBasis = result.scopedRefundCreditedBasis ?? 0;
 
-          if (isScoped) {
+          if (matchedRefund?.wentToGiftCard) {
+            // Already logged and skipped above — remainingCredit unchanged.
+          } else if (isScoped) {
            // Don't rely on matchedRefund's own refundLineItems alone —
            // Shopify can split one user-facing refund into two Refund
            // objects: removing a line item via an order edit creates a
@@ -600,6 +622,15 @@ const updateOrderStatus = async (
               { shop: context.shop, orderID, refundID, isScoped },
             );
           }
+        } else if (!hasAnyChargeOnOrder) {
+          // No usage charge was ever recorded for this order (placed during
+          // a trial, on a plan without a usage meter, or with no subscription
+          // at charge time), so there's no fee to give back.
+          log(
+            ctx,
+            "No usage charge recorded for this order — no app credit issued for this refund",
+            { shop: context.shop, orderID, refundID },
+          );
         }
 
         log(ctx, "Fetched order from Shopify for refund recompute", {
