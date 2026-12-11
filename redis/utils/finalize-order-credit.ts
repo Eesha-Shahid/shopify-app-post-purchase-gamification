@@ -53,6 +53,7 @@ export async function finalizeOrderCreditGrant(
     if (!shopResponse.error) {
       await emailQueue.add("gamification-link", {
         type: "gamification-link",
+        shop: context.shop,
         recipient: { name: billingName ?? "there", email: contactEmail },
         sender: { name: shopResponse.data.name },
         link: buildGameLink(context.shop, gameToken, hmac),

@@ -12,7 +12,7 @@
 <div id="icon-popup">
   <div class="popup-top">
     <div class="popup-header">
-      <h2>Prizes You Can Win</h2>
+      <h2 id="icon-popup-title"></h2>
       <button class="close-btn">X</button>
     </div>
 
@@ -20,16 +20,25 @@
   </div>
 
   <div class="popup-bottom" id="popup-bottom">
-    <span style="font-weight:bold;"> The more you shop, the more chances you get to win! </span>
+    <span style="font-weight:bold;" id="icon-popup-more-you-shop"></span>
     <span id="credit-text"></span>
   </div>
 </div>
 
+<script src="{{ 'shopxr-i18n.js' | asset_url }}"></script>
 <script>
   document.addEventListener('DOMContentLoaded', async () => {
     try {
-      const response = await fetch('/apps/proxy?block=icon_widget');
+      const [response, i18n] = await Promise.all([
+        fetch('/apps/proxy?block=icon_widget'),
+        window.ShopxrI18n.load(),
+      ]);
       const result = await response.json();
+
+      // Popup texts in the shop's language
+      document.getElementById('icon-popup-title').textContent = i18n.text('iconWidget.title');
+      document.getElementById('icon-popup-more-you-shop').textContent = i18n.text('iconWidget.moreYouShop');
+      document.querySelector('#icon-popup .close-btn')?.setAttribute('aria-label', i18n.text('iconWidget.close'));
 
       if (!result.data || !result.data.settings) return;
 
@@ -179,14 +188,14 @@
           ? `${r.title} (${r.variantTitles.join(', ')})`
           : r.title
       );
-      const scopeText = gameDetails?.scopeType === 'SPECIFIC' && (gameDetails?.scopedResources ?? []).length > 0
-        ? ` on <strong>${(gameDetails.scopedResources ?? []).map((r) =>
-            r.variantTitles?.length ? `${r.title} (${r.variantTitles.join(', ')})` : r.title
-          ).join(', ')}</strong>`
-        : '';
+      const isScoped = gameDetails?.scopeType === 'SPECIFIC' && scopedTitles.length > 0;
 
       document.getElementById('credit-text').innerHTML = gameDetails
-        ? `For every <strong>$${gameDetails.creditPerAmount} spent</strong>${scopeText} you earn <strong>1 Game Credit</strong>. Use your Game Credits to unlock exciting games and stand a chance to win exclusive prizes with every play.`
+        ? i18n.html(
+            isScoped ? 'iconWidget.earnRuleScoped' : 'iconWidget.earnRule',
+            { amount: i18n.money(Number(gameDetails.creditPerAmount)), products: scopedTitles.join(', ') },
+            { b: (inner) => `<strong>${inner}</strong>` },
+          )
         : '';
 
       // Popup functionality
@@ -194,7 +203,7 @@
 
       if (isPreviewDummy) {
         const heading = document.querySelector('#icon-popup .popup-header h2');
-        if (heading) heading.textContent = 'Prizes You Can Win (Preview)';
+        if (heading) heading.textContent = `${i18n.text('iconWidget.title')} ${i18n.text('common.previewPrefix')}`;
       }
 
       const overlay = document.getElementById('icon-popup-overlay');

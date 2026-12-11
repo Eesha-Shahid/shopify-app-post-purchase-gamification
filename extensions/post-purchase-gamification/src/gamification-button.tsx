@@ -4,6 +4,7 @@ import { useEffect, useState } from "preact/hooks";
 import { getGameDetails } from "@api/index";
 import { gifMap } from "@src/utils";
 import type { IOrder } from "@src/types";
+import { createTranslator, type CheckoutI18n } from "@src/i18n";
 
 const DEFAULT_APP_URL = "https://post-purchase-gamification.shopxr.org";
 
@@ -20,6 +21,8 @@ function Extension() {
   const [error, setError] = useState<string | null>(null);
   const [expired, setExpired] = useState<boolean>(false);
   const [appUrl, setAppUrl] = useState<string>(DEFAULT_APP_URL);
+  const [i18n, setI18n] = useState<CheckoutI18n | null>(null);
+  const t = createTranslator(i18n);
 
   const orderGid = shopify.orderConfirmation.value?.order?.id;
   const orderID = orderGid?.split("/").pop();
@@ -87,6 +90,7 @@ function Extension() {
             setPreviewImageUrl(
               (order as { previewImageUrl?: string }).previewImageUrl ?? null,
             );
+            setI18n(order.i18n ?? null);
           }
         }
         setLoading(false);
@@ -107,13 +111,10 @@ function Extension() {
         background="base"
         gap="base"
       >
-        <s-text type="strong">🎉 Congratulations!</s-text>
-        <s-text>
-          You earned <s-text type="strong">3 game credits</s-text> with your
-          order. Play now to claim a free reward!
-        </s-text>
+        <s-text type="strong">{t.text("thankYou.congratulations")}</s-text>
+        <s-text>{t.rich("thankYou.earnedCredits", { count: 3 })}</s-text>
         <s-button variant="primary" disabled>
-          Play to Claim
+          {t.text("thankYou.playToClaim")}
         </s-button>
         <s-stack
           padding="none"
@@ -124,16 +125,13 @@ function Extension() {
         >
           <s-image
             src={gifSource}
-            alt="Gamified reward preview"
+            alt={t.text("thankYou.previewImageAlt")}
             loading="lazy"
             aspectRatio="16/9"
             objectFit="contain"
           />
         </s-stack>
-        <s-banner tone="info">
-          Preview only. Actual credits and rewards depend on the customer&apos;s
-          order and your campaign settings.
-        </s-banner>
+        <s-banner tone="info">{t.text("thankYou.previewNotice")}</s-banner>
       </s-stack>
     );
   }
@@ -158,8 +156,8 @@ function Extension() {
 
   if (error) {
     return (
-      <s-banner heading="Error" tone="critical">
-        {error ?? "Something's Wrong!"}
+      <s-banner heading={t.text("thankYou.errorHeading")} tone="critical">
+        {error ?? t.text("thankYou.errorFallback")}
       </s-banner>
     );
   }
@@ -179,16 +177,10 @@ function Extension() {
       background="base"
       gap="base"
     >
-      <s-text type="strong">🎉 Congratulations!</s-text>
-      <s-text>
-        You earned{" "}
-        <s-text type="strong">
-          {credits} game {credits === 1 ? "credit" : "credits"}
-        </s-text>{" "}
-        with your order. Play now to claim a free reward!
-      </s-text>
+      <s-text type="strong">{t.text("thankYou.congratulations")}</s-text>
+      <s-text>{t.rich("thankYou.earnedCredits", { count: credits })}</s-text>
       <s-button variant="primary" href={gameLink ?? undefined}>
-        Play to Claim
+        {t.text("thankYou.playToClaim")}
       </s-button>
       {gifSource && (
         <s-stack
@@ -200,7 +192,7 @@ function Extension() {
         >
           <s-image
             src={gifSource}
-            alt="Gamified reward preview"
+            alt={t.text("thankYou.previewImageAlt")}
             loading="lazy"
             aspectRatio="16/9"
             objectFit="contain"

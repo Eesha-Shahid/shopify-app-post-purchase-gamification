@@ -37,7 +37,8 @@
     "prisma": "prisma",
     "graphql-codegen": "graphql-codegen",
     "vite": "vite",
-    "typecheck": "react-router typegen && tsc --noEmit"
+    "typecheck": "react-router typegen && tsc --noEmit",
+    "i18n:pull": "tolgee pull && node scripts/i18n-sync.mjs"
   },
   "type": "module",
   "engines": {
@@ -89,6 +90,7 @@
     "@shopify/api-codegen-preset": "^1.2.0",
     "@shopify/polaris-types": "^1.0.1",
     "@tailwindcss/postcss": "^4.1.18",
+    "@tolgee/cli": "^2.21.1",
     "@types/eslint": "^9.6.1",
     "@types/luxon": "^3.7.1",
     "@types/node": "^22.18.8",

@@ -2,7 +2,7 @@
   "$schema": "https://docs.tolgee.io/cli-schema.json",
   "format": "JSON_ICU",
   "pull": {
-    "path": "./src/i18n/locales",
+    "path": "./i18n/locales",
     "emptyDir": true
   }
 }
