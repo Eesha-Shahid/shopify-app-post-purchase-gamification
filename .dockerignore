@@ -1,3 +1,20 @@
 .cache
 build
 node_modules
+
+# Not needed to build or run the server and workers
+.git
+.github
+.claude
+.vscode
+.shopify
+.react-router
+.DS_Store
+*.md
+# Deployed separately: the game to Netlify, extensions with `shopify app deploy`
+shopxr-gamification-app
+extensions
+
+# Local secrets must never end up in the image (Fly provides them as secrets)
+.env
+.env.*
