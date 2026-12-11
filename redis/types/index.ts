@@ -1,4 +1,8 @@
-import { IOrderLineItem, IOrderRefundedLineItem, ShopContext } from "app/definitions/types";
+import {
+  IOrderLineItem,
+  IOrderRefundedLineItem,
+  ShopContext,
+} from "app/definitions/types";
 import { OrderStatus } from "redis/constants/enum";
 
 export type EmailData = {
@@ -7,15 +11,15 @@ export type EmailData = {
   html: string;
   replyTo?: string | string[];
   from?: string;
-}
+};
 
 export type ContactInfo = {
   name: string;
   email: string;
-}
+};
 
 export interface Recipient extends ContactInfo {}
-export interface Sender extends Pick<ContactInfo, 'name'> {}
+export interface Sender extends Pick<ContactInfo, "name"> {}
 
 export type DiscountCodePrize = {
   discountCode: string;
@@ -61,7 +65,7 @@ export type EmailJobData =
 export type JobData = {
   context: ShopContext;
   orderID: number;
-}
+};
 
 export interface NoteJobData extends JobData {}
 export interface CartJobData extends JobData {

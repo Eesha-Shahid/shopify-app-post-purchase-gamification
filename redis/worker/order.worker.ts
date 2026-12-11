@@ -27,7 +27,7 @@ const worker = new Worker<OrderJobData>(
       billingName,
       subtotalPriceSet,
       sourceName,
-      hasGiftCardPayment
+      hasGiftCardPayment,
     } = job.data;
 
     log(ctx, "Processing order job", {
@@ -76,7 +76,7 @@ const worker = new Worker<OrderJobData>(
       gameToken,
       hmac,
       sourceName,
-      hasGiftCardPayment
+      hasGiftCardPayment,
     });
     const createResult = await createResponse.json();
     log(ctx, "createOrderAndPrize response", {
@@ -107,7 +107,7 @@ const worker = new Worker<OrderJobData>(
       alreadyExisted,
       usageChargeId: existingChargeId,
       remainingCredit,
-      scopedSpentAmount
+      scopedSpentAmount,
     } = createResult.data;
 
     log(ctx, "Order and prize resolved", {
@@ -131,7 +131,9 @@ const worker = new Worker<OrderJobData>(
     }
 
     const fullShopAmount = Number(subtotalPriceSet.shop_money.amount);
-    const fullPresentmentAmount = Number(subtotalPriceSet.presentment_money.amount);
+    const fullPresentmentAmount = Number(
+      subtotalPriceSet.presentment_money.amount,
+    );
     // Charge 1.9% of the SCOPED amount only, not the order's full
     // subtotal — presentment money isn't broken out per line item at
     // order-creation time, so apply the ratio the order's own subtotal
