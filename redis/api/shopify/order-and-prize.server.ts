@@ -24,6 +24,7 @@ import {
   toIOrderLineItem,
 } from "redis/utils/order-line-items";
 import { checkActiveSubscription } from "./billing.server";
+import { TAGS_ADD } from "./mutation";
 
 const getOrderAndPrizeByID = async (
   shop: string,
@@ -114,6 +115,16 @@ const createOrderAndPrize = async (
       return prepareSuccessResponse(null, "No Active Campaign Currently");
     }
     const fullCampaign = fullCampaignResponse.data as IGamificationCampaign;
+
+    if (fullCampaign.excludePosOrders && order.sourceName === "pos") {
+     log(ctx, "Skipping OrderAndPrize creation: POS order excluded by campaign setting", {
+       orderID: order.id,
+     });
+     return prepareSuccessResponse(
+       null,
+       "Order Excluded: Shopify POS orders are excluded from this campaign",
+     );
+   }
 
     const orderAndPrizeResponse = await getOrderAndPrizeByID(shop, order.id);
     const orderAndPrizeResult = await orderAndPrizeResponse.json();
@@ -229,6 +240,22 @@ const createOrderAndPrize = async (
         },
       },
     });
+
+    try {
+      const { admin } = await unauthenticated.admin(shop);
+      await admin.graphql(TAGS_ADD, {
+        variables: {
+          id: `gid://shopify/Order/${order.id}`,
+          tags: ["ShopXR Post Purchase Gamification"],
+        },
+      });
+    } catch (tagErr) {
+      log(ctx, "Failed to tag order as credit-qualifying", {
+        orderID: order.id,
+        error: tagErr,
+      });
+    }
+
     return prepareSuccessResponse(
       {
         remainingCredit: orderAndPrize.remainingCredit,
@@ -327,6 +354,7 @@ const createOrderAndPrizeFallback = async (params: {
     refundedLineItems: [],
     gameToken,
     hmac,
+    sourceName: order.sourceName,
     hasGiftCardPayment,
   });
 

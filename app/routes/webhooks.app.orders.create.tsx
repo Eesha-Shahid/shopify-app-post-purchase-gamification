@@ -64,6 +64,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         contactEmail: payload.contact_email,
         billingName: payload.billing_address?.name,
         subtotalPriceSet: payload.subtotal_price_set,
+        sourceName: payload.source_name,
         hasGiftCardPayment,
       },
       {
