@@ -1,0 +1,70 @@
+{
+  "blindBox": {
+    "prizeRevealedAlt": "Prize revealed"
+  },
+  "box3d": {
+    "title": "3D Treasure Box Game"
+  },
+  "checkpoint": {
+    "backToStore": "Back to Store",
+    "continueShopping": "Continue Shopping",
+    "expiredBody": "This game session has expired. Please come back later or try again with a new session.",
+    "expiredTitle": "Game Expired",
+    "outOfCreditsBody": "You have used all your game credits. Earn more game credits by shopping with us again!",
+    "outOfCreditsTitle": "Out of Game Credits",
+    "startGame": "Start Game"
+  },
+  "common": {
+    "loadingGame": "LOADING GAME...",
+    "playAgain": "Play Again",
+    "poweredBy": "Powered by",
+    "shopxrLogoAlt": "ShopXR Logo",
+    "somethingWentWrong": "Something went wrong!",
+    "starting": "Starting...",
+    "unexpectedError": "Unexpected error occurred!"
+  },
+  "errors": {
+    "missingCredentials": "Missing authentication credentials.",
+    "network": "Network error",
+    "serviceUnavailable": "The game service is currently unavailable. Please try again later.",
+    "unauthorized": "Unauthorized access."
+  },
+  "gachapon": {
+    "clickToSpin": "Click To Spin",
+    "instructions": "{count, plural, one {Spin the lever and win amazing prizes. You have # game credit.} other {Spin the lever and win amazing prizes. You have # game credits.}}",
+    "title": "Spin & Win"
+  },
+  "header": {
+    "creditsLeftCanPlay": "{count, plural, one {You have # game credit left. Select to start and win your prize.} other {You have # game credits left. Select to start and win your prize.}}",
+    "creditsLeftShopMore": "{count, plural, one {You have # game credit left. Shop to earn more game credits.} other {You have # game credits left. Shop to earn more game credits.}}"
+  },
+  "prize": {
+    "couponMessage": "Congratulations! You’ve won a free coupon code: {code}. Save it and use it on your next order to enjoy a surprise reward at checkout!",
+    "customMessage": "Congratulations! You have won the Special Prize: {prizeName}. We will contact you soon for the prize collection.",
+    "noPrizeDefaultName": "Better Luck Next Time",
+    "noPrizeMessage": "Thank you for participating in our Shop & Win campaign. While you didn’t win this time, we hope you’ll join us again soon for more chances to win.",
+    "productFallbackName": "product",
+    "productMessage": "Congratulations! You have won a free {productName}. We will add this to your delivery order and will be on the way to you."
+  },
+  "prizesModal": {
+    "earnRule": "For every <b>{amount} spent</b>, you'll earn <b>1 Game Credit</b>. Use your Game Credits to unlock exciting games and stand a chance to win exclusive prizes with every play.",
+    "earnRuleScoped": "For every <b>{amount} spent</b> on <b>{products}</b>, you'll earn <b>1 Game Credit</b>. Use your Game Credits to unlock exciting games and stand a chance to win exclusive prizes with every play.",
+    "moreYouShop": "The more you shop, the more chances you get to win!",
+    "title": "Prizes You Can Win"
+  },
+  "scratchCard": {
+    "continueScratching": "Continue Scratching...",
+    "getScratchCard": "Get Scratch Card",
+    "giftBoxAlt": "Gift Box",
+    "percentScratched": "{percent}% scratched",
+    "prizeIconAlt": "Prize icon",
+    "readyToPlay": "Ready to Play?",
+    "readyToPlayBody": "Click the button below to get your scratch card!",
+    "title": "Scratch & Win"
+  },
+  "treasureBox": {
+    "boxAlt": "Treasure Box {index}",
+    "instructions": "{count, plural, one {Click on the treasure box to open it and win amazing prizes. You have # game credit.} other {Click on the treasure box to open it and win amazing prizes. You have # game credits.}}",
+    "title": "Treasure Box Game"
+  }
+}

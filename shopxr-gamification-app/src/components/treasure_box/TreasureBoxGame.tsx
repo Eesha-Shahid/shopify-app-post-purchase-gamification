@@ -1,3 +1,5 @@
+import { useTranslate } from "@tolgee/react";
+import EarnRule from "@src/components/EarnRule";
 import React, { useEffect, useRef, useState } from "react";
 import { useGameContext } from "./GameContext";
 import { useTreasureLogic } from "./TreasureBoxLogic";
@@ -50,6 +52,7 @@ const handleBoxMouseLeave = (e: React.MouseEvent<HTMLDivElement>): void => {
 };
 
 const TreasureBoxGame = () => {
+  const { t } = useTranslate();
   const prizes = useGameStore((s) => s.prizes);
   const gameSession = useGameStore((s) => s.gameSession);
   const remainingCredit = useGameStore((s) => s.remainingCredit);
@@ -284,7 +287,7 @@ const TreasureBoxGame = () => {
       <div className="bg-[#101010] text-white p-10 rounded-4xl max-w-lg w-full flex flex-col gap-3 max-h-[70vh] overflow-y-auto">
         <div className="flex justify-between items-center sticky mb-3">
           <p className="text-2xl font-bold" style={textFontStyle}>
-            Prizes You Can Win
+            {t("prizesModal.title")}
           </p>
           <XIcon
             className="cursor-pointer"
@@ -324,24 +327,9 @@ const TreasureBoxGame = () => {
           {/* Bottom text */}
           <div className="flex flex-col gap-3 pt-4">
             <span className="text-lg font-bold" style={textFontStyle}>
-              The more you shop, the more chances you get to win!
+              {t("prizesModal.moreYouShop")}
             </span>
-            <span className="text-lg" style={textFontStyle}>
-              For every{" "}
-              <strong>${widgetSettings?.creditPerAmount} spent</strong>
-              {widgetSettings?.scopeType === "SPECIFIC" &&
-               widgetSettings.scopedResources &&
-               widgetSettings.scopedResources.length > 0 && (
-                 <> on <strong>
-                   {widgetSettings.scopedResources.map((r) =>
-                     r.variantTitles?.length ? `${r.title} (${r.variantTitles.join(', ')})` : r.title
-                   ).join(', ')}
-                 </strong></>
-               )}
-              , you'll earn <strong>1 Game Credit</strong>. Use your Game Credits to
-              unlock exciting games and stand a chance to win exclusive prizes
-              with every play.
-            </span>
+            <EarnRule widgetSettings={widgetSettings} className="text-lg" style={textFontStyle} />
           </div>
         </div>
       </div>
@@ -438,10 +426,10 @@ const TreasureBoxGame = () => {
               {gameSession.status === "loading" ? (
                 <span className="flex items-center justify-center gap-2">
                   <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
-                  Starting...
+                  {t("common.starting")}
                 </span>
               ) : (
-                <>Play Again</>
+                <>{t("common.playAgain")}</>
               )}
             </button>
           </div>
@@ -472,8 +460,8 @@ const TreasureBoxGame = () => {
 
       <GameCheckpoint
         game={{
-          name: "Treasure Box Game",
-          detail: `Click on the treasure box to open it and win amazing prizes. You have ${remainingCredit} game ${(remainingCredit ?? 0) > 1 ? "credits" : "credit"}.`,
+          name: t("treasureBox.title"),
+          detail: t("treasureBox.instructions", { count: remainingCredit ?? 0 }),
           status: state.gameStart ? "started" : "idle",
           onStart: handleStartGame,
         }}
@@ -485,7 +473,7 @@ const TreasureBoxGame = () => {
         <h1 className="text-2xl! md:text-4xl! font-bold! text-white mb-4! drop-shadow-lg!"
           style={textFontStyle}
         >
-          Treasure Box Game
+          {t("treasureBox.title")}
         </h1>
         <p className="text-lg! md:text-xl! text-white drop-shadow-md!"
           style={textFontStyle}
@@ -545,7 +533,7 @@ const TreasureBoxGame = () => {
                 >
                   <img
                     src={closedBoxImg}
-                    alt={`Treasure Box ${boxIndex + 1}`}
+                    alt={t("treasureBox.boxAlt", { index: boxIndex + 1 })}
                     className="w-32 h-32 md:w-48 md:h-48 lg:w-56 lg:h-56 object-contain drop-shadow-2xl"
                   />
                 </div>
@@ -562,11 +550,11 @@ const TreasureBoxGame = () => {
             <span className="text-white text-xs md:text-base font-normal"
               style={textFontStyle}
             >
-              Powered by
+              {t("common.poweredBy")}
             </span>
             <img
               src="/logos/shopxr white logo - ecommerce post checkout purchase gamification software solution for shopify wordpress woocommerce.png"
-              alt="ShopXR Logo"
+              alt={t("common.shopxrLogoAlt")}
               className="h-4 md:h-6 object-contain"
             />
           </div>

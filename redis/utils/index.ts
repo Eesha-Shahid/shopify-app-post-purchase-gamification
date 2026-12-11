@@ -14,9 +14,11 @@ export function signGameToken(token: string) {
     .digest("hex");
 }
 
-export function buildGameLink(shop: string, token: string, hmac: string) {
-  log("utils/index.ts", "Building game link", { appUrl: process.env.VITE_APP_URL, shop, token, hmac });
-  return `${process.env.VITE_APP_URL}?shop=${shop}&token=${token}&hmac=${hmac}`
+// `locale` (e.g. "it") is passed as ?loc= and picks the game language; without it the game shows English.
+export function buildGameLink(shop: string, token: string, hmac: string, locale?: string | null) {
+  log("utils/index.ts", "Building game link", { appUrl: process.env.VITE_APP_URL, shop, token, hmac, locale });
+  const localeParam = locale ? `&loc=${encodeURIComponent(locale)}` : "";
+  return `${process.env.VITE_APP_URL}?shop=${shop}&token=${token}&hmac=${hmac}${localeParam}`
 }
 
 export const calculateCampaignStatus = (

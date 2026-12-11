@@ -1,0 +1,70 @@
+{
+  "blindBox": {
+    "prizeRevealedAlt": "Premio rivelato"
+  },
+  "box3d": {
+    "title": "Gioco della scatola del tesoro 3D"
+  },
+  "checkpoint": {
+    "backToStore": "Torna al negozio",
+    "continueShopping": "Continua lo shopping",
+    "expiredBody": "Questa sessione di gioco è scaduta. Torna più tardi o riprova con una nuova sessione.",
+    "expiredTitle": "Partita scaduta",
+    "outOfCreditsBody": "Hai utilizzato tutti i tuoi crediti di gioco. Guadagna altri crediti di gioco facendo nuovamente acquisti da noi!",
+    "outOfCreditsTitle": "Crediti di gioco esauriti",
+    "startGame": "Inizia partita"
+  },
+  "common": {
+    "loadingGame": "CARICAMENTO PARTITA...",
+    "playAgain": "Gioca di nuovo",
+    "poweredBy": "Offerto da",
+    "shopxrLogoAlt": "Logo ShopXR",
+    "somethingWentWrong": "Qualcosa è andato storto!",
+    "starting": "Avvio...",
+    "unexpectedError": "Si è verificato un errore imprevisto!"
+  },
+  "errors": {
+    "missingCredentials": "Credenziali di autenticazione mancanti.",
+    "network": "Errore di rete",
+    "serviceUnavailable": "Il servizio di gioco non è al momento disponibile. Riprova più tardi.",
+    "unauthorized": "Accesso non autorizzato."
+  },
+  "gachapon": {
+    "clickToSpin": "Clicca per girare",
+    "instructions": "{count, plural, one {Gira la leva e vinci premi fantastici. Hai # credito di gioco.} other {Gira la leva e vinci premi fantastici. Hai # crediti di gioco.}}",
+    "title": "Gira e vinci"
+  },
+  "header": {
+    "creditsLeftCanPlay": "{count, plural, one {Hai ancora # credito di gioco. Seleziona per iniziare e vincere il tuo premio.} other {Hai ancora # crediti di gioco. Seleziona per iniziare e vincere il tuo premio.}}",
+    "creditsLeftShopMore": "{count, plural, one {Hai ancora # credito di gioco. Acquista per guadagnare altri crediti di gioco.} other {Hai ancora # crediti di gioco. Acquista per guadagnare altri crediti di gioco.}}"
+  },
+  "prize": {
+    "couponMessage": "Congratulazioni! Hai vinto un codice coupon gratuito: {code}. Salvalo e usalo per il tuo prossimo ordine per ricevere una ricompensa a sorpresa al momento del pagamento!",
+    "customMessage": "Congratulazioni! Hai vinto il Premio Speciale: {prizeName}. Ti contatteremo presto per il ritiro del premio.",
+    "noPrizeDefaultName": "Sarà per la prossima volta",
+    "noPrizeMessage": "Grazie per aver partecipato alla nostra campagna Shop & Win. Anche se questa volta non hai vinto, speriamo che parteciperai di nuovo presto per avere altre possibilità di vincere.",
+    "productFallbackName": "prodotto",
+    "productMessage": "Congratulazioni! Hai vinto un prodotto {productName} gratuito. Lo aggiungeremo al tuo ordine di consegna e sarà presto in viaggio verso di te."
+  },
+  "prizesModal": {
+    "earnRule": "Per ogni <b>{amount} spesi</b>, guadagnerai <b>1 credito di gioco</b>. Usa i tuoi crediti di gioco per sbloccare giochi entusiasmanti e avere la possibilità di vincere premi esclusivi a ogni partita.",
+    "earnRuleScoped": "Per ogni <b>{amount} spesi</b> per <b>{products}</b>, guadagnerai <b>1 credito di gioco</b>. Usa i tuoi crediti di gioco per sbloccare giochi entusiasmanti e avere la possibilità di vincere premi esclusivi a ogni partita.",
+    "moreYouShop": "Più acquisti, più possibilità hai di vincere!",
+    "title": "Premi che puoi vincere"
+  },
+  "scratchCard": {
+    "continueScratching": "Continua a grattare...",
+    "getScratchCard": "Ottieni carta gratta e vinci",
+    "giftBoxAlt": "Pacco regalo",
+    "percentScratched": "{percent}% grattato",
+    "prizeIconAlt": "Icona del premio",
+    "readyToPlay": "Pronto a giocare?",
+    "readyToPlayBody": "Fai clic sul pulsante qui sotto per ottenere il tuo gratta e vinci!",
+    "title": "Gratta e Vinci"
+  },
+  "treasureBox": {
+    "boxAlt": "Scrigno del tesoro {index}",
+    "instructions": "{count, plural, one {Fai clic sul forziere per aprirlo e vincere premi fantastici. Hai # credito di gioco.} other {Fai clic sul forziere per aprirlo e vincere premi fantastici. Hai # crediti di gioco.}}",
+    "title": "Gioco della scatola del tesoro"
+  }
+}

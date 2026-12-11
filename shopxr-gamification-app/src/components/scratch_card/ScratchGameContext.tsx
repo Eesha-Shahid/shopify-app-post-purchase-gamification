@@ -1,3 +1,4 @@
+import { t } from "@src/i18n/tolgee";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import type { ICouponPrize, IPrize } from "@src/types";
 import type {
@@ -27,7 +28,7 @@ const mapPrizeToDisplay = (prize: IPrize): PrizeDisplay => {
       break;
     case 4:
       icon = "🙏";
-      defaultName = "Better Luck Next Time";
+      defaultName = t("prize.noPrizeDefaultName");
       break;
   }
 
