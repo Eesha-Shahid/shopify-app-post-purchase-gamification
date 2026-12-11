@@ -410,7 +410,7 @@ export default function Settings() {
         <SectionLayout title="Language">
           <CustomSelect
             label="Customer language"
-            detail="The language your customers see in the game. Prize names and custom prize messages are shown exactly as you entered them."
+            detail="The language your customers see in the games, storefront widgets, checkout block and emails. Prize names and custom prize messages are shown exactly as you entered them."
             width="300px"
             currentValue={currentSettings.language}
             onChange={(value) => handleChange(value, "language")}
