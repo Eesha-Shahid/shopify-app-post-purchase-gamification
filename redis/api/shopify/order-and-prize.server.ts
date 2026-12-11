@@ -248,8 +248,8 @@ const createOrderAndPrize = async (
         customerID: order.customerID,
         gameToken: order.gameToken,
         hmac: order.hmac,
-        scopedLineItems: finalScopedLineItems.length
-          ? (finalScopedLineItems as unknown as Prisma.InputJsonValue)
+        scopedLineItems: scopedLineItemsSnapshot.length
+          ? (scopedLineItemsSnapshot as unknown as Prisma.InputJsonValue)
           : Prisma.JsonNull,
         originalCredit: credit,
         remainingCredit: credit,
