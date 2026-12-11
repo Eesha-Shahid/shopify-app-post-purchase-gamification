@@ -1,16 +1,32 @@
-FROM node:20-alpine AS builder
+FROM node:20-alpine AS base
 RUN apk add --no-cache openssl
-
 WORKDIR /app
 
+
+# Full install + build. Only build/ and the source leave this stage: its
+# node_modules (dev dependencies included) is dropped, and so is public/,
+# which the build already copied into build/client (~90 MB of game assets).
+FROM base AS builder
 COPY package.json package-lock.json* ./
 RUN npm ci --legacy-peer-deps && npm cache clean --force
-
 COPY . .
-RUN npm run build
+RUN npm run build && rm -rf node_modules public
 
-RUN npm prune --omit=dev --legacy-peer-deps && \
-    npm remove @shopify/cli --legacy-peer-deps
+
+# Production dependencies on their own, so they are reinstalled only when the
+# lockfile changes (pruning the full install after every code change took ~4 min).
+FROM base AS prod-deps
+COPY package.json package-lock.json* ./
+RUN npm ci --omit=dev --legacy-peer-deps && npm cache clean --force
+
+
+# Just the Playwright version from the lockfile. The runner copies this one
+# file, so its Chromium layer is rebuilt only when Playwright itself changes,
+# not on every code or dependency change.
+FROM node:20-alpine AS playwright-version
+WORKDIR /v
+COPY package-lock.json ./
+RUN node -p "require('./package-lock.json').packages['node_modules/playwright'].version" > version
 
 
 FROM node:20-bookworm-slim AS runner
@@ -24,13 +40,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
-COPY --from=builder /app ./
+# Actual Chromium binary + its OS-level dependencies (fonts, shared libs) for
+# the preview-generation worker. Installed before the app is copied in, so
+# code changes reuse this (slow) layer from the build cache. The version must
+# match the playwright package in node_modules, hence the lockfile lookup.
+COPY --from=playwright-version /v/version /tmp/playwright-version
+RUN npx -y "playwright@$(cat /tmp/playwright-version)" install --with-deps chromium && \
+    rm -rf /root/.npm /tmp/playwright-version
 
-# Actual Chromium binary + its OS-level dependencies (fonts, shared
-# libs) — this step was entirely missing before, which is why the
-# worker could find the npm package locally but never had a real
-# browser to launch in any deployed environment.
-RUN npx playwright install --with-deps chromium
+COPY --from=prod-deps /app/node_modules ./node_modules
+COPY --from=builder /app ./
 
 EXPOSE 3000
 ENV NODE_ENV=production
