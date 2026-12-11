@@ -11,11 +11,11 @@ export interface IProductVariant {
     nodes: {
       preview: {
         image: {
-          url: string
-        }
-      }
-    }[]
-  }
+          url: string;
+        };
+      };
+    }[];
+  };
 }
 
 export interface ILineItem {
@@ -25,22 +25,22 @@ export interface ILineItem {
   discountedUnitPriceSet: {
     shopMoney: {
       amount: number;
-    }
-  }
+    };
+  };
   variant: {
     id: string;
-  }
+  };
 }
 
 export type ShopContext = {
   shop: string;
   accessToken: string;
-}
+};
 
 export type ShopifyMutationError = {
-  field: string,
-  message: string
-}
+  field: string;
+  message: string;
+};
 export interface CustomFile {
   id: string | null;
   url: File | string | null;
@@ -78,11 +78,7 @@ export interface INoPrize extends IBasePrize {
   type: number;
 }
 
-export type IPrize =
-  | ICouponPrize
-  | IFreeProductPrize
-  | ICustomPrize
-  | INoPrize;
+export type IPrize = ICouponPrize | IFreeProductPrize | ICustomPrize | INoPrize;
 
 export interface IGameVisuals {
   gameVisualsEnabled: boolean;
@@ -181,7 +177,7 @@ export interface IOrder {
   // customerPhone: string | null;
   currencyCode: string;
   lineItems: IOrderLineItem[];
-  refundedLineItems: IOrderRefundedLineItem[]; 
+  refundedLineItems: IOrderRefundedLineItem[];
   refunds: IOrderRefund[]; // per-refund breakdown, not cumulative
   sourceName?: string;
   hasGiftCardPayment: boolean;
@@ -201,7 +197,7 @@ export interface IOrderAndPrize {
 export interface IShopifyPriceSet {
   shopMoney: {
     amount: string | null;
-  }
+  };
 }
 
 export interface IShopifyOrder {
@@ -218,7 +214,7 @@ export interface IShopifyOrder {
     // defaultPhoneNumber: {
     //   phoneNumber: string;
     // }
-  }
+  };
   totalPriceSet: IShopifyPriceSet;
   subtotalPriceSet: IShopifyPriceSet;
   totalRefundedSet: IShopifyPriceSet;
@@ -234,14 +230,18 @@ export interface IShopifyOrder {
       }[];
     }[];
   };
-  refunds: [{
-    edges: [{
-      node: {
-        lineItem: { id: string }
-        subtotalSet: IShopifyPriceSet;
-      }
-    }]
-  }]
+  refunds: [
+    {
+      edges: [
+        {
+          node: {
+            lineItem: { id: string };
+            subtotalSet: IShopifyPriceSet;
+          };
+        },
+      ];
+    },
+  ];
 }
 
 export interface IShopifyRefund {
@@ -274,7 +274,6 @@ export interface IShopifyRefund {
   };
 }
 
-
 export interface IShopifyCustomer {
   id: string;
   firstName: string;
@@ -285,15 +284,15 @@ export interface IShopifyCustomer {
   amountSpent: {
     amount: number;
     currencyCode: string;
-  }
+  };
 }
 
 export interface SupportFormType {
-  firstName: string,
-  lastName: string,
-  email: string,
-  phone: string,
-  message: string
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  message: string;
 }
 
 export interface PrizeSnapshot {

@@ -603,19 +603,64 @@ const reportUsageEvent = async (
   return { idempotencyKey, usdAmount };
 };
 
-// App Events usage billing has no active billing cycle during an App
-// Pricing trial (currentBillingCycle is null) — any usage event sent then
-// comes back PERIOD_CLOSED on Shopify's side and is silently never billed.
-// Call this right before reportUsageEvent so we don't record a charge in
-// our own DB that Shopify never actually collects.
-const hasActiveBillingCycle = async (
+// Whether Shopify will actually bill a usage event sent for this shop right
+// now. Call it right before reportUsageEvent, so we never record a charge in
+// our own DB that Shopify doesn't collect. A recorded charge is what lets a
+// later refund or cancellation earn an app credit, so recording one that was
+// never billed hands the merchant free credit.
+//
+// - "trial": no billing cycle is open (Shopify returns currentBillingCycle
+//   null during a trial; usage sent then comes back PERIOD_CLOSED), or
+//   trialEndsAt is still in the future. The second check is a safeguard in
+//   case Shopify ever returns both.
+// - "no_usage_pricing": the shop's plan has no usage meter for the event we
+//   send (SHOPIFY_USAGE_EVENT_HANDLE), e.g. the Free plan. Shopify accepts
+//   such an event but marks it non-billable.
+// - "billable": the event will be billed.
+//
+// Shops on a legacy Billing API usage subscription never get here: they're
+// charged with appUsageRecordCreate before the App Pricing path runs.
+type UsageBillingStatus = "billable" | "trial" | "no_usage_pricing";
+
+const getUsageBillingStatus = async (
   shopDomain: string,
   accessToken: string,
-): Promise<boolean> => {
+): Promise<UsageBillingStatus> => {
+  const ctx = "billing.server.ts | " + shopDomain;
   const shopId = await resolveAdminShopGID(shopDomain, accessToken);
   const appId = await resolveAdminAppGID(shopDomain, accessToken);
   const data = await partnerFetch(GET_ACTIVE_SUBSCRIPTION, { appId, shopId });
-  return data?.activeSubscription?.currentBillingCycle != null;
+  const subscription = data?.activeSubscription;
+
+  const trialEndsAt = subscription?.trialEndsAt
+    ? new Date(subscription.trialEndsAt)
+    : null;
+  if (trialEndsAt && trialEndsAt.getTime() > Date.now()) {
+    log(ctx, "Subscription is still in its trial", {
+      trialEndsAt: subscription.trialEndsAt,
+      hasBillingCycle: subscription.currentBillingCycle != null,
+    });
+    return "trial";
+  }
+
+  if (subscription?.currentBillingCycle == null) return "trial";
+
+  // A plan with usage pricing lists its usage meter as one of the
+  // subscription's items, under the meter's handle.
+  const usageEventHandle = process.env.SHOPIFY_USAGE_EVENT_HANDLE;
+  const itemHandles: Array<string | null> = (
+    (subscription.items as Array<{ handle?: string | null }>) ?? []
+  ).map((item) => item.handle ?? null);
+
+  if (!usageEventHandle || !itemHandles.includes(usageEventHandle)) {
+    log(ctx, "Shop's plan has no usage meter for our usage event", {
+      usageEventHandle,
+      itemHandles,
+    });
+    return "no_usage_pricing";
+  }
+
+  return "billable";
 };
 
 // activeSubscription on the Partner API only returns non-null once a shop
@@ -665,6 +710,6 @@ export {
   appCreditCreate,
   checkActiveSubscription,
   reportUsageEvent,
-  hasActiveBillingCycle,
+  getUsageBillingStatus,
   checkLegacyActiveSubscription,
 };
