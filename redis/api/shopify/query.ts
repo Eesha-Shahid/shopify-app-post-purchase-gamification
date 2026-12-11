@@ -246,6 +246,9 @@ export const GET_ACTIVE_SUBSCRIPTION = `#graphql
       currentBillingCycle {
         startTime
       }
+      items {
+        handle
+      }
     }
   }
 `;

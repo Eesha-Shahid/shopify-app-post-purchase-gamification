@@ -460,6 +460,14 @@ const updateOrderStatus = async (
             currencyCode: usageLineItemCurrencyCode,
           };
         }
+      } else if (legacyChargeIDs.length === 0 && locallyTrackedTotal === 0) {
+        // Same as the refund case below: nothing was charged, so there's
+        // nothing to credit back on cancellation.
+        log(
+          ctx,
+          "No usage charge recorded for this order — no app credit issued for this cancellation",
+          { shop: context.shop, orderID },
+        );
       }
     } else if (status === OrderStatus.Refunded) {
       const { campaign, creditUsage, scopedLineItems } = result;
@@ -604,6 +612,15 @@ const updateOrderStatus = async (
               { shop: context.shop, orderID, refundID, isScoped },
             );
           }
+        } else if (!hasAnyChargeOnOrder) {
+          // No usage charge was ever recorded for this order (placed during
+          // a trial, on a plan without a usage meter, or with no subscription
+          // at charge time), so there's no fee to give back.
+          log(
+            ctx,
+            "No usage charge recorded for this order — no app credit issued for this refund",
+            { shop: context.shop, orderID, refundID },
+          );
         }
 
         log(ctx, "Fetched order from Shopify for refund recompute", {

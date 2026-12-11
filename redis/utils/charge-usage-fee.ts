@@ -1,7 +1,7 @@
 import { appUsageRecordCreate, resolveUsageLineItem } from "redis/api";
 import {
   checkActiveSubscription,
-  hasActiveBillingCycle,
+  getUsageBillingStatus,
   reportUsageEvent,
 } from "redis/api/shopify/billing.server";
 import { isWithinTrial } from "app/utils/billing.server";
@@ -25,7 +25,7 @@ interface ChargeUsageFeeParams {
 interface ChargeUsageFeeResult {
   chargeID?: string;
   chargeAmountUSD?: number;
-  skipped?: "trial" | "no_subscription";
+  skipped?: "trial" | "no_subscription" | "no_usage_pricing";
 }
 
 export async function chargeUsageFee(
@@ -105,14 +105,16 @@ export async function chargeUsageFee(
     return { skipped: "no_subscription" };
   }
 
-  const isInTrial = !(await hasActiveBillingCycle(shop, accessToken));
-  if (isInTrial) {
+  const usageBillingStatus = await getUsageBillingStatus(shop, accessToken);
+  if (usageBillingStatus !== "billable") {
     log(
       ctx,
-      "Shop is within App Pricing trial (no active billing cycle), skipping usage charge",
+      usageBillingStatus === "trial"
+        ? "Shop is within App Pricing trial (no active billing cycle), skipping usage charge"
+        : "Shop's plan doesn't bill usage, skipping usage charge",
       { shop, orderID, editID },
     );
-    return { skipped: "trial" };
+    return { skipped: usageBillingStatus };
   }
 
   try {
