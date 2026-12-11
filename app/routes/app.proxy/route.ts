@@ -19,6 +19,7 @@ import {
 import { BlockHandle } from "app/constants/enums";
 import { error, log } from "app/utils/logger";
 import { IPrize } from "app/definitions/types";
+import { getShopAreaMessages } from "app/utils/i18n.server";
 
 export const loader: LoaderFunction = async ({
   request,
@@ -182,6 +183,13 @@ export const loader: LoaderFunction = async ({
         });
 
         return prepareSuccessResponse(null, "Theme Compatibility Recorded");
+      }
+      case BlockHandle.I18n: {
+        // Storefront widget texts in the shop's language (Settings > Language).
+        return prepareSuccessResponse(
+          await getShopAreaMessages(session.shop, "storefront"),
+          "Translations Fetched Successfully",
+        );
       }
       default:
         error(ctx, errMsg, `"Unknown Block Type" ${400} ${getStatusText(400)}`);

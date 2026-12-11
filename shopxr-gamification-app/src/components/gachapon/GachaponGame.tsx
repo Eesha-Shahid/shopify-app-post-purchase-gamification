@@ -1,3 +1,5 @@
+import { useTranslate } from "@tolgee/react";
+import EarnRule from "@src/components/EarnRule";
 import { useEffect, useState } from "react";
 import { useGacha } from "./GachaponContext";
 import { useGameStore } from "@src/stores/useGameStore";
@@ -7,6 +9,7 @@ import { XIcon } from "lucide-react";
 import GachaponIcon from "./GachaponIcon";
 
 const GachaponGame = () => {
+  const { t } = useTranslate();
   const {
     currentPrize,
     gameState,
@@ -58,7 +61,7 @@ const GachaponGame = () => {
       <div className="bg-white text-black p-10 rounded-4xl max-w-lg w-full flex flex-col gap-3 max-h-[70vh]">
         {/* Header */}
         <div className="flex justify-between items-center sticky mb-3">
-          <p className="text-2xl font-bold">Prizes You Can Win</p>
+          <p className="text-2xl font-bold">{t("prizesModal.title")}</p>
           <XIcon
             className="cursor-pointer"
             onClick={() => setShowInstructions(false)}
@@ -93,23 +96,9 @@ const GachaponGame = () => {
           {/* Bottom text */}
           <div className="flex flex-col gap-3 pt-3">
             <span className="text-lg font-bold">
-              The more you shop, the more chances you get to win!
+              {t("prizesModal.moreYouShop")}
             </span>
-            <span className="text-lg">
-              <strong>${widgetSettings?.creditPerAmount} spent</strong>
-              {widgetSettings?.scopeType === "SPECIFIC" &&
-               widgetSettings.scopedResources &&
-               widgetSettings.scopedResources.length > 0 && (
-                 <> on <strong>
-                   {widgetSettings.scopedResources.map((r) =>
-                     r.variantTitles?.length ? `${r.title} (${r.variantTitles.join(', ')})` : r.title
-                   ).join(', ')}
-                 </strong></>
-               )}
-              , you'll earn <strong>1 Game Credit</strong>. Use your Game Credits to
-              unlock exciting games and stand a chance to win exclusive prizes
-              with every play.
-            </span>
+            <EarnRule widgetSettings={widgetSettings} className="text-lg" />
           </div>
 
         </div>
@@ -131,8 +120,8 @@ const GachaponGame = () => {
     >
       <GameCheckpoint
         game={{
-          name: "Spin & Win",
-          detail: `Spin the level and win amazing prizes. You have ${remainingCredit} game ${(remainingCredit ?? 0) > 1 ? "credits" : "credit"}`,
+          name: t("gachapon.title"),
+          detail: t("gachapon.instructions", { count: remainingCredit ?? 0 }),
           status: gameState === "idle" ? "idle" : "started",
           onStart: startGame,
         }}
@@ -151,11 +140,11 @@ const GachaponGame = () => {
         <img
           src={`${assetPath}bubble_top.webp`}
           className="absolute inset-[-15px] w-full h-full"
-          alt="UI"
+          alt=""
         />
         <div className="relative text-center mb-8 pl-4 text-black leading-tight select-none">
           <p className={`text-2xl md:text-3xl font-bold tracking-wide ${isSmallScreen ? "pr-4" : "" }`}>
-            Spin & Win
+            {t("gachapon.title")}
           </p>
           <p
             className={`${isSmallScreen ? "text-[14px] mt-1 text-wrap pr-20 sm:pr-12 md:pr-4 pl-14 sm:pl-6 md:pl-6" : "text-md mt-1 pr-14 pl-14"}`}
@@ -199,7 +188,7 @@ const GachaponGame = () => {
               : isSmallScreen 
                 ? "w-[280px] scale-100" 
                 : "w-[300px] scale-110"}`}
-            alt="Machine"
+            alt=""
           />
 
           {/* MACHINE OVAL SHADOW (Base) */}
@@ -226,11 +215,11 @@ const GachaponGame = () => {
                 <img
                   src={`${assetPath}bubble_message_lever.webp`}
                   className="w-full"
-                  alt="Click"
+                  alt=""
                 />
                 <span className={`absolute inset-0 flex items-center justify-center  text-wrap font-bold text-black pb-3 animate-pulse 
                   ${isExtraSmallScreen ? "text-md" : "text-lg"}`}>
-                  Click To Spin
+                  {t("gachapon.clickToSpin")}
                 </span>
               </div>
             )}
@@ -240,7 +229,7 @@ const GachaponGame = () => {
                 ${isSmallScreen ? "w-16" : "w-18"} 
                 ${gameState !== "idle" ? "rotate-90" : "active:scale-100"}`}
               onClick={spin}
-              alt="Lever"
+              alt=""
             />
           </div>
 
@@ -249,7 +238,7 @@ const GachaponGame = () => {
             <img
               src={`${assetPath}ball_purple.webp`}
               className="absolute left-1/2 bottom-[40px] w-12 -translate-x-1/2 animate-ball-drop"
-              alt="Dropping Ball"
+              alt=""
             />
           )}
         </div>
@@ -269,7 +258,7 @@ const GachaponGame = () => {
                 className={`absolute w-[80%] h-12 bg-[#C0A0D5] rounded-[100%] z-0 ${isSmallScreen ? "bottom-2 right-[-2px]" : "bottom-4 right-[-10px]"}`}
               />
               <img
-                alt="red-ball"
+                alt=""
                 src={`${assetPath}ball_red.webp`}
                 className="relative z-10 w-full select-none"
               />
@@ -282,7 +271,7 @@ const GachaponGame = () => {
                 className={`absolute  w-[80%] h-16 bg-[#C0A0D5] rounded-[100%] z-0 ${isSmallScreen ? "bottom-20 right-[30px] rotate-z-40" : "bottom-25 right-[100px]"}`}
               />
               <img
-                alt="purple-ball"
+                alt=""
                 src={`${assetPath}ball_purple.webp`}
                 className="relative z-10 w-full rotate-12 select-none"
               />
@@ -302,7 +291,7 @@ const GachaponGame = () => {
                 className={`absolute w-[80%] h-12 bg-[#C0A0D5] rounded-[100%] z-0  ${isSmallScreen ? "bottom-4 -right-[8px] -rotate-z-6" : "bottom-2 right-[8px] rotate-z-315"}`}
               />
               <img
-                alt="red-ball"
+                alt=""
                 src={`${assetPath}ball_red.webp`}
                 className="relative z-10 w-full select-none"
               />
@@ -313,7 +302,7 @@ const GachaponGame = () => {
               <img
                 src={`${assetPath}ball_green.webp`}
                 className="absolute right-[1%] bottom-[-30px] w-52 -rotate-360 select-none"
-                alt="green-ball"
+                alt=""
               />
             )}
           </div>
@@ -356,7 +345,7 @@ const GachaponGame = () => {
                     min-w-[400px] sm:min-w-[600px] md:min-w-[700px] lg:min-w-[900px]"
                   >
                     <img
-                      alt="bubble-top"
+                      alt=""
                       src={`${assetPath}bubble_top.webp`}
                       className="absolute inset-0 w-full h-full -z-10"
                     />
@@ -371,19 +360,19 @@ const GachaponGame = () => {
                   <div className="relative -mt-18 z-10">
                     {/* Light behind gachapons */}
                     <img
-                      alt="light-ball"
+                      alt=""
                       src={`${assetPath}light.webp`}
                       className="w-64 opacity-70 pointer-events-none"
                     />
                     {/* Gachapons overlapping the light */}
                     <div className="flex -space-x-13 ml-6 -mt-36">
                       <img
-                        alt="gachapon-2"
+                        alt=""
                         src={`${assetPath}gachapon2.webp`}
                         className="w-40 -rotate-12"
                       />
                       <img
-                        alt="gachapon-1"
+                        alt=""
                         src={`${assetPath}gachapon1.webp`}
                         className="w-40 rotate-12"
                       />
@@ -400,14 +389,14 @@ const GachaponGame = () => {
                     className="relative group p-12 py-4 transition-transform cursor-pointer active:scale-95 bg-transparent! !outline-none focus:!outline-none hover:!outline-none focus:ring-0 border-transparent!"
                   >
                     <img
-                      alt="bubble-top"
+                      alt=""
                       src={`${assetPath}bubble_top.webp`}
                       className="absolute inset-0 w-full h-full"
                     />
                     <span className="relative text-black text-lg pl-3 font-bold tracking-widest">
                       {gameSession.status === "loading"
-                        ? "Starting..."
-                        : "Play Again"}
+                        ? t("common.starting")
+                        : t("common.playAgain")}
                     </span>
                   </button>
                 )}
@@ -420,8 +409,8 @@ const GachaponGame = () => {
 
       <div className="absolute inset-x-0 bottom-0 z-20 flex justify-center pb-3 md:pb-4 pointer-events-none">
         <p className="flex justify-center items-center text-sm font-medium">
-          Powered by{" "}
-          <img className="w-20" src="/logos/shopxr white logo - ecommerce post checkout purchase gamification software solution for shopify wordpress woocommerce.png" alt="ShopXR Logo" />
+          {t("common.poweredBy")}{" "}
+          <img className="w-20" src="/logos/shopxr white logo - ecommerce post checkout purchase gamification software solution for shopify wordpress woocommerce.png" alt={t("common.shopxrLogoAlt")} />
         </p>
       </div>
 

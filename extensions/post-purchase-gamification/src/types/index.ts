@@ -5,4 +5,5 @@ export interface IOrder {
   remainingCredit: number;
   link: string;
   gameType: number;
+  i18n?: { language: string; messages: Record<string, string> };
 }

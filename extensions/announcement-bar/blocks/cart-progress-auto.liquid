@@ -63,6 +63,7 @@
   }
 </style>
 
+<script src="{{ 'shopxr-i18n.js' | asset_url }}"></script>
 <script type="application/javascript">
   (function () {
     const SUBTOTAL_SELECTORS = [
@@ -100,6 +101,7 @@
   `;
 
     let creditPerAmount = null;
+    let i18n = null; // set in init(): texts in the shop's language
     let lastKnownTotal = null;
     let isRendering = false;
     let hasReportedCompatible = false;
@@ -179,27 +181,32 @@
       el.innerHTML = `
       <div class="gamification-cart-progress-auto__icon">${GIFT_ICON_SVG}</div>
       <span class="gamification-cart-progress-auto__text gamification-cart-progress-auto__loading-text">
-        Checking your game credit progress...
+        ${i18n.html('cartProgress.loading')}
       </span>
     `;
     }
+
+    const MESSAGE_TAGS = {
+      b: (inner) => `<strong>${inner}</strong>`,
+      link: (inner) => `<span class="gamification-cart-progress-auto__link" data-open-prizes>${inner}</span>`,
+    };
 
     function buildMessage(progress) {
       const { scopedSubtotal, creditPerAmount, isScoped, scopeLabel } = progress;
 
       if (isScoped && scopedSubtotal === 0) {
-        return `None of the items in your cart currently count toward game credit. Add something from <strong>${scopeLabel}</strong> to start earning, for more chances to <span class="gamification-cart-progress-auto__link" data-open-prizes>win amazing prizes</span>.`;
+        return i18n.html('cartProgress.noEligibleItems', { scope: scopeLabel }, MESSAGE_TAGS);
       }
 
       const creditsEarned = Math.floor(scopedSubtotal / creditPerAmount);
       const remainder = scopedSubtotal % creditPerAmount;
       const amountToNext = remainder === 0 ? creditPerAmount : creditPerAmount - remainder;
-      const creditWord = creditsEarned === 1 ? 'game credit' : 'game credits';
-      const scopeText = isScoped ? ` from <strong>${scopeLabel}</strong>` : '';
 
-      return `You will earn <strong>${creditsEarned}</strong> ${creditWord}. Add <strong>$${amountToNext.toFixed(
-        2
-      )}</strong> more${scopeText} to get an additional credit, for more chances to <span class="gamification-cart-progress-auto__link" data-open-prizes>win amazing prizes</span>.`;
+      return i18n.html(
+        isScoped ? 'cartProgress.progressScoped' : 'cartProgress.progress',
+        { count: creditsEarned, amount: i18n.money(amountToNext), scope: scopeLabel },
+        MESSAGE_TAGS,
+      );
     }
 
     function openPrizesModal() {
@@ -274,7 +281,7 @@
     }
 
     async function init() {
-      await fetchCreditPerAmount();
+      [i18n] = await Promise.all([window.ShopxrI18n.load(), fetchCreditPerAmount()]);
 
       document.addEventListener('click', (e) => {
         if (e.target.closest('[data-open-prizes]')) {
@@ -296,7 +303,7 @@
           el.innerHTML = `
             <div class="gamification-cart-progress-auto__icon">${GIFT_ICON_SVG}</div>
             <span class="gamification-cart-progress-auto__text">
-              (Preview) ${previewMessage}
+              ${i18n.html('common.previewPrefix')} ${previewMessage}
             </span>
           `;
         }

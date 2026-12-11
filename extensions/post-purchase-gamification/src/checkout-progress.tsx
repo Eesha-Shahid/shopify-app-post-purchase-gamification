@@ -12,8 +12,18 @@ import "@shopify/ui-extensions/preact";
 import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { getCheckoutProgress } from "@api/index";
+import { createTranslator, type CheckoutI18n } from "@src/i18n";
 
 const DEFAULT_APP_URL = "https://post-purchase-gamification.shopxr.org";
+
+// Amount in the checkout's currency, e.g. "$12.50" or "12,50 €".
+const formatMoney = (amount: number, currency: string, language: string) => {
+  try {
+    return new Intl.NumberFormat(language, { style: "currency", currency }).format(amount);
+  } catch {
+    return `$${amount.toFixed(2)}`;
+  }
+};
 
 export default function extension() {
   render(<Extension />, document.body);
@@ -24,6 +34,8 @@ function Extension() {
   const [creditPerAmount, setCreditPerAmount] = useState<number | null>(null);
   const [hasActiveCampaign, setHasActiveCampaign] = useState<boolean | null>(null);
   const [appUrl, setAppUrl] = useState<string>(DEFAULT_APP_URL);
+  const [i18n, setI18n] = useState<CheckoutI18n | null>(null);
+  const t = createTranslator(i18n);
 
   const subtotal = shopify.cost.subtotalAmount.value;
 
@@ -63,6 +75,7 @@ function Extension() {
         }
 
         setCreditPerAmount(result.data.creditPerAmount);
+        setI18n(result.data.i18n ?? null);
         setHasActiveCampaign(true);
       } catch (err) {
         console.error("Failed to fetch checkout progress", err);
@@ -85,13 +98,16 @@ function Extension() {
       <s-stack gap="small">
         {creditsEarned > 0 && (
           <s-text type="strong">
-            🎮 You&apos;ll earn {creditsEarned} game {creditsEarned === 1 ? "credit" : "credits"} with
-            this purchase!
+            {t.text("checkoutProgress.willEarn", { count: creditsEarned })}
           </s-text>
         )}
         <s-text>
-          Spend ${amountToNextCredit.toFixed(2)} more to earn{" "}
-          {creditsEarned > 0 ? "another" : "your first"} game credit.
+          {t.text(
+            creditsEarned > 0
+              ? "checkoutProgress.spendMoreAnother"
+              : "checkoutProgress.spendMoreFirst",
+            { amount: formatMoney(amountToNextCredit, subtotal.currencyCode, t.language) },
+          )}
         </s-text>
       </s-stack>
     </s-banner>

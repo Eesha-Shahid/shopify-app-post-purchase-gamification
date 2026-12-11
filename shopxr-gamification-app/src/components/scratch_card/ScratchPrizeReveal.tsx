@@ -1,3 +1,4 @@
+import { useTranslate } from "@tolgee/react";
 import React from "react";
 import { useScratchGame } from "./ScratchGameContext";
 import { useGameStore } from "@src/stores/useGameStore";
@@ -25,6 +26,7 @@ const handleButtonMouseLeave = (
 };
 
 const ScratchPrizeReveal: React.FC = () => {
+  const { t } = useTranslate();
   const remainingCredit = useGameStore((s) => s.remainingCredit);
   const gameSession = useGameStore(s => s.gameSession);
   const { currentPrize, isScratchedEnough, gameState, startNewGame } =
@@ -52,7 +54,7 @@ const ScratchPrizeReveal: React.FC = () => {
         {currentPrize?.iconImage ? (
             <img
               src={currentPrize.iconImage}
-              alt="Prize icon"
+              alt={t("scratchCard.prizeIconAlt")}
               className="w-20 h-20 md:w-32 md:h-32 object-contain"
             />
           ) : (
@@ -104,10 +106,10 @@ const ScratchPrizeReveal: React.FC = () => {
           {gameSession.status === "loading" ? (
             <span className="flex items-center justify-center gap-2">
               <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
-              Starting...
+              {t("common.starting")}
             </span>
           ) : (
-            <>Play Again</>
+            <>{t("common.playAgain")}</>
           )}
         </button>
       )}

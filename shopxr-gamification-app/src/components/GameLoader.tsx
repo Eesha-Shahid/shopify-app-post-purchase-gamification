@@ -1,10 +1,11 @@
-export default function Gameloader() {
+// `label` is optional: the loader also shows before translations have loaded.
+export default function Gameloader({ label }: { label?: string }) {
   return (
     <>
       <div className="game-loader JS_on">
         <span className="binary"></span>
         <span className="binary"></span>
-        <span className="getting-there">LOADING GAME...</span>
+        <span className="getting-there">{label}</span>
       </div>
       <style>
         {`

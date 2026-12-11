@@ -1,3 +1,4 @@
+import { useTranslate } from "@tolgee/react";
 import { useGameStore } from "@src/stores/useGameStore";
 import { BaseModal } from "@src/components";
 import { Play } from "lucide-react";
@@ -19,6 +20,7 @@ interface IGameCheckpoint {
 }
 
 const GameCheckpoint:React.FC<IGameCheckpoint> = ({ game, startModal, gameVisuals }) => {
+  const { t } = useTranslate();
   const credits = useGameStore(s => s.remainingCredit); 
   const initialized = useGameStore(s => s.initialized);
   const expired = useGameStore(s => s.expired);
@@ -40,10 +42,9 @@ const GameCheckpoint:React.FC<IGameCheckpoint> = ({ game, startModal, gameVisual
       <BaseModal>
         <div className="flex flex-col items-center justify-center p-8 text-center text-gray-800">
           <div className="text-6xl mb-4">⌛</div>
-          <h2 className="text-2xl font-bold text-red-500 mb-3" style={textFontStyle}>Game Expired</h2>
+          <h2 className="text-2xl font-bold text-red-500 mb-3" style={textFontStyle}>{t("checkpoint.expiredTitle")}</h2>
           <p className="text-gray-600 text-lg mb-6 max-w-md" style={textFontStyle}>
-            This game session has expired. Please come back later or try again with
-            a new session.
+            {t("checkpoint.expiredBody")}
           </p>
           <a
             href={storeURL}
@@ -52,7 +53,7 @@ const GameCheckpoint:React.FC<IGameCheckpoint> = ({ game, startModal, gameVisual
             className="px-6 py-2 bg-black hover:bg-gray-800 !text-white font-medium rounded-lg shadow-md transition"
             style={buttonFontStyle}
           >
-            Back to Store
+            {t("checkpoint.backToStore")}
           </a>
         </div>
       </BaseModal>
@@ -88,12 +89,12 @@ const GameCheckpoint:React.FC<IGameCheckpoint> = ({ game, startModal, gameVisual
           {gameSession.status === 'loading'  ? (
             <>
               <span className="animate-spin h-4 w-4 border-2 border-white! border-t-transparent rounded-full" />
-              Starting...
+              {t("common.starting")}
             </>
           ) : (
             <>
               <Play size={20} />
-              Start Game
+              {t("checkpoint.startGame")}
             </>
           )}
         </button>
@@ -105,10 +106,10 @@ const GameCheckpoint:React.FC<IGameCheckpoint> = ({ game, startModal, gameVisual
     return (
       <div className="flex flex-col items-center justify-center p-8 text-center text-gray-800">
         <h2 className="text-2xl font-bold text-red-500 mb-3" style={textFontStyle}>
-          Out of Game Credits
+          {t("checkpoint.outOfCreditsTitle")}
         </h2>
         <p className="text-gray-600 text-lg mb-6 max-w-md" style={textFontStyle}>
-          You have used all your game credits. Earn more game credits by shopping with us again!
+          {t("checkpoint.outOfCreditsBody")}
         </p>
         <a
           href={storeURL}
@@ -117,7 +118,7 @@ const GameCheckpoint:React.FC<IGameCheckpoint> = ({ game, startModal, gameVisual
           className="px-6 py-2 bg-black hover:bg-gray-800 text-white! font-medium rounded-lg shadow-md transition"
           style={buttonFontStyle}
         >
-          Continue Shopping
+          {t("checkpoint.continueShopping")}
         </a>
       </div>
     )
