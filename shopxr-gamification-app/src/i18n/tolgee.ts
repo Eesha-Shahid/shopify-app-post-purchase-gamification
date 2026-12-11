@@ -17,9 +17,15 @@ const staticData = Object.fromEntries(
 
 const availableLanguages = Object.keys(staticData);
 
-// Live mode (local .env.local with an API key) loads languages straight from Tolgee,
-// so any ?loc= is accepted even before its file has been pulled.
-const apiKey = import.meta.env.VITE_APP_TOLGEE_API_KEY;
+// Live mode (API key in .env.local, dev server only) loads languages straight from Tolgee,
+// so any ?loc= is accepted even before its file has been pulled. The DEV check keeps the
+// key out of production builds, which Vite would otherwise fill from .env.local too.
+const apiKey = import.meta.env.DEV
+  ? import.meta.env.VITE_APP_TOLGEE_API_KEY
+  : undefined;
+const apiUrl = import.meta.env.DEV
+  ? import.meta.env.VITE_APP_TOLGEE_API_URL
+  : undefined;
 
 // "it-IT" or "it_IT" -> "it" when only "it" is available.
 const matchLanguage = (candidate: string | null | undefined) => {
@@ -43,8 +49,8 @@ export const detectLanguage = () =>
 const language = detectLanguage();
 document.documentElement.lang = language;
 
-// With an API key set (local .env.local only), translations load live from Tolgee
-// and Alt+click on any text opens the in-context editor. Never set it in production.
+// On the dev server with an API key, translations load live from Tolgee and Alt+click on
+// any text opens the in-context editor. Production builds use only the bundled files.
 export const tolgee = Tolgee()
   .use(DevTools())
   .use(FormatIcu())
@@ -53,7 +59,7 @@ export const tolgee = Tolgee()
     fallbackLanguage: DEFAULT_LANGUAGE,
     availableLanguages: apiKey ? undefined : availableLanguages,
     staticData,
-    apiUrl: import.meta.env.VITE_APP_TOLGEE_API_URL,
+    apiUrl,
     apiKey,
   });
 
