@@ -113,19 +113,31 @@ const getOrderByID = async (
 
   const refunds = order.refunds ?? [];
 
+  // A refund whose money was routed entirely back onto the gift card
+  // balance (rather than to the customer's original payment method) was
+  // never billed or credited to begin with, so it's ignored completely —
+  // it must never contribute to refundedProductAmount/refundedLineItems.
+  const wentToGiftCard = (refund: IShopifyRefund) =>
+    (refund.transactions?.edges ?? []).some(
+      (e) => e.node.gateway === "gift_card" && e.node.status === "SUCCESS",
+    );
+
   // Metric: Per-line-item refund data
   // Usage: For SPECIFIC scope, we must know WHICH product
-  // a refund applies to.
-  const refundedLineItems = refunds.flatMap((refund: IShopifyRefund) =>
-    (refund.refundLineItems?.edges ?? []).map(
-      (edge: {
-        node: { lineItem: { id: string }; subtotalSet: IShopifyPriceSet };
-      }) => ({
-        lineItemID: edge.node.lineItem.id,
-        refundedAmount: Number(edge.node.subtotalSet.shopMoney.amount),
-      }),
-    ),
-  );
+  // a refund applies to. Refunds that went to the gift card are excluded
+  // entirely (Case 4) so they never affect scoped or order-level recompute.
+  const refundedLineItems = refunds
+    .filter((refund: IShopifyRefund) => !wentToGiftCard(refund))
+    .flatMap((refund: IShopifyRefund) =>
+      (refund.refundLineItems?.edges ?? []).map(
+        (edge: {
+          node: { lineItem: { id: string }; subtotalSet: IShopifyPriceSet };
+        }) => ({
+          lineItemID: edge.node.lineItem.id,
+          refundedAmount: Number(edge.node.subtotalSet.shopMoney.amount),
+        }),
+      ),
+    );
 
   // Per-refund shipping total — shared by refundedProductAmount (cumulative,
   // below) and the per-refund merchandiseAmount on each IOrderRefund (used
@@ -171,17 +183,17 @@ const getOrderByID = async (
   // Metric: Product-only refund total
   // Usage: For ALL scope, regardless of whether the refund was itemized
   // or entered as a flat amount, since we need to know how much refund
-  // came from product value only.
-  const refundedProductAmount = refunds.reduce(
-    (sum: number, refund: IShopifyRefund) => {
+  // came from product value only. Refunds that went to the gift card are
+  // excluded entirely (Case 4).
+  const refundedProductAmount = refunds
+    .filter((refund: IShopifyRefund) => !wentToGiftCard(refund))
+    .reduce((sum: number, refund: IShopifyRefund) => {
       const refundTotal = Number(
         refund.totalRefundedSet?.shopMoney?.amount ?? 0,
       );
       const refundShipping = getRefundShipping(refund);
       return sum + Math.max(refundTotal - refundShipping, 0);
-    },
-    0,
-  );
+    }, 0);
 
   const data = {
     id: order.id,
@@ -204,9 +216,7 @@ const getOrderByID = async (
       merchandiseAmount: getMerchandiseAmount(r),
       refundLineItems: getRefundLineItems(r),
       orderAdjustmentAmount: getOrderAdjustmentAmount(r),
-      wentToGiftCard: (r.transactions?.edges ?? []).some(
-        (e) => e.node.gateway === "gift_card" && e.node.status === "SUCCESS",
-      ),
+      wentToGiftCard: wentToGiftCard(r),
     })),
     note: order.note,
     lineItems,
@@ -505,18 +515,13 @@ const updateOrderStatus = async (
             }>) ?? []
           ).length > 0;
 
-        // Any order with a saved scopedLineItems snapshot had its credit
-        // computed per line item, not just SPECIFIC scope campaigns. Since
-        // the gift card fix, this snapshot is saved for ALL scope orders too,
-        // and it's the only place the gift-card-adjusted amount lives. So it
-        // must be used here too, or a gift card redemption gets ignored on
-        // refund and the order ends up with more credit than it should.
-        //
-        // Only a true legacy order with no snapshot at all falls back to
-        // order totals.
-        const isScoped =
-          !!scopedLineItems &&
-          (scopedLineItems as unknown as IScopedLineItemSnapshot[]).length > 0;
+        // SPECIFIC scope with a scopedLineItems snapshot present means this
+        // order's credit was originally computed per-product, so refunds
+        // must also be matched per-product.
+
+        // Everything else (ALL scope, or a legacy pre-scoping order with no
+        // snapshot) uses order totals.
+        const isScoped = campaign.scopeType === "SPECIFIC" && !!scopedLineItems;
 
         const scopedSnapshot = isScoped
           ? (scopedLineItems as unknown as IScopedLineItemSnapshot[])
@@ -528,14 +533,7 @@ const updateOrderStatus = async (
             "Refund ID from webhook not found in order's refunds list, skipping credit issuance",
             { shop: context.shop, orderID, refundID },
           );
-        } else if (matchedRefund?.wentToGiftCard) {
-          log(ctx, "This refund went back to the gift card, not real money — ignoring it for credit purposes", {
-            shop: context.shop,
-            orderID,
-            refundID,
-          });
-          // remainingCredit stays exactly as it is, nothing recalculated.
-         } else if (matchedRefund && hasAnyChargeOnOrder) {
+        } else if (matchedRefund && hasAnyChargeOnOrder) {
           let creditBasisAmount = 0;
 
           // Shared by both branches below: how much product-refund basis
@@ -543,9 +541,7 @@ const updateOrderStatus = async (
           // (across every prior refund), so we only ever credit the delta.
           const alreadyCreditedBasis = result.scopedRefundCreditedBasis ?? 0;
 
-          if (matchedRefund?.wentToGiftCard) {
-            // Already logged and skipped above — remainingCredit unchanged.
-          } else if (isScoped) {
+          if (isScoped) {
            // Don't rely on matchedRefund's own refundLineItems alone —
            // Shopify can split one user-facing refund into two Refund
            // objects: removing a line item via an order edit creates a
@@ -614,7 +610,16 @@ const updateOrderStatus = async (
           spentAmount,
         });
 
-        if (isScoped) {
+        if (matchedRefund?.wentToGiftCard) {
+          // This refund's money went to the gift card, not the customer —
+          // nothing was ever billed/credited for it, so leave
+          // remainingCredit exactly as it is (Case 4: ignore completely).
+          log(
+            ctx,
+            "Refund routed to the gift card — leaving remainingCredit unchanged",
+            { shop: context.shop, orderID, refundID },
+          );
+        } else if (isScoped) {
           if (scopedSnapshot.length === 0) {
             // Nothing was ever scoped-in for this order
             remainingCredit = 0;

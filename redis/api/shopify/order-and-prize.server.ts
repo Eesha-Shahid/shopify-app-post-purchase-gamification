@@ -167,32 +167,38 @@ const createOrderAndPrize = async (
       scopedResources,
     );
 
-    let finalScopedLineItems = scopedLineItemsSnapshot;
+    // Keep each item's full original price in the stored snapshot — refund
+    // recompute (computeScopedRefund) needs the untouched per-product
+    // amounts, since once any product is actually refunded, credit is based
+    // purely on the remaining products' own original prices, with the gift
+    // card no longer factored in at all (see the gift-card refund design).
+    const scopedSpentAmountOriginal = scopedLineItemsSnapshot.reduce(
+      (sum, item) => sum + item.amount,
+      0,
+    );
+
+    let scopedSpentAmount = scopedSpentAmountOriginal;
 
     if (order.hasGiftCardPayment) {
       const { admin } = await unauthenticated.admin(shop);
       const giftCardAmount = await getGiftCardRedeemedAmount(admin, order.id);
-      const fullOrderAmount = order.lineItems.reduce((sum, i) => sum + i.amount, 0);
 
-      if (giftCardAmount > 0 && fullOrderAmount > 0) {
-        const giftCardRatio = Math.min(giftCardAmount / fullOrderAmount, 1);
-        finalScopedLineItems = scopedLineItemsSnapshot.map((item) => ({
-          ...item,
-          amount: item.amount * (1 - giftCardRatio),
-        }));
-        log(ctx, "Reduced scoped line items for gift card redemption", {
+      if (giftCardAmount > 0) {
+        // A gift card applied as payment isn't a product — it's a flat,
+        // order-level reduction of the basis both game credit and the
+        // usage-fee charge are computed from, not a per-item proration.
+        scopedSpentAmount = Math.max(
+          scopedSpentAmountOriginal - giftCardAmount,
+          0,
+        );
+        log(ctx, "Reduced scoped spent amount for gift card redemption (flat subtraction)", {
           orderID: order.id,
           giftCardAmount,
-          fullOrderAmount,
-          giftCardRatio,
+          scopedSpentAmountOriginal,
+          scopedSpentAmount,
         });
       }
     }
-
-    const scopedSpentAmount = finalScopedLineItems.reduce(
-      (sum, item) => sum + item.amount,
-      0,
-    );
 
     const credit = Math.floor(
       scopedSpentAmount / fullCampaign.creditPerAmount!,
@@ -218,8 +224,8 @@ const createOrderAndPrize = async (
         customerID: order.customerID,
         gameToken: order.gameToken,
         hmac: order.hmac,
-        scopedLineItems: finalScopedLineItems.length
-          ? (finalScopedLineItems as unknown as Prisma.InputJsonValue)
+        scopedLineItems: scopedLineItemsSnapshot.length
+          ? (scopedLineItemsSnapshot as unknown as Prisma.InputJsonValue)
           : Prisma.JsonNull,
         originalCredit: credit,
         remainingCredit: credit,
