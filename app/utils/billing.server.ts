@@ -1,4 +1,3 @@
-import prisma from "app/db.server";
 import { authenticate } from "app/shopify.server";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -29,19 +28,6 @@ export async function redirectToPricingPlans(
   shopDomain: string,
   redirectFn: AdminRedirect,
 ) {
-  const shopRecord = await prisma.shop.findUnique({
-    where: { domain: shopDomain },
-    select: { trialEndsAt: true },
-  });
-  const stillInCustomTrial =
-    shopRecord?.trialEndsAt != null && shopRecord.trialEndsAt > new Date();
-  if (stillInCustomTrial) {
-    throw new Response(
-      "Billing setup is temporarily unavailable, please try again shortly.",
-      { status: 503 },
-    );
-  }
-
   const storeHandle = shopDomain.replace(".myshopify.com", "");
   return redirectFn(
     `https://admin.shopify.com/store/${storeHandle}/charges/${process.env.SHOPIFY_ADMIN_APP_SLUG}/pricing_plans`,

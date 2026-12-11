@@ -106,8 +106,9 @@
 
       if (!result?.data?.creditPerAmount) {
         if (window.Shopify && window.Shopify.designMode) {
+          const cart = await getCartData();
           textEl.innerHTML = '(Preview) ' + buildMessage({
-            scopedSubtotal: 0,
+            scopedSubtotal: cart.total_price / 100,
             creditPerAmount: 100,
             isScoped: false,
             scopeLabel: null,
@@ -232,6 +233,15 @@
 {
   "name": "Cart Credit Progress",
   "target": "section",
-  "settings": []
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "Shows customers how much more to spend to earn their next game credit, right on the cart page. The amount updates automatically based on their cart total and your campaign’s spending rules."
+    },
+    {
+      "type": "paragraph",
+      "content": "Side note: Once enabled, this widget appears on your online store only while a ShopXR campaign is live."
+    }
+  ]
 }
 {% endschema %}

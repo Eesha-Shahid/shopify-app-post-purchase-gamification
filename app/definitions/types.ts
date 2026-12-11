@@ -161,6 +161,7 @@ export interface IOrderRefund {
   merchandiseAmount: number; // sum of this refund's refundLineItems subtotals only — excludes shipping/tax;
   refundLineItems: IOrderRefundedLineItem[]; // THIS refund's own itemized breakdown — not the order-wide cumulative list
   orderAdjustmentAmount: number; // sum of this refund's orderAdjustments (a merchant-typed "Refund amount" not tied to any line item) — already excludes shipping (tracked separately via refundShippingLines) and tax (tracked separately via taxAmountSet)
+  wentToGiftCard: boolean; // true if any of this refund's money went back to the gift card
 }
 export interface IOrder {
   id: number;
@@ -180,9 +181,10 @@ export interface IOrder {
   // customerPhone: string | null;
   currencyCode: string;
   lineItems: IOrderLineItem[];
-  refundedLineItems: IOrderRefundedLineItem[];
+  refundedLineItems: IOrderRefundedLineItem[]; 
   refunds: IOrderRefund[]; // per-refund breakdown, not cumulative
   sourceName?: string;
+  hasGiftCardPayment: boolean;
 }
 
 export interface IOrderAndPrize {
@@ -245,6 +247,9 @@ export interface IShopifyOrder {
 export interface IShopifyRefund {
   id: string;
   totalRefundedSet: IShopifyPriceSet;
+  transactions: {
+    edges: { node: { gateway: string; status: string } }[];
+  };
   refundShippingLines: {
     edges: {
       node: {

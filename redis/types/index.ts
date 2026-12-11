@@ -92,6 +92,7 @@ export type OrderJobData = {
     presentment_money: { amount: string; currency_code: string };
   };
   sourceName?: string;
+  hasGiftCardPayment: boolean;
 };
 
 export interface OrderEditJobData {

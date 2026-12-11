@@ -30,17 +30,25 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       return new Response(null, { status: 200 });
     }
 
-    const lineItems: IOrderLineItem[] = (payload.line_items ?? []).map((item: any) => ({
-      lineItemID: `gid://shopify/LineItem/${item.id}`,
-      productID: item.product_id != null ? `gid://shopify/Product/${item.product_id}` : "",
-      variantID: item.variant_id != null ? `gid://shopify/ProductVariant/${item.variant_id}` : null,
-      // Collection membership isn't in the webhook payload — resolved
-      // later in createOrderAndPrize via Admin GraphQL, only if the
-      // active campaign actually scopes by collection.
-      collectionIDs: [],
-      amount: Number(item.price) * item.quantity - Number(item.total_discount ?? 0),
-    }));
+    const lineItems: IOrderLineItem[] = (payload.line_items ?? []).map((item: any) => {
+      const lineDiscount = (item.discount_allocations ?? []).reduce(
+        (sum: number, alloc: { amount?: string }) => sum + Number(alloc.amount ?? 0),
+        0,
+      );
+      return {
+        lineItemID: `gid://shopify/LineItem/${item.id}`,
+        productID: item.product_id != null ? `gid://shopify/Product/${item.product_id}` : "",
+        variantID: item.variant_id != null ? `gid://shopify/ProductVariant/${item.variant_id}` : null,
+        // Collection membership isn't in the webhook payload — resolved
+        // later in createOrderAndPrize via Admin GraphQL, only if the
+        // active campaign actually scopes by collection.
+        collectionIDs: [],
+        amount: Number(item.price) * item.quantity - lineDiscount,
+      }
+    });
     log(ctx, "Processed line items..", lineItems)
+
+    const hasGiftCardPayment = (payload.payment_gateway_names ?? []).includes("gift_card");
 
     await orderQueue.add(
       "process-order",
@@ -57,6 +65,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         billingName: payload.billing_address?.name,
         subtotalPriceSet: payload.subtotal_price_set,
         sourceName: payload.source_name,
+        hasGiftCardPayment,
       },
       {
         jobId: `order-${shop}-${orderID}`, // dedupes while a job with this id is waiting/active

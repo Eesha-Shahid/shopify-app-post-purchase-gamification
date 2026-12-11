@@ -36,6 +36,14 @@ export const GET_ORDER = `
       refunds {
         id
         totalRefundedSet { shopMoney { amount } }
+        transactions(first: 10) {
+          edges {
+            node {
+              gateway
+              status
+            }
+          }
+        }
         refundShippingLines(first: 50) {
           edges {
             node {
@@ -58,6 +66,19 @@ export const GET_ORDER = `
             }
           }
         }
+      }
+    }
+  }
+`;
+
+export const GET_ORDER_TRANSACTIONS = `
+  query GetOrderTransactions($id: ID!) {
+    order(id: $id) {
+      transactions {
+        gateway
+        kind
+        status
+        amountSet { shopMoney { amount } }
       }
     }
   }
@@ -158,6 +179,10 @@ export const GET_ORDER_DETAILS_FOR_CREDIT_FALLBACK = `#graphql
         shopMoney { amount currencyCode }
         presentmentMoney { amount currencyCode }
       }
+      transactions {
+        gateway
+        status
+      }
     }
   }
 `;
@@ -221,6 +246,18 @@ export const GET_ACTIVE_SUBSCRIPTION = `#graphql
       legacySubscriptionId
       currentBillingCycle {
         startTime
+      }
+    }
+  }
+`;
+
+export const GET_ACTIVE_APP_SUBSCRIPTIONS = `#graphql
+  query GetActiveAppSubscriptions {
+    currentAppInstallation {
+      activeSubscriptions {
+        id
+        test
+        status
       }
     }
   }
