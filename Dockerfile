@@ -1,20 +1,23 @@
-FROM node:20-alpine AS builder
+FROM node:20-alpine AS base
 RUN apk add --no-cache openssl
-
 WORKDIR /app
 
+
+# Full install + build. Only build/ and the source leave this stage: its
+# node_modules (dev dependencies included) is dropped, and so is public/,
+# which the build already copied into build/client (~90 MB of game assets).
+FROM base AS builder
 COPY package.json package-lock.json* ./
 RUN npm ci --legacy-peer-deps && npm cache clean --force
-
 COPY . .
-RUN npm run build
+RUN npm run build && rm -rf node_modules public
 
-# public/ is copied into build/client by the build, and that copy is what the
-# server serves; dropping the original keeps ~90 MB of game assets out of the
-# final image a second time.
-RUN npm prune --omit=dev --legacy-peer-deps && \
-    npm remove @shopify/cli --legacy-peer-deps && \
-    rm -rf public
+
+# Production dependencies on their own, so they are reinstalled only when the
+# lockfile changes (pruning the full install after every code change took ~4 min).
+FROM base AS prod-deps
+COPY package.json package-lock.json* ./
+RUN npm ci --omit=dev --legacy-peer-deps && npm cache clean --force
 
 
 # Just the Playwright version from the lockfile. The runner copies this one
@@ -45,6 +48,7 @@ COPY --from=playwright-version /v/version /tmp/playwright-version
 RUN npx -y "playwright@$(cat /tmp/playwright-version)" install --with-deps chromium && \
     rm -rf /root/.npm /tmp/playwright-version
 
+COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=builder /app ./
 
 EXPOSE 3000
