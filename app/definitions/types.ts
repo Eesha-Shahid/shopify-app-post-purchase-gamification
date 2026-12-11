@@ -193,7 +193,6 @@ export interface IOrderAndPrize {
   campaign: IGamificationCampaign;
   status: number;
   createdAt: Date | string;
-  totalAmountCharged: number;
 }
 
 export interface IShopifyPriceSet {

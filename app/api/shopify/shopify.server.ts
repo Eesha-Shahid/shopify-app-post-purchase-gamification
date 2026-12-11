@@ -4,7 +4,6 @@ import {
   GET_FILE,
   GET_THEME_FONTS,
   GET_UPLOADED_FONT_FILES,
-  GET_USAGE_RECORD_AMOUNTS,
   GET_WEBHOOK_SUBSCRIPTIONS,
   SHOP_SHOW,
 } from "./query";
@@ -1005,35 +1004,6 @@ const getAppUsageRecords = async (
   }
 };
 
-const getUsageRecordAmounts = async (
-  admin: AdminApiContext,
-  chargeIDs: string[],
-): Promise<Response> => {
-  try {
-    if (chargeIDs.length === 0) {
-      return prepareSuccessResponse(new Map<string, number>(), "No Charge IDs");
-    }
-
-    const [response] = await resolveAll([
-      admin.graphql(GET_USAGE_RECORD_AMOUNTS, {
-        variables: { ids: chargeIDs },
-      }),
-    ]);
-    if (response.error) throw new Error(response.error);
-
-    const amountById: Record<string, number> = {};
-    for (const node of response.data?.nodes ?? []) {
-      if (node?.id && node?.price?.amount != null) {
-        amountById[node.id] = Number(node.price.amount);
-      }
-    }
-
-    return prepareSuccessResponse(amountById, "Usage Record Amounts Fetched");
-  } catch (error) {
-    return prepareFailedResponse(error, "Failed to Fetch Usage Record Amounts");
-  }
-};
-
 const getShopDetails = async (admin: AdminApiContext) => {
   try {
     const [response] = await resolveAll([admin.graphql(SHOP_SHOW)]);
@@ -1341,7 +1311,6 @@ export {
   createWebhookSubscription,
   deleteWebhookSubscription,
   getAppUsageRecords,
-  getUsageRecordAmounts,
   getShopDetails,
   getShopFonts,
   setAppBackendUrlMetafield,
