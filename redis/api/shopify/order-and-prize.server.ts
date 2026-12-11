@@ -24,6 +24,7 @@ import {
   toIOrderLineItem,
 } from "redis/utils/order-line-items";
 import { checkActiveSubscription } from "./billing.server";
+import { TAGS_ADD } from "./mutation";
 
 const getOrderAndPrizeByID = async (
   shop: string,
@@ -239,6 +240,22 @@ const createOrderAndPrize = async (
         },
       },
     });
+
+    try {
+      const { admin } = await unauthenticated.admin(shop);
+      await admin.graphql(TAGS_ADD, {
+        variables: {
+          id: `gid://shopify/Order/${order.id}`,
+          tags: ["ShopXR Post Purchase Gamification"],
+        },
+      });
+    } catch (tagErr) {
+      log(ctx, "Failed to tag order as credit-qualifying", {
+        orderID: order.id,
+        error: tagErr,
+      });
+    }
+
     return prepareSuccessResponse(
       {
         remainingCredit: orderAndPrize.remainingCredit,
