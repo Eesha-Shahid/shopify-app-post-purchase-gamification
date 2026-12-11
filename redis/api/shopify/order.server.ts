@@ -113,19 +113,31 @@ const getOrderByID = async (
 
   const refunds = order.refunds ?? [];
 
+  // A refund whose money was routed entirely back onto the gift card
+  // balance (rather than to the customer's original payment method) was
+  // never billed or credited to begin with, so it's ignored completely —
+  // it must never contribute to refundedProductAmount/refundedLineItems.
+  const wentToGiftCard = (refund: IShopifyRefund) =>
+    (refund.transactions?.edges ?? []).some(
+      (e) => e.node.gateway === "gift_card" && e.node.status === "SUCCESS",
+    );
+
   // Metric: Per-line-item refund data
   // Usage: For SPECIFIC scope, we must know WHICH product
-  // a refund applies to.
-  const refundedLineItems = refunds.flatMap((refund: IShopifyRefund) =>
-    (refund.refundLineItems?.edges ?? []).map(
-      (edge: {
-        node: { lineItem: { id: string }; subtotalSet: IShopifyPriceSet };
-      }) => ({
-        lineItemID: edge.node.lineItem.id,
-        refundedAmount: Number(edge.node.subtotalSet.shopMoney.amount),
-      }),
-    ),
-  );
+  // a refund applies to. Refunds that went to the gift card are excluded
+  // entirely (Case 4) so they never affect scoped or order-level recompute.
+  const refundedLineItems = refunds
+    .filter((refund: IShopifyRefund) => !wentToGiftCard(refund))
+    .flatMap((refund: IShopifyRefund) =>
+      (refund.refundLineItems?.edges ?? []).map(
+        (edge: {
+          node: { lineItem: { id: string }; subtotalSet: IShopifyPriceSet };
+        }) => ({
+          lineItemID: edge.node.lineItem.id,
+          refundedAmount: Number(edge.node.subtotalSet.shopMoney.amount),
+        }),
+      ),
+    );
 
   // Per-refund shipping total — shared by refundedProductAmount (cumulative,
   // below) and the per-refund merchandiseAmount on each IOrderRefund (used
@@ -171,17 +183,17 @@ const getOrderByID = async (
   // Metric: Product-only refund total
   // Usage: For ALL scope, regardless of whether the refund was itemized
   // or entered as a flat amount, since we need to know how much refund
-  // came from product value only.
-  const refundedProductAmount = refunds.reduce(
-    (sum: number, refund: IShopifyRefund) => {
+  // came from product value only. Refunds that went to the gift card are
+  // excluded entirely (Case 4).
+  const refundedProductAmount = refunds
+    .filter((refund: IShopifyRefund) => !wentToGiftCard(refund))
+    .reduce((sum: number, refund: IShopifyRefund) => {
       const refundTotal = Number(
         refund.totalRefundedSet?.shopMoney?.amount ?? 0,
       );
       const refundShipping = getRefundShipping(refund);
       return sum + Math.max(refundTotal - refundShipping, 0);
-    },
-    0,
-  );
+    }, 0);
 
   const data = {
     id: order.id,
@@ -204,9 +216,7 @@ const getOrderByID = async (
       merchandiseAmount: getMerchandiseAmount(r),
       refundLineItems: getRefundLineItems(r),
       orderAdjustmentAmount: getOrderAdjustmentAmount(r),
-      wentToGiftCard: (r.transactions?.edges ?? []).some(
-        (e) => e.node.gateway === "gift_card" && e.node.status === "SUCCESS",
-      ),
+      wentToGiftCard: wentToGiftCard(r),
     })),
     note: order.note,
     lineItems,
@@ -631,7 +641,16 @@ const updateOrderStatus = async (
           spentAmount,
         });
 
-        if (isScoped) {
+        if (matchedRefund?.wentToGiftCard) {
+          // This refund's money went to the gift card, not the customer —
+          // nothing was ever billed/credited for it, so leave
+          // remainingCredit exactly as it is (Case 4: ignore completely).
+          log(
+            ctx,
+            "Refund routed to the gift card — leaving remainingCredit unchanged",
+            { shop: context.shop, orderID, refundID },
+          );
+        } else if (isScoped) {
           if (scopedSnapshot.length === 0) {
             // Nothing was ever scoped-in for this order
             remainingCredit = 0;
