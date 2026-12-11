@@ -33,6 +33,7 @@ export interface IWidgetSettings {
   position: ScreenPosition;
   verticalPosVal: number;
   horizontalPosVal: number;
+  language?: string;
 }
 
 export interface IGameVisuals {

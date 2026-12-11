@@ -41,12 +41,13 @@ const matchLanguage = (candidate: string | null | undefined) => {
   return apiKey ? tag : null;
 };
 
-// The game link carries ?loc=<code> (e.g. ?loc=it); anything missing or unknown falls back to English.
-export const detectLanguage = () =>
-  matchLanguage(new URLSearchParams(window.location.search).get("loc")) ??
-  DEFAULT_LANGUAGE;
+// Language order: ?loc=<code> on the link (manual override, e.g. for testing), then the
+// shop's language from Settings (applied once the game data arrives), then English.
+const urlLanguage = matchLanguage(
+  new URLSearchParams(window.location.search).get("loc"),
+);
 
-const language = detectLanguage();
+const language = urlLanguage ?? DEFAULT_LANGUAGE;
 document.documentElement.lang = language;
 
 // On the dev server with an API key, translations load live from Tolgee and Alt+click on
@@ -62,6 +63,15 @@ export const tolgee = Tolgee()
     apiUrl,
     apiKey,
   });
+
+// Switch to the language the merchant chose in Settings, unless the link sets ?loc=.
+export const applyShopLanguage = async (shopLanguage?: string | null) => {
+  if (urlLanguage) return;
+  const match = matchLanguage(shopLanguage);
+  if (!match || match === tolgee.getLanguage()) return;
+  await tolgee.changeLanguage(match);
+  document.documentElement.lang = match;
+};
 
 // For code outside React components (stores, helpers).
 export const t = (key: string, params?: Record<string, string | number>) =>

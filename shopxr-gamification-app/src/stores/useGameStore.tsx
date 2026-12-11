@@ -3,6 +3,7 @@ import { getGameData, startGameSession } from "@src/api";
 import { claimGamePrize } from "@src/api/game";
 import type { IGameVisuals, IPrize, IWidgetSettings } from "@src/types";
 import { ScreenPosition } from "@src/constants/enums";
+import { applyShopLanguage } from "@src/i18n/tolgee";
 
 interface GameState {
   gameData: {
@@ -74,6 +75,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     } else {
       const { gameDetails, widgetSettings } = game.data;
 
+      // Load the shop's language before the game shows, so text doesn't flash in English.
+      await applyShopLanguage(widgetSettings?.language);
+
       set({
         selectedGame: gameDetails.selectedGame,
         remainingCredit: gameDetails.remainingCredit,
@@ -99,6 +103,7 @@ export const useGameStore = create<GameState>((set, get) => ({
           horizontalPosVal: widgetSettings
             ? Number(widgetSettings.horizontalPosVal)
             : 25,
+          language: widgetSettings?.language,
         },
       });
     }

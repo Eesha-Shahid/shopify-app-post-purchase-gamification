@@ -225,3 +225,11 @@ export const SUPPORTED_PREVIEW_GAME_TYPES: Record<
   1: { boxSelector: '[data-testid="treasure-box"]', containerSelector: "#treasure-box-game-root" },
   2: { boxSelector: '[data-testid="blind-box"]', containerSelector: "#blind-box-game-root" },
 };
+
+// Languages customers can see the game in. Each needs a matching
+// shopxr-gamification-app/src/i18n/locales/<value>.json (pulled from Tolgee).
+export const DEFAULT_CUSTOMER_LANGUAGE = "en";
+export const CUSTOMER_LANGUAGES: { value: string; label: string }[] = [
+  { value: "en", label: "English" },
+  { value: "it", label: "Italiano (Italian)" },
+];
