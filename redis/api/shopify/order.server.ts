@@ -123,11 +123,11 @@ const getOrderByID = async (
     );
 
   // Metric: Per-line-item refund data
-  // Usage: For SPECIFIC scope, we must know WHICH product
-  // a refund applies to. Refunds that went to the gift card are excluded
-  // entirely (Case 4) so they never affect scoped or order-level recompute.
+  // Usage: For SPECIFIC scope, we must know WHICH product a refund
+  // applies to. Counted regardless of which gateway the refund settled
+  // through (card or gift card) — Shopify's own "Refunded Amount" counts
+  // it either way, so credit should too.
   const refundedLineItems = refunds
-    .filter((refund: IShopifyRefund) => !wentToGiftCard(refund))
     .flatMap((refund: IShopifyRefund) =>
       (refund.refundLineItems?.edges ?? []).map(
         (edge: {
@@ -183,10 +183,9 @@ const getOrderByID = async (
   // Metric: Product-only refund total
   // Usage: For ALL scope, regardless of whether the refund was itemized
   // or entered as a flat amount, since we need to know how much refund
-  // came from product value only. Refunds that went to the gift card are
-  // excluded entirely (Case 4).
+  // came from product value only. Counted regardless of gateway, same
+  // reasoning as refundedLineItems above.
   const refundedProductAmount = refunds
-    .filter((refund: IShopifyRefund) => !wentToGiftCard(refund))
     .reduce((sum: number, refund: IShopifyRefund) => {
       const refundTotal = Number(
         refund.totalRefundedSet?.shopMoney?.amount ?? 0,
