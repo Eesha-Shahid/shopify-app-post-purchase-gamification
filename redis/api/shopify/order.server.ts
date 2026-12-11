@@ -525,15 +525,40 @@ const updateOrderStatus = async (
 
         // SPECIFIC scope with a scopedLineItems snapshot present means this
         // order's credit was originally computed per-product, so refunds
-        // must also be matched per-product.
-
-        // Everything else (ALL scope, or a legacy pre-scoping order with no
-        // snapshot) uses order totals.
+        // must also be matched per-product. Everything else (ALL scope, or
+        // a legacy pre-scoping order with no snapshot) uses order totals.
         const isScoped = campaign.scopeType === "SPECIFIC" && !!scopedLineItems;
 
         const scopedSnapshot = isScoped
           ? (scopedLineItems as unknown as IScopedLineItemSnapshot[])
           : [];
+
+        // How much has actually been refunded to the customer so far,
+        // cumulative across every refund on the order. Gift-card-routed
+        // refunds never appear in refundedLineItems/refundedProductAmount
+        // (excluded upstream in getOrderByID), so they naturally contribute
+        // zero here — no separate gift-card check needed.
+        //
+        // Don't rely on matchedRefund's own refundLineItems alone — Shopify
+        // can split one user-facing refund into two Refund objects: an
+        // order-edit line-item removal creates a zero-money Refund carrying
+        // the itemized link, while the actual payment refund carries the
+        // money with no items of its own. Recomputing across the WHOLE
+        // order's refund history avoids missing that link.
+        const refundedToDate = isScoped
+          ? (() => {
+              const scopedLineItemIDs = new Set(
+                scopedSnapshot.map((i) => i.lineItemID),
+              );
+              return (refundedLineItems ?? []).reduce(
+                (sum, item) =>
+                  scopedLineItemIDs.has(item.lineItemID)
+                    ? sum + item.refundedAmount
+                    : sum,
+                0,
+              );
+            })()
+          : refundedProductAmount;
 
         if (refundID && !matchedRefund) {
           log(
@@ -541,67 +566,15 @@ const updateOrderStatus = async (
             "Refund ID from webhook not found in order's refunds list, skipping credit issuance",
             { shop: context.shop, orderID, refundID },
           );
-        } else if (matchedRefund?.wentToGiftCard) {
-          log(ctx, "This refund went back to the gift card, not real money — ignoring it for credit purposes", {
-            shop: context.shop,
-            orderID,
-            refundID,
-          });
-          // remainingCredit stays exactly as it is, nothing recalculated.
-         } else if (matchedRefund && hasAnyChargeOnOrder) {
-          let creditBasisAmount = 0;
-
-          // Shared by both branches below: how much product-refund basis
-          // has already been turned into app credit for this order so far
-          // (across every prior refund), so we only ever credit the delta.
+        } else if (matchedRefund && hasAnyChargeOnOrder) {
+          // Shared basis: how much product-refund value has already been
+          // turned into app credit for this order so far (across every
+          // prior refund), so we only ever credit the delta.
           const alreadyCreditedBasis = result.scopedRefundCreditedBasis ?? 0;
-
-          if (matchedRefund?.wentToGiftCard) {
-            // Already logged and skipped above — remainingCredit unchanged.
-          } else if (isScoped) {
-           // Don't rely on matchedRefund's own refundLineItems alone —
-           // Shopify can split one user-facing refund into two Refund
-           // objects: removing a line item via an order edit creates a
-           // zero-money Refund carrying the itemized line-item link,
-           // while the actual payment refund that follows carries the
-           // money but no items of its own. Matching only the money-bearing
-           // refund's own refundLineItems misses the item link entirely.
-           // Instead, recompute the total scoped amount refunded across
-           // the WHOLE order to date — the same aggregate `refundedLineItems`
-           // the game-credit recompute below already uses successfully —
-           // and credit only the delta against what's already been turned into
-           // app credit so far. A genuinely flat, never-itemized-anywhere
-           // refund still correctly contributes nothing, since it never appears
-           // in `refundedLineItems` under any refund object.
-           const scopedLineItemIDs = new Set(
-             scopedSnapshot.map((i) => i.lineItemID),
-           );
-           const scopedRefundedToDate = (refundedLineItems ?? []).reduce(
-             (sum, item) =>
-               scopedLineItemIDs.has(item.lineItemID)
-                 ? sum + item.refundedAmount
-                 : sum,
-             0,
-           );
-           creditBasisAmount = Math.max(
-             scopedRefundedToDate - alreadyCreditedBasis,
-             0,
-           );
-          } else {
-            // ALL scope (or legacy, unscoped) — same split-refund-object
-            // problem as SPECIFIC scope: an order-edit removal can put the
-            // itemized amount on a zero-money sibling Refund object instead
-            // of this matched one, so merchandiseAmount/orderAdjustmentAmount
-            // on matchedRefund alone can read $0 even though the order has
-            // genuinely had product value refunded. Use refundedProductAmount
-            // instead — already aggregated across every refund on the order,
-            // shipping/tax excluded — minus what's already been credited,
-            // same pattern as the SPECIFIC-scope branch above.
-            creditBasisAmount = Math.max(
-              refundedProductAmount - alreadyCreditedBasis,
-              0,
-            );
-          }
+          const creditBasisAmount = Math.max(
+            refundedToDate - alreadyCreditedBasis,
+            0,
+          );
 
           if (creditBasisAmount > 0) {
             creditIntent = {
@@ -636,51 +609,41 @@ const updateOrderStatus = async (
           spentAmount,
         });
 
-        if (matchedRefund?.wentToGiftCard) {
-          // This refund's money went to the gift card, not the customer —
-          // nothing was ever billed/credited for it, so leave
-          // remainingCredit exactly as it is (Case 4: ignore completely).
-          log(
-            ctx,
-            "Refund routed to the gift card — leaving remainingCredit unchanged",
-            { shop: context.shop, orderID, refundID },
-          );
-        } else if (isScoped) {
-          if (scopedSnapshot.length === 0) {
-            // Nothing was ever scoped-in for this order
-            remainingCredit = 0;
-            log(
-              ctx,
-              "Scoped order has an empty scopedLineItems snapshot, zeroing remainingCredit",
-              {
+        if (result.creditBasisAmount == null) {
+          // Legacy order, created before creditBasisAmount existed — keep
+          // the old recompute-from-original-prices behavior so in-flight
+          // orders aren't disrupted by the migration.
+          if (isScoped) {
+            if (scopedSnapshot.length === 0) {
+              // Nothing was ever scoped-in for this order
+              remainingCredit = 0;
+              log(
+                ctx,
+                "Scoped order has an empty scopedLineItems snapshot, zeroing remainingCredit",
+                { shop: context.shop, orderID },
+              );
+            } else {
+              const scoped = computeScopedRefund(
+                scopedSnapshot,
+                refundedLineItems,
+                campaign.creditPerAmount,
+                creditUsage,
+              );
+
+              log(ctx, "Scoped refund recompute (legacy order)", {
                 shop: context.shop,
                 orderID,
-              },
-            );
-          } else {
-            const scoped = computeScopedRefund(
-              scopedSnapshot,
-              refundedLineItems,
-              campaign.creditPerAmount,
-              creditUsage,
-            );
+                ...scoped,
+              });
 
-            log(ctx, "Scoped refund recompute", {
-              shop: context.shop,
-              orderID,
-              ...scoped,
-              note: "refundedLineItems only reflects itemized refunds — amount-based refunds on scoped orders are not captured here.",
-            });
-
-            if (scoped.remainingScopedAmount > 0) {
-              newStatus = OrderStatus.PartiallyRefunded;
-              remainingCredit = scoped.remainingCredit;
-            } else {
-              remainingCredit = 0;
+              if (scoped.remainingScopedAmount > 0) {
+                newStatus = OrderStatus.PartiallyRefunded;
+                remainingCredit = scoped.remainingCredit;
+              } else {
+                remainingCredit = 0;
+              }
             }
-          }
-        } else {
-          if (refundAmount < spentAmount) {
+          } else if (refundAmount < spentAmount) {
             newStatus = OrderStatus.PartiallyRefunded;
             const orderLevel = computeOrderLevelRefund(
               responseOrder as IOrder,
@@ -689,17 +652,13 @@ const updateOrderStatus = async (
             );
             remainingCredit = orderLevel.remainingCredit;
 
-            log(
-              ctx,
-              "Order-level refund recompute (ALL scope / legacy, product value only, shipping excluded)",
-              {
-                shop: context.shop,
-                orderID,
-                refundAmount,
-                spentAmount,
-                ...orderLevel,
-              },
-            );
+            log(ctx, "Order-level refund recompute (legacy order)", {
+              shop: context.shop,
+              orderID,
+              refundAmount,
+              spentAmount,
+              ...orderLevel,
+            });
           } else {
             // refundAmount >= spentAmount means this was a full refund —
             // nothing left to credit for.
@@ -711,6 +670,34 @@ const updateOrderStatus = async (
               spentAmount,
             });
           }
+        } else {
+          // Direct subtraction from the gift-card-adjusted basis stored at
+          // creation. A gift-card reversal contributes 0 to refundedToDate,
+          // so remainingCredit is left untouched automatically — no
+          // special-casing needed.
+          const remainingBasis = Math.max(
+            result.creditBasisAmount - refundedToDate,
+            0,
+          );
+          const newCredit = Math.max(
+            Math.floor(remainingBasis / campaign.creditPerAmount),
+            0,
+          );
+
+          if (remainingBasis > 0) {
+            newStatus = OrderStatus.PartiallyRefunded;
+          }
+          remainingCredit = Math.max(newCredit - creditUsage, 0);
+
+          log(ctx, "Refund recompute (direct basis subtraction)", {
+            shop: context.shop,
+            orderID,
+            creditBasisAtCreation: result.creditBasisAmount,
+            refundedToDate,
+            remainingBasis,
+            newCredit,
+            remainingCredit,
+          });
         }
       }
     }
@@ -797,12 +784,12 @@ const updateOrderStatus = async (
               { refundID: creditIntent.idempotencyKey, amount: creditAmount },
             ],
             ...(creditIntent.scopedBasisDelta
-             ? {
-                 scopedRefundCreditedBasis:
-                   (result.scopedRefundCreditedBasis ?? 0) +
-                   creditIntent.scopedBasisDelta,
-               }
-             : {}),
+              ? {
+                  scopedRefundCreditedBasis:
+                    (result.scopedRefundCreditedBasis ?? 0) +
+                    creditIntent.scopedBasisDelta,
+                }
+              : {}),
           },
         });
 

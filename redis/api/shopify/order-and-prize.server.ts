@@ -251,6 +251,7 @@ const createOrderAndPrize = async (
         scopedLineItems: scopedLineItemsSnapshot.length
           ? (scopedLineItemsSnapshot as unknown as Prisma.InputJsonValue)
           : Prisma.JsonNull,
+        creditBasisAmount: scopedSpentAmount,
         originalCredit: credit,
         remainingCredit: credit,
         creditUsage: 0,
