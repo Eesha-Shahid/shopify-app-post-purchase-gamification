@@ -6,63 +6,130 @@ import {
 } from "app/utils";
 import { IShopifyOrder } from "app/definitions/types";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
-import { getOrdersList } from "app/api";
 import { HttpError } from "app/utils/error";
-import { GET_CUSTOMER_ORDERS_TOTALS } from "./shopify/query";
+import {
+  GET_CUSTOMER_ORDER_HISTORY,
+  GET_CUSTOMER_ORDERS_TOTALS,
+} from "./shopify/query";
+import {
+  graphqlWithThrottleRetry,
+  sleep,
+} from "app/utils/shopify-throttle.server";
 
-const getReturningCustomerRate = async (
+type CustomerHistory = {
+  orderedBeforePeriod: boolean;
+  orderedInPeriod: boolean;
+  lifetimeTotal: number;
+};
+
+type CustomerOrderHistoryPage = {
+  orders: {
+    pageInfo: { hasNextPage: boolean; endCursor: string | null };
+    nodes: {
+      createdAt: string;
+      customer: { id: string } | null;
+      totalPriceSet: { shopMoney: { amount: string } };
+    }[];
+  };
+};
+
+/**
+ * Returning customer rate and average customer lifetime value for a period,
+ * from one pass over the shop's whole order history.
+ *
+ * Each page of orders is folded into a small per-customer summary and then
+ * dropped, so memory grows with the number of customers, not orders. This
+ * replaces fetching every order (with line items) into one array, and one
+ * Admin API call per customer for lifetime totals, which together ran the
+ * app server out of memory during the daily analytics sync.
+ *
+ * Definitions are unchanged:
+ * - customers in period: customers with at least one order created in the period
+ * - returning customers: those of them with an order created before the period
+ * - lifetime value: each in-period customer's total of `totalPriceSet` over all
+ *   of their orders, averaged over the in-period customers
+ */
+const getCustomerHistoryMetrics = async (
   admin: AdminApiContext,
   startDate: string,
   endDate: string,
 ) => {
   try {
-    const [orders] = await resolveAll([getOrdersList(admin)]);
-    if (orders.error) throw new Error(orders.error);
-
-    const groupedOrders = getGroupedOrders(orders.data);
-    const ordersCount = groupedOrders.size;
-
-    if (ordersCount === 0) {
-      return prepareSuccessResponse(0, "No orders found");
-    }
-
     const start = new Date(startDate);
     start.setUTCHours(0, 0, 0, 0);
 
     const end = new Date(endDate);
     end.setUTCHours(23, 59, 59, 999);
 
+    // Same test-order filter as the rest of the analytics queries.
+    const query =
+      process.env.NODE_ENV === "production" ? "-test:true" : "test:true";
+
+    const customers = new Map<string, CustomerHistory>();
+    let cursor: string | null = null;
+    let hasNextPage = true;
+    let cooldownMs = 0;
+
+    while (hasNextPage) {
+      await sleep(cooldownMs);
+      const response: { data: CustomerOrderHistoryPage; cooldownMs: number } =
+        await graphqlWithThrottleRetry<CustomerOrderHistoryPage>(
+          admin,
+          GET_CUSTOMER_ORDER_HISTORY,
+          { cursor, query },
+        );
+      cooldownMs = response.cooldownMs;
+
+      const { nodes, pageInfo } = response.data.orders;
+      for (const order of nodes) {
+        const customerID = order.customer?.id;
+        if (!customerID) continue;
+
+        const history = customers.get(customerID) ?? {
+          orderedBeforePeriod: false,
+          orderedInPeriod: false,
+          lifetimeTotal: 0,
+        };
+
+        const createdAt = new Date(order.createdAt);
+        if (createdAt < start) history.orderedBeforePeriod = true;
+        else if (createdAt <= end) history.orderedInPeriod = true;
+
+        history.lifetimeTotal += Number(order.totalPriceSet.shopMoney.amount);
+        customers.set(customerID, history);
+      }
+
+      hasNextPage = pageInfo.hasNextPage;
+      cursor = pageInfo.endCursor;
+    }
+
     let customersInPeriod = 0;
     let returningCustomers = 0;
-    // Calculate returning customers
-    for (const orders of groupedOrders.values()) {
-      // Orders within the period
-      const periodOrders = orders.filter((d: Date) => d >= start && d <= end);
-
-      if (periodOrders.length > 0) {
-        customersInPeriod++;
-
-        // Did this customer have an order before the period?
-        const hadBefore = orders.some((d: Date) => d < start);
-        if (hadBefore) {
-          returningCustomers++;
-        }
-      }
+    let lifetimeTotal = 0;
+    for (const history of customers.values()) {
+      if (!history.orderedInPeriod) continue;
+      customersInPeriod++;
+      lifetimeTotal += history.lifetimeTotal;
+      if (history.orderedBeforePeriod) returningCustomers++;
     }
 
     const returningCustomerRate =
-      ordersCount > 0 && returningCustomers > 0 && customersInPeriod > 0
-        ? ((returningCustomers / customersInPeriod) * 100).toFixed(2)
+      customersInPeriod > 0
+        ? Number(((returningCustomers / customersInPeriod) * 100).toFixed(2))
+        : 0;
+    const averageCustomerLifetimeValue =
+      customersInPeriod > 0
+        ? Number((lifetimeTotal / customersInPeriod).toFixed(2))
         : 0;
 
     return prepareSuccessResponse(
-      Number(returningCustomerRate),
-      "Returning Customer Rate Fetched Successfully",
+      { returningCustomerRate, averageCustomerLifetimeValue },
+      "Customer History Metrics Fetched Successfully",
     );
   } catch (error) {
     return prepareFailedResponse(
       error,
-      "Failed to Fetch Returning Customer Rate",
+      "Failed to Fetch Customer History Metrics",
     );
   }
 };
@@ -261,4 +328,4 @@ const getAverageCustomerLifetimeValue = async (
   }
 };
 
-export { getReturningCustomerRate, getAverageCustomerLifetimeValue };
+export { getCustomerHistoryMetrics, getAverageCustomerLifetimeValue };

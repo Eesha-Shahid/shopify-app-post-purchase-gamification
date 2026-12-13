@@ -315,6 +315,30 @@ export const GET_CUSTOMER_ORDERS_TOTALS = `#graphql
     }
   }`;
 
+// Only the fields the analytics sync needs from a shop's whole order history:
+// who ordered, when, and for how much. Kept deliberately small (no line items)
+// because the sync pages through every order the shop has ever had.
+export const GET_CUSTOMER_ORDER_HISTORY = `#graphql
+  query CustomerOrderHistory($cursor: String, $query: String) {
+    orders(first: 250, after: $cursor, query: $query) {
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        createdAt
+        customer {
+          id
+        }
+        totalPriceSet {
+          shopMoney {
+            amount
+          }
+        }
+      }
+    }
+  }`;
+
 export const GET_WEBHOOK_SUBSCRIPTIONS = `
   query {
     webhookSubscriptions(first: 10) {

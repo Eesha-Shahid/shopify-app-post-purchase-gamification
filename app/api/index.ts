@@ -52,7 +52,7 @@ import {
 } from "./game-session.server";
 
 import {
-  getReturningCustomerRate,
+  getCustomerHistoryMetrics,
   getAverageCustomerLifetimeValue,
 } from "./customer.server";
 
@@ -112,7 +112,7 @@ export {
   getDashboardMetrics,
 
   // Customer
-  getReturningCustomerRate,
+  getCustomerHistoryMetrics,
   getAverageCustomerLifetimeValue,
 
   // App Proxy
