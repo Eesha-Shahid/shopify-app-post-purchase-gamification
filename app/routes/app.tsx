@@ -95,7 +95,10 @@ export default function App() {
   );
 
   return (
-    <AppProvider embedded apiKey={apiKey}>
+    <AppProvider
+      apiKey={apiKey}
+      polarisUrl="https://cdn.shopify.com/shopifycloud/polaris-1.js"
+    >
       {!hideNav && (
         <>
           <SegmentedControl options={SEGMENT_OPTIONS} />
