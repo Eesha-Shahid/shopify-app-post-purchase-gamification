@@ -49,6 +49,8 @@ const routes = routeTree(build.routes);
 const PROXY_BLOCKS = ["game_bar", "icon_widget", "cart_progress", "theme_ping", "i18n"];
 
 function routeLabel(pathname: string, search: string): string {
+  // React Router's lazy route discovery, answered by the framework itself.
+  if (pathname === "/__manifest") return "__manifest";
   // Single fetch loads loader data from `<path>.data`.
   const isData = pathname.endsWith(".data");
   const routePath = isData ? pathname.slice(0, -".data".length) || "/" : pathname;
