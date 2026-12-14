@@ -1,16 +1,9 @@
 import {
-  getGroupedOrders,
   prepareFailedResponse,
   prepareSuccessResponse,
-  resolveAll,
 } from "app/utils";
-import { IShopifyOrder } from "app/definitions/types";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
-import { HttpError } from "app/utils/error";
-import {
-  GET_CUSTOMER_ORDER_HISTORY,
-  GET_CUSTOMER_ORDERS_TOTALS,
-} from "./shopify/query";
+import { GET_CUSTOMER_ORDER_HISTORY } from "./shopify/query";
 import {
   graphqlWithThrottleRetry,
   sleep,
@@ -18,7 +11,6 @@ import {
 
 type CustomerHistory = {
   orderedBeforePeriod: boolean;
-  orderedInPeriod: boolean;
   lifetimeTotal: number;
 };
 
@@ -33,15 +25,23 @@ type CustomerOrderHistoryPage = {
   };
 };
 
+// Customers looked up per orders search. Each one adds about 30 characters
+// (`customer_id:1234567890123 OR `) to the search query, so 50 keeps the
+// query to about 1.5 KB.
+const CUSTOMERS_PER_HISTORY_QUERY = 50;
+
 /**
- * Returning customer rate and average customer lifetime value for a period,
- * from one pass over the shop's whole order history.
+ * Returning customer rate and average customer lifetime value for a period.
  *
- * Each page of orders is folded into a small per-customer summary and then
- * dropped, so memory grows with the number of customers, not orders. This
- * replaces fetching every order (with line items) into one array, and one
- * Admin API call per customer for lifetime totals, which together ran the
- * app server out of memory during the daily analytics sync.
+ * Reads the order history of the period's own customers only. Their IDs come
+ * from the period's orders, which callers already have, and their orders are
+ * searched 50 customers at a time with `customer_id:` filters, one page after
+ * another through the rate-limit-aware client. Memory holds one small summary
+ * per period customer, and the number of Admin API calls grows with those
+ * customers' orders, not with the shop's whole history.
+ *
+ * This replaces one or more Admin API calls per customer (merchant dashboard)
+ * and a pass over every order the shop ever had (analytics sync).
  *
  * Definitions are unchanged:
  * - customers in period: customers with at least one order created in the period
@@ -51,64 +51,74 @@ type CustomerOrderHistoryPage = {
  */
 const getCustomerHistoryMetrics = async (
   admin: AdminApiContext,
+  periodOrders: { customer?: { id: string } | null }[],
   startDate: string,
-  endDate: string,
 ) => {
   try {
     const start = new Date(startDate);
     start.setUTCHours(0, 0, 0, 0);
 
-    const end = new Date(endDate);
-    end.setUTCHours(23, 59, 59, 999);
-
-    // Same test-order filter as the rest of the analytics queries.
-    const query =
-      process.env.NODE_ENV === "production" ? "-test:true" : "test:true";
-
     const customers = new Map<string, CustomerHistory>();
-    let cursor: string | null = null;
-    let hasNextPage = true;
-    let cooldownMs = 0;
-
-    while (hasNextPage) {
-      await sleep(cooldownMs);
-      const response: { data: CustomerOrderHistoryPage; cooldownMs: number } =
-        await graphqlWithThrottleRetry<CustomerOrderHistoryPage>(
-          admin,
-          GET_CUSTOMER_ORDER_HISTORY,
-          { cursor, query },
-        );
-      cooldownMs = response.cooldownMs;
-
-      const { nodes, pageInfo } = response.data.orders;
-      for (const order of nodes) {
-        const customerID = order.customer?.id;
-        if (!customerID) continue;
-
-        const history = customers.get(customerID) ?? {
+    for (const order of periodOrders) {
+      const customerID = order.customer?.id;
+      if (customerID && !customers.has(customerID)) {
+        customers.set(customerID, {
           orderedBeforePeriod: false,
-          orderedInPeriod: false,
           lifetimeTotal: 0,
-        };
-
-        const createdAt = new Date(order.createdAt);
-        if (createdAt < start) history.orderedBeforePeriod = true;
-        else if (createdAt <= end) history.orderedInPeriod = true;
-
-        history.lifetimeTotal += Number(order.totalPriceSet.shopMoney.amount);
-        customers.set(customerID, history);
+        });
       }
-
-      hasNextPage = pageInfo.hasNextPage;
-      cursor = pageInfo.endCursor;
     }
 
-    let customersInPeriod = 0;
+    // Same test-order filter as the rest of the analytics queries.
+    const testFilter =
+      process.env.NODE_ENV === "production" ? "-test:true" : "test:true";
+
+    const customerIDs = [...customers.keys()];
+    let cooldownMs = 0;
+
+    for (let i = 0; i < customerIDs.length; i += CUSTOMERS_PER_HISTORY_QUERY) {
+      const customerFilter = customerIDs
+        .slice(i, i + CUSTOMERS_PER_HISTORY_QUERY)
+        .map((id) => `customer_id:${id.split("/").pop()}`)
+        .join(" OR ");
+      const query = `(${customerFilter}) AND ${testFilter}`;
+
+      let cursor: string | null = null;
+      let hasNextPage = true;
+
+      while (hasNextPage) {
+        await sleep(cooldownMs);
+        const response: { data: CustomerOrderHistoryPage; cooldownMs: number } =
+          await graphqlWithThrottleRetry<CustomerOrderHistoryPage>(
+            admin,
+            GET_CUSTOMER_ORDER_HISTORY,
+            { cursor, query },
+          );
+        cooldownMs = response.cooldownMs;
+
+        const { nodes, pageInfo } = response.data.orders;
+        for (const order of nodes) {
+          const history = order.customer
+            ? customers.get(order.customer.id)
+            : undefined;
+          if (!history) continue;
+
+          if (new Date(order.createdAt) < start) {
+            history.orderedBeforePeriod = true;
+          }
+          history.lifetimeTotal += Number(order.totalPriceSet.shopMoney.amount);
+        }
+
+        hasNextPage = pageInfo.hasNextPage;
+        cursor = pageInfo.endCursor;
+      }
+    }
+
+    // Every customer in the map ordered in the period.
+    const customersInPeriod = customers.size;
     let returningCustomers = 0;
     let lifetimeTotal = 0;
     for (const history of customers.values()) {
-      if (!history.orderedInPeriod) continue;
-      customersInPeriod++;
       lifetimeTotal += history.lifetimeTotal;
       if (history.orderedBeforePeriod) returningCustomers++;
     }
@@ -244,88 +254,4 @@ const getCustomerHistoryMetrics = async (
 //   }
 // };
 
-const getCustomerOrderTotals = async (
-  admin: AdminApiContext,
-  customerID: string,
-): Promise<Response> => {
-  try {
-    if (!customerID) throw new HttpError("Missing Customer ID", 400);
-
-    const query = process.env.NODE_ENV === "production" ? "-test:true" : "test:true";
-
-    let totalAmount = 0;
-    let cursor: string | null = null;
-    let hasNextPage = true;
-
-    while (hasNextPage) {
-      const [response] = await resolveAll([
-        admin.graphql(GET_CUSTOMER_ORDERS_TOTALS, {
-          variables: {
-            customerID,
-            cursor,
-            query
-          }
-        }),
-      ]);
-      if (response.error) throw new Error(response.error);
-      if (!response.data) throw new HttpError("Invalid Customer ID", 400);
-  
-      const { orders } = response.data.customer;
-  
-      for (const edge of orders.edges) {
-        const { totalPriceSet } = edge.node;
-        const amountSpent = Number(totalPriceSet.shopMoney.amount);
-        totalAmount += amountSpent;
-      }
-  
-      hasNextPage = orders.pageInfo.hasNextPage;
-      cursor = orders.pageInfo.endCursor;
-    }
-
-    return prepareSuccessResponse(totalAmount, "Fetched Order Successfully");
-  } catch (error: unknown) {
-    if (error instanceof HttpError) {
-      return prepareFailedResponse(error.message, null, error.status);
-    }
-    return prepareFailedResponse(error, "Failed to Fetch Order");
-  }
-};
-
-const getAverageCustomerLifetimeValue = async (
-  admin: AdminApiContext,
-  orders: IShopifyOrder[],
-) => {
-  try {
-    const groupedOrders = getGroupedOrders(orders);
-    const customersCount = groupedOrders.size;
-
-    if (customersCount === 0) {
-      return prepareSuccessResponse(0, "No customers found");
-    }
-
-    let purchaseValue = 0;
-    const errors = [];
-    for (const [customerId] of groupedOrders) {
-      const [customerTotal] = await resolveAll([getCustomerOrderTotals(admin, customerId)]);
-      if (customerTotal.error) errors.push(`[${customerId}] ${customerTotal.data.error}`)
-      purchaseValue += customerTotal.data;
-    }
-
-    if (errors.length > 0) throw new Error(errors.toString())
-
-    const averageCustomerLifetimeValue = Number(
-      (purchaseValue / customersCount).toFixed(2),
-    );
-    return prepareSuccessResponse(
-      averageCustomerLifetimeValue,
-      "Average Customer Lifetime Value Fetched Successfully",
-    );
-  } catch (error) {
-    return prepareFailedResponse(
-      error,
-      "Failed to Fetch Average Customer Lifetime Value",
-    );
-  }
-};
-
-export { getCustomerHistoryMetrics, getAverageCustomerLifetimeValue };
+export { getCustomerHistoryMetrics };

@@ -10,7 +10,6 @@ import {
 } from "app/utils";
 import {
   getRevenueDistribution,
-  getAverageCustomerLifetimeValue,
   getAverageOrderValue,
   getOrdersAndPrizes,
   getOrdersList,
@@ -76,10 +75,10 @@ const getDashboardMetrics = async (
       dateRange,
     );
 
-    const [LTV] = await resolveAll([
-      getAverageCustomerLifetimeValue(admin, orders),
+    const [customerHistory] = await resolveAll([
+      getCustomerHistoryMetrics(admin, orders, dateRange.startDate),
     ]);
-    if (LTV.error) throw new Error(LTV.error);
+    if (customerHistory.error) throw new Error(customerHistory.error);
 
     return prepareSuccessResponse(
       {
@@ -87,7 +86,8 @@ const getDashboardMetrics = async (
         monthlyRevenue: metrics.monthlyRevenue,
         averageOrderValue: metrics.averageOrderValue,
         totalGamePlays: metrics.totalGamePlays,
-        averageCustomerLifetimeValue: LTV.data,
+        averageCustomerLifetimeValue:
+          customerHistory.data.averageCustomerLifetimeValue,
         totalGameCreditsIssued: metrics.totalGameCreditsIssued,
       },
       "Dashboard Metrics Fetched Successfully",
@@ -115,10 +115,11 @@ const insertShopAnalytics = async (
 
     const dateRange = { startDate, endDate };
 
-    // Fetch the period's orders first and the all-time history after, not
-    // side by side: both page through Shopify orders, so overlapping them
-    // only raises peak memory and splits the same API rate limit.
+    // Fetch the period's orders first and their customers' history after, not
+    // side by side: the history lookup needs the period's customers, and both
+    // page through Shopify orders on the same API rate limit.
     const {
+      orders,
       additionalRevenue,
       averageOrderValue,
       monthlyRevenue,
@@ -127,7 +128,7 @@ const insertShopAnalytics = async (
     } = await getPeriodMetrics(admin, shop, dateRange);
 
     const [customerHistory, records] = await resolveAll([
-      getCustomerHistoryMetrics(admin, dateRange.startDate, dateRange.endDate),
+      getCustomerHistoryMetrics(admin, orders, dateRange.startDate),
       getAppUsageRecords(admin, dateRange),
     ]);
     const errors = [customerHistory.error, records.error].filter(Boolean);
