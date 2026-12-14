@@ -1,3 +1,5 @@
+// First, so everything logged afterwards is printed on one line.
+import "app/utils/single-line-console";
 import "./email.worker"
 import "./note.worker";
 import "./cart.worker";
