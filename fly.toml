@@ -3,6 +3,8 @@ primary_region = 'sin'
 
 [env]
 	PORT = '3000'
+	# Keep Prisma CLI's multi-line "Update available" box out of the logs
+	PRISMA_HIDE_UPDATE_MESSAGE = 'true'
   SHOPIFY_APP_URL = 'https://post-purchase-gamification.shopxr.org'
 	SCOPES = 'read_product_listings, write_products, read_files,read_products,write_app_proxy,write_files,write_products,write_themes,read_orders,write_orders,read_customers,write_customers,write_order_edits'
 
