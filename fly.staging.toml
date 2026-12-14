@@ -7,6 +7,9 @@ primary_region = 'sin'
 	SCOPES = 'read_product_listings, write_products, read_files,read_products,write_app_proxy,write_files,write_products,write_themes,read_orders,write_orders,read_customers,write_customers,write_order_edits'
 	# Look up legacy usage-charge amounts on the Orders & Prizes page (staging only)
 	ENABLE_USAGE_RECORD_AMOUNTS = 'true'
+	# Fly scrapes one metrics port per machine: the web server (9091) also
+	# serves the worker's metrics, which share this machine.
+	METRICS_INCLUDE_URLS = 'http://127.0.0.1:9092/metrics'
 
 # Staging runs the queue worker inside the app machine, and that machine
 # stops when idle (min_machines_running = 0) and starts on the next request,
@@ -38,10 +41,5 @@ primary_region = 'sin'
 
 [[metrics]]
   port = 9091
-  path = "/metrics"
-  processes = ["app"]
-
-[[metrics]]
-  port = 9092
   path = "/metrics"
   processes = ["app"]
