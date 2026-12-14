@@ -33,6 +33,15 @@
 
       if (!result.data || !result.data.settings) return;
 
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+        }
+
       const { settings } = result.data;
       let { gameDetails } = result.data;
       const isPreview = window.Shopify && window.Shopify.designMode;
@@ -149,26 +158,33 @@
         prizeDiv.style.alignItems = 'center';
         prizeDiv.style.marginBottom = '12px';
 
+        // Merchant-entered prize names (and the uploaded image URL) reach
+        // innerHTML here, so they're escaped before interpolation —
+        // otherwise a prize named e.g. `<img src=x onerror=...>` would
+        // execute in every customer's browser.
+        const safeName = escapeHtml(prize.name);
+        const safeImageUrl = prize.imageFile ? escapeHtml(prize.imageFile.url) : '';
+
         prizeDiv.innerHTML = prize.imageFile
-          ? `<img src="${prize.imageFile.url}" height="45" width="45" alt="${prize.name}" />
-            <p style="margin-left: 10px">${prize.name}</p>`
+          ? `<img src="${safeImageUrl}" height="45" width="45" alt="${safeName}" />
+            <p style="margin-left: 10px">${safeName}</p>`
           : settings.widgetType === 1
-            ? `<img src="{{ "treasure_box.png" | asset_img_url: '500x' }}" height="45" width="45" alt="${prize.name}" />
-              <p style="margin-left: 10px">${prize.name}</p>`
+            ? `<img src="{{ "treasure_box.png" | asset_img_url: '500x' }}" height="45" width="45" alt="${safeName}" />
+              <p style="margin-left: 10px">${safeName}</p>`
             : settings.widgetType === 2 
-              ? `<img src="{{ "mystery_box.png" | asset_img_url: '500x' }}" height="45" width="45" alt="${prize.name}" />
-                <p style="margin-left: 10px">${prize.name}</p>`
+              ? `<img src="{{ "mystery_box.png" | asset_img_url: '500x' }}" height="45" width="45" alt="${safeName}" />
+                <p style="margin-left: 10px">${safeName}</p>`
               : settings.widgetType === 3 
-                ? `<img src="{{ "3d_box.png" | asset_img_url: '500x' }}" height="45" width="45" alt="${prize.name}" />
-                  <p style="margin-left: 10px">${prize.name}</p>`
+                ? `<img src="{{ "3d_box.png" | asset_img_url: '500x' }}" height="45" width="45" alt="${safeName}" />
+                  <p style="margin-left: 10px">${safeName}</p>`
                   : settings.widgetType === 4 
-                    ? `<img src="{{ "gift_box3.png" | asset_img_url: '500x' }}" height="45" width="45" alt="${prize.name}" />
-                      <p style="margin-left: 10px">${prize.name}</p>`
+                    ? `<img src="{{ "gift_box3.png" | asset_img_url: '500x' }}" height="45" width="45" alt="${safeName}" />
+                      <p style="margin-left: 10px">${safeName}</p>`
                     : settings.widgetType === 5 
-                      ? `<img src="{{ "ball_purple.png" | asset_img_url: '500x' }}" height="45" width="45" alt="${prize.name}" />
-                        <p style="margin-left: 10px">${prize.name}</p>`
-                      : `<img src="{{ "box_closed.png" | asset_img_url: '500x' }}" height="45" width="45" alt="${prize.name}" />
-                        <p style="margin-left: 10px">${prize.name}</p>`
+                      ? `<img src="{{ "ball_purple.png" | asset_img_url: '500x' }}" height="45" width="45" alt="${safeName}" />
+                        <p style="margin-left: 10px">${safeName}</p>`
+                      : `<img src="{{ "box_closed.png" | asset_img_url: '500x' }}" height="45" width="45" alt="${safeName}" />
+                        <p style="margin-left: 10px">${safeName}</p>`
 
         prizeContainer.appendChild(prizeDiv);
       });
@@ -180,9 +196,12 @@
           : r.title
       );
       const scopeText = gameDetails?.scopeType === 'SPECIFIC' && (gameDetails?.scopedResources ?? []).length > 0
-        ? ` on <strong>${(gameDetails.scopedResources ?? []).map((r) =>
-            r.variantTitles?.length ? `${r.title} (${r.variantTitles.join(', ')})` : r.title
-          ).join(', ')}</strong>`
+        ? ` on <strong>${(gameDetails.scopedResources ?? []).map((r) => {
+            const label = r.variantTitles?.length
+              ? `${r.title} (${r.variantTitles.join(', ')})`
+              : r.title;
+            return escapeHtml(label);
+          }).join(', ')}</strong>`
         : '';
 
       document.getElementById('credit-text').innerHTML = gameDetails
