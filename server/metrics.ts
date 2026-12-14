@@ -7,8 +7,16 @@ import client from "prom-client";
 
 export const register = new client.Registry();
 
+// A short environment name for dashboards. Fly's own `app` label carries the
+// full app name; this one reads `production` or `staging`.
+function environment(): string {
+  const flyApp = process.env.FLY_APP_NAME;
+  if (!flyApp) return "local";
+  return flyApp.endsWith("-staging") ? "staging" : "production";
+}
+
 export function startMetricsServer({ role, port }: { role: "web" | "worker"; port: number }) {
-  register.setDefaultLabels({ role });
+  register.setDefaultLabels({ env: environment(), role });
   client.collectDefaultMetrics({ register });
 
   const server = http.createServer(async (req, res) => {
