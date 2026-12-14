@@ -33,6 +33,9 @@ import { CartJobData, EmailJobData, NoteJobData } from "redis/types";
 import { SHOP_SHOW } from "./shopify/query";
 import { isFeatureEnabled } from "app/utils/feature-flag.server";
 
+const USAGE_RECORD_AMOUNTS_ENABLED =
+  process.env.ENABLE_USAGE_RECORD_AMOUNTS === "true";
+
 const getOrdersAndPrizes = async (
   shop: string,
   startDate?: string,
@@ -163,24 +166,28 @@ const getOrdersAndPrizesByCampaignID = async (
         }>) ?? []
       ).reduce((sum, c) => sum + (c.amount ?? 0), 0);
 
-    const allChargeIDs = ordersAndPrizes.flatMap(getLegacyChargeIDs);
-
-    const [amountsResponse] = await resolveAll([
-      getUsageRecordAmounts(admin, allChargeIDs),
-    ]);
-    if (amountsResponse.error) {
-      error(
-        ctx,
-        "Failed to fetch usage record amounts, amounts will show as 0",
-        {
-          campaignID,
-          error: amountsResponse.error,
-        },
-      );
+    // Amounts of legacy charges (no locally stored USD amount) come from
+    // Shopify. Off unless ENABLE_USAGE_RECORD_AMOUNTS=true (set on staging
+    // only); when off, those charges count as 0 in totalAmountCharged.
+    let amountById: Record<string, number> = {};
+    if (USAGE_RECORD_AMOUNTS_ENABLED) {
+      const allChargeIDs = ordersAndPrizes.flatMap(getLegacyChargeIDs);
+      const [amountsResponse] = await resolveAll([
+        getUsageRecordAmounts(admin, allChargeIDs),
+      ]);
+      if (amountsResponse.error) {
+        error(
+          ctx,
+          "Failed to fetch usage record amounts, amounts will show as 0",
+          {
+            campaignID,
+            error: amountsResponse.error,
+          },
+        );
+      } else {
+        amountById = amountsResponse.data;
+      }
     }
-    const amountById: Record<string, number> = amountsResponse.error
-      ? {}
-      : amountsResponse.data;
 
     const orderSummaries = await getOrderSummariesByIDs(
       admin,
