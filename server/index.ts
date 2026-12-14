@@ -49,13 +49,11 @@ const routes = routeTree(build.routes);
 const PROXY_BLOCKS = ["game_bar", "icon_widget", "cart_progress", "theme_ping", "i18n"];
 
 function routeLabel(pathname: string, search: string): string {
-  if (pathname.startsWith("/assets/")) return "static:assets";
   // Single fetch loads loader data from `<path>.data`.
   const isData = pathname.endsWith(".data");
   const routePath = isData ? pathname.slice(0, -".data".length) || "/" : pathname;
   const matches = matchRoutes(routes, routePath);
-  // No route but a file name: one of the public/ files served as-is.
-  if (!matches) return /\.\w+$/.test(pathname) ? "static:public" : "unmatched";
+  if (!matches) return "unmatched";
   const id = (matches[matches.length - 1].route.id ?? "").replace(/^routes\//, "");
   if (id === "app.proxy") {
     const block = new URLSearchParams(search).get("block") ?? "";
@@ -120,7 +118,6 @@ const recordRequest: RequestHandler = (req, res, next) => {
 
 const app = express();
 app.disable("x-powered-by");
-app.use(recordRequest);
 app.use(compression());
 app.use(
   "/assets",
@@ -129,6 +126,8 @@ app.use(
 app.use(express.static(clientDir));
 app.use(express.static("public", { maxAge: "1h" }));
 app.use(morgan("tiny"));
+// After the static handlers: only requests React Router handles are recorded.
+app.use(recordRequest);
 app.all("*", createRequestHandler({ build, mode: process.env.NODE_ENV }));
 
 const server = app.listen(PORT, () => {
