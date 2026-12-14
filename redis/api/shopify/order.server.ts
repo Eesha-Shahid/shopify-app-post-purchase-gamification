@@ -28,6 +28,7 @@ import {
   checkActiveSubscription,
   getUsageRecordAmounts,
   resolveUsageLineItem,
+  wereAppEventsChargesBilled,
 } from "./billing.server";
 import { convertCurrency } from "app/utils/currency";
 import { USAGE_FEE_RATE } from "redis/utils/billing";
@@ -336,6 +337,50 @@ const updateOrderStatus = async (
           }>)
         : [];
 
+    // Usage charges recorded on this order. A charge with amountUSD came
+    // from App Events (reportUsageEvent); one without is a legacy
+    // AppUsageRecord (Billing API), which this check leaves alone.
+    type EditUsageCharge = {
+      editID: string;
+      shopifyChargeId: string;
+      amountUSD?: number;
+    };
+    const editCharges =
+      (result.editUsageCharges as unknown as EditUsageCharge[]) ?? [];
+    const hasAppEventsCharge =
+      result.usageChargeAmountUSD != null ||
+      editCharges.some((c) => c.amountUSD != null);
+    const hasLegacyCharge =
+      (result.usageChargeId != null && result.usageChargeAmountUSD == null) ||
+      editCharges.some((c) => c.amountUSD == null);
+
+    // App Events charges recorded before #136 may never have been billed
+    // (Free plan or trial), and crediting those back gives the merchant free
+    // credit. Only orders from before that fix need a lookup.
+    let appEventsChargesBilled = true;
+    if (hasAppEventsCharge) {
+      const check = await wereAppEventsChargesBilled(
+        context.shop,
+        context.accessToken!,
+        result.createdAt,
+      );
+      appEventsChargesBilled = check.billed;
+      if (!check.billed) {
+        log(
+          ctx,
+          "Usage charge on this order was recorded but never billed — no app credit will be issued for it",
+          {
+            shop: context.shop,
+            orderID,
+            orderCreatedAt: result.createdAt,
+            reason: check.reason,
+          },
+        );
+      }
+    }
+    const hasBilledChargeOnOrder =
+      hasLegacyCharge || (hasAppEventsCharge && appEventsChargesBilled);
+
     // Resolved once up front since both branches below may need it —
     // either to tag the currency a credit amount is already in (cancellation)
     // or to convert into it (refund). This costs one Shopify API call per
@@ -390,14 +435,6 @@ const updateOrderStatus = async (
       // Credit back whatever usage charge for this order hasn't already
       // been credited via earlier partial-refund credits — otherwise a
       // refund-then-cancel sequence would double-credit the refunded part.
-      type EditUsageCharge = {
-        editID: string;
-        shopifyChargeId: string;
-        amountUSD?: number;
-      };
-      const editCharges =
-        (result.editUsageCharges as unknown as EditUsageCharge[]) ?? [];
-
       // Charges we have a locally-stored USD amount for (App Events path)
       // are summed directly — Shopify has no read-back API for those.
       // Charges without one are assumed legacy (real AppUsageRecord IDs)
@@ -407,7 +444,10 @@ const updateOrderStatus = async (
 
       if (result.usageChargeId) {
         if (result.usageChargeAmountUSD != null) {
-          locallyTrackedTotal += result.usageChargeAmountUSD;
+          // Left out when it was never billed (see appEventsChargesBilled).
+          if (appEventsChargesBilled) {
+            locallyTrackedTotal += result.usageChargeAmountUSD;
+          }
         } else {
           legacyChargeIDs.push(result.usageChargeId);
         }
@@ -415,7 +455,7 @@ const updateOrderStatus = async (
       for (const c of editCharges) {
         if (!c.shopifyChargeId) continue;
         if (c.amountUSD != null) {
-          locallyTrackedTotal += c.amountUSD;
+          if (appEventsChargesBilled) locallyTrackedTotal += c.amountUSD;
         } else {
           legacyChargeIDs.push(c.shopifyChargeId);
         }
@@ -512,16 +552,6 @@ const updateOrderStatus = async (
           ? refunds?.find((r) => r.id.endsWith(`/${refundID}`))
           : undefined;
 
-        const hasAnyChargeOnOrder =
-          result.usageChargeId != null ||
-          result.usageChargeAmountUSD != null ||
-          (
-            (result.editUsageCharges as unknown as Array<{
-              shopifyChargeId?: string;
-              amountUSD?: number;
-            }>) ?? []
-          ).length > 0;
-
         // SPECIFIC scope with a scopedLineItems snapshot present means this
         // order's credit was originally computed per-product, so refunds
         // must also be matched per-product. Everything else (ALL scope, or
@@ -565,7 +595,7 @@ const updateOrderStatus = async (
             "Refund ID from webhook not found in order's refunds list, skipping credit issuance",
             { shop: context.shop, orderID, refundID },
           );
-        } else if (matchedRefund && hasAnyChargeOnOrder) {
+        } else if (matchedRefund && hasBilledChargeOnOrder) {
           // Shared basis: how much product-refund value has already been
           // turned into app credit for this order so far (across every
           // prior refund), so we only ever credit the delta.
@@ -589,13 +619,14 @@ const updateOrderStatus = async (
               { shop: context.shop, orderID, refundID, isScoped },
             );
           }
-        } else if (!hasAnyChargeOnOrder) {
-          // No usage charge was ever recorded for this order (placed during
-          // a trial, on a plan without a usage meter, or with no subscription
-          // at charge time), so there's no fee to give back.
+        } else if (!hasBilledChargeOnOrder) {
+          // No billed usage charge on this order: none was recorded (placed
+          // during a trial, on a plan without a usage meter, or with no
+          // subscription at charge time), or the one recorded before #136
+          // was never billed. Either way there's no fee to give back.
           log(
             ctx,
-            "No usage charge recorded for this order — no app credit issued for this refund",
+            "No billed usage charge on this order — no app credit issued for this refund",
             { shop: context.shop, orderID, refundID },
           );
         }

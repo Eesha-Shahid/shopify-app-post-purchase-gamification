@@ -663,6 +663,62 @@ const getUsageBillingStatus = async (
   return "billable";
 };
 
+// v241 (#136, released 2026-12-11 10:20 UTC) started checking
+// getUsageBillingStatus before recording an App Events charge. Before that, a
+// charge was recorded for any shop with an open billing cycle, including
+// shops on the Free plan, whose plan has no usage meter, so Shopify never
+// billed it. Charges on orders created after this were verified when they
+// were recorded. (A few minutes of margin for the rollout.)
+const USAGE_BILLING_VERIFIED_SINCE = new Date("2026-12-11T10:30:00Z");
+
+// Whether the App Events usage charges recorded on an order were actually
+// billed, so a refund or cancellation may credit them back. Only orders from
+// before USAGE_BILLING_VERIFIED_SINCE are looked up; Shopify has no read-back
+// for App Events charges, so this checks the shop's subscription now: a
+// trial that ended after the order was placed, or a plan without our usage
+// meter, means the charge was never billed. It assumes the shop hasn't
+// changed plan since the order, which is the common case for orders this old.
+const wereAppEventsChargesBilled = async (
+  shopDomain: string,
+  accessToken: string,
+  orderCreatedAt: Date,
+): Promise<{ billed: boolean; reason: string }> => {
+  if (orderCreatedAt >= USAGE_BILLING_VERIFIED_SINCE) {
+    return { billed: true, reason: "verified as billable when it was charged" };
+  }
+
+  const shopId = await resolveAdminShopGID(shopDomain, accessToken);
+  const appId = await resolveAdminAppGID(shopDomain, accessToken);
+  const data = await partnerFetch(GET_ACTIVE_SUBSCRIPTION, { appId, shopId });
+  const subscription = data?.activeSubscription;
+
+  // No App Pricing subscription now: nothing to check against, and with no
+  // billing currency the credit is skipped later anyway.
+  if (!subscription) {
+    return { billed: true, reason: "no App Pricing subscription to check" };
+  }
+
+  const trialEndsAt = subscription.trialEndsAt
+    ? new Date(subscription.trialEndsAt)
+    : null;
+  if (trialEndsAt && orderCreatedAt < trialEndsAt) {
+    return {
+      billed: false,
+      reason: `order placed during the trial (ends ${subscription.trialEndsAt})`,
+    };
+  }
+
+  const usageEventHandle = process.env.SHOPIFY_USAGE_EVENT_HANDLE;
+  const itemHandles: Array<string | null> = (
+    (subscription.items as Array<{ handle?: string | null }>) ?? []
+  ).map((item) => item.handle ?? null);
+  if (!usageEventHandle || !itemHandles.includes(usageEventHandle)) {
+    return { billed: false, reason: "the shop's plan has no usage meter" };
+  }
+
+  return { billed: true, reason: "the shop's plan bills usage" };
+};
+
 // activeSubscription on the Partner API only returns non-null once a shop
 // has an active Shopify App Pricing (managed pricing) contract — it's null
 // for every shop still on the legacy Billing API, even one with a
@@ -711,5 +767,6 @@ export {
   checkActiveSubscription,
   reportUsageEvent,
   getUsageBillingStatus,
+  wereAppEventsChargesBilled,
   checkLegacyActiveSubscription,
 };
