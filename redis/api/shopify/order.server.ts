@@ -20,6 +20,7 @@ import {
   computeOrderLevelRefund,
   computeScopedRefund,
   IScopedLineItemSnapshot,
+  roundToCents,
 } from "redis/utils/scoped-credit";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import { GetOrderLineItemsResponse, OrderLineItemNode } from "redis/types";
@@ -128,17 +129,16 @@ const getOrderByID = async (
   // applies to. Counted regardless of which gateway the refund settled
   // through (card or gift card) — Shopify's own "Refunded Amount" counts
   // it either way, so credit should too.
-  const refundedLineItems = refunds
-    .flatMap((refund: IShopifyRefund) =>
-      (refund.refundLineItems?.edges ?? []).map(
-        (edge: {
-          node: { lineItem: { id: string }; subtotalSet: IShopifyPriceSet };
-        }) => ({
-          lineItemID: edge.node.lineItem.id,
-          refundedAmount: Number(edge.node.subtotalSet.shopMoney.amount),
-        }),
-      ),
-    );
+  const refundedLineItems = refunds.flatMap((refund: IShopifyRefund) =>
+    (refund.refundLineItems?.edges ?? []).map(
+      (edge: {
+        node: { lineItem: { id: string }; subtotalSet: IShopifyPriceSet };
+      }) => ({
+        lineItemID: edge.node.lineItem.id,
+        refundedAmount: Number(edge.node.subtotalSet.shopMoney.amount),
+      }),
+    ),
+  );
 
   // Per-refund shipping total — shared by refundedProductAmount (cumulative,
   // below) and the per-refund merchandiseAmount on each IOrderRefund (used
@@ -186,14 +186,16 @@ const getOrderByID = async (
   // or entered as a flat amount, since we need to know how much refund
   // came from product value only. Counted regardless of gateway, same
   // reasoning as refundedLineItems above.
-  const refundedProductAmount = refunds
-    .reduce((sum: number, refund: IShopifyRefund) => {
+  const refundedProductAmount = refunds.reduce(
+    (sum: number, refund: IShopifyRefund) => {
       const refundTotal = Number(
         refund.totalRefundedSet?.shopMoney?.amount ?? 0,
       );
       const refundShipping = getRefundShipping(refund);
       return sum + Math.max(refundTotal - refundShipping, 0);
-    }, 0);
+    },
+    0,
+  );
 
   const data = {
     id: order.id,
@@ -705,9 +707,8 @@ const updateOrderStatus = async (
           // creation. A gift-card reversal contributes 0 to refundedToDate,
           // so remainingCredit is left untouched automatically — no
           // special-casing needed.
-          const remainingBasis = Math.max(
-            result.creditBasisAmount - refundedToDate,
-            0,
+          const remainingBasis = roundToCents(
+            Math.max(result.creditBasisAmount - refundedToDate, 0),
           );
           const newCredit = Math.max(
             Math.floor(remainingBasis / campaign.creditPerAmount),

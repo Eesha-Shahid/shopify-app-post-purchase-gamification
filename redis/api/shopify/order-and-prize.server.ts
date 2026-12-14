@@ -10,7 +10,7 @@ import { HttpError } from "app/utils/error";
 import { resolveAll, signGameToken } from "redis/utils";
 import db from "app/db.server";
 import { error, log } from "app/utils/logger";
-import { getScopedLineItems } from "redis/utils/scoped-credit";
+import { getScopedLineItems, roundToCents } from "redis/utils/scoped-credit";
 import { getGamificationCampaignById, getProductCollectionMap } from "app/api";
 import { unauthenticated } from "app/shopify.server";
 import { Prisma } from "@prisma/client";
@@ -81,9 +81,12 @@ const getGiftCardRedeemedAmount = async (
   const transactions = data?.order?.transactions ?? [];
 
   return transactions
-    .filter((t: any) => t.gateway === "gift_card" && t.status === "SUCCESS")
+    .filter(
+      (t: { gateway: string; status: string }) =>
+        t.gateway === "gift_card" && t.status === "SUCCESS",
+    )
     .reduce(
-      (sum: number, t: any) =>
+      (sum: number, t: { amountSet?: { shopMoney?: { amount?: string } } }) =>
         sum + Number(t.amountSet?.shopMoney?.amount ?? 0),
       0,
     );
@@ -196,9 +199,8 @@ const createOrderAndPrize = async (
     // amounts, since once any product is actually refunded, credit is based
     // purely on the remaining products' own original prices, with the gift
     // card no longer factored in at all (see the gift-card refund design).
-    const scopedSpentAmountOriginal = scopedLineItemsSnapshot.reduce(
-      (sum, item) => sum + item.amount,
-      0,
+    const scopedSpentAmountOriginal = roundToCents(
+      scopedLineItemsSnapshot.reduce((sum, item) => sum + item.amount, 0),
     );
 
     let scopedSpentAmount = scopedSpentAmountOriginal;
@@ -211,16 +213,19 @@ const createOrderAndPrize = async (
         // A gift card applied as payment isn't a product — it's a flat,
         // order-level reduction of the basis both game credit and the
         // usage-fee charge are computed from, not a per-item proration.
-        scopedSpentAmount = Math.max(
-          scopedSpentAmountOriginal - giftCardAmount,
-          0,
+        scopedSpentAmount = roundToCents(
+          Math.max(scopedSpentAmountOriginal - giftCardAmount, 0),
         );
-        log(ctx, "Reduced scoped spent amount for gift card redemption (flat subtraction)", {
-          orderID: order.id,
-          giftCardAmount,
-          scopedSpentAmountOriginal,
-          scopedSpentAmount,
-        });
+        log(
+          ctx,
+          "Reduced scoped spent amount for gift card redemption (flat subtraction)",
+          {
+            orderID: order.id,
+            giftCardAmount,
+            scopedSpentAmountOriginal,
+            scopedSpentAmount,
+          },
+        );
       }
     }
 

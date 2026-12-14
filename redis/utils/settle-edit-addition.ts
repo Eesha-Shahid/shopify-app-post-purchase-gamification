@@ -4,6 +4,7 @@ import {
   computeScopedRefund,
   getScopedLineItems,
   IScopedLineItemSnapshot,
+  roundToCents,
 } from "redis/utils/scoped-credit";
 import { PendingEditAddition } from "redis/types";
 import { chargeUsageFee } from "./charge-usage-fee";
@@ -101,9 +102,15 @@ export async function settlePendingAdditionsForEdit(
     Number(orderID),
   );
   if (!orderForRefunds) {
-    log(ctx, "Could not fetch order for refund-aware credit recompute, proceeding as if no refunds exist", {
-      shop, orderID, editID,
-    });
+    log(
+      ctx,
+      "Could not fetch order for refund-aware credit recompute, proceeding as if no refunds exist",
+      {
+        shop,
+        orderID,
+        editID,
+      },
+    );
   }
 
   // Charge 1.9% of the SCOPED portion only — same basis as the credit —
@@ -168,9 +175,8 @@ export async function settlePendingAdditionsForEdit(
     );
   }
 
-  const combinedAmount = updatedScopedLineItems.reduce(
-    (sum, i) => sum + i.amount,
-    0,
+  const combinedAmount = roundToCents(
+    updatedScopedLineItems.reduce((sum, i) => sum + i.amount, 0),
   );
   const newCreditTotal = Math.floor(combinedAmount / campaign.creditPerAmount);
   const creditDelta = newCreditTotal - originalCredit;
