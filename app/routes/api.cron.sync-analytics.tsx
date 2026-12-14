@@ -1,14 +1,12 @@
 import { LoaderFunctionArgs } from "react-router";
 import prisma from "app/db.server";
-import { insertShopAnalytics } from "app/api/analytics.server";
-import { unauthenticated } from "app/shopify.server";
+import { analyticsQueue } from "redis/queue";
 import {
   prepareFailedResponse,
   prepareSuccessResponse,
   resolveAll,
 } from "app/utils";
-import { failedCronLog, startCronLog, successCronLog } from "app/utils/cron";
-import { error } from "app/utils/logger";
+import { error, log } from "app/utils/logger";
 import { HttpError } from "app/utils/error";
 
 export const authenticateCron = async (request: Request) => {
@@ -41,105 +39,56 @@ export const authenticateCron = async (request: Request) => {
   }
 };
 
+// Queues one analytics job per shop and returns 202 straight away. The work
+// runs on the analytics worker (redis/worker/analytics.worker.ts), one shop at
+// a time; each shop's progress is recorded in CronLog, which the internal
+// admin dashboard polls.
 export const action = async ({ request }: LoaderFunctionArgs) => {
-  console.log("[sync-analytics] action invoked", {
-    url: request.url,
-    method: request.method,
-    hasSecretHeader: request.headers.has("x-cron-secret"),
-  });
-
   try {
     const [authenticate] = await resolveAll([authenticateCron(request)]);
-    console.log("[sync-analytics] auth result", {
-      success: !authenticate.error,
-      error: authenticate.error,
-    });
-    if (authenticate.error) throw new Error(authenticate.error);
-
-    const body = await request.json();
-    console.log("[sync-analytics] parsed body", body);
-    const { year, month } = body;
-
-    const shops = await prisma.session.findMany({
-      select: { id: true, shop: true, accessToken: true },
-    });
-    console.log("[sync-analytics] shops found", { count: shops.length });
-
-    const results = [];
-    for (const shop of shops) {
-      console.log("[sync-analytics] processing shop", shop.shop);
-      const ctx = `cron/sync-analytics.ts:${shop.shop}`;
-      const cronLog = await startCronLog(
-        "SYNC_SHOP_ANALYTICS",
-        year,
-        month,
-        shop.shop,
-      );
-      try {
-        const { admin } = await unauthenticated.admin(shop.shop);
-        const [metrics] = await resolveAll([
-          insertShopAnalytics(admin, shop.shop, year, month),
-        ]);
-        if (metrics.error) {
-          console.log("[sync-analytics] shop failed", {
-            shop: shop.shop,
-            error: metrics.error,
-          });
-          await failedCronLog(cronLog.id, metrics.error);
-          results.push({
-            shop: shop.shop,
-            success: false,
-            error: metrics.error,
-          });
-          error(ctx, metrics.error, "Failed to sync analytics");
-          continue;
-        }
-        console.log("[sync-analytics] shop succeeded", shop.shop);
-        await successCronLog(cronLog.id, "Shop analytics synced successfully");
-        results.push({ shop: shop.shop, success: true, data: metrics.data });
-      } catch (err) {
-        let errMsg: string;
-        if (err instanceof Response) {
-          // unauthenticated.admin() throws a Response, not an Error, when the
-          // shop has no valid offline session (uninstalled, revoked, never installed).
-          let body: string;
-          try {
-            body = await err.text();
-          } catch {
-            body = "(could not read response body)";
-          }
-          errMsg = `HTTP ${err.status} ${err.statusText}: ${body}`;
-          console.error("[sync-analytics] shop threw a Response", {
-            shop: shop.shop,
-            status: err.status,
-            statusText: err.statusText,
-            body,
-          });
-        } else if (err instanceof Error) {
-          errMsg = err.message;
-        } else {
-          errMsg = String(err);
-        }
-        console.log("[sync-analytics] shop threw", {
-          shop: shop.shop,
-          error: errMsg,
-        });
-        await failedCronLog(cronLog.id, errMsg);
-        results.push({ shop: shop.shop, success: false, error: errMsg });
-      }
+    if (authenticate.error) {
+      return prepareFailedResponse(authenticate.error, "Unauthorized", 401);
     }
 
-    console.log("[sync-analytics] complete", {
-      total: results.length,
-      failed: results.filter((r) => !r.success).length,
+    const { year, month } = await request.json();
+    if (
+      !Number.isInteger(year) ||
+      !Number.isInteger(month) ||
+      month < 1 ||
+      month > 12
+    ) {
+      throw new HttpError("year and month must be integers, month 1-12", 400);
+    }
+
+    const shops = await prisma.session.findMany({ select: { shop: true } });
+
+    // jobId makes a repeat request for the same shop and month a no-op while
+    // the first is still waiting or running, so overlapping triggers (the
+    // schedule, the admin "Sync current month" button, a backfill) don't
+    // stack up duplicate work.
+    await analyticsQueue.addBulk(
+      shops.map(({ shop }) => ({
+        name: "sync-shop-analytics",
+        data: { shop, year, month },
+        opts: { jobId: `analytics-${shop}-${year}-${month}` },
+      })),
+    );
+
+    log("cron/sync-analytics", "Queued analytics sync", {
+      year,
+      month,
+      shops: shops.length,
     });
     return prepareSuccessResponse(
-      results,
-      "Shop Analytics Synced Successfully",
+      { queued: shops.length, year, month },
+      "Shop Analytics Sync Queued",
+      202,
     );
   } catch (err) {
-    const errMsg = err instanceof Error ? err.message : String(err);
-    console.error("[sync-analytics] fatal error before/between shops", errMsg);
-    return prepareFailedResponse(errMsg, "Failed to Sync Analytics", 500);
+    if (err instanceof HttpError) {
+      return prepareFailedResponse(err.message, null, err.status);
+    }
+    error("cron/sync-analytics", "Failed to queue analytics sync", err);
+    return prepareFailedResponse(err, "Failed to Queue Analytics Sync", 500);
   }
 };

@@ -157,3 +157,8 @@ export interface OrderPaidJobData {
   shop: string;
   orderID: string;
 }
+export interface AnalyticsSyncJobData {
+  shop: string;
+  year: number;
+  month: number;
+}

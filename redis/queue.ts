@@ -42,3 +42,13 @@ export const orderPaidQueue = new Queue(`order-paid${QUEUE_SUFFIX}`, {
   connection: redis,
   defaultJobOptions: DEFAULT_JOB_OPTIONS,
 });
+// One job per shop per month. A job is removed as soon as it finishes so the
+// same shop and month can be queued again by the next sync; while it is
+// still waiting or running, a second request for it is ignored (same jobId).
+export const analyticsQueue = new Queue(`analytics${QUEUE_SUFFIX}`, {
+  connection: redis,
+  defaultJobOptions: {
+    removeOnComplete: true,
+    removeOnFail: true,
+  },
+});

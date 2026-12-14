@@ -282,33 +282,21 @@ export const GET_ORDERS_LIST = (
     }`;
 };
 
-export const GET_CUSTOMER_ORDERS_TOTALS = `#graphql
-  query CustomerOrdersTotals($customerID: ID!, $cursor: String, $query: String) {
-    customer(id: $customerID) {
-      id
-      firstName
-      lastName
-      email
-      createdAt
-      updatedAt
-      note
-      lifetimeDuration
-      orders(first: 100, after: $cursor, sortKey: PROCESSED_AT, query: $query) {
-        pageInfo {
-          hasNextPage
-          endCursor
+export const GET_CUSTOMER_ORDER_HISTORY = `#graphql
+  query CustomerOrderHistory($cursor: String, $query: String) {
+    orders(first: 250, after: $cursor, query: $query) {
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        createdAt
+        customer {
+          id
         }
-        edges {
-          node {
-            id
-            number
-            createdAt
-            totalPriceSet {
-              shopMoney {
-                amount
-                currencyCode
-              }
-            }
+        totalPriceSet {
+          shopMoney {
+            amount
           }
         }
       }
