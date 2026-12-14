@@ -1,49 +1,54 @@
-/* eslint-env node */
 // Production web server. Does what `react-router-serve` did (compression,
 // static assets, morgan request logs, the React Router handler) and adds
 // per-route request metrics on a private port.
 import path from "node:path";
 import url from "node:url";
 import compression from "compression";
-import express from "express";
+import express, { type RequestHandler } from "express";
 import morgan from "morgan";
 import client from "prom-client";
 import { createRequestHandler } from "@react-router/express";
-import { matchRoutes } from "react-router";
-import { register, startMetricsServer } from "./metrics.js";
+import { matchRoutes, type RouteObject, type ServerBuild } from "react-router";
+import { register, startMetricsServer } from "./metrics";
 
 const PORT = Number(process.env.PORT) || 3000;
 const METRICS_PORT = Number(process.env.METRICS_PORT) || 9091;
 const buildPath = path.resolve("build/server/index.js");
-const build = await import(url.pathToFileURL(buildPath).href);
+const build: ServerBuild = await import(url.pathToFileURL(buildPath).href);
 const clientDir = path.resolve(path.dirname(buildPath), "../client");
 
 // ---- Route labels ---------------------------------------------------------
 // Label requests by the matched React Router route, never the raw URL, so
 // the number of series stays bounded no matter what paths bots try.
 
-function routeTree(routes) {
-  const byParent = new Map();
+type BuildRoute = NonNullable<ServerBuild["routes"][string]>;
+
+function routeTree(routes: ServerBuild["routes"]): RouteObject[] {
+  const byParent = new Map<string | undefined, BuildRoute[]>();
   for (const route of Object.values(routes)) {
+    if (!route) continue;
     const siblings = byParent.get(route.parentId) ?? [];
     siblings.push(route);
     byParent.set(route.parentId, siblings);
   }
-  const toTree = (parentId) =>
-    (byParent.get(parentId) ?? []).map((route) => ({
-      id: route.id,
-      path: route.path,
-      index: route.index,
-      caseSensitive: route.caseSensitive,
-      children: toTree(route.id),
-    }));
+  const toTree = (parentId: string | undefined): RouteObject[] =>
+    (byParent.get(parentId) ?? []).map((route) =>
+      route.index
+        ? { id: route.id, path: route.path, index: true, caseSensitive: route.caseSensitive }
+        : {
+            id: route.id,
+            path: route.path,
+            caseSensitive: route.caseSensitive,
+            children: toTree(route.id),
+          },
+    );
   return toTree(undefined);
 }
 
 const routes = routeTree(build.routes);
 const PROXY_BLOCKS = ["game_bar", "icon_widget", "cart_progress", "theme_ping", "i18n"];
 
-function routeLabel(pathname, search) {
+function routeLabel(pathname: string, search: string): string {
   if (pathname.startsWith("/assets/")) return "static:assets";
   // Single fetch loads loader data from `<path>.data`.
   const isData = pathname.endsWith(".data");
@@ -51,7 +56,7 @@ function routeLabel(pathname, search) {
   const matches = matchRoutes(routes, routePath);
   // No route but a file name: one of the public/ files served as-is.
   if (!matches) return /\.\w+$/.test(pathname) ? "static:public" : "unmatched";
-  const id = matches[matches.length - 1].route.id.replace(/^routes\//, "");
+  const id = (matches[matches.length - 1].route.id ?? "").replace(/^routes\//, "");
   if (id === "app.proxy") {
     const block = new URLSearchParams(search).get("block") ?? "";
     const handle = PROXY_BLOCKS.find((h) => block.includes(h)) ?? "other";
@@ -91,7 +96,7 @@ const webhookDuration = new client.Histogram({
   registers: [register],
 });
 
-function recordRequest(req, res, next) {
+const recordRequest: RequestHandler = (req, res, next) => {
   const start = process.hrtime.bigint();
   res.once("finish", () => {
     const seconds = Number(process.hrtime.bigint() - start) / 1e9;
@@ -109,7 +114,7 @@ function recordRequest(req, res, next) {
     }
   });
   next();
-}
+};
 
 // ---- Server -----------------------------------------------------------------
 
@@ -131,7 +136,7 @@ const server = app.listen(PORT, () => {
 });
 const metricsServer = startMetricsServer({ role: "web", port: METRICS_PORT });
 
-for (const signal of ["SIGTERM", "SIGINT"]) {
+for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.once(signal, () => {
     metricsServer.close();
     server.close(console.error);

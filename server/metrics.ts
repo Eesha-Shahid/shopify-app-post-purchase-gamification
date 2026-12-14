@@ -1,4 +1,3 @@
-/* eslint-env node */
 // Prometheus metrics, served on a private port that Fly scrapes into the
 // org's Prometheus (see [[metrics]] in fly.toml). Shared by the web server
 // and the queue worker; `role` tells their series apart, since on staging
@@ -8,7 +7,7 @@ import client from "prom-client";
 
 export const register = new client.Registry();
 
-export function startMetricsServer({ role, port }) {
+export function startMetricsServer({ role, port }: { role: "web" | "worker"; port: number }) {
   register.setDefaultLabels({ role });
   client.collectDefaultMetrics({ register });
 
