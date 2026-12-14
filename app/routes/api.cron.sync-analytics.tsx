@@ -1,5 +1,4 @@
 import { LoaderFunctionArgs } from "react-router";
-import prisma from "app/db.server";
 import { analyticsQueue } from "redis/queue";
 import {
   prepareFailedResponse,
@@ -8,6 +7,10 @@ import {
 } from "app/utils";
 import { error, log } from "app/utils/logger";
 import { HttpError } from "app/utils/error";
+import {
+  recordSkippedShops,
+  selectShopsToSync,
+} from "app/api/analytics-sync.server";
 
 export const authenticateCron = async (request: Request) => {
   try {
@@ -60,14 +63,15 @@ export const action = async ({ request }: LoaderFunctionArgs) => {
       throw new HttpError("year and month must be integers, month 1-12", 400);
     }
 
-    const shops = await prisma.session.findMany({ select: { shop: true } });
+    const { toSync, skipped } = await selectShopsToSync();
+    await recordSkippedShops(skipped, year, month);
 
     // jobId makes a repeat request for the same shop and month a no-op while
     // the first is still waiting or running, so overlapping triggers (the
     // schedule, the admin "Sync current month" button, a backfill) don't
     // stack up duplicate work.
     await analyticsQueue.addBulk(
-      shops.map(({ shop }) => ({
+      toSync.map((shop) => ({
         name: "sync-shop-analytics",
         data: { shop, year, month },
         opts: { jobId: `analytics-${shop}-${year}-${month}` },
@@ -77,10 +81,11 @@ export const action = async ({ request }: LoaderFunctionArgs) => {
     log("cron/sync-analytics", "Queued analytics sync", {
       year,
       month,
-      shops: shops.length,
+      queued: toSync.length,
+      skipped: skipped.map(({ shop }) => shop),
     });
     return prepareSuccessResponse(
-      { queued: shops.length, year, month },
+      { queued: toSync.length, skipped: skipped.length, year, month },
       "Shop Analytics Sync Queued",
       202,
     );
