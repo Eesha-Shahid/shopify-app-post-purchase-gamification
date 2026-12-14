@@ -80,6 +80,7 @@
     "remix-utils": "^8.8.0",
     "resend": "^6.1.0",
     "three": "^0.153.0",
+    "tsx": "^4.21.0",
     "use-sync-external-store": "^1.2.0",
     "vite-tsconfig-paths": "^5.1.4",
     "zod": "^4.0.17",
@@ -110,7 +111,6 @@
     "postcss-load-config": "^6.0.1",
     "prettier": "^3.6.2",
     "tailwindcss": "^4.1.18",
-    "tsx": "^4.21.0",
     "typescript": "^5.9.3",
     "vite": "^6.2.2"
   },
