@@ -15,11 +15,28 @@ jobs:
     steps:
       - name: Call analytics cron endpoint
         run: |
-          YEAR=$(date -u +%Y)
-          MONTH=$(date -u +%m | sed 's/^0//')
-          echo "Triggering analytics sync for $YEAR-$MONTH"
+          # The endpoint only queues the work (202) and returns at once; the
+          # sync itself runs on the analytics worker. --fail-with-body makes
+          # an error response fail this run instead of passing silently.
+          sync() {
+            echo "Queueing analytics sync for $1-$2"
+            curl --fail-with-body --max-time 60 -sS -X POST \
+              "${{ secrets.SHOPIFY_APP_URL }}/api/cron/sync-analytics" \
+              -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
+              -H "Content-Type: application/json" \
+              -d "{\"year\": $1, \"month\": $2}"
+            echo
+          }
 
-          curl -X POST "${{ secrets.SHOPIFY_APP_URL }}/api/cron/sync-analytics" \
-            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
-            -H "Content-Type: application/json" \
-            -d "{\"year\": $YEAR, \"month\": $MONTH}"
+          YEAR=$(date -u +%Y)
+          MONTH=$(date -u +%-m)
+          sync "$YEAR" "$MONTH"
+
+          # GitHub often starts this schedule hours late, so the 23:59 run for
+          # a month's last day lands on the 1st and only covers the new month.
+          # Early in a month, also finish the previous one.
+          if [ "$(date -u +%-d)" -le 3 ]; then
+            LAST_MONTH_END="$(date -u +%Y-%m-01) -1 day"
+            sync "$(date -u -d "$LAST_MONTH_END" +%Y)" \
+                 "$(date -u -d "$LAST_MONTH_END" +%-m)"
+          fi
