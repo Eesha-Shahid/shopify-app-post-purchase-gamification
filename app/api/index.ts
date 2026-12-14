@@ -54,7 +54,6 @@ import {
 
 import {
   getCustomerHistoryMetrics,
-  getAverageCustomerLifetimeValue,
 } from "./customer.server";
 
 import { getProductsList } from "./product.server";
@@ -116,7 +115,6 @@ export {
 
   // Customer
   getCustomerHistoryMetrics,
-  getAverageCustomerLifetimeValue,
 
   // App Proxy
   getCustomerGameData,

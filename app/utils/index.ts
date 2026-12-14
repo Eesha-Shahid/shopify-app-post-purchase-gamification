@@ -152,22 +152,6 @@ export const calculateCampaignStatus = (
   return status;
 }
 
-export const getGroupedOrders = (orders: IShopifyOrder[]): Map<string, Date[]> => {
-  const customerOrders = new Map<string, Date[]>();
-
-  for (const order of orders) {
-    const customerId = order.customer?.id;
-    if (!customerId) continue;
-
-    const createdAt = new Date(order.createdAt);
-    const existing = customerOrders.get(customerId) ?? [];
-    existing.push(createdAt);
-    customerOrders.set(customerId, existing);
-  }
-
-  return customerOrders;
-};
-
 /**
  * Wraps response with CORS headers consistently
  */
