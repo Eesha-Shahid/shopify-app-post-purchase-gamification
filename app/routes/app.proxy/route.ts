@@ -68,8 +68,13 @@ export const loader: LoaderFunction = async ({
   try {
     switch (match) {
       case BlockHandle.GameBar: {
-        const customerID = url.searchParams.get("id");
-        if (customerID === "null") {
+        // logged_in_customer_id is set by Shopify itself, server-side, as
+        // part of the signed app-proxy query string — unlike `id`, it
+        // can't be supplied/spoofed by the caller without breaking the
+        // proxy's HMAC signature, which authenticate.public.appProxy
+        // already verified above.
+        const customerID = url.searchParams.get("logged_in_customer_id");
+        if (!customerID) {
           log(ctx, "Customer Not Logged In", {
             customerID,
           });
@@ -182,21 +187,6 @@ export const loader: LoaderFunction = async ({
         });
 
         return prepareSuccessResponse(null, "Theme Compatibility Recorded");
-      }
-      case BlockHandle.CartProgress: {
-        const [activeCampaign] = await resolveAll([
-          getActiveGamificationCampaign(session.shop),
-        ]);
-        if (activeCampaign.error) throw new Error(activeCampaign.error);
-
-        if (!activeCampaign.data) {
-          return prepareSuccessResponse(null, "No Active Campaign Currently");
-        }
-
-        return prepareSuccessResponse(
-          { creditPerAmount: activeCampaign.data.creditPerAmount },
-          "Cart Progress Data Fetched Successfully",
-        );
       }
       default:
         error(ctx, errMsg, `"Unknown Block Type" ${400} ${getStatusText(400)}`);
