@@ -5,6 +5,8 @@ primary_region = 'sin'
 	PORT = '3000'
   SHOPIFY_APP_URL = 'https://shopify-app-post-purchase-gamification-staging.fly.dev'
 	SCOPES = 'read_product_listings, write_products, read_files,read_products,write_app_proxy,write_files,write_products,write_themes,read_orders,write_orders,read_customers,write_customers,write_order_edits'
+	# Look up legacy usage-charge amounts on the Orders & Prizes page (staging only)
+	ENABLE_USAGE_RECORD_AMOUNTS = 'true'
 
 [processes]
   app = "npm run docker-start"

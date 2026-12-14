@@ -35,6 +35,7 @@ import {
   setAppBackendUrlMetafield,
   getCurrentThemeId,
   isDevelopmentStore,
+  getUsageRecordAmounts,
   upsertShopOnInstall
 } from "./shopify/shopify.server";
 
@@ -128,6 +129,7 @@ export {
   setAppBackendUrlMetafield,
   getCurrentThemeId,
   isDevelopmentStore,
+  getUsageRecordAmounts,
   upsertShopOnInstall,
 
   // Widget

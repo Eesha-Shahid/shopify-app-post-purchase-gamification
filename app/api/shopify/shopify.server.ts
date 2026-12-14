@@ -4,6 +4,7 @@ import {
   GET_FILE,
   GET_THEME_FONTS,
   GET_UPLOADED_FONT_FILES,
+  GET_USAGE_RECORD_AMOUNTS,
   GET_WEBHOOK_SUBSCRIPTIONS,
   SHOP_SHOW,
 } from "./query";
@@ -51,6 +52,10 @@ import {
   extractUploadedFontNames,
 } from "app/utils/fonts";
 import { error, log } from "app/utils/logger";
+import {
+  graphqlWithThrottleRetry,
+  sleep,
+} from "app/utils/shopify-throttle.server";
 import prisma from "app/db.server";
 
 const stagedUploadsCreate = async (
@@ -1004,6 +1009,47 @@ const getAppUsageRecords = async (
   }
 };
 
+// Shopify accepts at most 250 IDs in one `nodes(ids:)` query; sending every
+// charge ID of a busy campaign at once fails with MAX_INPUT_SIZE_EXCEEDED.
+const USAGE_RECORD_BATCH_SIZE = 250;
+
+type UsageRecordNodes = {
+  nodes: ({ id?: string; price?: { amount?: string } } | null)[];
+};
+
+const getUsageRecordAmounts = async (
+  admin: AdminApiContext,
+  chargeIDs: string[],
+): Promise<Response> => {
+  try {
+    const amountById: Record<string, number> = {};
+    const uniqueIDs = [...new Set(chargeIDs)];
+
+    // One batch at a time, waiting out the rate limit between them, so a
+    // large campaign doesn't get THROTTLED.
+    let cooldownMs = 0;
+    for (let i = 0; i < uniqueIDs.length; i += USAGE_RECORD_BATCH_SIZE) {
+      await sleep(cooldownMs);
+      const response = await graphqlWithThrottleRetry<UsageRecordNodes>(
+        admin,
+        GET_USAGE_RECORD_AMOUNTS,
+        { ids: uniqueIDs.slice(i, i + USAGE_RECORD_BATCH_SIZE) },
+      );
+      cooldownMs = response.cooldownMs;
+
+      for (const node of response.data.nodes ?? []) {
+        if (node?.id && node?.price?.amount != null) {
+          amountById[node.id] = Number(node.price.amount);
+        }
+      }
+    }
+
+    return prepareSuccessResponse(amountById, "Usage Record Amounts Fetched");
+  } catch (error) {
+    return prepareFailedResponse(error, "Failed to Fetch Usage Record Amounts");
+  }
+};
+
 const getShopDetails = async (admin: AdminApiContext) => {
   try {
     const [response] = await resolveAll([admin.graphql(SHOP_SHOW)]);
@@ -1311,6 +1357,7 @@ export {
   createWebhookSubscription,
   deleteWebhookSubscription,
   getAppUsageRecords,
+  getUsageRecordAmounts,
   getShopDetails,
   getShopFonts,
   setAppBackendUrlMetafield,
