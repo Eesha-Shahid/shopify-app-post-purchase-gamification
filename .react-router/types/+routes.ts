@@ -73,9 +73,6 @@ type Pages = {
   "/api/checkout": {
     params: {};
   };
-  "/auth/login": {
-    params: {};
-  };
   "/auth/*": {
     params: {
       "*": string;
@@ -219,10 +216,6 @@ type RouteFiles = {
   "routes/api.checkout.tsx": {
     id: "routes/api.checkout";
     page: "/api/checkout";
-  };
-  "routes/auth.login/route.tsx": {
-    id: "routes/auth.login";
-    page: "/auth/login";
   };
   "routes/auth.$/route.tsx": {
     id: "routes/auth.$";
