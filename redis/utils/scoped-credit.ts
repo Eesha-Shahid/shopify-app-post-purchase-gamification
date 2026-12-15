@@ -5,6 +5,16 @@ export interface IScopedLineItemSnapshot {
   amount: number;
 }
 
+// Money never legitimately carries more than 2 decimal places. Rounding to
+// the nearest cent here removes IEEE-754 floating-point summation/subtraction
+// noise (e.g. 599.99999999999994 instead of 600) before it reaches a
+// Math.floor() credit-threshold division, where that noise can silently cost
+// a whole credit. It can only remove invisible drift — it can never hide a
+// real difference.
+export function roundToCents(amount: number): number {
+  return Math.round(amount * 100) / 100;
+}
+
 export function getScopedLineItems(
   lineItems: IOrderLineItem[],
   scopeType: "ALL" | "SPECIFIC",
@@ -60,9 +70,11 @@ export function calculateScopedSpentAmount(
   scopeType: "ALL" | "SPECIFIC",
   scopedResources: IScopedResource[] | null | undefined,
 ): number {
-  return getScopedLineItems(lineItems, scopeType, scopedResources).reduce(
-    (sum, item) => sum + item.amount,
-    0,
+  return roundToCents(
+    getScopedLineItems(lineItems, scopeType, scopedResources).reduce(
+      (sum, item) => sum + item.amount,
+      0,
+    ),
   );
 }
 
@@ -73,7 +85,9 @@ export function computeOrderLevelRefund(
 ): { netProductAmount: number; newCredit: number; remainingCredit: number } {
   const { subtotalAmount, refundedProductAmount } = responseOrder;
 
-  const netProductAmount = Math.max(subtotalAmount - refundedProductAmount, 0);
+  const netProductAmount = roundToCents(
+    Math.max(subtotalAmount - refundedProductAmount, 0),
+  );
   const newCredit = Math.max(Math.floor(netProductAmount / creditPerAmount), 0);
   const remainingCredit = Math.max(newCredit - creditUsage, 0);
 
@@ -94,10 +108,12 @@ export function computeScopedRefund(
     );
   }
 
-  const remainingScopedAmount = scopedLineItems.reduce((sum, item) => {
-    const refunded = refundedByLineItem.get(item.lineItemID) ?? 0;
-    return sum + Math.max(item.amount - refunded, 0);
-  }, 0);
+  const remainingScopedAmount = roundToCents(
+    scopedLineItems.reduce((sum, item) => {
+      const refunded = refundedByLineItem.get(item.lineItemID) ?? 0;
+      return sum + Math.max(item.amount - refunded, 0);
+    }, 0),
+  );
 
   const newCredit = Math.max(
     Math.floor(remainingScopedAmount / creditPerAmount),
