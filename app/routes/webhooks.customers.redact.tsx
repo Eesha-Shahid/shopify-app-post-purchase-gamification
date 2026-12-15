@@ -10,10 +10,11 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/customers.redact";
 
   try {
-    const { payload, shop } = await authenticate.webhook(request);
+    const { payload, shop, webhookId } = await authenticate.webhook(request);
 
     log(ctx, "Received customers/redact webhook", {
       shop,
+      webhookId,
       payload,
     });
 

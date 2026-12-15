@@ -7,8 +7,8 @@ export const loader = ({ request }: LoaderFunctionArgs) =>
   methodNotAllowed(request, ["POST"]);
 
 export const action = async ({ request }: ActionFunctionArgs) => {
-    const { payload, session, topic, shop } = await authenticate.webhook(request);
-    console.log(`Received ${topic} webhook for ${shop}`);
+    const { payload, session, topic, shop, webhookId } = await authenticate.webhook(request);
+    console.log(`Received ${topic} webhook for ${shop} (webhookId: ${webhookId})`);
 
     const current = payload.current as string[];
     if (session) {

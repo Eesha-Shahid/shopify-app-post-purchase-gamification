@@ -11,9 +11,9 @@ export const loader = ({ request }: LoaderFunctionArgs) =>
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks.app.uninstalled";
-  const { shop, session, topic } = await authenticate.webhook(request);
+  const { shop, session, topic, webhookId } = await authenticate.webhook(request);
 
-  console.log(`Received ${topic} webhook for ${shop}`);
+  console.log(`Received ${topic} webhook for ${shop} (webhookId: ${webhookId})`);
 
   // Webhook requests can trigger multiple times and after an app has already
   // been uninstalled. If this webhook already ran, the session may have
