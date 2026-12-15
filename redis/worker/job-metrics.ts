@@ -1,11 +1,16 @@
 // Prometheus metrics for the job queues, served by the worker's metrics port
 // (see server/metrics.ts).
-import type { Job, Worker } from "bullmq";
+import type { Job, Queue, Worker } from "bullmq";
 import client from "prom-client";
+import { error } from "app/utils/logger";
 import { QUEUE_SUFFIX } from "redis/queue-env";
 import { register } from "../../server/metrics";
 
+// Often enough to notice a backlog without adding much Redis traffic.
+const QUEUE_POLL_MS = 60_000;
+
 const RESULTS = ["completed", "skipped", "retried", "failed"] as const;
+const STATES = ["waiting", "active", "delayed"] as const;
 
 const jobsTotal = new client.Counter({
   name: "jobs_total",
@@ -27,6 +32,13 @@ const durationSeconds = new client.Histogram({
   help: "Time one job attempt took to run, whatever its result.",
   labelNames: ["queue"],
   buckets: [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 120, 300],
+  registers: [register],
+});
+
+const queueJobs = new client.Gauge({
+  name: "queue_jobs",
+  help: "Jobs currently in the queue by state, read once a minute.",
+  labelNames: ["queue", "state"],
   registers: [register],
 });
 
@@ -77,4 +89,36 @@ export function trackWorker(worker: Worker) {
     jobsTotal.inc({ queue, result: willRetry ? "retried" : "failed" });
     if (job) observeDuration(job);
   });
+}
+
+export function trackQueues(queues: Queue[], pollMs = QUEUE_POLL_MS) {
+  let polling = false;
+
+  const poll = async () => {
+    // Commands wait forever while Redis is unreachable. Drop the old counts
+    // rather than keep reporting them as current.
+    if (polling) {
+      queueJobs.reset();
+      return;
+    }
+    polling = true;
+    try {
+      await Promise.all(
+        queues.map(async (q) => {
+          const counts = await q.getJobCounts(...STATES);
+          for (const state of STATES) {
+            queueJobs.set({ queue: queueLabel(q.name), state }, counts[state] ?? 0);
+          }
+        }),
+      );
+    } catch (err) {
+      queueJobs.reset();
+      error("worker/job-metrics.ts", "Failed to read queue sizes", { err: String(err) });
+    } finally {
+      polling = false;
+    }
+  };
+
+  void poll();
+  return setInterval(poll, pollMs);
 }
