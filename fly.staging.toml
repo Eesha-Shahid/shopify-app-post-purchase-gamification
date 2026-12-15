@@ -5,17 +5,27 @@ primary_region = 'sin'
 	PORT = '3000'
   SHOPIFY_APP_URL = 'https://shopify-app-post-purchase-gamification-staging.fly.dev'
 	SCOPES = 'read_product_listings, write_products, read_files,read_products,write_app_proxy,write_files,write_products,write_themes,read_orders,write_orders,read_customers,write_customers,write_order_edits'
+	# Look up legacy usage-charge amounts on the Orders & Prizes page (staging only)
+	ENABLE_USAGE_RECORD_AMOUNTS = 'true'
+	# Fly scrapes one metrics port per machine: the web server (9091) also
+	# serves the worker's metrics, which share this machine.
+	METRICS_INCLUDE_URLS = 'http://127.0.0.1:9092/metrics'
 
+# Staging runs the queue worker inside the app machine, and that machine
+# stops when idle (min_machines_running = 0) and starts on the next request,
+# so staging costs nothing between test sessions. Production keeps separate
+# app and worker machines (fly.toml).
 [processes]
-  app = "npm run docker-start"
-  worker = "npm run worker:prod"
+  app = "sh -c 'npm run setup || exit 1; npx tsx redis/worker/index.ts & exec npm run start'"
 
 [http_service]
   internal_port = 3000
   force_https = true
+  # Not "suspend": the app then wakes holding its old Redis connection, and
+  # webhooks hang when they try to queue a job.
   auto_stop_machines = "stop"
   auto_start_machines = true
-  min_machines_running = 1
+  min_machines_running = 0
   processes = ["app"]
 
   [[http_service.checks]]
@@ -28,11 +38,10 @@ primary_region = 'sin'
 [[vm]]
   cpu_kind = "shared"
   cpus = 1
-  memory_mb = 512
+  memory_mb = 1024
   processes = ["app"]
 
-[[vm]]
-  cpu_kind = "shared"
-  cpus = 1
-  memory_mb = 1024
-  processes = ["worker"]
+[[metrics]]
+  port = 9091
+  path = "/metrics"
+  processes = ["app"]

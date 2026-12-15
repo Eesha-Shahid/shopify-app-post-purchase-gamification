@@ -134,6 +134,7 @@ export interface IGamificationCampaign extends IGameVisuals {
   scopedResources?: IScopedResource[] | null;
   prizes: IPrize[];
   ordersAndPrizes: IOrderAndPrize[];
+  excludePosOrders: boolean;
   deletedAt?: string | null;
 }
 
@@ -182,6 +183,7 @@ export interface IOrder {
   lineItems: IOrderLineItem[];
   refundedLineItems: IOrderRefundedLineItem[]; 
   refunds: IOrderRefund[]; // per-refund breakdown, not cumulative
+  sourceName?: string;
   hasGiftCardPayment: boolean;
 }
 

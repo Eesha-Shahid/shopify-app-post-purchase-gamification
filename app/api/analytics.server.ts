@@ -10,13 +10,56 @@ import {
 } from "app/utils";
 import {
   getRevenueDistribution,
-  getAverageCustomerLifetimeValue,
   getAverageOrderValue,
   getOrdersAndPrizes,
   getOrdersList,
   getTotalGamePlays,
-  getReturningCustomerRate,
+  getCustomerHistoryMetrics,
 } from "app/api";
+import { IShopifyOrder } from "app/definitions/types";
+
+// Metrics that only need the period's own orders: revenue, AOV, game plays
+// and credits issued. Shared by the merchant dashboard and the analytics sync.
+const getPeriodMetrics = async (
+  admin: AdminApiContext,
+  shop: string,
+  dateRange: { startDate: string; endDate: string },
+) => {
+  const [ordersResponse, orderAndPrizeResponse, totalGamePlays] =
+    await resolveAll([
+      getOrdersList(admin, dateRange.startDate, dateRange.endDate),
+      getOrdersAndPrizes(shop, dateRange.startDate, dateRange.endDate),
+      getTotalGamePlays(shop, dateRange.startDate, dateRange.endDate),
+    ]);
+
+  let errors = [
+    ordersResponse.error,
+    orderAndPrizeResponse.error,
+    totalGamePlays.error,
+  ].filter(Boolean);
+  if (errors.length > 0) throw new Error(errors[0]);
+
+  const totalGameCreditsIssued = (
+    orderAndPrizeResponse.data as { originalCredit: number }[]
+  ).reduce((sum, o) => sum + (o.originalCredit ?? 0), 0);
+
+  const [avgOrderValue, revenueDistribution] = await resolveAll([
+    getAverageOrderValue(ordersResponse.data),
+    getRevenueDistribution(ordersResponse.data, orderAndPrizeResponse.data),
+  ]);
+
+  errors = [avgOrderValue.error, revenueDistribution.error].filter(Boolean);
+  if (errors.length > 0) throw new Error(errors[0]);
+
+  return {
+    orders: ordersResponse.data as IShopifyOrder[],
+    additionalRevenue: revenueDistribution.data.gamificationRevenue as number,
+    monthlyRevenue: revenueDistribution.data.normalRevenue as number,
+    averageOrderValue: avgOrderValue.data as number,
+    totalGamePlays: totalGamePlays.data as number,
+    totalGameCreditsIssued,
+  };
+};
 
 const getDashboardMetrics = async (
   admin: AdminApiContext,
@@ -25,44 +68,27 @@ const getDashboardMetrics = async (
 ) => {
   try {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
-    // 1. Fetch orders & prizes
-    const [ordersResponse, orderAndPrizeResponse, totalGamePlays] =
-      await resolveAll([
-        getOrdersList(admin, dateRange.startDate, dateRange.endDate),
-        getOrdersAndPrizes(shop, dateRange.startDate, dateRange.endDate),
-        getTotalGamePlays(shop, dateRange.startDate, dateRange.endDate),
-      ]);
 
-    let errors = [
-      ordersResponse.error,
-      orderAndPrizeResponse.error,
-      totalGamePlays.error,
-    ].filter(Boolean);
-    if (errors.length > 0) throw new Error(errors[0]);
+    const { orders, ...metrics } = await getPeriodMetrics(
+      admin,
+      shop,
+      dateRange,
+    );
 
-    const totalGameCreditsIssued = (
-      orderAndPrizeResponse.data as { originalCredit: number }[]
-    ).reduce((sum, o) => sum + (o.originalCredit ?? 0), 0);
-
-    // 2. Metrics
-    const [avgOrderValue, LTV, revenueDistribution] = await resolveAll([
-      getAverageOrderValue(ordersResponse.data),
-      getAverageCustomerLifetimeValue(admin, ordersResponse.data),
-      getRevenueDistribution(ordersResponse.data, orderAndPrizeResponse.data),
+    const [customerHistory] = await resolveAll([
+      getCustomerHistoryMetrics(admin, orders, dateRange.startDate),
     ]);
+    if (customerHistory.error) throw new Error(customerHistory.error);
 
-    errors = [avgOrderValue.error, LTV.error, revenueDistribution.error].filter(Boolean);
-    if (errors.length > 0) throw new Error(errors[0]);
-
-    // 5. Final response
     return prepareSuccessResponse(
       {
-        additionalRevenue: revenueDistribution.data.gamificationRevenue,
-        monthlyRevenue: revenueDistribution.data.normalRevenue,
-        averageOrderValue: avgOrderValue.data,
-        totalGamePlays: totalGamePlays.data,
-        averageCustomerLifetimeValue: LTV.data,
-        totalGameCreditsIssued
+        additionalRevenue: metrics.additionalRevenue,
+        monthlyRevenue: metrics.monthlyRevenue,
+        averageOrderValue: metrics.averageOrderValue,
+        totalGamePlays: metrics.totalGamePlays,
+        averageCustomerLifetimeValue:
+          customerHistory.data.averageCustomerLifetimeValue,
+        totalGameCreditsIssued: metrics.totalGameCreditsIssued,
       },
       "Dashboard Metrics Fetched Successfully",
     );
@@ -89,24 +115,27 @@ const insertShopAnalytics = async (
 
     const dateRange = { startDate, endDate };
 
-    const [metrics, returningRate, records] = await resolveAll([
-      getDashboardMetrics(admin, shop, dateRange),
-      getReturningCustomerRate(admin, dateRange.startDate, dateRange.endDate),
-      getAppUsageRecords(admin, dateRange),
-    ]);
-    const errors = [metrics.error, returningRate.error, records.error].filter(
-      Boolean,
-    );
-    if (errors.length > 0) throw new Error(errors[0]);
-
+    // Fetch the period's orders first and their customers' history after, not
+    // side by side: the history lookup needs the period's customers, and both
+    // page through Shopify orders on the same API rate limit.
     const {
+      orders,
       additionalRevenue,
       averageOrderValue,
-      averageCustomerLifetimeValue,
       monthlyRevenue,
-      totalGamePlays,          
+      totalGamePlays,
       totalGameCreditsIssued,
-    } = metrics.data;
+    } = await getPeriodMetrics(admin, shop, dateRange);
+
+    const [customerHistory, records] = await resolveAll([
+      getCustomerHistoryMetrics(admin, orders, dateRange.startDate),
+      getAppUsageRecords(admin, dateRange),
+    ]);
+    const errors = [customerHistory.error, records.error].filter(Boolean);
+    if (errors.length > 0) throw new Error(errors[0]);
+
+    const { returningCustomerRate, averageCustomerLifetimeValue } =
+      customerHistory.data;
 
     const shopxrRevenue = records.data.reduce(
       (total: number, record: { amount: number }) => total + record.amount,
@@ -114,7 +143,7 @@ const insertShopAnalytics = async (
     );
 
     const aov = averageOrderValue ?? 0;
-    const rcr = returningRate.data ?? 0;
+    const rcr = returningCustomerRate ?? 0;
     const averageClv = averageCustomerLifetimeValue ?? 0;
     const additionalRev = additionalRevenue ?? 0;
     const monthlyRev = monthlyRevenue ?? 0;

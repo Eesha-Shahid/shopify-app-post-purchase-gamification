@@ -11,3 +11,12 @@ export const APP_USAGE_RECORD_CREATE = `
     }
   }
 `
+
+export const TAGS_ADD = `
+  mutation TagsAdd($id: ID!, $tags: [String!]!) {
+    tagsAdd(id: $id, tags: $tags) {
+      node { id }
+      userErrors { field message }
+    }
+  }
+`;

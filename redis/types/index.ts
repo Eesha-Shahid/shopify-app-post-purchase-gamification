@@ -75,6 +75,7 @@ export type OrderStatusJobData = {
   orderNumber?: number;
   status: OrderStatus.Cancelled | OrderStatus.Refunded;
   refundID?: string;
+  webhookId?: string;
 };
 
 export type OrderJobData = {
@@ -92,7 +93,11 @@ export type OrderJobData = {
     shop_money: { amount: string; currency_code: string };
     presentment_money: { amount: string; currency_code: string };
   };
+  sourceName?: string;
   hasGiftCardPayment: boolean;
+  // Shopify's ID for the delivery that queued this job, the one shown in its
+  // webhook dashboard. Only used in logs.
+  webhookId?: string;
 };
 
 export interface OrderEditJobData {
@@ -102,6 +107,7 @@ export interface OrderEditJobData {
   appID?: string;
   addedLineItems: { id: string; delta: number }[];
   removedLineItems: { id: string; delta: number }[];
+  webhookId?: string;
 }
 interface OrderLineItemMoney {
   amount: string;
@@ -156,4 +162,10 @@ export interface PendingEditAddition {
 export interface OrderPaidJobData {
   shop: string;
   orderID: string;
+  webhookId?: string;
+}
+export interface AnalyticsSyncJobData {
+  shop: string;
+  year: number;
+  month: number;
 }

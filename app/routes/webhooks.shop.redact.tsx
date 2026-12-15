@@ -10,9 +10,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/shop.redact";
 
   try {
-    const { payload, shop } = await authenticate.webhook(request);
+    const { payload, shop, webhookId } = await authenticate.webhook(request);
 
-    log(ctx, "Received shop/redact webhook", { shop, payload });
+    log(ctx, "Received shop/redact webhook", { shop, webhookId, payload });
 
     // TODO: delete shop data you store
 

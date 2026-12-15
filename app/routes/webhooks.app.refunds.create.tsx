@@ -14,11 +14,11 @@ export const loader = ({ request }: LoaderFunctionArgs) =>
 export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/refunds.create.tsx";
   try {
-    const { payload, shop, session } = await authenticate.webhook(request);
+    const { payload, shop, session, webhookId } = await authenticate.webhook(request);
 
     const orderID = payload.transactions?.[0]?.order_id;
     if (!orderID) {
-      log(ctx, "Skipped: no order id on refund payload (empty transactions)", { shop });
+      log(ctx, "Skipped: no order id on refund payload (empty transactions)", { shop, webhookId });
       return new Response(null, { status: 200 });
     }
 
@@ -29,6 +29,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         orderID: String(orderID),
         status: OrderStatus.Refunded,
         refundID: String(payload.id),
+        webhookId,
       } as OrderStatusJobData,
       {
         // NOTE: not deduped by refund ID — a shop can issue multiple partial
@@ -40,10 +41,10 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       },
     );
 
-    log(ctx, "Refund queued for processing", { shop, orderID, orderNumber: payload.order_number });
+    log(ctx, "Refund queued for processing", { shop, orderID, orderNumber: payload.order_number, webhookId });
     return new Response(null, { status: 200 });
   } catch (err) {
-    error(ctx, "Failed to enqueue refund", { err: String(err) });
+    error(ctx, "Failed to enqueue refund", { err: String(err), webhookId: request.headers.get("X-Shopify-Webhook-Id") });
     return prepareFailedResponse(err, "Failed to Queue Refund");
   }
 };

@@ -1,3 +1,5 @@
+// First, so everything logged afterwards is printed on one line.
+import "./utils/single-line-console";
 import { PassThrough } from "stream";
 import { renderToPipeableStream } from "react-dom/server";
 import { ServerRouter } from "react-router";

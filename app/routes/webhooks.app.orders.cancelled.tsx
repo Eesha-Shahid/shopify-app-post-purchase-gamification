@@ -13,11 +13,11 @@ export const loader = ({ request }: LoaderFunctionArgs) =>
 export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/orders.cancelled.tsx";
   try {
-    const { payload, shop, session } = await authenticate.webhook(request);
+    const { payload, shop, session, webhookId } = await authenticate.webhook(request);
 
     const orderID = payload.admin_graphql_api_id?.split("/").pop();
     if (!orderID) {
-      log(ctx, "Skipped: no order id on cancel payload", { shop });
+      log(ctx, "Skipped: no order id on cancel payload", { shop, webhookId });
       return new Response(null, { status: 200 });
     }
 
@@ -28,6 +28,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         orderID,
         status: OrderStatus.Cancelled,
         orderNumber: payload.order_number,
+        webhookId,
       },
       {
         jobId: `order-status-${shop}-${orderID}-cancel`,
@@ -37,10 +38,10 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       },
     );
 
-    log(ctx, "Cancellation queued for processing", { shop, orderID, orderNumber: payload.order_number });
+    log(ctx, "Cancellation queued for processing", { shop, orderID, orderNumber: payload.order_number, webhookId });
     return new Response(null, { status: 200 });
   } catch (err) {
-    error(ctx, "Failed to enqueue order cancellation", { err: String(err) });
+    error(ctx, "Failed to enqueue order cancellation", { err: String(err), webhookId: request.headers.get("X-Shopify-Webhook-Id") });
     return prepareFailedResponse(err, "Failed to Queue Order Cancellation");
   }
 };

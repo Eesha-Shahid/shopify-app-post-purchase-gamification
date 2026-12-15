@@ -10,13 +10,16 @@ import { HttpError } from "app/utils/error";
 import { resolveAll, signGameToken } from "redis/utils";
 import db from "app/db.server";
 import { error, log } from "app/utils/logger";
-import { getScopedLineItems } from "redis/utils/scoped-credit";
+import { getScopedLineItems, roundToCents } from "redis/utils/scoped-credit";
 import { getGamificationCampaignById, getProductCollectionMap } from "app/api";
 import { unauthenticated } from "app/shopify.server";
 import { Prisma } from "@prisma/client";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import { OrderLineItemNode } from "redis/types";
-import { GET_ORDER_DETAILS_FOR_CREDIT_FALLBACK, GET_ORDER_TRANSACTIONS } from "./query";
+import {
+  GET_ORDER_DETAILS_FOR_CREDIT_FALLBACK,
+  GET_ORDER_TRANSACTIONS,
+} from "./query";
 import { randomUUID } from "crypto";
 import { finalizeOrderCreditGrant } from "redis/utils/finalize-order-credit";
 import {
@@ -24,6 +27,7 @@ import {
   toIOrderLineItem,
 } from "redis/utils/order-line-items";
 import { checkActiveSubscription } from "./billing.server";
+import { TAGS_ADD } from "./mutation";
 
 const getOrderAndPrizeByID = async (
   shop: string,
@@ -77,9 +81,24 @@ const getGiftCardRedeemedAmount = async (
   const transactions = data?.order?.transactions ?? [];
 
   return transactions
-    .filter((t: any) => t.gateway === "gift_card" && t.status === "SUCCESS")
-    .reduce((sum: number, t: any) => sum + Number(t.amountSet?.shopMoney?.amount ?? 0), 0);
+    .filter(
+      (t: { gateway: string; status: string }) =>
+        t.gateway === "gift_card" && t.status === "SUCCESS",
+    )
+    .reduce(
+      (sum: number, t: { amountSet?: { shopMoney?: { amount?: string } } }) =>
+        sum + Number(t.amountSet?.shopMoney?.amount ?? 0),
+      0,
+    );
 };
+
+const POS_ORDER_EXCLUDED =
+  "Order Excluded: Shopify POS orders are excluded from this campaign";
+
+// Why createOrderAndPrize succeeded without creating anything, as a skip
+// reason for the job metrics.
+export const noOrderAndPrizeReason = (message?: string) =>
+  message === POS_ORDER_EXCLUDED ? "pos_order_excluded" : "no_active_campaign";
 
 const createOrderAndPrize = async (
   shop: string,
@@ -115,6 +134,17 @@ const createOrderAndPrize = async (
     }
     const fullCampaign = fullCampaignResponse.data as IGamificationCampaign;
 
+    if (fullCampaign.excludePosOrders && order.sourceName === "pos") {
+      log(
+        ctx,
+        "Skipping OrderAndPrize creation: POS order excluded by campaign setting",
+        {
+          orderID: order.id,
+        },
+      );
+      return prepareSuccessResponse(null, POS_ORDER_EXCLUDED);
+    }
+
     const orderAndPrizeResponse = await getOrderAndPrizeByID(shop, order.id);
     const orderAndPrizeResult = await orderAndPrizeResponse.json();
     if (orderAndPrizeResult.error && orderAndPrizeResponse.status !== 404)
@@ -124,7 +154,9 @@ const createOrderAndPrize = async (
       const existingScopedLineItems = Array.isArray(
         orderAndPrizeResult.data.scopedLineItems,
       )
-        ? (orderAndPrizeResult.data.scopedLineItems as Array<{ amount: number }>)
+        ? (orderAndPrizeResult.data.scopedLineItems as Array<{
+            amount: number;
+          }>)
         : [];
       const existingScopedSpentAmount = existingScopedLineItems.reduce(
         (sum, item) => sum + item.amount,
@@ -167,32 +199,40 @@ const createOrderAndPrize = async (
       scopedResources,
     );
 
-    let finalScopedLineItems = scopedLineItemsSnapshot;
+    // Keep each item's full original price in the stored snapshot — refund
+    // recompute (computeScopedRefund) needs the untouched per-product
+    // amounts, since once any product is actually refunded, credit is based
+    // purely on the remaining products' own original prices, with the gift
+    // card no longer factored in at all (see the gift-card refund design).
+    const scopedSpentAmountOriginal = roundToCents(
+      scopedLineItemsSnapshot.reduce((sum, item) => sum + item.amount, 0),
+    );
+
+    let scopedSpentAmount = scopedSpentAmountOriginal;
 
     if (order.hasGiftCardPayment) {
       const { admin } = await unauthenticated.admin(shop);
       const giftCardAmount = await getGiftCardRedeemedAmount(admin, order.id);
-      const fullOrderAmount = order.lineItems.reduce((sum, i) => sum + i.amount, 0);
 
-      if (giftCardAmount > 0 && fullOrderAmount > 0) {
-        const giftCardRatio = Math.min(giftCardAmount / fullOrderAmount, 1);
-        finalScopedLineItems = scopedLineItemsSnapshot.map((item) => ({
-          ...item,
-          amount: item.amount * (1 - giftCardRatio),
-        }));
-        log(ctx, "Reduced scoped line items for gift card redemption", {
-          orderID: order.id,
-          giftCardAmount,
-          fullOrderAmount,
-          giftCardRatio,
-        });
+      if (giftCardAmount > 0) {
+        // A gift card applied as payment isn't a product — it's a flat,
+        // order-level reduction of the basis both game credit and the
+        // usage-fee charge are computed from, not a per-item proration.
+        scopedSpentAmount = roundToCents(
+          Math.max(scopedSpentAmountOriginal - giftCardAmount, 0),
+        );
+        log(
+          ctx,
+          "Reduced scoped spent amount for gift card redemption (flat subtraction)",
+          {
+            orderID: order.id,
+            giftCardAmount,
+            scopedSpentAmountOriginal,
+            scopedSpentAmount,
+          },
+        );
       }
     }
-
-    const scopedSpentAmount = finalScopedLineItems.reduce(
-      (sum, item) => sum + item.amount,
-      0,
-    );
 
     const credit = Math.floor(
       scopedSpentAmount / fullCampaign.creditPerAmount!,
@@ -218,9 +258,10 @@ const createOrderAndPrize = async (
         customerID: order.customerID,
         gameToken: order.gameToken,
         hmac: order.hmac,
-        scopedLineItems: finalScopedLineItems.length
-          ? (finalScopedLineItems as unknown as Prisma.InputJsonValue)
+        scopedLineItems: scopedLineItemsSnapshot.length
+          ? (scopedLineItemsSnapshot as unknown as Prisma.InputJsonValue)
           : Prisma.JsonNull,
+        creditBasisAmount: scopedSpentAmount,
         originalCredit: credit,
         remainingCredit: credit,
         creditUsage: 0,
@@ -229,6 +270,22 @@ const createOrderAndPrize = async (
         },
       },
     });
+
+    try {
+      const { admin } = await unauthenticated.admin(shop);
+      await admin.graphql(TAGS_ADD, {
+        variables: {
+          id: `gid://shopify/Order/${order.id}`,
+          tags: ["ShopXR Post Purchase Gamification"],
+        },
+      });
+    } catch (tagErr) {
+      log(ctx, "Failed to tag order as credit-qualifying", {
+        orderID: order.id,
+        error: tagErr,
+      });
+    }
+
     return prepareSuccessResponse(
       {
         remainingCredit: orderAndPrize.remainingCredit,
@@ -298,7 +355,8 @@ const createOrderAndPrizeFallback = async (params: {
   const hasLegacyUsageSubscription =
     !resolveResponse.error && !!resolveResponse.data;
   const hasActiveSubscription =
-    hasLegacyUsageSubscription || (await checkActiveSubscription(shop, accessToken));
+    hasLegacyUsageSubscription ||
+    (await checkActiveSubscription(shop, accessToken));
 
   if (!hasActiveSubscription) {
     log(
@@ -310,7 +368,7 @@ const createOrderAndPrizeFallback = async (params: {
         editID,
       },
     );
-    return { skipped: true, reason: "no active usage subscription" };
+    return { skipped: true, reason: "no_active_subscription" };
   }
 
   const hasGiftCardPayment = (order.transactions ?? []).some(
@@ -327,6 +385,7 @@ const createOrderAndPrizeFallback = async (params: {
     refundedLineItems: [],
     gameToken,
     hmac,
+    sourceName: order.sourceName,
     hasGiftCardPayment,
   });
 
@@ -351,19 +410,21 @@ const createOrderAndPrizeFallback = async (params: {
       editID,
       error: createResult.error,
     });
-    return { skipped: true, reason: createResult.error };
+    return { skipped: true, reason: "not_enough_credit" };
   }
   if (!createResult.data) {
     return {
       skipped: true,
-      reason: createResult.message ?? "No active campaign",
+      reason: noOrderAndPrizeReason(createResult.message),
     };
   }
 
   const { remainingCredit, scopedSpentAmount } = createResult.data;
 
   const fullShopAmount = Number(order.subtotalPriceSet.shopMoney.amount);
-  const fullPresentmentAmount = Number(order.subtotalPriceSet.presentmentMoney.amount);
+  const fullPresentmentAmount = Number(
+    order.subtotalPriceSet.presentmentMoney.amount,
+  );
   // Charge 1.9% of the SCOPED amount only — same basis as the credit —
   // not the order's full subtotal.
   const chargeableShopAmount = scopedSpentAmount ?? fullShopAmount;

@@ -14,19 +14,19 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/orders.create.tsx";
   // log(ctx, "Starting webhook..")
   try {
-    const { payload, shop, session } = await authenticate.webhook(request);
+    const { payload, shop, session, webhookId } = await authenticate.webhook(request);
     
     const orderID = payload.admin_graphql_api_id?.split("/").pop();
     const customerID = payload.customer?.admin_graphql_api_id?.split("/").pop();
 
-    log(ctx, "Incoming webhook request: ", { shop, orderID, customerID });
+    log(ctx, "Incoming webhook request: ", { shop, orderID, customerID, webhookId });
 
     if (!orderID) {
-      log(ctx, "Skipped: order has no id (draft/POS/API order)", { shop });
+      log(ctx, "Skipped: order has no id (draft/POS/API order)", { shop, webhookId });
       return new Response(null, { status: 200 });
     }
     if (!customerID) {
-      log(ctx, "Skipped: order has no customer (draft/POS/API order)", { shop, orderID });
+      log(ctx, "Skipped: order has no customer (draft/POS/API order)", { shop, orderID, webhookId });
       return new Response(null, { status: 200 });
     }
 
@@ -64,7 +64,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         contactEmail: payload.contact_email,
         billingName: payload.billing_address?.name,
         subtotalPriceSet: payload.subtotal_price_set,
+        sourceName: payload.source_name,
         hasGiftCardPayment,
+        webhookId,
       },
       {
         jobId: `order-${shop}-${orderID}`, // dedupes while a job with this id is waiting/active
@@ -73,12 +75,12 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       },
     );
 
-    log(ctx, "Order queued for processing", { shop, orderID, orderNumber: payload.order_number });
+    log(ctx, "Order queued for processing", { shop, orderID, orderNumber: payload.order_number, webhookId });
     return new Response(null, { status: 200 });
   } catch (err) {
     // Enqueue itself failed (e.g. Redis down) — this is the one case where
     // we still want Shopify's own retry as a fallback, so respond non-2xx.
-    error(ctx, "Failed to enqueue order webhook", { err: String(err) });
+    error(ctx, "Failed to enqueue order webhook", { err: String(err), webhookId: request.headers.get("X-Shopify-Webhook-Id") });
     return prepareFailedResponse(err, "Failed to Queue Order");
   }
 };
