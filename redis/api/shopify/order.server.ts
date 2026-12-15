@@ -304,7 +304,7 @@ const updateOrderStatus = async (
         },
       );
       return prepareSuccessResponse(
-        { skipped: true },
+        { skipped: true, reason: "no_order_record" },
         "No credit-bearing order found for this ID — nothing to update",
       );
     }

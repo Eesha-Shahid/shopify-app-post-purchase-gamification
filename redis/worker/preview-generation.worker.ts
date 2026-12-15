@@ -37,7 +37,7 @@ const worker = new Worker<PreviewGenerationJobData>(
         campaignId,
         gameType: campaign?.gameType,
       });
-      return { skipped: true, reason: "unsupported game type" };
+      return { skipped: true, reason: "unsupported_game_type" };
     }
 
     let testOrder = await db.orderAndPrize.findFirst({
@@ -48,7 +48,7 @@ const worker = new Worker<PreviewGenerationJobData>(
       const created = await createInternalTestOrder(shop, campaignId);
       if (!created) {
         log(ctx, "Skipped: campaign not found", { shop, campaignId });
-        return { skipped: true, reason: "campaign not found" };
+        return { skipped: true, reason: "campaign_not_found" };
       }
       testOrder = created.orderAndPrize;
     }
