@@ -80,7 +80,7 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
         addedLineItems,
         removedLineItems,
       });
-      return { skipped: true };
+      return { skipped: true, reason: "items_not_found" };
     }
 
     const creditableAdded = addedItems.filter(

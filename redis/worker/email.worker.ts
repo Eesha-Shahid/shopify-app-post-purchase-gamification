@@ -24,12 +24,12 @@ const worker = new Worker<EmailJobData>(
         const { context, orderID, prize } = data;
         const orderResponse = await getOrderByID(context, orderID);
         if (!orderResponse) {
-          return { skipped: true, reason: "Invalid Order ID" };
+          return { skipped: true, reason: "order_not_found" };
         }
 
         const { customerName, customerEmail } = orderResponse;
         if (!customerEmail) {
-          return { skipped: true, reason: "Missing Customer Email" };
+          return { skipped: true, reason: "no_customer_email" };
         }
 
         email = customerEmail;
@@ -93,3 +93,5 @@ worker.on("failed", (job, err) => {
     error: err.message,
   });
 });
+
+export default worker;
