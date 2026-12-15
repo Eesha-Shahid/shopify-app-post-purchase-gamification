@@ -16,7 +16,10 @@ import { unauthenticated } from "app/shopify.server";
 import { Prisma } from "@prisma/client";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import { OrderLineItemNode } from "redis/types";
-import { GET_ORDER_DETAILS_FOR_CREDIT_FALLBACK, GET_ORDER_TRANSACTIONS } from "./query";
+import {
+  GET_ORDER_DETAILS_FOR_CREDIT_FALLBACK,
+  GET_ORDER_TRANSACTIONS,
+} from "./query";
 import { randomUUID } from "crypto";
 import { finalizeOrderCreditGrant } from "redis/utils/finalize-order-credit";
 import {
@@ -78,8 +81,17 @@ const getGiftCardRedeemedAmount = async (
   const transactions = data?.order?.transactions ?? [];
 
   return transactions
-    .filter((t: any) => t.gateway === "gift_card" && t.status === "SUCCESS")
-    .reduce((sum: number, t: any) => sum + Number(t.amountSet?.shopMoney?.amount ?? 0), 0);
+    .filter(
+      (t: { gateway: string; status: string; kind: string }) =>
+        t.gateway === "gift_card" &&
+        t.status === "SUCCESS" &&
+        (t.kind === "CAPTURE" || t.kind === "SALE"),
+    )
+    .reduce(
+      (sum: number, t: { amountSet?: { shopMoney?: { amount: string } } }) =>
+        sum + Number(t.amountSet?.shopMoney?.amount ?? 0),
+      0,
+    );
 };
 
 const createOrderAndPrize = async (
@@ -117,14 +129,18 @@ const createOrderAndPrize = async (
     const fullCampaign = fullCampaignResponse.data as IGamificationCampaign;
 
     if (fullCampaign.excludePosOrders && order.sourceName === "pos") {
-     log(ctx, "Skipping OrderAndPrize creation: POS order excluded by campaign setting", {
-       orderID: order.id,
-     });
-     return prepareSuccessResponse(
-       null,
-       "Order Excluded: Shopify POS orders are excluded from this campaign",
-     );
-   }
+      log(
+        ctx,
+        "Skipping OrderAndPrize creation: POS order excluded by campaign setting",
+        {
+          orderID: order.id,
+        },
+      );
+      return prepareSuccessResponse(
+        null,
+        "Order Excluded: Shopify POS orders are excluded from this campaign",
+      );
+    }
 
     const orderAndPrizeResponse = await getOrderAndPrizeByID(shop, order.id);
     const orderAndPrizeResult = await orderAndPrizeResponse.json();
@@ -135,7 +151,9 @@ const createOrderAndPrize = async (
       const existingScopedLineItems = Array.isArray(
         orderAndPrizeResult.data.scopedLineItems,
       )
-        ? (orderAndPrizeResult.data.scopedLineItems as Array<{ amount: number }>)
+        ? (orderAndPrizeResult.data.scopedLineItems as Array<{
+            amount: number;
+          }>)
         : [];
       const existingScopedSpentAmount = existingScopedLineItems.reduce(
         (sum, item) => sum + item.amount,
@@ -202,12 +220,16 @@ const createOrderAndPrize = async (
           scopedSpentAmountOriginal - giftCardAmount,
           0,
         );
-        log(ctx, "Reduced scoped spent amount for gift card redemption (flat subtraction)", {
-          orderID: order.id,
-          giftCardAmount,
-          scopedSpentAmountOriginal,
-          scopedSpentAmount,
-        });
+        log(
+          ctx,
+          "Reduced scoped spent amount for gift card redemption (flat subtraction)",
+          {
+            orderID: order.id,
+            giftCardAmount,
+            scopedSpentAmountOriginal,
+            scopedSpentAmount,
+          },
+        );
       }
     }
 
@@ -332,7 +354,8 @@ const createOrderAndPrizeFallback = async (params: {
   const hasLegacyUsageSubscription =
     !resolveResponse.error && !!resolveResponse.data;
   const hasActiveSubscription =
-    hasLegacyUsageSubscription || (await checkActiveSubscription(shop, accessToken));
+    hasLegacyUsageSubscription ||
+    (await checkActiveSubscription(shop, accessToken));
 
   if (!hasActiveSubscription) {
     log(
@@ -398,7 +421,9 @@ const createOrderAndPrizeFallback = async (params: {
   const { remainingCredit, scopedSpentAmount } = createResult.data;
 
   const fullShopAmount = Number(order.subtotalPriceSet.shopMoney.amount);
-  const fullPresentmentAmount = Number(order.subtotalPriceSet.presentmentMoney.amount);
+  const fullPresentmentAmount = Number(
+    order.subtotalPriceSet.presentmentMoney.amount,
+  );
   // Charge 1.9% of the SCOPED amount only — same basis as the credit —
   // not the order's full subtotal.
   const chargeableShopAmount = scopedSpentAmount ?? fullShopAmount;
