@@ -4,6 +4,7 @@ import { redis } from "../client";
 import { resolveAll, signGameToken } from "redis/utils";
 import { OrderJobData } from "../types";
 import { createOrderAndPrize, resolveUsageLineItem } from "redis/api";
+import { noOrderAndPrizeReason } from "redis/api/shopify/order-and-prize.server";
 
 import { log, error } from "app/utils/logger";
 import { QUEUE_SUFFIX } from "redis/queue-env";
@@ -62,7 +63,7 @@ const worker = new Worker<OrderJobData>(
           shop: context.shop,
         },
       );
-      return { skipped: true, reason: "no active usage subscription" };
+      return { skipped: true, reason: "no_active_subscription" };
     }
 
     const hmac = signGameToken(gameToken);
@@ -92,7 +93,7 @@ const worker = new Worker<OrderJobData>(
     }
     if (createResult.error && createResponse.status === 422) {
       log(ctx, "422 insufficient credit", { error: createResult.error });
-      return { skipped: true, reason: createResult.error };
+      return { skipped: true, reason: "not_enough_credit" };
     }
     if (!createResult.data) {
       log(ctx, "No active campaign", {
@@ -101,7 +102,7 @@ const worker = new Worker<OrderJobData>(
       });
       return {
         skipped: true,
-        reason: createResult.message ?? "No active campaign",
+        reason: noOrderAndPrizeReason(createResult.message),
       };
     }
 
@@ -121,7 +122,7 @@ const worker = new Worker<OrderJobData>(
 
     if (alreadyExisted && existingChargeId) {
       log(ctx, "Already fully processed", { shop: context.shop, orderID });
-      return { skipped: true, reason: "already fully processed" };
+      return { skipped: true, reason: "already_processed" };
     }
 
     if (remainingCredit < 1) {

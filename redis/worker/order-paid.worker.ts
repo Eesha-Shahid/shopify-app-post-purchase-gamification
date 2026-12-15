@@ -32,7 +32,14 @@ export const orderPaidWorker = new Worker<OrderPaidJobData>(
         shop,
         orderID,
       });
-      return { skipped: true };
+      // Anything but a 404 is a failed lookup, not a missing record.
+      return {
+        skipped: true,
+        reason:
+          orderAndPrizeResponse.status === 404
+            ? "no_order_record"
+            : "order_lookup_failed",
+      };
     }
 
     const {

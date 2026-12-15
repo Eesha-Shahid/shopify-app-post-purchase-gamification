@@ -92,6 +92,14 @@ const getGiftCardRedeemedAmount = async (
     );
 };
 
+const POS_ORDER_EXCLUDED =
+  "Order Excluded: Shopify POS orders are excluded from this campaign";
+
+// Why createOrderAndPrize succeeded without creating anything, as a skip
+// reason for the job metrics.
+export const noOrderAndPrizeReason = (message?: string) =>
+  message === POS_ORDER_EXCLUDED ? "pos_order_excluded" : "no_active_campaign";
+
 const createOrderAndPrize = async (
   shop: string,
   order: Omit<
@@ -134,10 +142,7 @@ const createOrderAndPrize = async (
           orderID: order.id,
         },
       );
-      return prepareSuccessResponse(
-        null,
-        "Order Excluded: Shopify POS orders are excluded from this campaign",
-      );
+      return prepareSuccessResponse(null, POS_ORDER_EXCLUDED);
     }
 
     const orderAndPrizeResponse = await getOrderAndPrizeByID(shop, order.id);
@@ -363,7 +368,7 @@ const createOrderAndPrizeFallback = async (params: {
         editID,
       },
     );
-    return { skipped: true, reason: "no active usage subscription" };
+    return { skipped: true, reason: "no_active_subscription" };
   }
 
   const hasGiftCardPayment = (order.transactions ?? []).some(
@@ -405,12 +410,12 @@ const createOrderAndPrizeFallback = async (params: {
       editID,
       error: createResult.error,
     });
-    return { skipped: true, reason: createResult.error };
+    return { skipped: true, reason: "not_enough_credit" };
   }
   if (!createResult.data) {
     return {
       skipped: true,
-      reason: createResult.message ?? "No active campaign",
+      reason: noOrderAndPrizeReason(createResult.message),
     };
   }
 

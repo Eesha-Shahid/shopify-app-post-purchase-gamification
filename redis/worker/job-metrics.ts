@@ -9,13 +9,35 @@ import { register } from "../../server/metrics";
 // Often enough to notice a backlog without adding much Redis traffic.
 const QUEUE_POLL_MS = 60_000;
 
-const RESULTS = ["completed", "skipped", "retried", "failed"] as const;
+// Every reason a queue's jobs return with `skipped: true`. Listed so each
+// series can start at 0; a reason missing here is counted as "other".
+const ORDER_SKIP_REASONS = [
+  "no_active_subscription",
+  "no_active_campaign",
+  "pos_order_excluded",
+  "not_enough_credit",
+];
+const SKIP_REASONS: Record<string, string[]> = {
+  orders: [...ORDER_SKIP_REASONS, "already_processed"],
+  "order-paid": [
+    "no_order_record",
+    "order_lookup_failed",
+    "no_pending_additions",
+    "still_outstanding",
+  ],
+  // An edit to an order we have no record of is handled like a new order.
+  "order-edit": ["items_not_found", ...ORDER_SKIP_REASONS],
+  "order-status": ["no_order_record"],
+  emails: ["order_not_found", "no_customer_email"],
+  "preview-generation": ["unsupported_game_type", "campaign_not_found"],
+};
+
 const STATES = ["waiting", "active", "delayed"] as const;
 
 const jobsTotal = new client.Counter({
   name: "jobs_total",
-  help: "Job attempts by result. `retried` failed but will run again; `failed` will not.",
-  labelNames: ["queue", "result"],
+  help: "Job attempts by result. `retried` failed but will run again; `failed` will not. Skipped jobs have a `reason`.",
+  labelNames: ["queue", "result", "reason"],
   registers: [register],
 });
 
@@ -50,18 +72,28 @@ const queueLabel = (name: string) =>
 
 // Some jobs give up by returning `{ error }` instead of throwing. BullMQ
 // calls those completed, but the work wasn't done.
-const resultOf = (value: unknown): (typeof RESULTS)[number] => {
-  const outcome = value as { skipped?: boolean; error?: unknown } | null;
-  if (outcome?.error) return "failed";
-  if (outcome?.skipped) return "skipped";
-  return "completed";
+const labelsFor = (queue: string, value: unknown) => {
+  const outcome = value as {
+    skipped?: boolean;
+    reason?: string;
+    error?: unknown;
+  } | null;
+  if (outcome?.error) return { queue, result: "failed" };
+  if (!outcome?.skipped) return { queue, result: "completed" };
+  const known = SKIP_REASONS[queue]?.find((r) => r === outcome.reason);
+  return { queue, result: "skipped", reason: known ?? "other" };
 };
 
 export function trackWorker(worker: Worker) {
   const queue = queueLabel(worker.name);
 
   // Start every series at 0, so the first failure shows up as an increase.
-  for (const result of RESULTS) jobsTotal.inc({ queue, result }, 0);
+  for (const result of ["completed", "retried", "failed"]) {
+    jobsTotal.inc({ queue, result }, 0);
+  }
+  for (const reason of [...(SKIP_REASONS[queue] ?? []), "other"]) {
+    jobsTotal.inc({ queue, result: "skipped", reason }, 0);
+  }
   waitSeconds.zero({ queue });
   durationSeconds.zero({ queue });
 
@@ -79,7 +111,7 @@ export function trackWorker(worker: Worker) {
   });
 
   worker.on("completed", (job, value) => {
-    jobsTotal.inc({ queue, result: resultOf(value) });
+    jobsTotal.inc(labelsFor(queue, value));
     observeDuration(job);
   });
 
