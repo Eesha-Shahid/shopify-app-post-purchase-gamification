@@ -21,18 +21,26 @@ export const orderPaidWorker = new Worker<OrderPaidJobData>(
 
     log(ctx, "Processing order-paid job", { shop, orderID, webhookId });
 
-    const orderAndPrizeResponse = await getOrderAndPrizeByID(shop, Number(orderID));
+    const orderAndPrizeResponse = await getOrderAndPrizeByID(
+      shop,
+      Number(orderID),
+    );
     const orderAndPrizeResult = await orderAndPrizeResponse.json();
 
     if (orderAndPrizeResult.error || !orderAndPrizeResult.data) {
       log(ctx, "No OrderAndPrize record for this order, nothing to settle", {
-        shop, orderID,
+        shop,
+        orderID,
       });
       return { skipped: true };
     }
 
     const {
-      id: orderAndPrizeID, campaign, originalCredit, creditUsage,
+      id: orderAndPrizeID,
+      campaign,
+      originalCredit,
+      creditUsage,
+      creditBasisAmount,
     } = orderAndPrizeResult.data;
 
     const pendingAdditions: PendingEditAddition[] = Array.isArray(
@@ -43,7 +51,8 @@ export const orderPaidWorker = new Worker<OrderPaidJobData>(
 
     if (pendingAdditions.length === 0) {
       log(ctx, "No pending additions for this order, nothing to settle", {
-        shop, orderID,
+        shop,
+        orderID,
       });
       return { skipped: true, reason: "no_pending_additions" };
     }
@@ -54,13 +63,17 @@ export const orderPaidWorker = new Worker<OrderPaidJobData>(
 
     if (totalOutstanding > 0) {
       log(ctx, "Order still has an outstanding balance, skipping settlement", {
-        shop, orderID, totalOutstanding,
+        shop,
+        orderID,
+        totalOutstanding,
       });
       return { skipped: true, reason: "still_outstanding" };
     }
 
     const existingEditCharges: Array<{
-      editID: string; shopifyChargeId: string; amountUSD?: number;
+      editID: string;
+      shopifyChargeId: string;
+      amountUSD?: number;
     }> = Array.isArray(orderAndPrizeResult.data.editUsageCharges)
       ? orderAndPrizeResult.data.editUsageCharges
       : [];
@@ -74,6 +87,7 @@ export const orderPaidWorker = new Worker<OrderPaidJobData>(
 
     let updatedEditCharges = existingEditCharges;
     let updatedScopedLineItems = existingScopedLineItems;
+    let updatedCreditBasisAmount: number | null = creditBasisAmount ?? null;
     let updatedOriginalCredit = originalCredit;
     let updatedRemainingCredit = Math.max(originalCredit - creditUsage, 0);
     let remaining = pendingAdditions;
@@ -91,6 +105,7 @@ export const orderPaidWorker = new Worker<OrderPaidJobData>(
         additions: thisEditsAdditions,
         campaign,
         existingScopedLineItems: updatedScopedLineItems,
+        existingCreditBasisAmount: updatedCreditBasisAmount,
         existingEditCharges: updatedEditCharges,
         originalCredit: updatedOriginalCredit,
         creditUsage,
@@ -98,6 +113,7 @@ export const orderPaidWorker = new Worker<OrderPaidJobData>(
       });
       updatedEditCharges = settled.updatedEditCharges;
       updatedScopedLineItems = settled.updatedScopedLineItems;
+      updatedCreditBasisAmount = settled.updatedCreditBasisAmount;
       updatedOriginalCredit = settled.updatedOriginalCredit;
       updatedRemainingCredit = settled.updatedRemainingCredit;
     }
@@ -107,22 +123,29 @@ export const orderPaidWorker = new Worker<OrderPaidJobData>(
         SELECT "creditUsage" FROM "OrderAndPrize" WHERE id = ${orderAndPrizeID} FOR UPDATE
       `;
       const freshRemainingCredit = Math.max(
-        updatedOriginalCredit - locked.creditUsage, 0,
+        updatedOriginalCredit - locked.creditUsage,
+        0,
       );
       await tx.orderAndPrize.update({
         where: { id: orderAndPrizeID },
         data: {
           originalCredit: updatedOriginalCredit,
           remainingCredit: freshRemainingCredit,
-          editUsageCharges: updatedEditCharges as unknown as Prisma.InputJsonValue,
-          scopedLineItems: updatedScopedLineItems as unknown as Prisma.InputJsonValue,
+          creditBasisAmount: updatedCreditBasisAmount,
+          editUsageCharges:
+            updatedEditCharges as unknown as Prisma.InputJsonValue,
+          scopedLineItems:
+            updatedScopedLineItems as unknown as Prisma.InputJsonValue,
           pendingEditAdditions: [] as unknown as Prisma.InputJsonValue,
         },
       });
     });
 
     log(ctx, "Order-paid settlement complete", {
-      shop, orderID, updatedRemainingCredit, settledEditCount: editIDs.length,
+      shop,
+      orderID,
+      updatedRemainingCredit,
+      settledEditCount: editIDs.length,
     });
 
     const legacyChargeIDs: string[] = [];
@@ -150,18 +173,26 @@ export const orderPaidWorker = new Worker<OrderPaidJobData>(
       ),
     ]);
     if (amountsResponse.error) {
-      error(ctx, "Failed to fetch legacy usage record amounts for total-charged log, total may be understated", {
-        shop, orderID, error: amountsResponse.error,
-      });
+      error(
+        ctx,
+        "Failed to fetch legacy usage record amounts for total-charged log, total may be understated",
+        {
+          shop,
+          orderID,
+          error: amountsResponse.error,
+        },
+      );
     }
     const legacyTotal = amountsResponse.error
       ? 0
       : Object.values(amountsResponse.data as Record<string, number>).reduce(
-          (sum, amt) => sum + amt, 0,
+          (sum, amt) => sum + amt,
+          0,
         );
 
     log(ctx, "Total usage fee charged to date for this order", {
-      shop, orderID,
+      shop,
+      orderID,
       locallyTrackedTotal,
       legacyTotal,
       totalChargedUSD: locallyTrackedTotal + legacyTotal,
