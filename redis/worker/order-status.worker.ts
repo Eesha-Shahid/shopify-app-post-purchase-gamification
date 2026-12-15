@@ -11,9 +11,9 @@ const worker = new Worker<OrderStatusJobData>(
   `order-status${QUEUE_SUFFIX}`,
   async (job: Job<OrderStatusJobData>) => {
     const ctx = "worker/order-status.worker.ts";
-    const { context, orderID, status, refundID } = job.data;
+    const { context, orderID, status, refundID, webhookId } = job.data;
 
-    log(ctx, "Processing order status job", { shop: context.shop, orderID, status, refundID, attempt: job.attemptsMade + 1 });
+    log(ctx, "Processing order status job", { shop: context.shop, orderID, status, refundID, attempt: job.attemptsMade + 1, webhookId });
 
     const [result] = await resolveAll([ updateOrderStatus(context, Number(orderID), status, refundID) ])
 
