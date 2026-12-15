@@ -54,7 +54,6 @@
     "@react-router/express": "7.9.3",
     "@react-router/fs-routes": "7.9.3",
     "@react-router/node": "7.9.3",
-    "@react-router/serve": "7.9.3",
     "@react-three/drei": "^9.56.4",
     "@react-three/fiber": "^8.13.7",
     "@shopify/app-bridge-react": "^4.2.4",

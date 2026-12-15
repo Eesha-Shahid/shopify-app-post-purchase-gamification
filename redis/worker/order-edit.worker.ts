@@ -35,10 +35,10 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
   `order-edit${QUEUE_SUFFIX}`,
   async (job) => {
     const ctx = "worker/order-edit.worker.ts";
-    const { shop, orderID, editID, appID, addedLineItems, removedLineItems } =
+    const { shop, orderID, editID, appID, addedLineItems, removedLineItems, webhookId } =
       job.data;
 
-    log(ctx, "Processing order edit job", { shop, orderID, editID, appID });
+    log(ctx, "Processing order edit job", { shop, orderID, editID, appID, webhookId });
 
     const { admin, session } = await unauthenticated.admin(shop);
 

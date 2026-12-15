@@ -28,12 +28,14 @@ const worker = new Worker<OrderJobData>(
       subtotalPriceSet,
       sourceName,
       hasGiftCardPayment,
+      webhookId,
     } = job.data;
 
     log(ctx, "Processing order job", {
       shop: context.shop,
       orderID,
       attempt: job.attemptsMade + 1,
+      webhookId,
     });
 
     const [resolveResponse] = await resolveAll([resolveUsageLineItem(context)]);
