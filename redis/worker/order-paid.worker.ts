@@ -17,9 +17,9 @@ export const orderPaidWorker = new Worker<OrderPaidJobData>(
   `order-paid${QUEUE_SUFFIX}`,
   async (job) => {
     const ctx = "worker/order-paid.worker.ts";
-    const { shop, orderID } = job.data;
+    const { shop, orderID, webhookId } = job.data;
 
-    log(ctx, "Processing order-paid job", { shop, orderID });
+    log(ctx, "Processing order-paid job", { shop, orderID, webhookId });
 
     const orderAndPrizeResponse = await getOrderAndPrizeByID(shop, Number(orderID));
     const orderAndPrizeResult = await orderAndPrizeResponse.json();
