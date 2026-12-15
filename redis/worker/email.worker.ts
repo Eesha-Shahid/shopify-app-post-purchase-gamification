@@ -93,3 +93,5 @@ worker.on("failed", (job, err) => {
     error: err.message,
   });
 });
+
+export default worker;
