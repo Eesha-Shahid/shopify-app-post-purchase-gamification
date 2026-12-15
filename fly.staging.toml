@@ -12,7 +12,7 @@ primary_region = 'sin'
 	METRICS_INCLUDE_URLS = 'http://127.0.0.1:9092/metrics'
 
 # Staging runs the queue worker inside the app machine, and that machine
-# suspends when idle (min_machines_running = 0) and resumes on the next request,
+# stops when idle (min_machines_running = 0) and starts on the next request,
 # so staging costs nothing between test sessions. Production keeps separate
 # app and worker machines (fly.toml).
 [processes]
@@ -21,7 +21,9 @@ primary_region = 'sin'
 [http_service]
   internal_port = 3000
   force_https = true
-  auto_stop_machines = "suspend"
+  # Not "suspend": the app then wakes holding its old Redis connection, and
+  # webhooks hang when they try to queue a job.
+  auto_stop_machines = "stop"
   auto_start_machines = true
   min_machines_running = 0
   processes = ["app"]
