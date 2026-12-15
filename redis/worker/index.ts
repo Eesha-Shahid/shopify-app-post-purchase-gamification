@@ -9,9 +9,8 @@ import previewGenerationWorker from "./preview-generation.worker";
 import { orderEditWorker } from "./order-edit.worker";
 import { orderPaidWorker } from "./order-paid.worker";
 import { analyticsWorker } from "./analytics.worker";
-import * as queues from "../queue";
 import { startMetricsServer } from "../../server/metrics";
-import { trackQueues, trackWorker } from "./job-metrics";
+import { trackWorker } from "./job-metrics";
 
 [
   emailWorker,
@@ -24,6 +23,5 @@ import { trackQueues, trackWorker } from "./job-metrics";
   orderPaidWorker,
   analyticsWorker,
 ].forEach((worker) => trackWorker(worker));
-trackQueues(Object.values(queues));
 
 startMetricsServer({ role: "worker", port: Number(process.env.METRICS_PORT) || 9092 });
