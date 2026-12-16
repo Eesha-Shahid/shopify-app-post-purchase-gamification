@@ -155,7 +155,8 @@
       }
 
       function buildMessage(progress) {
-        const { scopedSubtotal, creditPerAmount, isScoped, scopeLabel } = progress;
+        const { creditPerAmount, isScoped, scopeLabel } = progress;
+        const scopedSubtotal = i18n.toStoreCurrency(progress.scopedSubtotal);
         const messageTags = {
           b: (inner) => `<strong>${inner}</strong>`,
           link: (inner) => `<span class="gamification-cart-progress__link" data-open-prizes>${inner}</span>`,
@@ -171,7 +172,7 @@
 
         return i18n.html(
           isScoped ? 'cartProgress.progressScoped' : 'cartProgress.progress',
-          { count: creditsEarned, amount: i18n.money(amountToNext), scope: scopeLabel },
+          { count: creditsEarned, amount: i18n.money(amountToNext, {{ shop.currency | json }}), scope: scopeLabel },
           messageTags,
         );
       }

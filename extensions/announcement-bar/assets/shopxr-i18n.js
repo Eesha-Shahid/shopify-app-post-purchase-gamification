@@ -271,6 +271,9 @@ var FALLBACK_MESSAGES = {
   "cartProgress.noEligibleItems": "None of the items in your cart currently count toward game credit. Add something from <b>{scope}</b> to start earning, for more chances to <link>win amazing prizes</link>.",
   "cartProgress.progress": "{count, plural, one {You will earn <b>{count}</b> game credit. Add <b>{amount}</b> more to get an additional credit, for more chances to <link>win amazing prizes</link>.} other {You will earn <b>{count}</b> game credits. Add <b>{amount}</b> more to get an additional credit, for more chances to <link>win amazing prizes</link>.}}",
   "cartProgress.progressScoped": "{count, plural, one {You will earn <b>{count}</b> game credit. Add <b>{amount}</b> more from <b>{scope}</b> to get an additional credit, for more chances to <link>win amazing prizes</link>.} other {You will earn <b>{count}</b> game credits. Add <b>{amount}</b> more from <b>{scope}</b> to get an additional credit, for more chances to <link>win amazing prizes</link>.}}",
+  "cartProgress.scopeFallback": "the products included in this promotion",
+  "cartProgress.scopeMore": "{count, plural, other {{first}, {second} and # more} }",
+  "cartProgress.scopeTwo": "{first} and {second}",
   "common.previewPrefix": "(Preview)",
   "gameBar.message": "{count, plural, one {You have <b>{count}</b> game credit remaining. Click to play and claim your prizes now! 🎮} other {You have <b>{count}</b> game credits remaining. Click to play and claim your prizes now! 🎮}}",
   "iconWidget.close": "Close",
@@ -296,24 +299,28 @@ function createApi(language, messages) {
     html: function (key, params, tags) {
       return formatHtml(message(key), params || {}, language, tags || {});
     },
-    // Amount in the storefront's active currency, e.g. "$12.50" or "12,50 €".
-    money: function (amount) {
-      var currency =
-        (window.Shopify &&
-          window.Shopify.currency &&
-          window.Shopify.currency.active) ||
-        "USD";
+    // Amount in the store's own currency (Liquid's shop.currency), e.g. "$12.50" or "12,50 €".
+    // Shoppers browsing in another currency get the fuller symbol ("A$12.50"), so it isn't
+    // mistaken for theirs.
+    money: function (amount, storeCurrency) {
+      var value = Number(amount);
+      var active = window.Shopify && window.Shopify.currency && window.Shopify.currency.active;
+      var options = {
+        style: "currency",
+        currency: storeCurrency,
+        currencyDisplay: active && active !== storeCurrency ? "symbol" : "narrowSymbol",
+      };
+      if (Number.isInteger(value)) options.minimumFractionDigits = 0;
       try {
-        var digits = Number.isInteger(Number(amount)) ? 0 : 2;
-        return new Intl.NumberFormat(language, {
-          style: "currency",
-          currency: currency,
-          minimumFractionDigits: digits,
-          maximumFractionDigits: digits,
-        }).format(amount);
+        return new Intl.NumberFormat(language, options).format(value);
       } catch (e) {
-        return "$" + Number(amount).toFixed(2);
+        return value.toFixed(2) + " " + storeCurrency;
       }
+    },
+    // Cart amounts are in the shopper's currency, but credits are earned on the store's.
+    toStoreCurrency: function (amount) {
+      var rate = Number(window.Shopify && window.Shopify.currency && window.Shopify.currency.rate);
+      return rate > 0 && rate !== 1 ? Math.round((amount / rate) * 100) / 100 : amount;
     },
   };
 }

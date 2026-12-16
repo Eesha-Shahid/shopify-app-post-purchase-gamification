@@ -17,7 +17,10 @@
     "loading": "Verifica dell'avanzamento dei tuoi crediti di gioco...",
     "noEligibleItems": "Nessuno degli articoli nel tuo carrello è attualmente valido per ottenere crediti di gioco. Aggiungi qualcosa da <b>{scope}</b> per iniziare a guadagnarli e avere più possibilità di <link>vincere fantastici premi</link>.",
     "progress": "{count, plural, one {Guadagnerai <b>#</b> credito di gioco. Aggiungi altri <b>{amount}</b> per ottenere un credito aggiuntivo e avere più possibilità di <link>vincere fantastici premi</link>.} other {Guadagnerai <b>#</b> crediti di gioco. Aggiungi altri <b>{amount}</b> per ottenere un credito aggiuntivo e avere più possibilità di <link>vincere fantastici premi</link>.}}",
-    "progressScoped": "{count, plural, one {Guadagnerai <b>#</b> credito di gioco. Aggiungi altri <b>{amount}</b> da <b>{scope}</b> per ottenere un credito aggiuntivo e avere più possibilità di <link>vincere fantastici premi</link>.} other {Guadagnerai <b>#</b> crediti di gioco. Aggiungi altri <b>{amount}</b> da <b>{scope}</b> per ottenere un credito aggiuntivo e avere più possibilità di <link>vincere fantastici premi</link>.}}"
+    "progressScoped": "{count, plural, one {Guadagnerai <b>#</b> credito di gioco. Aggiungi altri <b>{amount}</b> da <b>{scope}</b> per ottenere un credito aggiuntivo e avere più possibilità di <link>vincere fantastici premi</link>.} other {Guadagnerai <b>#</b> crediti di gioco. Aggiungi altri <b>{amount}</b> da <b>{scope}</b> per ottenere un credito aggiuntivo e avere più possibilità di <link>vincere fantastici premi</link>.}}",
+    "scopeFallback": "prodotti inclusi in questa promozione",
+    "scopeMore": "{count, plural, one {{first}, {second} e un altro} other {{first}, {second} e altri #} }",
+    "scopeTwo": "{first} e {second}"
   },
   "checkoutProgress": {
     "spendMoreAnother": "Spendi altri {amount} per ottenere un altro credito di gioco.",
