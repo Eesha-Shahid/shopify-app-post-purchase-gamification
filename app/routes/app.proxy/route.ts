@@ -68,8 +68,13 @@ export const loader: LoaderFunction = async ({
   try {
     switch (match) {
       case BlockHandle.GameBar: {
-        const customerID = url.searchParams.get("id");
-        if (customerID === "null") {
+        // logged_in_customer_id is set by Shopify itself, server-side, as
+        // part of the signed app-proxy query string — unlike `id`, it
+        // can't be supplied/spoofed by the caller without breaking the
+        // proxy's HMAC signature, which authenticate.public.appProxy
+        // already verified above.
+        const customerID = url.searchParams.get("logged_in_customer_id");
+        if (!customerID) {
           log(ctx, "Customer Not Logged In", {
             customerID,
           });

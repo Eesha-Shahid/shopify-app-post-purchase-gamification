@@ -7,7 +7,6 @@ export const resolveAll = async (promises: Promise<Response>[]) => {
 };
 
 export function signGameToken(token: string) {
-  log("utils/index.ts", "Signing game token", { token, shopifyApiSecretPresent: process.env.SHOPIFY_API_SECRET });
   return crypto
     .createHmac("sha256", process.env.SHOPIFY_API_SECRET!)
     .update(`token=${token}`)

@@ -107,6 +107,14 @@ export const action: ActionFunction = async ({
     return redirectToPricingPlans(session.shop, redirect);
   }
 
+  const hasActiveSubscription = await checkActiveSubscription(
+    session.shop,
+    session.accessToken!,
+  );
+  if (!hasActiveSubscription) {
+    return redirectToPricingPlans(session.shop, redirect);
+  }
+
   try {
     const campaign: Record<string, unknown> = {};
     for (const [key, value] of formData.entries()) {
