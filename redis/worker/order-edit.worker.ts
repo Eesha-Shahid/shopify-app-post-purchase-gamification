@@ -130,6 +130,7 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
       campaign,
       originalCredit,
       creditUsage,
+      creditBasisAmount
     } = orderAndPrizeResult.data;
 
     await prisma.orderAndPrize.update({
@@ -166,6 +167,7 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
 
     let updatedEditCharges = existingEditCharges;
     let updatedScopedLineItems = existingScopedLineItems;
+    let updatedCreditBasisAmount: number | null = creditBasisAmount ?? null;
     let updatedOriginalCredit = originalCredit;
     let updatedRemainingCredit = Math.max(originalCredit - creditUsage, 0);
     let updatedPendingEditAdditions = existingPendingAdditions;
@@ -299,6 +301,7 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
           additions: newEntries,
           campaign,
           existingScopedLineItems: updatedScopedLineItems,
+          existingCreditBasisAmount: updatedCreditBasisAmount,
           existingEditCharges: updatedEditCharges,
           originalCredit: updatedOriginalCredit,
           creditUsage,
@@ -306,6 +309,7 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
         });
         updatedEditCharges = settled.updatedEditCharges;
         updatedScopedLineItems = settled.updatedScopedLineItems;
+        updatedCreditBasisAmount = settled.updatedCreditBasisAmount;
         updatedOriginalCredit = settled.updatedOriginalCredit;
         updatedRemainingCredit = settled.updatedRemainingCredit;
       }
@@ -330,6 +334,7 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
         data: {
           originalCredit: updatedOriginalCredit,
           remainingCredit: freshRemainingCredit,
+          creditBasisAmount: updatedCreditBasisAmount,
           editUsageCharges:
             updatedEditCharges as unknown as Prisma.InputJsonValue,
           scopedLineItems:
