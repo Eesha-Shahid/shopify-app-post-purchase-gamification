@@ -296,24 +296,28 @@ function createApi(language, messages) {
     html: function (key, params, tags) {
       return formatHtml(message(key), params || {}, language, tags || {});
     },
-    // Amount in the storefront's active currency, e.g. "$12.50" or "12,50 €".
-    money: function (amount) {
-      var currency =
-        (window.Shopify &&
-          window.Shopify.currency &&
-          window.Shopify.currency.active) ||
-        "USD";
+    // Amount in the store's own currency (Liquid's shop.currency), e.g. "$12.50" or "12,50 €".
+    // Shoppers browsing in another currency get the fuller symbol ("A$12.50"), so it isn't
+    // mistaken for theirs.
+    money: function (amount, storeCurrency) {
+      var value = Number(amount);
+      var active = window.Shopify && window.Shopify.currency && window.Shopify.currency.active;
+      var options = {
+        style: "currency",
+        currency: storeCurrency,
+        currencyDisplay: active && active !== storeCurrency ? "symbol" : "narrowSymbol",
+      };
+      if (Number.isInteger(value)) options.minimumFractionDigits = 0;
       try {
-        var digits = Number.isInteger(Number(amount)) ? 0 : 2;
-        return new Intl.NumberFormat(language, {
-          style: "currency",
-          currency: currency,
-          minimumFractionDigits: digits,
-          maximumFractionDigits: digits,
-        }).format(amount);
+        return new Intl.NumberFormat(language, options).format(value);
       } catch (e) {
-        return "$" + Number(amount).toFixed(2);
+        return value.toFixed(2) + " " + storeCurrency;
       }
+    },
+    // Cart amounts are in the shopper's currency, but credits are earned on the store's.
+    toStoreCurrency: function (amount) {
+      var rate = Number(window.Shopify && window.Shopify.currency && window.Shopify.currency.rate);
+      return rate > 0 && rate !== 1 ? Math.round((amount / rate) * 100) / 100 : amount;
     },
   };
 }

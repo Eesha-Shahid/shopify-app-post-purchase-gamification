@@ -192,7 +192,8 @@
     };
 
     function buildMessage(progress) {
-      const { scopedSubtotal, creditPerAmount, isScoped, scopeLabel } = progress;
+      const { creditPerAmount, isScoped, scopeLabel } = progress;
+      const scopedSubtotal = i18n.toStoreCurrency(progress.scopedSubtotal);
 
       if (isScoped && scopedSubtotal === 0) {
         return i18n.html('cartProgress.noEligibleItems', { scope: scopeLabel }, MESSAGE_TAGS);
@@ -204,7 +205,7 @@
 
       return i18n.html(
         isScoped ? 'cartProgress.progressScoped' : 'cartProgress.progress',
-        { count: creditsEarned, amount: i18n.money(amountToNext), scope: scopeLabel },
+        { count: creditsEarned, amount: i18n.money(amountToNext, {{ shop.currency | json }}), scope: scopeLabel },
         MESSAGE_TAGS,
       );
     }

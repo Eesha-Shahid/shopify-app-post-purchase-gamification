@@ -209,7 +209,7 @@
       document.getElementById('credit-text').innerHTML = gameDetails
         ? i18n.html(
             isScoped ? 'iconWidget.earnRuleScoped' : 'iconWidget.earnRule',
-            { amount: i18n.money(Number(gameDetails.creditPerAmount)), products: scopedTitles.join(', ') },
+            { amount: i18n.money(Number(gameDetails.creditPerAmount), {{ shop.currency | json }}), products: scopedTitles.join(', ') },
             { b: (inner) => `<strong>${inner}</strong>` },
           )
         : '';
