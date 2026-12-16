@@ -3,7 +3,7 @@ primary_region = 'sin'
 
 [env]
 	PORT = '3000'
-  SHOPIFY_APP_URL = 'https://shopify-app-post-purchase-gamification-staging.fly.dev'
+  SHOPIFY_APP_URL = 'https://shopify-app-post-purchase-gamification.fly.dev'
 	SCOPES = 'read_product_listings, write_products, read_files,read_products,write_app_proxy,write_files,write_products,write_themes,read_orders,write_orders,read_customers,write_customers,write_order_edits'
 	# Look up legacy usage-charge amounts on the Orders & Prizes page (staging only)
 	ENABLE_USAGE_RECORD_AMOUNTS = 'true'
@@ -12,7 +12,7 @@ primary_region = 'sin'
 	METRICS_INCLUDE_URLS = 'http://127.0.0.1:9092/metrics'
 
 # Staging runs the queue worker inside the app machine, and that machine
-# stops when idle (min_machines_running = 0) and starts on the next request,
+# suspends when idle (min_machines_running = 0) and resumes on the next request,
 # so staging costs nothing between test sessions. Production keeps separate
 # app and worker machines (fly.toml).
 [processes]

@@ -67,9 +67,6 @@ type Pages = {
   "/api/checkout": {
     params: {};
   };
-  "/auth/login": {
-    params: {};
-  };
   "/auth/*": {
     params: {
       "*": string;
@@ -120,7 +117,7 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/webhooks/customers/data_request" | "/webhooks/app/orders/cancelled" | "/api/mark-welcome-popup-seen" | "/webhooks/app/refunds/create" | "/api/cron/backfill-previews" | "/webhooks/app/orders/create" | "/webhooks/app/orders/edited" | "/webhooks/app/scopes_update" | "/webhooks/customers/redact" | "/webhooks/app/orders/paid" | "/webhooks/app/uninstalled" | "/api/cron/sync-analytics" | "/api/checkout-progress" | "/webhooks/shop/redact" | "/api/game/claim" | "/api/game/start" | "/api/game/play" | "/api/checkout" | "/auth/login" | "/auth/*" | "/health" | "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/gamification-staging" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy" | "/app/*";
+    page: "/" | "/webhooks/customers/data_request" | "/webhooks/app/orders/cancelled" | "/api/mark-welcome-popup-seen" | "/webhooks/app/refunds/create" | "/api/cron/backfill-previews" | "/webhooks/app/orders/create" | "/webhooks/app/orders/edited" | "/webhooks/app/scopes_update" | "/webhooks/customers/redact" | "/webhooks/app/orders/paid" | "/webhooks/app/uninstalled" | "/api/cron/sync-analytics" | "/api/checkout-progress" | "/webhooks/shop/redact" | "/api/game/claim" | "/api/game/start" | "/api/game/play" | "/api/checkout" | "/auth/*" | "/health" | "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/gamification-staging" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy" | "/app/*";
   };
   "routes/webhooks.customers.data_request.tsx": {
     id: "routes/webhooks.customers.data_request";
@@ -193,10 +190,6 @@ type RouteFiles = {
   "routes/api.checkout.tsx": {
     id: "routes/api.checkout";
     page: "/api/checkout";
-  };
-  "routes/auth.login/route.tsx": {
-    id: "routes/auth.login";
-    page: "/auth/login";
   };
   "routes/auth.$/route.tsx": {
     id: "routes/auth.$";

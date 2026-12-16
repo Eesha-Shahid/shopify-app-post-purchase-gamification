@@ -1,9 +1,10 @@
-import type { LoaderFunctionArgs } from "react-router";
-import { redirect, Form, useLoaderData } from "react-router";
+import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
+import { redirect, Form, useLoaderData, useActionData } from "react-router";
 
 import { login } from "../../shopify.server";
 
 import styles from "./styles.module.css";
+import { loginErrorMessage } from "./error.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const url = new URL(request.url);
@@ -15,8 +16,14 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   return redirect("/app");
 };
 
+export const action = async ({ request }: ActionFunctionArgs) => {
+  const errors = loginErrorMessage(await login(request));
+  return { errors };
+};
+
 export default function App() {
-  const { showForm } = useLoaderData<typeof loader>();
+  const actionData = useActionData<typeof action>();
+  const errors = actionData?.errors;
 
   return (
     <div className={styles.index}>
@@ -25,18 +32,17 @@ export default function App() {
         <p className={styles.text}>
           A tagline about [your app] that describes your value proposition.
         </p>
-        {showForm && (
-          <Form className={styles.form} method="post" action="/auth/login">
-            <label className={styles.label}>
-              <span>Shop domain</span>
-              <input className={styles.input} type="text" name="shop" />
-              <span>e.g: my-shop-domain.myshopify.com</span>
-            </label>
-            <button className={styles.button} type="submit">
-              Log in
-            </button>
-          </Form>
-        )}
+        <Form className={styles.form} method="post">
+          <label className={styles.label}>
+            <span>Shop domain</span>
+            <input className={styles.input} type="text" name="shop" />
+            <span>e.g: my-shop-domain.myshopify.com</span>
+          </label>
+          {errors?.shop && <span>{errors.shop}</span>}
+          <button className={styles.button} type="submit">
+            Log in
+          </button>
+        </Form>
         <ul className={styles.list}>
           <li>
             <strong>Product feature</strong>. Some detail about your feature and
