@@ -102,14 +102,6 @@ const POS_ORDER_EXCLUDED =
 export const noOrderAndPrizeReason = (message?: string) =>
   message === POS_ORDER_EXCLUDED ? "pos_order_excluded" : "no_active_campaign";
 
-const POS_ORDER_EXCLUDED =
-  "Order Excluded: Shopify POS orders are excluded from this campaign";
-
-// Why createOrderAndPrize succeeded without creating anything, as a skip
-// reason for the job metrics.
-export const noOrderAndPrizeReason = (message?: string) =>
-  message === POS_ORDER_EXCLUDED ? "pos_order_excluded" : "no_active_campaign";
-
 const createOrderAndPrize = async (
   shop: string,
   order: Omit<
