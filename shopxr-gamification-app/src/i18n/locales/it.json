@@ -83,7 +83,7 @@
     "earnRule": "Per ogni <b>{amount} spesi</b> guadagni <b>1 credito di gioco</b>. Usa i tuoi crediti di gioco per sbloccare giochi entusiasmanti e avere la possibilità di vincere premi esclusivi a ogni partita.",
     "earnRuleScoped": "Per ogni <b>{amount} spesi</b> per <b>{products}</b> guadagni <b>1 credito di gioco</b>. Usa i tuoi crediti di gioco per sbloccare giochi entusiasmanti e avere la possibilità di vincere premi esclusivi a ogni partita.",
     "moreYouShop": "Più acquisti, più possibilità hai di vincere!",
-    "title": "Premi che puoi vincere"
+    "title": "Premi in palio"
   },
   "prize": {
     "couponMessage": "Congratulazioni! Hai vinto un codice coupon gratuito: {code}. Salvalo e usalo per il tuo prossimo ordine per ricevere una ricompensa a sorpresa al momento del pagamento!",
@@ -97,7 +97,7 @@
     "earnRule": "Per ogni <b>{amount} spesi</b>, guadagnerai <b>1 credito di gioco</b>. Usa i tuoi crediti di gioco per sbloccare giochi entusiasmanti e avere la possibilità di vincere premi esclusivi a ogni partita.",
     "earnRuleScoped": "Per ogni <b>{amount} spesi</b> per <b>{products}</b>, guadagnerai <b>1 credito di gioco</b>. Usa i tuoi crediti di gioco per sbloccare giochi entusiasmanti e avere la possibilità di vincere premi esclusivi a ogni partita.",
     "moreYouShop": "Più acquisti, più possibilità hai di vincere!",
-    "title": "Premi che puoi vincere"
+    "title": "Premi in palio"
   },
   "scratchCard": {
     "continueScratching": "Continua a grattare...",
@@ -111,16 +111,16 @@
   },
   "thankYou": {
     "congratulations": "🎉 Congratulazioni!",
-    "earnedCredits": "{count, plural, one {Hai guadagnato <b># credito di gioco</b> con il tuo ordine. Gioca ora per riscattare un premio gratuito!} other {Hai guadagnato <b># crediti di gioco</b> con il tuo ordine. Gioca ora per riscattare un premio gratuito!}}",
+    "earnedCredits": "{count, plural, one {Grazie al tuo ordine hai diritto a <b>una giocata</b>. Gioca ora e scopri il tuo premio!} other {Grazie al tuo ordine hai diritto a <b># giocate</b>. Gioca ora e scopri i tuoi premi!}}",
     "errorFallback": "Qualcosa non va!",
     "errorHeading": "Errore",
-    "playToClaim": "Gioca per riscuotere",
+    "playToClaim": "Gioca ora",
     "previewImageAlt": "Anteprima della ricompensa gamificata",
     "previewNotice": "Solo anteprima. I crediti e i premi effettivi dipendono dall'ordine del cliente e dalle impostazioni della campagna."
   },
   "treasureBox": {
     "boxAlt": "Scrigno del tesoro {index}",
     "instructions": "{count, plural, one {Fai clic sul forziere per aprirlo e vincere premi fantastici. Hai # credito di gioco.} other {Fai clic sul forziere per aprirlo e vincere premi fantastici. Hai # crediti di gioco.}}",
-    "title": "Gioco della scatola del tesoro"
+    "title": "Il gioco dei forzieri"
   }
 }
