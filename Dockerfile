@@ -1,4 +1,4 @@
-FROM node:20-alpine AS base
+FROM node:22-alpine AS base
 RUN apk add --no-cache openssl
 WORKDIR /app
 
@@ -23,13 +23,13 @@ RUN npm ci --omit=dev --legacy-peer-deps && npm cache clean --force
 # Just the Playwright version from the lockfile. The runner copies this one
 # file, so its Chromium layer is rebuilt only when Playwright itself changes,
 # not on every code or dependency change.
-FROM node:20-alpine AS playwright-version
+FROM node:22-alpine AS playwright-version
 WORKDIR /v
 COPY package-lock.json ./
 RUN node -p "require('./package-lock.json').packages['node_modules/playwright'].version" > version
 
 
-FROM node:20-bookworm-slim AS runner
+FROM node:22-bookworm-slim AS runner
 
 # Playwright's install step needs these present to run cleanly on Debian.
 RUN apt-get update && apt-get install -y --no-install-recommends \

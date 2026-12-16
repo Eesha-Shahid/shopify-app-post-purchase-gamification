@@ -7,6 +7,7 @@ const getCustomerGameData = async(shop: string, customerID: number) => {
     if (!shop) throw new HttpError("Unauthorized Access", 401);
     const data = await db.orderAndPrize.findFirst({
       where: { 
+        shop,
         customerID: customerID,
         remainingCredit: { gt: 0 },
         campaign: {

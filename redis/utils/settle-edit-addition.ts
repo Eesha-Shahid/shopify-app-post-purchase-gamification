@@ -23,6 +23,7 @@ interface SettlePendingAdditionsParams {
     creditPerAmount: number;
   };
   existingScopedLineItems: IScopedLineItemSnapshot[];
+  existingCreditBasisAmount: number | null;
   existingEditCharges: Array<{
     editID: string;
     shopifyChargeId: string;
@@ -45,6 +46,7 @@ export async function settlePendingAdditionsForEdit(
     additions,
     campaign,
     existingScopedLineItems,
+    existingCreditBasisAmount,
     existingEditCharges,
     originalCredit,
     creditUsage,
@@ -175,28 +177,61 @@ export async function settlePendingAdditionsForEdit(
     );
   }
 
-  const combinedAmount = roundToCents(
+  // Build on the gift-card-adjusted basis stored at creation (and carried
+  // forward by any prior edit), rather than re-summing raw line-item
+  // prices — that raw sum has no idea a gift card was ever applied, and
+  // would silently hand back credit for the gift card amount on every
+  // edit. Legacy orders (created before creditBasisAmount existed) have
+  // no basis to build on, so they keep the old raw-sum behavior.
+  const legacyCombinedAmount = roundToCents(
     updatedScopedLineItems.reduce((sum, i) => sum + i.amount, 0),
   );
+  const updatedCreditBasisAmount =
+    existingCreditBasisAmount != null
+      ? roundToCents(existingCreditBasisAmount + scopedShopAmount)
+      : null;
+  const combinedAmount = updatedCreditBasisAmount ?? legacyCombinedAmount;
   const newCreditTotal = Math.floor(combinedAmount / campaign.creditPerAmount);
   const creditDelta = newCreditTotal - originalCredit;
   const updatedOriginalCredit = Math.max(originalCredit + creditDelta, 0);
-  // Without this, remainingCredit would be recomputed from the gross
-  // (pre-refund) combinedAmount above — silently restoring credit for
-  // merchandise that was already refunded earlier on this order.
-  const refundAware = computeScopedRefund(
-    updatedScopedLineItems,
-    orderForRefunds?.refundedLineItems ?? [],
-    campaign.creditPerAmount,
-    creditUsage,
-  );
-  const updatedRemainingCredit = refundAware.remainingCredit;
+  // Same direct-basis-subtraction model as the refund recompute in
+  // order.server.ts, kept consistent so this doesn't silently restore
+  // credit for merchandise refunded earlier on this order. Legacy orders
+  // fall back to the old per-line-item computeScopedRefund approach.
+  let updatedRemainingCredit: number;
+  let remainingScopedAmountForLog: number;
+  if (updatedCreditBasisAmount != null) {
+    const scopedLineItemIDs = new Set(
+      updatedScopedLineItems.map((i) => i.lineItemID),
+    );
+    const refundedToDate = (orderForRefunds?.refundedLineItems ?? []).reduce(
+      (sum, r) =>
+        scopedLineItemIDs.has(r.lineItemID) ? sum + r.refundedAmount : sum,
+      0,
+    );
+    const remainingBasis = roundToCents(
+      Math.max(updatedCreditBasisAmount - refundedToDate, 0),
+    );
+    const newCredit = Math.floor(remainingBasis / campaign.creditPerAmount);
+    updatedRemainingCredit = Math.max(newCredit - creditUsage, 0);
+    remainingScopedAmountForLog = remainingBasis;
+  } else {
+    const refundAware = computeScopedRefund(
+      updatedScopedLineItems,
+      orderForRefunds?.refundedLineItems ?? [],
+      campaign.creditPerAmount,
+      creditUsage,
+    );
+    updatedRemainingCredit = refundAware.remainingCredit;
+    remainingScopedAmountForLog = refundAware.remainingScopedAmount;
+  }
 
   log(ctx, "Settled pending additions for edit", {
     shop,
     orderID,
     editID,
-    remainingScopedAmount: refundAware.remainingScopedAmount,
+    remainingScopedAmount: remainingScopedAmountForLog,
+    updatedCreditBasisAmount,
     updatedOriginalCredit,
     updatedRemainingCredit,
   });
@@ -204,6 +239,7 @@ export async function settlePendingAdditionsForEdit(
   return {
     updatedEditCharges,
     updatedScopedLineItems,
+    updatedCreditBasisAmount,
     updatedOriginalCredit,
     updatedRemainingCredit,
     updatedPendingEditAdditions: remainingPendingAdditions,

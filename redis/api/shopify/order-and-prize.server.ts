@@ -82,11 +82,13 @@ const getGiftCardRedeemedAmount = async (
 
   return transactions
     .filter(
-      (t: { gateway: string; status: string }) =>
-        t.gateway === "gift_card" && t.status === "SUCCESS",
+      (t: { gateway: string; status: string; kind: string }) =>
+        t.gateway === "gift_card" &&
+        t.status === "SUCCESS" &&
+        (t.kind === "CAPTURE" || t.kind === "SALE"),
     )
     .reduce(
-      (sum: number, t: { amountSet?: { shopMoney?: { amount?: string } } }) =>
+      (sum: number, t: { amountSet?: { shopMoney?: { amount: string } } }) =>
         sum + Number(t.amountSet?.shopMoney?.amount ?? 0),
       0,
     );
