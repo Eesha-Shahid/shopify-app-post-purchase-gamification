@@ -25,6 +25,7 @@ export type IPrize =
   | IOtherPrize
 export interface IWidgetSettings {
   creditPerAmount: number,
+  currency?: string | null; // the store's currency, which creditPerAmount is in
   scopeType?: "ALL" | "SPECIFIC";
   scopedResources?: { title: string; variantTitles?: string[] }[] | null;
   iconDisplay: boolean;

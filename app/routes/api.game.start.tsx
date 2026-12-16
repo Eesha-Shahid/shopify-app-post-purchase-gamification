@@ -13,6 +13,7 @@ import {
 import { HttpError } from "app/utils/error";
 import type { LoaderFunctionArgs } from "react-router";
 import { error, log } from "app/utils/logger";
+import { getShopCurrency } from "app/utils/shop-currency.server";
 import { cors } from "remix-utils/cors";
 import { ICouponPrize, IPrize } from "app/definitions/types";
 
@@ -74,6 +75,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const orderAndPrize = orderAndPrizeResult.data;
 
     // Fetch Widget Details
+    const currencyPromise = getShopCurrency(shop);
     const [widgetResponse] = await resolveAll([getWidgetSettings(shop)]);
     if (widgetResponse.error) throw new Error(widgetResponse.error);
 
@@ -112,6 +114,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
           widgetSettings: {
             ...widgetResponse.data,
             creditPerAmount: orderAndPrize.creditPerAmount,
+            currency: await currencyPromise,
             scopedResources: orderAndPrize.scopedResources ?? null,
             scopeType: orderAndPrize.scopeType,
             iconDisplay:

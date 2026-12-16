@@ -89,6 +89,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         },
         widgetSettings: {
           creditPerAmount: widgetSettings.creditPerAmount,
+          currency: widgetSettings.currency ?? null,
           scopedResources: widgetSettings.scopedResources ?? null,
           scopeType: widgetSettings.scopeType ?? "ALL",
           iconDisplay: widgetSettings ? widgetSettings.iconDisplay : "enabled",
