@@ -159,9 +159,6 @@ const createOrderAndPrize = async (
         ? (orderAndPrizeResult.data.scopedLineItems as Array<{
             amount: number;
           }>)
-        ? (orderAndPrizeResult.data.scopedLineItems as Array<{
-            amount: number;
-          }>)
         : [];
       const existingScopedSpentAmount = existingScopedLineItems.reduce(
         (sum, item) => sum + item.amount,
