@@ -89,6 +89,9 @@ export type OrderJobData = {
   customerID: string;
   spentAmount: string;
   gameToken: string;
+  // False for orders made outside Shopify's checkout. Missing on jobs queued
+  // before this field existed.
+  hasCheckoutToken?: boolean;
   contactEmail?: string;
   billingName?: string;
   lineItems: IOrderLineItem[];

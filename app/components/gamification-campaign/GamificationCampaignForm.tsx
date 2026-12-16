@@ -238,9 +238,9 @@ const GamificationCampaignForm = ({
           availableFonts={availableFonts}
         />
       )}
-      <SectionLayout title="Shopify POS Orders">
+      <SectionLayout title="POS Orders">
         <s-checkbox
-          label="Exclude Shopify POS orders from this campaign. Orders placed through Shopify POS will not count towards game credits or qualify for this campaign."
+          label="Exclude POS orders and any other orders made outside Shopify's checkout, such as marketplace and wholesale orders. These orders will not earn game credits or be charged a usage fee."
           checked={data.excludePosOrders}
           onInput={(e) => {
             const checked = e.currentTarget.checked;
