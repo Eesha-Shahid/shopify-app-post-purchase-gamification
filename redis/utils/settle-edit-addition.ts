@@ -177,6 +177,12 @@ export async function settlePendingAdditionsForEdit(
     );
   }
 
+  // Build on the gift-card-adjusted basis stored at creation (and carried
+  // forward by any prior edit), rather than re-summing raw line-item
+  // prices — that raw sum has no idea a gift card was ever applied, and
+  // would silently hand back credit for the gift card amount on every
+  // edit. Legacy orders (created before creditBasisAmount existed) have
+  // no basis to build on, so they keep the old raw-sum behavior.
   const legacyCombinedAmount = roundToCents(
     updatedScopedLineItems.reduce((sum, i) => sum + i.amount, 0),
   );
