@@ -21,28 +21,49 @@ function createApi(language, messages) {
     html: function (key, params, tags) {
       return formatHtml(message(key), params || {}, language, tags || {});
     },
-    // Amount in the store's own currency (Liquid's shop.currency), e.g. "$12.50" or "12,50 €".
-    // Shoppers browsing in another currency get the fuller symbol ("A$12.50"), so it isn't
-    // mistaken for theirs.
-    money: function (amount, storeCurrency) {
+    // Formats an amount in the given currency, e.g. "$12.50" or "12,50 €". A currency other than
+    // the shopper's gets the fuller symbol ("A$12.50"), so it isn't mistaken for theirs.
+    money: function (amount, currency) {
       var value = Number(amount);
       var active = window.Shopify && window.Shopify.currency && window.Shopify.currency.active;
       var options = {
         style: "currency",
-        currency: storeCurrency,
-        currencyDisplay: active && active !== storeCurrency ? "symbol" : "narrowSymbol",
+        currency: currency,
+        currencyDisplay: active && active !== currency ? "symbol" : "narrowSymbol",
       };
       if (Number.isInteger(value)) options.minimumFractionDigits = 0;
       try {
         return new Intl.NumberFormat(language, options).format(value);
       } catch (e) {
-        return value.toFixed(2) + " " + storeCurrency;
+        return value.toFixed(2) + " " + currency;
       }
     },
     // Cart amounts are in the shopper's currency, but credits are earned on the store's.
     toStoreCurrency: function (amount) {
       var rate = Number(window.Shopify && window.Shopify.currency && window.Shopify.currency.rate);
       return rate > 0 && rate !== 1 ? Math.round((amount / rate) * 100) / 100 : amount;
+    },
+    // A store-currency amount shown in the shopper's currency, to match the rest of their cart.
+    // Rounded up, so spending exactly this much is enough; large amounts drop the decimals.
+    shopperMoney: function (amount, storeCurrency) {
+      var shopify = (window.Shopify && window.Shopify.currency) || {};
+      var rate = Number(shopify.rate);
+      if (!shopify.active || shopify.active === storeCurrency || !(rate > 0)) {
+        return this.money(amount, storeCurrency);
+      }
+      var converted = amount * rate;
+      var digits = 2;
+      try {
+        digits = new Intl.NumberFormat(language, {
+          style: "currency",
+          currency: shopify.active,
+        }).resolvedOptions().maximumFractionDigits;
+      } catch (e) {
+        // unknown currency: money() shows its code instead
+      }
+      var scale = converted >= 1000 ? 1 : Math.pow(10, digits);
+      // The tiny subtraction stops floating-point noise from rounding 30 up to 30.01.
+      return this.money(Math.ceil(converted * scale - 1e-6) / scale, shopify.active);
     },
   };
 }

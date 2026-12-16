@@ -205,7 +205,7 @@
 
       return i18n.html(
         isScoped ? 'cartProgress.progressScoped' : 'cartProgress.progress',
-        { count: creditsEarned, amount: i18n.money(amountToNext, {{ shop.currency | json }}), scope: scopeLabel },
+        { count: creditsEarned, amount: i18n.shopperMoney(amountToNext, {{ shop.currency | json }}), scope: scopeLabel },
         MESSAGE_TAGS,
       );
     }
