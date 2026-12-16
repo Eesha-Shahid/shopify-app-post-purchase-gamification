@@ -19,7 +19,7 @@
     "progress": "{count, plural, one {You will earn <b>{count}</b> game credit. Add <b>{amount}</b> more to get an additional credit, for more chances to <link>win amazing prizes</link>.} other {You will earn <b>{count}</b> game credits. Add <b>{amount}</b> more to get an additional credit, for more chances to <link>win amazing prizes</link>.}}",
     "progressScoped": "{count, plural, one {You will earn <b>{count}</b> game credit. Add <b>{amount}</b> more from <b>{scope}</b> to get an additional credit, for more chances to <link>win amazing prizes</link>.} other {You will earn <b>{count}</b> game credits. Add <b>{amount}</b> more from <b>{scope}</b> to get an additional credit, for more chances to <link>win amazing prizes</link>.}}",
     "scopeFallback": "the products included in this promotion",
-    "scopeMore": "{first}, {second} and {count, plural, one {# more} other {# more}}",
+    "scopeMore": "{count, plural, other {{first}, {second} and # more} }",
     "scopeTwo": "{first} and {second}"
   },
   "checkoutProgress": {

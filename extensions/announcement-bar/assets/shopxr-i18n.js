@@ -272,7 +272,7 @@ var FALLBACK_MESSAGES = {
   "cartProgress.progress": "{count, plural, one {You will earn <b>{count}</b> game credit. Add <b>{amount}</b> more to get an additional credit, for more chances to <link>win amazing prizes</link>.} other {You will earn <b>{count}</b> game credits. Add <b>{amount}</b> more to get an additional credit, for more chances to <link>win amazing prizes</link>.}}",
   "cartProgress.progressScoped": "{count, plural, one {You will earn <b>{count}</b> game credit. Add <b>{amount}</b> more from <b>{scope}</b> to get an additional credit, for more chances to <link>win amazing prizes</link>.} other {You will earn <b>{count}</b> game credits. Add <b>{amount}</b> more from <b>{scope}</b> to get an additional credit, for more chances to <link>win amazing prizes</link>.}}",
   "cartProgress.scopeFallback": "the products included in this promotion",
-  "cartProgress.scopeMore": "{first}, {second} and {count, plural, one {# more} other {# more}}",
+  "cartProgress.scopeMore": "{count, plural, other {{first}, {second} and # more} }",
   "cartProgress.scopeTwo": "{first} and {second}",
   "common.previewPrefix": "(Preview)",
   "gameBar.message": "{count, plural, one {You have <b>{count}</b> game credit remaining. Click to play and claim your prizes now! 🎮} other {You have <b>{count}</b> game credits remaining. Click to play and claim your prizes now! 🎮}}",
