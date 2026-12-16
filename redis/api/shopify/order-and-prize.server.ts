@@ -82,15 +82,25 @@ const getGiftCardRedeemedAmount = async (
 
   return transactions
     .filter(
-      (t: { gateway: string; status: string }) =>
-        t.gateway === "gift_card" && t.status === "SUCCESS",
+      (t: { gateway: string; status: string; kind: string }) =>
+        t.gateway === "gift_card" &&
+        t.status === "SUCCESS" &&
+        (t.kind === "CAPTURE" || t.kind === "SALE"),
     )
     .reduce(
-      (sum: number, t: { amountSet?: { shopMoney?: { amount?: string } } }) =>
+      (sum: number, t: { amountSet?: { shopMoney?: { amount: string } } }) =>
         sum + Number(t.amountSet?.shopMoney?.amount ?? 0),
       0,
     );
 };
+
+const POS_ORDER_EXCLUDED =
+  "Order Excluded: Shopify POS orders are excluded from this campaign";
+
+// Why createOrderAndPrize succeeded without creating anything, as a skip
+// reason for the job metrics.
+export const noOrderAndPrizeReason = (message?: string) =>
+  message === POS_ORDER_EXCLUDED ? "pos_order_excluded" : "no_active_campaign";
 
 const POS_ORDER_EXCLUDED =
   "Order Excluded: Shopify POS orders are excluded from this campaign";
@@ -154,6 +164,9 @@ const createOrderAndPrize = async (
       const existingScopedLineItems = Array.isArray(
         orderAndPrizeResult.data.scopedLineItems,
       )
+        ? (orderAndPrizeResult.data.scopedLineItems as Array<{
+            amount: number;
+          }>)
         ? (orderAndPrizeResult.data.scopedLineItems as Array<{
             amount: number;
           }>)
