@@ -95,7 +95,7 @@ const getGiftCardRedeemedAmount = async (
 };
 
 const POS_ORDER_EXCLUDED =
-  "Order Excluded: POS orders and orders made outside Shopify's checkout are excluded from this campaign";
+  "Order Excluded: Shopify POS orders are excluded from this campaign";
 
 // Why createOrderAndPrize succeeded without creating anything, as a skip
 // reason for the job metrics.
