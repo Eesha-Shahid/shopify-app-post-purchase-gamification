@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
 import { prepareFailedResponse } from "app/utils";
@@ -60,7 +61,11 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         spentAmount: payload.subtotal_price,
         lineItems,
         refundedLineItems: [],
-        gameToken: payload.checkout_token,
+        // Orders made outside Shopify's checkout (third-party POS, marketplaces)
+        // have no checkout token. Made here, not in the worker, so every
+        // retry of the job uses the same one.
+        gameToken: payload.checkout_token || randomUUID(),
+        hasCheckoutToken: !!payload.checkout_token,
         contactEmail: payload.contact_email,
         billingName: payload.billing_address?.name,
         subtotalPriceSet: payload.subtotal_price_set,

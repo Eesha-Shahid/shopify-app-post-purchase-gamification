@@ -169,6 +169,7 @@ export const GET_ORDER_DETAILS_FOR_CREDIT_FALLBACK = `#graphql
     order(id: $id) {
       name
       sourceName
+      checkoutToken
       customer {
         id
         displayName
