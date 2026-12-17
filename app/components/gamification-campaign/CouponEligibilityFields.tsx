@@ -11,6 +11,8 @@ import { ICouponAutoGenerateConfig } from "app/definitions/types";
 import { useFieldSetter } from "app/hooks/useFieldSetter";
 import { IRootData } from "app/routes/app";
 import { NESTED_LABEL_STYLE } from "./couponFormStyles";
+import { fromUTCToZoned, toUTCDateTime } from "app/utils/date";
+import { createDefaultCouponAutoGenerateConfig } from "app/constants";
 
 interface Props {
   value: ICouponAutoGenerateConfig;
@@ -20,9 +22,20 @@ interface Props {
 
 const CouponEligibilityFields = ({ value, onChange, hasSubscriptions }: Props) => {
   const set = useFieldSetter(value, onChange);
+  const defaults = createDefaultCouponAutoGenerateConfig();
   const { ianaTimezone } = useRouteLoaderData("routes/app") as IRootData;
   const zone = DateTime.now().setZone(ianaTimezone);
   const formattedAbbr = `GMT${zone.toFormat("ZZ")} ${ianaTimezone.split("/").pop()?.replace("_", " ") ?? ""}`;
+
+  const DEFAULT_END_TIME = "11:59 PM";
+  const endZoned = fromUTCToZoned(value.endsAt, ianaTimezone);
+  const endDate = endZoned?.date ?? "";
+  const endTime = endZoned?.time ?? DEFAULT_END_TIME;
+
+  const setEnd = (date: string, time: string) => {
+    if (!date) return; // ignore a cleared date so we never hold a half-filled value
+    set("endsAt", toUTCDateTime(date, time, ianaTimezone));
+  };
 
   return (
     <>
@@ -31,7 +44,14 @@ const CouponEligibilityFields = ({ value, onChange, hasSubscriptions }: Props) =
           label="Purchase Type"
           name="purchaseType"
           value={value.purchaseType}
-          onChange={(v) => set("purchaseType", v)}
+          onChange={(v) =>
+            onChange({
+              ...value,
+              purchaseType: v,
+              recurringPayments: defaults.recurringPayments,
+              recurringCycleLimit: defaults.recurringCycleLimit,
+            })
+          }
           options={[
             { value: "ONE_TIME", label: "One-time purchase" },
             { value: "SUBSCRIPTION", label: "Subscription" },
@@ -46,7 +66,13 @@ const CouponEligibilityFields = ({ value, onChange, hasSubscriptions }: Props) =
             label="Recurring Payments For Subscriptions"
             name="recurringPayments"
             value={value.recurringPayments}
-            onChange={(v) => set("recurringPayments", v)}
+            onChange={(v) =>
+              onChange({
+                ...value,
+                recurringPayments: v,
+                recurringCycleLimit: defaults.recurringCycleLimit,
+              })
+            }
             options={[
               { value: "FIRST_PAYMENT_ONLY", label: "Apply to first payment only" },
               { value: "ALL_PAYMENTS", label: "Apply to all payments" },
@@ -171,7 +197,15 @@ const CouponEligibilityFields = ({ value, onChange, hasSubscriptions }: Props) =
             onChange({
               ...value,
               setEndDate: checked,
-              endsAt: checked ? value.endsAt : null,
+              // default to tomorrow 11:59 PM (shop time) so date and time always exist together
+              endsAt: checked
+                ? (value.endsAt ??
+                  toUTCDateTime(
+                    zone.plus({ days: 1 }).toFormat("yyyy-MM-dd"),
+                    DEFAULT_END_TIME,
+                    ianaTimezone,
+                  ))
+                : null,
             });
           }}
         />
@@ -181,16 +215,16 @@ const CouponEligibilityFields = ({ value, onChange, hasSubscriptions }: Props) =
               <PopoverDateField
                 id="coupon-end-date"
                 label="End Date"
-                value={value.endsAt ?? ""}
-                onChange={(v) => set("endsAt", v)}
+                value={endDate}
+                onChange={(d) => setEnd(d, endTime)}
               />
             </div>
             <div className="flex-1">
               <CustomTimepicker
                 id="coupon-end-time"
                 label={`End Time (${formattedAbbr})`}
-                value={value.endsAt ?? ""}
-                onChange={(v) => set("endsAt", v)}
+                value={endTime}
+                onChange={(t) => setEnd(endDate, t)}
               />
             </div>
           </s-stack>
