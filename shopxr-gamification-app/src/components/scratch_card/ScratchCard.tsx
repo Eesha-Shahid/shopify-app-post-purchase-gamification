@@ -1,8 +1,10 @@
+import { useTranslate } from "@tolgee/react";
 import React from "react";
 import ScratchOverlay from "./ScratchOverlay";
 import { useScratchGame } from "./ScratchGameContext";
 
 const ScratchCard: React.FC = () => {
+  const { t } = useTranslate();
   const { currentPrize, gameState, scratchPercentage, setScratchPercentage } =
     useScratchGame();
 
@@ -30,7 +32,7 @@ const ScratchCard: React.FC = () => {
             <div className="text-5xl sm:text-6xl">{currentPrize?.icon}</div>
           )
         ) : (
-          <div className="text-lg">Continue Scratching...</div>
+          <div className="text-lg">{t("scratchCard.continueScratching")}</div>
         )}
       </div>
 
@@ -47,7 +49,7 @@ const ScratchCard: React.FC = () => {
             />
           </div>
           <p className="text-sm text-gray-100 text-center mt-1 font-medium">
-            {Math.round(scratchPercentage)}% scratched
+            {t("scratchCard.percentScratched", { percent: Math.round(scratchPercentage) })}
           </p>
         </div>
       )}

@@ -24,6 +24,7 @@ const worker = new Worker<OrderJobData>(
       lineItems,
       refundedLineItems,
       gameToken,
+      hasCheckoutToken = !!gameToken,
       contactEmail,
       billingName,
       subtotalPriceSet,
@@ -79,6 +80,7 @@ const worker = new Worker<OrderJobData>(
       gameToken,
       hmac,
       sourceName,
+      hasCheckoutToken,
       hasGiftCardPayment
     });
     const createResult = await createResponse.json();

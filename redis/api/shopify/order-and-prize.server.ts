@@ -117,7 +117,7 @@ const createOrderAndPrize = async (
     | "gameLink"
     | "currencyCode"
     | "refunds"
-  >,
+  > & { hasCheckoutToken: boolean },
 ): Promise<Response> => {
   const ctx = "order-and-prize.server.ts (createOrderAndPrize)";
   try {
@@ -136,12 +136,20 @@ const createOrderAndPrize = async (
     }
     const fullCampaign = fullCampaignResponse.data as IGamificationCampaign;
 
-    if (fullCampaign.excludePosOrders && order.sourceName === "pos") {
+    // Shopify POS orders do have a checkout token, so they're matched by name.
+    // Other POS apps choose their own source name, so those are recognised by
+    // the missing token, which also covers marketplace and wholesale orders.
+    if (
+      fullCampaign.excludePosOrders &&
+      (order.sourceName === "pos" || !order.hasCheckoutToken)
+    ) {
       log(
         ctx,
         "Skipping OrderAndPrize creation: POS order excluded by campaign setting",
         {
           orderID: order.id,
+          sourceName: order.sourceName,
+          hasCheckoutToken: order.hasCheckoutToken,
         },
       );
       return prepareSuccessResponse(null, POS_ORDER_EXCLUDED);
@@ -341,10 +349,8 @@ const createOrderAndPrizeFallback = async (params: {
     toIOrderLineItem(item, calculateNetAmount(item)),
   );
 
-  // No real checkout_token available in this context (order-edit webhooks
-  // don't carry it, and it isn't exposed via Admin GraphQL) — generating a
-  // fresh token instead. gameToken only needs to be unique and signable,
-  // it doesn't need to be Shopify's own checkout token.
+  // gameToken only needs to be unique and signable, it doesn't need to be
+  // Shopify's own checkout token.
   const gameToken = randomUUID();
   const hmac = signGameToken(gameToken);
 
@@ -388,6 +394,7 @@ const createOrderAndPrizeFallback = async (params: {
     gameToken,
     hmac,
     sourceName: order.sourceName,
+    hasCheckoutToken: !!order.checkoutToken,
     hasGiftCardPayment,
   });
 

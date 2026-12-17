@@ -1,3 +1,5 @@
+import { useTranslate } from "@tolgee/react";
+import EarnRule from "@src/components/EarnRule";
 import React, { useEffect, useState } from "react";
 import { useScratchGame } from "./ScratchGameContext";
 import { XIcon } from "lucide-react";
@@ -9,6 +11,7 @@ import { getGameHeader } from "@src/utils";
 import { ScratchCardLoader } from "./ScratchCardLoader";
 
 const ScratchGame: React.FC = () => {
+  const { t } = useTranslate();
   const { gameState, isScratchedEnough, startNewGame, prizes } =
     useScratchGame();
 
@@ -41,7 +44,7 @@ const ScratchGame: React.FC = () => {
       <div className="bg-[#232323] text-white p-10 rounded-2xl md:rounded-4xl max-w-lg w-full flex flex-col gap-3 max-h-[70vh] overflow-y-auto">
         {/* Header */}
         <div className="flex justify-between items-center sticky mb-3">
-          <p className="text-2xl font-bold">Prizes You Can Win</p>
+          <p className="text-2xl font-bold">{t("prizesModal.title")}</p>
           <XIcon
             className="text-lg md:text-xl cursor-pointer"
             onClick={() => setShowInstructions(false)}
@@ -80,23 +83,9 @@ const ScratchGame: React.FC = () => {
           {/* Bottom text */}
           <div className="flex flex-col gap-3 text-left mt-10">
             <span className="text-lg font-bold">
-              The more you shop, the more chances you get to win!
+              {t("prizesModal.moreYouShop")}
             </span>
-            <span className="text-lg">
-              <strong>${widgetSettings?.creditPerAmount} spent</strong>
-              {widgetSettings?.scopeType === "SPECIFIC" &&
-               widgetSettings.scopedResources &&
-               widgetSettings.scopedResources.length > 0 && (
-                 <> on <strong>
-                   {widgetSettings.scopedResources.map((r) =>
-                     r.variantTitles?.length ? `${r.title} (${r.variantTitles.join(', ')})` : r.title
-                   ).join(', ')}
-                 </strong></>
-               )}
-              , you'll earn <strong>1 Game Credit</strong>. Use your Game Credits to
-              unlock exciting games and stand a chance to win exclusive prizes
-              with every play.
-            </span>
+            <EarnRule widgetSettings={widgetSettings} className="text-lg" />
           </div>
 
         </div>
@@ -130,7 +119,7 @@ const ScratchGame: React.FC = () => {
       {/* Header */}
       <div className="w-full text-center mb-8 px-5 pt-8 rounded-lg">
         <h1 className="text-4xl! font-bold! text-gray-100 mb-2! flex items-center justify-center gap-3">
-          Scratch & Win
+          {t("scratchCard.title")}
         </h1>
         <p className="text-gray-100 text-lg! font-medium! shadow-2xl">
           {getGameHeader(
@@ -192,7 +181,7 @@ const ScratchGame: React.FC = () => {
                         text-transparent
                       "
                   >
-                    Scratch & Win!
+                    {t("scratchCard.title")}
                   </span>
 
                   <ScratchCard />
@@ -240,14 +229,14 @@ const ScratchGame: React.FC = () => {
                     >
                       <img
                         src="/game_assets/scratch/gift_box2.webp"
-                        alt="Gift Box"
+                        alt={t("scratchCard.giftBoxAlt")}
                         className="w-28 h-28 md:w-36 md:h-36 mx-auto mb-4 object-contain"
                       />
                       <h2 className="text-2xl! font-bold! text-white mb-4!">
-                        Ready to Play?
+                        {t("scratchCard.readyToPlay")}
                       </h2>
                       <p className="text-gray-100 mb-6!">
-                        Click the button below to get your scratch card!
+                        {t("scratchCard.readyToPlayBody")}
                       </p>
                       <button
                         onClick={startNewGame}
@@ -266,10 +255,10 @@ const ScratchGame: React.FC = () => {
                         {gameSession.status === "loading" ? (
                           <span className="flex items-center justify-center gap-2">
                             <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
-                            Starting...
+                            {t("common.starting")}
                           </span>
                         ) : (
-                          <>Get Scratch Card</>
+                          <>{t("scratchCard.getScratchCard")}</>
                         )}
                       </button>
                     </div>
@@ -283,10 +272,10 @@ const ScratchGame: React.FC = () => {
       {/* Footer */}
       <footer className="absolute bottom-3 w-full py-4 flex justify-center">
         <div className="flex items-center justify-center">
-          <span className="text-white text-sm font-normal">Powered by</span>
+          <span className="text-white text-sm font-normal">{t("common.poweredBy")}</span>
           <img
             src="/logos/shopxr white logo - ecommerce post checkout purchase gamification software solution for shopify wordpress woocommerce.png"
-            alt="ShopXR Logo"
+            alt={t("common.shopxrLogoAlt")}
             className="h-[20px] object-contain"
           />
         </div>

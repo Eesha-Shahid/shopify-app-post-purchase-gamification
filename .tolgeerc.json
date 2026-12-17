@@ -1,0 +1,8 @@
+{
+  "$schema": "https://docs.tolgee.io/cli-schema.json",
+  "format": "JSON_ICU",
+  "pull": {
+    "path": "./i18n/locales",
+    "emptyDir": true
+  }
+}

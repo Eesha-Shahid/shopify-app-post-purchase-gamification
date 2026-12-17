@@ -1,7 +1,7 @@
 import { getMonthDateRange } from "app/utils/date";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import { HttpError } from "app/utils/error";
-import { getAppUsageRecords } from "./shopify/shopify.server";
+import { getAppUsageRecords, getShopDetails } from "./shopify/shopify.server";
 import prisma from "app/db.server";
 import {
   prepareFailedResponse,
@@ -115,9 +115,10 @@ const insertShopAnalytics = async (
 
     const dateRange = { startDate, endDate };
 
-    // Fetch the period's orders first and their customers' history after, not
-    // side by side: the history lookup needs the period's customers, and both
-    // page through Shopify orders on the same API rate limit.
+    // Fetch the period's orders, their customers' history and our usage charges
+    // one after another, not side by side: the history lookup needs the
+    // period's customers, and each one pages through Shopify on the same API
+    // rate limit.
     const {
       orders,
       additionalRevenue,
@@ -127,10 +128,10 @@ const insertShopAnalytics = async (
       totalGameCreditsIssued,
     } = await getPeriodMetrics(admin, shop, dateRange);
 
-    const [customerHistory, records] = await resolveAll([
+    const [customerHistory] = await resolveAll([
       getCustomerHistoryMetrics(admin, orders, dateRange.startDate),
-      getAppUsageRecords(admin, dateRange),
     ]);
+    const [records] = await resolveAll([getAppUsageRecords(admin, dateRange)]);
     const errors = [customerHistory.error, records.error].filter(Boolean);
     if (errors.length > 0) throw new Error(errors[0]);
 
@@ -141,6 +142,11 @@ const insertShopAnalytics = async (
       (total: number, record: { amount: number }) => total + record.amount,
       0,
     );
+
+    // Only a label in the internal admin, so a failed lookup doesn't fail the
+    // sync: undefined keeps the name that's already saved.
+    const [shopDetails] = await resolveAll([getShopDetails(admin)]);
+    const shopName: string | undefined = shopDetails.data?.name;
 
     const aov = averageOrderValue ?? 0;
     const rcr = returningCustomerRate ?? 0;
@@ -159,6 +165,7 @@ const insertShopAnalytics = async (
         },
       },
       update: {
+        shopName,
         aov,
         rcr,
         averageClv,
@@ -170,6 +177,7 @@ const insertShopAnalytics = async (
       },
       create: {
         shop,
+        shopName,
         year,
         month,
         aov,

@@ -1,5 +1,6 @@
 import "./App.css";
 import { useEffect } from "react";
+import { useTranslate } from "@tolgee/react";
 import { useGameStore } from "@src/stores/useGameStore";
 import { GameLoader, ScratchGame, TreasureBoxGame } from "@src/components";
 import { Box3DProvider } from "./components/3d_box/Box3DContext";
@@ -14,6 +15,7 @@ import GachaponLogic from "./components/gachapon/GachaponLogic";
 import GachaponGame from "./components/gachapon/GachaponGame";
 
 function App() {
+  const { t } = useTranslate();
   const gameData = useGameStore((s) => s.gameData);
   const gameType = useGameStore((state) => state.selectedGame);
   const fetchGameData = useGameStore((s) => s.fetchGameData);
@@ -39,7 +41,7 @@ function App() {
   if (gameData.loading) {
     return (
       <div className="absolute inset-0 flex items-center justify-center bg-gray-950">
-        <GameLoader />
+        <GameLoader label={t("common.loadingGame")} />
       </div>
     );
   }

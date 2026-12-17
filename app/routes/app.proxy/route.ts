@@ -19,6 +19,7 @@ import {
 import { BlockHandle } from "app/constants/enums";
 import { error, log } from "app/utils/logger";
 import { IPrize } from "app/definitions/types";
+import { getShopAreaMessages } from "app/utils/i18n.server";
 
 export const loader: LoaderFunction = async ({
   request,
@@ -188,19 +189,11 @@ export const loader: LoaderFunction = async ({
 
         return prepareSuccessResponse(null, "Theme Compatibility Recorded");
       }
-      case BlockHandle.CartProgress: {
-        const [activeCampaign] = await resolveAll([
-          getActiveGamificationCampaign(session.shop),
-        ]);
-        if (activeCampaign.error) throw new Error(activeCampaign.error);
-
-        if (!activeCampaign.data) {
-          return prepareSuccessResponse(null, "No Active Campaign Currently");
-        }
-
+      case BlockHandle.I18n: {
+        // Storefront widget texts in the shop's language (Settings > Language).
         return prepareSuccessResponse(
-          { creditPerAmount: activeCampaign.data.creditPerAmount },
-          "Cart Progress Data Fetched Successfully",
+          await getShopAreaMessages(session.shop, "storefront"),
+          "Translations Fetched Successfully",
         );
       }
       default:

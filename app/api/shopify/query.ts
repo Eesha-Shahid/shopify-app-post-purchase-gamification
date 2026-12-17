@@ -327,44 +327,52 @@ export const GET_WEBHOOK_SUBSCRIPTIONS = `
   }
 `;
 
+const USAGE_RECORDS_PAGE = `
+  usageRecords(first: 250, after: $usageRecordsAfter, reverse: true) {
+    nodes {
+      createdAt
+      price {
+        amount
+      }
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+`;
+
+// Every subscription, each with its newest usage records.
 export const GET_APP_USAGE_RECORDS = `
   query AppUsageRecordsForShop(
-    $subscriptionsFirst: Int!
     $subscriptionsAfter: String
-    $usageRecordsFirst: Int!
+    $usageRecordsAfter: String
   ) {
     currentAppInstallation {
-      allSubscriptions(first: $subscriptionsFirst, after: $subscriptionsAfter) {
-        edges {
-          node {
-            id
-            status
-            test
-            lineItems {
-              id
-              usageRecords(first: $usageRecordsFirst) {
-                edges {
-                  node {
-                    id
-                    description
-                    createdAt
-                    price {
-                      amount
-                      currencyCode
-                    }
-                  }
-                }
-                pageInfo {
-                  hasNextPage
-                  endCursor
-                }
-              }
-            }
+      allSubscriptions(first: 250, after: $subscriptionsAfter) {
+        nodes {
+          id
+          test
+          lineItems {
+            ${USAGE_RECORDS_PAGE}
           }
         }
         pageInfo {
           hasNextPage
           endCursor
+        }
+      }
+    }
+  }
+`;
+
+// The next (older) page of one subscription's usage records.
+export const GET_SUBSCRIPTION_USAGE_RECORDS = `
+  query SubscriptionUsageRecords($id: ID!, $usageRecordsAfter: String) {
+    node(id: $id) {
+      ... on AppSubscription {
+        lineItems {
+          ${USAGE_RECORDS_PAGE}
         }
       }
     }

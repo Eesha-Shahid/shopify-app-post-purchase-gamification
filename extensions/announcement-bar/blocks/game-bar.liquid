@@ -28,17 +28,20 @@
   rel="noopener noreferrer"
 ></a>
 
+<script src="{{ 'shopxr-i18n.js' | asset_url }}"></script>
 <script type="application/javascript">
-  function renderGameBar(credits, link, isPreviewLabel) {
+  function renderGameBar(i18n, credits, link, isPreviewLabel) {
     const bar = document.getElementById("gamification-game-bar");
     bar.href = link ?? "#";
     bar.style.display = "block";
     bar.className = "gamification-game-bar";
     document.body.style.paddingBottom = "50px";
-    bar.innerHTML = `
-      ${isPreviewLabel ? "(Preview) " : ""}You have <strong>${credits}</strong> game credit${credits !== 1 ? "s" : ""} remaining.
-      Click to play and claim your prizes now! 🎮
-    `;
+    const message = i18n.html("gameBar.message", { count: credits }, {
+      b: (inner) => `<strong>${inner}</strong>`,
+    });
+    bar.innerHTML = isPreviewLabel
+      ? `${i18n.html("common.previewPrefix")} ${message}`
+      : message;
   }
 
   document.addEventListener("DOMContentLoaded", async () => {
@@ -46,9 +49,10 @@
       let customerID = {{ customer.id | default: "null" | json }};
       // {% comment %} customerID = 8834506817712; // testing override {% endcomment %}
       const isPreview = window.Shopify && window.Shopify.designMode;
+      const i18n = await window.ShopxrI18n.load();
 
       if (!customerID) {
-        if (isPreview) renderGameBar(3, null, true);
+        if (isPreview) renderGameBar(i18n, 3, null, true);
         return;
       }
 
@@ -56,9 +60,9 @@
       const result = await response.json();
 
       if (result?.data && result.data.credits > 0 && result.data.enabled) {
-        renderGameBar(result.data.credits, result.data.link, false);
+        renderGameBar(i18n, result.data.credits, result.data.link, false);
       } else if (isPreview) {
-        renderGameBar(3, null, true);
+        renderGameBar(i18n, 3, null, true);
       }
     } catch (err) {
       console.error("Game bar fetch failed", err);
