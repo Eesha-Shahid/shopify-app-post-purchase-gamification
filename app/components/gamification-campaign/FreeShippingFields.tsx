@@ -1,8 +1,8 @@
-import { Typography, CustomTextfield, RadioRevealGroup } from "app/components";
+import { CustomTextfield, RadioRevealGroup } from "app/components";
 import { ICouponAutoGenerateConfig } from "app/definitions/types";
 import { useFieldSetter } from "app/hooks/useFieldSetter";
-import { useShopCountries } from "app/hooks/useShopCountries";
 import { NESTED_LABEL_STYLE } from "./couponFormStyles";
+import CountryPicker from "./CountryPicker";
 
 interface Props {
   value: ICouponAutoGenerateConfig;
@@ -11,17 +11,6 @@ interface Props {
 
 const FreeShippingFields = ({ value, onChange }: Props) => {
   const set = useFieldSetter(value, onChange);
-  const countryOptions = useShopCountries();
-
-  const toggleCountry = (code: string, name: string) => {
-    const exists = value.countries.some((c) => c.code === code);
-    set(
-      "countries",
-      exists
-        ? value.countries.filter((c) => c.code !== code)
-        : [...value.countries, { code, name }],
-    );
-  };
 
   return (
     <>
@@ -37,24 +26,10 @@ const FreeShippingFields = ({ value, onChange }: Props) => {
         ]}
         reveal={{
           SELECTED: (
-            <s-box padding="base" borderRadius="large" borderWidth="base">
-              <Typography
-                type="heading"
-                text="Shipping countries and regions"
-                size="sm"
-                style={NESTED_LABEL_STYLE}
-              />
-              <s-stack rowGap="small-200">
-                {countryOptions.map((country) => (
-                  <s-checkbox
-                    key={country.code}
-                    label={country.name}
-                    checked={value.countries.some((c) => c.code === country.code)}
-                    onInput={() => toggleCountry(country.code, country.name)}
-                  />
-                ))}
-              </s-stack>
-            </s-box>
+            <CountryPicker
+              countries={value.countries}
+              onChange={(next) => set("countries", next)}
+            />
           ),
         }}
       />
