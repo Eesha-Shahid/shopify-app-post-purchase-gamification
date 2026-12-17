@@ -3,7 +3,7 @@ import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import { graphqlWithThrottleRetry } from "app/utils/shopify-throttle.server";
 import {
   GET_GRANTED_SCOPES,
-  SHOPIFYQL_QUERY,
+  GET_STORE_REPORTS,
 } from "./shopify/query";
 
 const REPORTS_SCOPE = "read_reports";
@@ -16,7 +16,15 @@ export type StoreConversion =
       // Null when the store had no visits.
       conversionRate: number | null;
       sessions: number;
-      points: { bucket: string; sessions: number; conversionRate: number | null }[];
+      // In `currency`, the store's own. Null when there were no orders.
+      averageOrderValue: number | null;
+      currency: string;
+      points: {
+        bucket: string;
+        sessions: number;
+        conversionRate: number | null;
+        averageOrderValue: number | null;
+      }[];
     }
   // The merchant hasn't granted read_reports yet.
   | { status: "needs_permission" }
@@ -32,12 +40,28 @@ type ConversionParams = {
   timezone: string;
 };
 
-type ShopifyqlResponse = {
-  shopifyqlQuery: {
-    tableData: { rows: Record<string, string | number | null>[] } | null;
-    parseErrors: string[];
-  } | null;
+type ReportRow = Record<string, string | number | null>;
+type Report = {
+  tableData: { rows: ReportRow[] } | null;
+  parseErrors: string[];
+} | null;
+type ReportsResponse = {
+  shop: { currencyCode: string };
+  sessions: Report;
+  sales: Report;
 };
+
+const rowsOf = (report: Report) => {
+  if (!report?.tableData) {
+    throw new Error(
+      `ShopifyQL query failed: ${report?.parseErrors?.join("; ") || "no data returned"}`,
+    );
+  }
+  return report.tableData.rows;
+};
+
+const money = (value: ReportRow[string] | undefined) =>
+  value == null ? null : Number(value);
 
 const rate = (completed: number, sessions: number) =>
   sessions > 0 ? (completed / sessions) * 100 : null;
@@ -87,30 +111,39 @@ const toBucket = (value: string, timeZone: string) =>
         .replace(" ", "T")
     : `${value}T00`;
 
-// The share of store visits that ended in a completed checkout, from Shopify's
-// own reports. Bots are left out, so it can differ slightly from a Shopify
-// report that includes them.
+// From Shopify's own reports: the share of store visits that ended in a
+// completed checkout, and the average order value across all sales channels.
+// Bots are left out of the visits, so the conversion rate can differ slightly
+// from a Shopify report that includes them.
 export const getStoreConversion = async (
   admin: AdminApiContext,
   params: ConversionParams,
 ): Promise<StoreConversion> => {
   assertSafe(params);
   const { since, until, granularity, timezone } = params;
+  const period = `SINCE ${since} UNTIL ${until} ORDER BY ${granularity} ASC`;
 
-  let response: ShopifyqlResponse;
+  let response: ReportsResponse;
   try {
-    ({ data: response } = await graphqlWithThrottleRetry<ShopifyqlResponse>(
+    ({ data: response } = await graphqlWithThrottleRetry<ReportsResponse>(
       admin,
-      SHOPIFYQL_QUERY,
+      GET_STORE_REPORTS,
       {
-        query: [
+        sessions: [
           "FROM sessions",
           "SHOW sessions, sessions_that_completed_checkout",
           "WHERE human_or_bot_session = 'human'",
           `TIMESERIES ${granularity}`,
           `WITH TIMEZONE '${timezone}'`,
-          `SINCE ${since} UNTIL ${until}`,
-          `ORDER BY ${granularity} ASC`,
+          period,
+        ].join(" "),
+        // An average can't be added up from the days, so ask for the total too.
+        sales: [
+          "FROM sales",
+          "SHOW average_order_value",
+          `TIMESERIES ${granularity}`,
+          `WITH TOTALS, TIMEZONE '${timezone}'`,
+          period,
         ].join(" "),
       },
     ));
@@ -126,24 +159,27 @@ export const getStoreConversion = async (
     return { status: granted ? "needs_approval" : "needs_permission" };
   }
 
-  const { tableData, parseErrors = [] } = response.shopifyqlQuery ?? {};
-  if (!tableData) {
-    throw new Error(
-      `ShopifyQL query failed: ${parseErrors.join("; ") || "no data returned"}`,
-    );
-  }
+  const sales = rowsOf(response.sales);
+  const orderValues = new Map(
+    sales.map((row) => [
+      toBucket(String(row[granularity]), timezone),
+      money(row.average_order_value),
+    ]),
+  );
 
   let sessions = 0;
   let completed = 0;
-  const points = tableData.rows.map((row) => {
+  const points = rowsOf(response.sessions).map((row) => {
     const rowSessions = Number(row.sessions ?? 0);
     const rowCompleted = Number(row.sessions_that_completed_checkout ?? 0);
     sessions += rowSessions;
     completed += rowCompleted;
+    const bucket = toBucket(String(row[granularity]), timezone);
     return {
-      bucket: toBucket(String(row[granularity]), timezone),
+      bucket,
       sessions: rowSessions,
       conversionRate: rate(rowCompleted, rowSessions),
+      averageOrderValue: orderValues.get(bucket) ?? null,
     };
   });
 
@@ -151,6 +187,8 @@ export const getStoreConversion = async (
     status: "ok",
     conversionRate: rate(completed, sessions),
     sessions,
+    averageOrderValue: money(sales[0]?.average_order_value__totals),
+    currency: response.shop.currencyCode,
     points,
   };
 };
