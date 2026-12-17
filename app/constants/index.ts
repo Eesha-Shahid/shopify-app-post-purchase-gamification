@@ -1,3 +1,4 @@
+import { LANGUAGES } from "i18n/languages";
 import {
   AcceptedFileType,
   FileUploadType,
@@ -225,3 +226,23 @@ export const SUPPORTED_PREVIEW_GAME_TYPES: Record<
   1: { boxSelector: '[data-testid="treasure-box"]', containerSelector: "#treasure-box-game-root" },
   2: { boxSelector: '[data-testid="blind-box"]', containerSelector: "#blind-box-game-root" },
 };
+
+// Languages customers can see the game, checkout block, storefront widgets and emails in:
+// every language pulled from Tolgee into i18n/locales (`npm run i18n:pull`).
+export const DEFAULT_CUSTOMER_LANGUAGE = "en";
+
+const languageLabel = (code: string) => {
+  try {
+    const english = new Intl.DisplayNames(["en"], { type: "language" }).of(code) ?? code;
+    const native = new Intl.DisplayNames([code], { type: "language" }).of(code) ?? code;
+    return native.toLowerCase() === english.toLowerCase()
+      ? english
+      : `${native.charAt(0).toUpperCase()}${native.slice(1)} (${english})`;
+  } catch {
+    return code;
+  }
+};
+
+export const CUSTOMER_LANGUAGES: { value: string; label: string }[] = LANGUAGES.map(
+  (code) => ({ value: code, label: languageLabel(code) }),
+);

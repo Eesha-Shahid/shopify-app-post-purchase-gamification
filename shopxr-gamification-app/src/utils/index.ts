@@ -1,4 +1,4 @@
-import { PRIZE_LABELS, PRIZE_VALUES } from "@src/constants";
+import { t } from "@src/i18n/tolgee";
 import type { CustomFile, ICouponPrize, IPrize } from "@src/types";
 
 export const getFileUrl = (
@@ -49,29 +49,25 @@ export const capitalize = (s: string) =>
 export const getPrizeMessage = (prize: IPrize): string => {
   if (prize.message?.trim()) return prize.message;
 
-  const base = PRIZE_VALUES[PRIZE_LABELS[prize.type]].congratulatory_message;
+  const name = prize.name?.trim() ?? "";
 
-  const value =
-    prize.type === 1
-      ? (prize as ICouponPrize).discountCode
-      : prize.name;
-
-  const placeholder =
-    prize.type === 1
-      ? "(coupon code)"
-      : prize.type === 2
-      ? "product"
-      : "(special prize)";
-
-  return value?.trim() ? base.replace(placeholder, value) : base;
+  switch (prize.type) {
+    case 1:
+      return t("prize.couponMessage", {
+        code: (prize as ICouponPrize).discountCode?.trim() ?? "",
+      });
+    case 2:
+      return t("prize.productMessage", {
+        productName: name || t("prize.productFallbackName"),
+      });
+    case 3:
+      return t("prize.customMessage", { prizeName: name });
+    default:
+      return t("prize.noPrizeMessage");
+  }
 };
 
-export const getGameHeader = (credits: number): string => {
-  const creditText = `${credits} game ${credits === 1 ? "credit" : "credits"}`;
-  const actionText =
-    credits > 0
-      ? "Select to start and win your prize."
-      : "Shop to earn more game credits.";
-
-  return `You have ${creditText} left. ${actionText}`;
-};
+export const getGameHeader = (credits: number): string =>
+  credits > 0
+    ? t("header.creditsLeftCanPlay", { count: credits })
+    : t("header.creditsLeftShopMore", { count: credits });

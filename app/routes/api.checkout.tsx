@@ -11,6 +11,7 @@ import { authenticate } from "../shopify.server";
 import { HttpError } from "app/utils/error";
 import { error, log } from "app/utils/logger";
 import { getFileUrl } from "app/utils/file";
+import { getShopAreaMessages } from "app/utils/i18n.server";
 
 export const loader = async ({ request }: { request: Request }) => {
   const baseCtx = "api/checkout.tsx";
@@ -95,8 +96,13 @@ export const loader = async ({ request }: { request: Request }) => {
             previewImageUrl: orderAndPrize.campaign?.generatedPreviewImage
               ? getFileUrl(orderAndPrize.campaign.generatedPreviewImage)
               : null,
+            // Texts for the thank-you block in the shop's language (Settings > Language)
+            i18n: await getShopAreaMessages(shop, "checkout"),
           };
-    log(ctx, "Checkout Request Completed Successfully", result);
+    log(ctx, "Checkout Request Completed Successfully", {
+      ...result,
+      i18n: result?.i18n?.language,
+    });
 
     return await withCors(
       request,

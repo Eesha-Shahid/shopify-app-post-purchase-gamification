@@ -3,6 +3,10 @@ import { useAppBridge } from "@shopify/app-bridge-react";
 import { authenticate } from "app/shopify.server";
 import { ButtonVariant, ScreenPosition, ToneValue } from "app/constants/enums";
 import { capitalize, resolveAll } from "app/utils";
+import {
+  CUSTOMER_LANGUAGES,
+  DEFAULT_CUSTOMER_LANGUAGE,
+} from "app/constants";
 import { getWidgetSettings, updateWidgetSettings } from "app/api";
 
 import {
@@ -41,6 +45,9 @@ export interface SettingsData {
   verticalPosVal: string;
   horizontalPosVal: string;
   widgetType: number;
+
+  // Language customers see the game in
+  language: string;
 }
 
 export const defaultSettings: SettingsData = {
@@ -51,6 +58,7 @@ export const defaultSettings: SettingsData = {
   verticalPosVal: "25",
   horizontalPosVal: "25",
   widgetType: 1,
+  language: DEFAULT_CUSTOMER_LANGUAGE,
 };
 
 // Loader function to fetch saved settings from metafields
@@ -87,6 +95,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       widgetType: parsedWidgetSettings
         ? parsedWidgetSettings.widgetType
         : defaultSettings.widgetType,
+      language: parsedWidgetSettings?.language ?? defaultSettings.language,
     };
 
     return {
@@ -110,6 +119,15 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   try {
     const formData = await request.formData();
     const settingsData = JSON.parse(formData.get("settings") as string);
+
+    if (
+      !CUSTOMER_LANGUAGES.some((lang) => lang.value === settingsData.language)
+    ) {
+      return {
+        success: false,
+        message: "Please choose a supported language.",
+      };
+    }
 
     const [widgetResponse] = await resolveAll([
       updateWidgetSettings(session.shop, {
@@ -387,6 +405,18 @@ export default function Settings() {
             </s-stack>
           </s-box>
         </s-grid>
+
+        {/* CUSTOMER LANGUAGE */}
+        <SectionLayout title="Language">
+          <CustomSelect
+            label="Customer language"
+            detail="The language your customers see in the games, storefront widgets, checkout block and emails. Prize names and custom prize messages are shown exactly as you entered them."
+            width="300px"
+            currentValue={currentSettings.language}
+            onChange={(value) => handleChange(value, "language")}
+            options={CUSTOMER_LANGUAGES}
+          />
+        </SectionLayout>
       </s-stack>
     </Form>
   );

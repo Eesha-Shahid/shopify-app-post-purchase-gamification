@@ -1,6 +1,7 @@
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import { getActiveGamificationCampaign, getGamificationCampaignById } from "app/api";
 import { IGamificationCampaign, IScopedResource } from "app/definitions/types";
+import { getShopLanguage, translate } from "app/utils/i18n.server";
 import { resolveAll } from "redis/utils";
 
 interface CartLineItemInput {
@@ -50,12 +51,19 @@ async function getProductCollectionMap(
   return map;
 }
 
-function buildScopeLabel(resources: Pick<IScopedResource, "title" | "variantTitles">[]): string {
+// Fills {scope} in the cart message, so it has to be in the same language.
+function buildScopeLabel(
+  resources: Pick<IScopedResource, "title" | "variantTitles">[],
+  language: string,
+): string {
+  if (resources.length === 0) return translate(language, "cartProgress.scopeFallback");
   const titles = resources.map((r) =>
     r.variantTitles?.length ? `${r.title} (${r.variantTitles.join(", ")})` : r.title,
   );
-  if (titles.length <= 2) return titles.join(" and ");
-  return `${titles.slice(0, 2).join(", ")} and ${titles.length - 2} more`;
+  const [first, second] = titles;
+  if (titles.length === 1) return first;
+  if (titles.length === 2) return translate(language, "cartProgress.scopeTwo", { first, second });
+  return translate(language, "cartProgress.scopeMore", { first, second, count: titles.length - 2 });
 }
 
 async function calculateScopedCartProgress(
@@ -96,7 +104,7 @@ async function calculateScopedCartProgress(
       scopedSubtotal: 0,
       cartTotal,
       isScoped: true,
-      scopeLabel: "the products included in this promotion",
+      scopeLabel: buildScopeLabel([], await getShopLanguage(shop)),
     };
   }
 
@@ -149,7 +157,7 @@ async function calculateScopedCartProgress(
     scopedSubtotal,
     cartTotal,
     isScoped: true,
-    scopeLabel: buildScopeLabel(scopedResources),
+    scopeLabel: buildScopeLabel(scopedResources, await getShopLanguage(shop)),
   };
 }
 

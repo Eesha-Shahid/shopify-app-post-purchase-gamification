@@ -9,6 +9,7 @@ import { getActiveGamificationCampaign } from "app/api";
 import { authenticate } from "../shopify.server";
 import { HttpError } from "app/utils/error";
 import { error, log } from "app/utils/logger";
+import { getShopAreaMessages } from "app/utils/i18n.server";
 
 export const loader = async ({ request }: { request: Request }) => {
   const ctx = "api/checkout-progress.tsx";
@@ -52,7 +53,10 @@ export const loader = async ({ request }: { request: Request }) => {
     return await withCors(
       request,
       prepareSuccessResponse(
-        { creditPerAmount: campaign.data.creditPerAmount },
+        {
+          creditPerAmount: campaign.data.creditPerAmount,
+          i18n: await getShopAreaMessages(shop, "checkout"),
+        },
         "Checkout Progress Fetched Successfully",
       ),
     );

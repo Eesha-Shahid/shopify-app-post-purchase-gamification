@@ -1,4 +1,5 @@
 import { extractHmac, extractShop, extractToken } from "@src/utils";
+import { t } from "@src/i18n/tolgee";
 
 const token = extractToken() ?? "";
 const hmac = extractHmac() ?? "";
@@ -12,17 +13,16 @@ async function fetchGameAPI(
 ) {
   if (!appURL) {
     return {
-      error:
-        "The game service is currently unavailable. Please try again later.",
-      message: "Network error",
+      error: t("errors.serviceUnavailable"),
+      message: t("errors.network"),
       status: 503,
     };
   }
 
   if (!token || !hmac || !shop) {
     return {
-      error: "Unauthorized access.",
-      message: "Missing authentication credentials.",
+      error: t("errors.unauthorized"),
+      message: t("errors.missingCredentials"),
       status: 401,
     };
   }
@@ -47,7 +47,7 @@ async function fetchGameAPI(
     return { ...data, status: res.status };
   } catch (error) {
     return {
-      message: "Network error",
+      message: t("errors.network"),
       error: error instanceof Error ? error.message : String(error),
       status: 500,
     };

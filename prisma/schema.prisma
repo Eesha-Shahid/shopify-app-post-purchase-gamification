@@ -206,6 +206,7 @@ model WidgetSettings {
   position         String
   verticalPosVal   Int
   horizontalPosVal Int
+  language         String @default("en") // language customers see the game in
 }
 
 model FeatureFlag {

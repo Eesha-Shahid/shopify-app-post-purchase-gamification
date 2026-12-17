@@ -17,6 +17,7 @@ import {
   DiscountCodePrize,
   Sender,
 } from "redis/types";
+import { DEFAULT_LANGUAGE, translate } from "app/utils/i18n.server";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -80,22 +81,25 @@ const sendSupportRequest = async ({
   }
 };
 
+// `language` is the shop's customer language (Settings > Language); English if not given.
 const sendGamificationCampaignLink = async ({
   recipient,
   sender,
   link,
+  language = DEFAULT_LANGUAGE,
 }: {
   recipient: Recipient;
   sender: Sender
   link: string;
+  language?: string;
 }) => {
   try {
     const [response] = await resolveAll([
       sendEmail({
         to: recipient.email,
         from: sender.name,
-        subject: "You’ve Earned Game Credits – Play & Win Now!",
-        html: generateGamificationLinkEmail(link, recipient.name, sender.name),
+        subject: translate(language, "campaignLink.subject"),
+        html: generateGamificationLinkEmail(link, recipient.name, sender.name, language),
       }),
     ]);
     if (response.error) throw new Error(response.error);
@@ -115,18 +119,20 @@ const sendDiscountCode = async ({
   recipient,
   sender,
   prize,
+  language = DEFAULT_LANGUAGE,
 }: {
   recipient: Recipient;
   sender: Sender;
   prize: DiscountCodePrize;
+  language?: string;
 }) => {
   try {
     const [response] = await resolveAll([
       sendEmail({
         to: recipient.email,
         from: sender.name,
-        subject: "You’ve Unlocked a Special Discount!",
-        html: generateDiscountCodeEmail(prize, recipient.name),
+        subject: translate(language, "discountCode.subject"),
+        html: generateDiscountCodeEmail(prize, recipient.name, language),
       }),
     ]);
     if (response.error) throw new Error(response.error);
@@ -140,18 +146,20 @@ const sendCustomPrizeMessage = async ({
   recipient,
   sender,
   prize,
+  language = DEFAULT_LANGUAGE,
 }: {
   recipient: Recipient;
   sender: Sender;
   prize: CustomPrize;
+  language?: string;
 }) => {
   try {
     const [response] = await resolveAll([
       sendEmail({
         to: recipient.email,
         from: sender.name,
-        subject: "You’ve Unlocked a Special Prize!",
-        html: generateCustomPrizeEmail(prize, recipient.name),
+        subject: translate(language, "customPrize.subject"),
+        html: generateCustomPrizeEmail(prize, recipient.name, language),
       }),
     ]);
     if (response.error) throw new Error(response.error);
