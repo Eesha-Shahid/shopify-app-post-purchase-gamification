@@ -8,6 +8,7 @@ import {
   GET_USAGE_RECORD_AMOUNTS,
   GET_WEBHOOK_SUBSCRIPTIONS,
   SHOP_SHOW,
+  HAS_SELLING_PLAN_GROUPS,
 } from "./query";
 import { HttpError } from "app/utils/error";
 import {
@@ -1368,6 +1369,23 @@ const upsertShopOnInstall = async (admin: AdminApiContext, shop: string) => {
   }
 };
 
+const getHasSubscriptions = async (
+  admin: AdminApiContext,
+): Promise<Response> => {
+  try {
+    const response = await admin.graphql(HAS_SELLING_PLAN_GROUPS);
+    const result = await response.json();
+    const hasSubscriptions =
+      (result.data?.sellingPlanGroups?.nodes?.length ?? 0) > 0;
+    return prepareSuccessResponse(
+      hasSubscriptions,
+      "Subscription Plans Checked Successfully",
+    );
+  } catch (error) {
+    return prepareFailedResponse(error, "Failed to Check Subscription Plans");
+  }
+};
+
 export {
   uploadToStorage,
   deleteFromStorage,
@@ -1382,4 +1400,5 @@ export {
   getCurrentThemeId,
   isDevelopmentStore,
   upsertShopOnInstall,
+  getHasSubscriptions
 };

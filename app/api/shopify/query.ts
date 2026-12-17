@@ -425,3 +425,12 @@ export const GET_USAGE_RECORD_AMOUNTS = `#graphql
       }
     }
   }`;
+
+export const HAS_SELLING_PLAN_GROUPS = `#graphql
+  query HasSellingPlanGroups {
+    sellingPlanGroups(first: 1, query: "app_id:ALL category:SUBSCRIPTION") {
+      nodes {
+        id
+      }
+    }
+  }`;

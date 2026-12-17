@@ -23,6 +23,7 @@ import {
   deleteGamificationCampaign,
   updateGamificationCampaign,
   getGamificationCampaignById,
+  getHasSubscriptions,
 } from "app/api";
 
 import {
@@ -125,12 +126,14 @@ export const loader: LoaderFunction = async ({
 
     const ianaTimezone = shop.data?.ianaTimezone ?? "UTC";
 
-    const [products, widgetSettings, campaign, shopFonts] = await resolveAll([
-      getProductsList(admin),
-      getWidgetSettings(session.shop),
-      getGamificationCampaignById(session.shop, numericId),
-      getShopFonts(admin),
-    ]);
+    const [products, widgetSettings, campaign, shopFonts, subscriptionPlans] =
+      await resolveAll([
+        getProductsList(admin),
+        getWidgetSettings(session.shop),
+        getGamificationCampaignById(session.shop, numericId),
+        getShopFonts(admin),
+        getHasSubscriptions(admin),
+      ]);
 
     if (products.error) throw new Error(products.error);
     if (widgetSettings.error) throw new Error(widgetSettings.error);
@@ -166,13 +169,20 @@ export const loader: LoaderFunction = async ({
       },
       settings: widgetSettings.data,
       availableFonts,
+      hasSubscriptions: subscriptionPlans.data ?? false,
     };
   } catch (error) {
     const failed = prepareFailedResponse(
       error,
       "Failed to Fetch Gamification Campaign Data",
     );
-    return { ...failed, campaign: null, products: [], settings: null };
+    return {
+      ...failed,
+      campaign: null,
+      products: [],
+      settings: null,
+      hasSubscriptions: false,
+    };
   }
 };
 

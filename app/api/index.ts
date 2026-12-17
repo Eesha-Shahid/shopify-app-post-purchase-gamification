@@ -36,7 +36,8 @@ import {
   getCurrentThemeId,
   isDevelopmentStore,
   getUsageRecordAmounts,
-  upsertShopOnInstall
+  upsertShopOnInstall,
+  getHasSubscriptions
 } from "./shopify/shopify.server";
 
 import {
@@ -129,6 +130,7 @@ export {
   isDevelopmentStore,
   getUsageRecordAmounts,
   upsertShopOnInstall,
+  getHasSubscriptions,
 
   // Widget
   getWidgetSettings,

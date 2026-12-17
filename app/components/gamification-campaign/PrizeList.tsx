@@ -20,7 +20,6 @@ import {
   WinningProbabilityMode,
 } from "app/constants/enums";
 import {
-  CouponMode,
   ICouponPrize,
   IFreeProductPrize,
   IPrize,
@@ -49,8 +48,10 @@ const PrizeList = ({
     ? "routes/app.create-gamification-campaign"
     : "routes/app.gamification-campaign.$id";
 
-  const { products } = useRouteLoaderData(routeId) as { products: IProduct[] };
-
+  const { products, hasSubscriptions } = useRouteLoaderData(routeId) as {
+    products: IProduct[];
+    hasSubscriptions: boolean;
+  };
   const [state, setState] = useState<{
     activeId: number | null;
     deleteId: number | null;
@@ -190,9 +191,7 @@ const PrizeList = ({
           ) : (
             <CouponAutoGenerateForm
               value={(item as ICouponPrize).couponAutoGenerate!}
-              hasSubscriptions={
-                /* TODO: wire to a real store capability check */ true
-              }
+              hasSubscriptions={hasSubscriptions}
               onChange={(config) =>
                 setPrizes((prev) =>
                   prev.map((p) =>
