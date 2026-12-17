@@ -1,0 +1,1 @@
+export const NESTED_LABEL_STYLE = { fontSize: "0.82rem" };

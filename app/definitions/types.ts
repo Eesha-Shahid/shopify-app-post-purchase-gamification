@@ -60,9 +60,50 @@ export interface IBasePrize {
   deletedAt?: Date | string | null;
 }
 
+export type CouponMode = "ENTER_CODE" | "AUTO_GENERATE";
+
+export interface ICountry {
+  code: string;
+  name: string;
+}
+
+export type IMinimumRequirement =
+  | { type: "NONE" }
+  | { type: "SUBTOTAL"; greaterThanOrEqualToSubtotal: number }
+  | { type: "QUANTITY"; greaterThanOrEqualToQuantity: number };
+
+export interface ICouponAutoGenerateConfig {
+  settingsType: "AMOUNT_OFF_PRODUCTS" | "FREE_SHIPPING";
+
+  // Amount Off Products — maps to DiscountCodeBasicInput.customerGets
+  discountValueType: "PERCENTAGE" | "FIXED_AMOUNT";
+  discountValue: number | null;
+  appliesToType: "PRODUCTS" | "COLLECTIONS";
+  appliesToResources: IScopedResource[];
+
+  // Free Shipping — maps to DiscountCodeFreeShippingInput.destination / maximumShippingPrice
+  countriesType: "ALL" | "SELECTED";
+  countries: ICountry[];
+  maximumShippingPrice: number | null;
+
+  // Shared — real DiscountCode*Input field names, confirmed against
+  // shopify.dev/docs/api/admin-graphql/*/input-objects/DiscountCodeBasicInput
+  appliesOncePerCustomer: boolean;
+  usageLimit: number | null;
+  minimumRequirement: IMinimumRequirement;
+  purchaseType: "ONE_TIME" | "SUBSCRIPTION" | "BOTH";
+  recurringCycleLimit: number | null;
+  recurringPayments: "FIRST_PAYMENT_ONLY" | "SET_NUMBER" | "ALL_PAYMENTS";
+  setEndDate: boolean;
+  startsAt: string | null;
+  endsAt: string | null;
+}
+
 export interface ICouponPrize extends IBasePrize {
   type: number;
   discountCode: string | null;
+  couponMode?: CouponMode;
+  couponAutoGenerate?: ICouponAutoGenerateConfig;
 }
 
 export interface IFreeProductPrize extends IBasePrize {

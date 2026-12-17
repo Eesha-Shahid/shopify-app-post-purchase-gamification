@@ -10,6 +10,7 @@ import {
   PRIZE_LABELS,
   WINNING_PROBABILITY_LABELS,
   WINNING_PROBABILITY_VALUES,
+  createDefaultCouponAutoGenerateConfig,
 } from "app/constants";
 import {
   AcceptedFileType,
@@ -19,6 +20,7 @@ import {
   WinningProbabilityMode,
 } from "app/constants/enums";
 import {
+  CouponMode,
   ICouponPrize,
   IFreeProductPrize,
   IPrize,
@@ -31,13 +33,14 @@ import {
   CustomDropzone,
   CustomTextfield,
   CustomInlineError,
+  CouponAutoGenerateForm,
 } from "app/components";
 
 const PrizeList = ({
   prizes,
   setPrizes,
   inlineError,
-  error
+  error,
 }: PrizeListProps) => {
   const location = useLocation();
   const routeId = location.pathname.includes(
@@ -52,8 +55,7 @@ const PrizeList = ({
     activeId: number | null;
     deleteId: number | null;
   }>({
-    activeId:
-      prizes && prizes.length > 0 ? prizes[0].id : null,
+    activeId: prizes && prizes.length > 0 ? prizes[0].id : null,
     deleteId: null,
   });
 
@@ -79,143 +81,209 @@ const PrizeList = ({
     }
   }, [error]);
 
-  const renderPrizeType = (item: IPrize) => (
-    <s-stack rowGap="small">
-      <CustomTabs
-        label="Prize Type"
-        options={Object.values(PrizeType).map((type, index) => ({
-          label: capitalize(type),
-          value: (index + 1).toString(),
-        }))}
-        currentValue={item.type.toString()}
-        onChange={(value) => {
-          const newType = Number(value);
+  const renderPrizeType = (item: IPrize) => {
+    // Prize Type tab values. Coupon is split into its two modes directly
+    // in this row — there's no separate "Coupon Mode" control below it.
+    const PRIZE_TYPE_TAB_VALUES = {
+      CouponEnterCode: "COUPON_ENTER_CODE",
+      CouponAutoGenerate: "COUPON_AUTO_GENERATE",
+      FreeProduct: "FREE_PRODUCT",
+      CustomPrize: "CUSTOM_PRIZE",
+      NoPrize: "NO_PRIZE",
+    } as const;
 
-          setPrizes((prev) =>
-            prev.map((p) =>
-              p.id === item.id
-                ? {
-                    ...p,
-                    type: newType,
-                    ...(newType === 1
-                      ? { discountCode: "", products: [] }
-                      : {}),
-                    ...(newType === 2
-                      ? { discountCode: null, products: [] }
-                      : {}),
-                  }
-                : p,
-            ),
-          );
-        }}
-      />
+    const currentTabValue = (() => {
+      if (item.type === 1) {
+        return (item as ICouponPrize).couponMode === "AUTO_GENERATE"
+          ? PRIZE_TYPE_TAB_VALUES.CouponAutoGenerate
+          : PRIZE_TYPE_TAB_VALUES.CouponEnterCode;
+      }
+      if (item.type === 2) return PRIZE_TYPE_TAB_VALUES.FreeProduct;
+      if (item.type === 3) return PRIZE_TYPE_TAB_VALUES.CustomPrize;
+      return PRIZE_TYPE_TAB_VALUES.NoPrize;
+    })();
 
-      {item.type === 1 ? (
-        <CustomTextfield
-          id={`prizes-${PrizeKey.DiscountCode}-${error?.index}`}
-          required
-          size="small"
-          detail={
-            PRIZE_VALUES[PRIZE_LABELS[item.type] as unknown as PrizeType]
-              .description
+    const handlePrizeTypeTabChange = (tabValue: string) => {
+      setPrizes((prev) =>
+        prev.map((p) => {
+          if (p.id !== item.id) return p;
+
+          switch (tabValue) {
+            case PRIZE_TYPE_TAB_VALUES.CouponEnterCode:
+              return {
+                ...p,
+                type: 1,
+                couponMode: "ENTER_CODE" as const,
+                discountCode: (p as ICouponPrize).discountCode ?? "",
+                products: [],
+              };
+            case PRIZE_TYPE_TAB_VALUES.CouponAutoGenerate:
+              return {
+                ...p,
+                type: 1,
+                couponMode: "AUTO_GENERATE" as const,
+                discountCode: (p as ICouponPrize).discountCode ?? "",
+                products: [],
+                couponAutoGenerate:
+                  (p as ICouponPrize).couponAutoGenerate ??
+                  createDefaultCouponAutoGenerateConfig(),
+              };
+            case PRIZE_TYPE_TAB_VALUES.FreeProduct:
+              return { ...p, type: 2, discountCode: null, products: [] };
+            case PRIZE_TYPE_TAB_VALUES.CustomPrize:
+              return { ...p, type: 3 };
+            default:
+              return { ...p, type: 4 };
           }
-          error={
-            error &&
-            error.field === PrizeKey.DiscountCode &&
-            item.id === prizes[error.index].id
-              ? error.error
-              : undefined
-          }
-          currentValue={(item as ICouponPrize).discountCode ?? ""}
-          onChange={(value) =>
-            setPrizes((prev) =>
-              prev.map((p) =>
-                p.id === item.id ? { ...p, discountCode: value } : p,
-              ),
-            )
-          }
+        }),
+      );
+    };
+
+    return (
+      <s-stack rowGap="small">
+        <CustomTabs
+          label="Prize Type"
+          options={[
+            {
+              label: "Coupon (Enter Code)",
+              value: PRIZE_TYPE_TAB_VALUES.CouponEnterCode,
+            },
+            {
+              label: "Coupon (Auto-Generate)",
+              value: PRIZE_TYPE_TAB_VALUES.CouponAutoGenerate,
+            },
+            { label: "Free Product", value: PRIZE_TYPE_TAB_VALUES.FreeProduct },
+            { label: "Custom Prize", value: PRIZE_TYPE_TAB_VALUES.CustomPrize },
+            { label: "No Prize", value: PRIZE_TYPE_TAB_VALUES.NoPrize },
+          ]}
+          currentValue={currentTabValue}
+          onChange={handlePrizeTypeTabChange}
         />
-      ) : item.type === 2 ? (
-        <s-stack>
-          <ConnectedItems<IProduct>
-            id={`prizes-${PrizeKey.Products}-${error?.index}`}
-            resourceName={{
-              singular: "product",
-              plural: "products",
-            }}
-            items={products}
-            connectedItems={
-              ((item as IFreeProductPrize).products
-                ?.map((productId) => products.find((p) => p.id === productId))
-                .filter((p): p is IProduct => Boolean(p)) as IProduct[]) ?? []
-            }
-            action={{
-              onRemove: (id: number) => {
+
+        {item.type === 1 ? (
+          ((item as ICouponPrize).couponMode ?? "ENTER_CODE") ===
+          "ENTER_CODE" ? (
+            <CustomTextfield
+              id={`prizes-${PrizeKey.DiscountCode}-${error?.index}`}
+              required
+              size="small"
+              detail={
+                PRIZE_VALUES[PRIZE_LABELS[item.type] as unknown as PrizeType]
+                  .description
+              }
+              error={
+                error &&
+                error.field === PrizeKey.DiscountCode &&
+                item.id === prizes[error.index].id
+                  ? error.error
+                  : undefined
+              }
+              currentValue={(item as ICouponPrize).discountCode ?? ""}
+              onChange={(value) =>
                 setPrizes((prev) =>
-                  prev.map((prize) =>
-                    prize.id === item.id
-                      ? {
-                          ...prize,
-                          products: (
-                            item as IFreeProductPrize
-                          ).products?.filter((productId) => productId !== id),
-                        }
-                      : prize,
+                  prev.map((p) =>
+                    p.id === item.id ? { ...p, discountCode: value } : p,
                   ),
-                );
-              },
-              onSave: (products: IProduct[]) => {
+                )
+              }
+            />
+          ) : (
+            <CouponAutoGenerateForm
+              value={(item as ICouponPrize).couponAutoGenerate!}
+              hasSubscriptions={
+                /* TODO: wire to a real store capability check */ true
+              }
+              onChange={(config) =>
                 setPrizes((prev) =>
-                  prev.map((prize) =>
-                    prize.id === item.id
-                      ? ({
-                          ...prize,
-                          products: products.map((product) => product.id),
-                        } as IFreeProductPrize)
-                      : prize,
+                  prev.map((p) =>
+                    p.id === item.id ? { ...p, couponAutoGenerate: config } : p,
                   ),
-                );
-              },
-            }}
-          />
+                )
+              }
+            />
+          )
+        ) : item.type === 2 ? (
+          <s-stack>
+            <ConnectedItems<IProduct>
+              id={`prizes-${PrizeKey.Products}-${error?.index}`}
+              resourceName={{
+                singular: "product",
+                plural: "products",
+              }}
+              items={products}
+              connectedItems={
+                ((item as IFreeProductPrize).products
+                  ?.map((productId) => products.find((p) => p.id === productId))
+                  .filter((p): p is IProduct => Boolean(p)) as IProduct[]) ?? []
+              }
+              action={{
+                onRemove: (id: number) => {
+                  setPrizes((prev) =>
+                    prev.map((prize) =>
+                      prize.id === item.id
+                        ? {
+                            ...prize,
+                            products: (
+                              item as IFreeProductPrize
+                            ).products?.filter((productId) => productId !== id),
+                          }
+                        : prize,
+                    ),
+                  );
+                },
+                onSave: (products: IProduct[]) => {
+                  setPrizes((prev) =>
+                    prev.map((prize) =>
+                      prize.id === item.id
+                        ? ({
+                            ...prize,
+                            products: products.map((product) => product.id),
+                          } as IFreeProductPrize)
+                        : prize,
+                    ),
+                  );
+                },
+              }}
+            />
+            <s-text color="subdued">
+              {
+                PRIZE_VALUES[PRIZE_LABELS[item.type] as unknown as PrizeType]
+                  .description
+              }
+            </s-text>
+            <div
+              className="mt-3"
+              style={{
+                display:
+                  error &&
+                  error.field === PrizeKey.Products &&
+                  item.id === prizes[error.index].id
+                    ? "block"
+                    : "none",
+              }}
+            >
+              <CustomInlineError
+                error={
+                  error &&
+                  error.field === PrizeKey.Products &&
+                  item.id === prizes[error.index].id
+                    ? error.error
+                    : undefined
+                }
+              />
+            </div>
+          </s-stack>
+        ) : (
           <s-text color="subdued">
             {
               PRIZE_VALUES[PRIZE_LABELS[item.type] as unknown as PrizeType]
                 .description
             }
           </s-text>
-          <div
-            className="mt-3"
-            style={{
-              display:
-                error &&
-                error.field === PrizeKey.Products &&
-                item.id === prizes[error.index].id
-                  ? "block"
-                  : "none",
-            }}
-          >
-            <CustomInlineError
-              error={
-                error &&
-                error.field === PrizeKey.Products &&
-                item.id === prizes[error.index].id
-                  ? error.error
-                  : undefined
-              }
-            />
-          </div>
-        </s-stack>
-      ) : (
-        <s-text color="subdued">
-          {
-            PRIZE_VALUES[PRIZE_LABELS[item.type] as unknown as PrizeType]
-              .description
-          }
-        </s-text>
-      )}
-    </s-stack>
-  );
+        )}
+      </s-stack>
+    );
+  };
 
   const renderWinningProbability = (item: IPrize) => (
     <s-stack rowGap="small">
@@ -283,7 +351,7 @@ const PrizeList = ({
     </s-stack>
   );
 
-  const InactiveItem = ({
+  const renderInactiveItem = ({
     index,
     item,
     onEdit,
@@ -365,7 +433,7 @@ const PrizeList = ({
     );
   };
 
-  const ActiveItem = ({
+  const renderActiveItem = ({
     item,
     onChange,
     onDelete,
@@ -416,7 +484,11 @@ const PrizeList = ({
           />
           <CustomDropzone
             label={"Image (Optional)"}
-            acceptedTypes={[AcceptedFileType.PNG, AcceptedFileType.JPEG, AcceptedFileType.WEBP]}
+            acceptedTypes={[
+              AcceptedFileType.PNG,
+              AcceptedFileType.JPEG,
+              AcceptedFileType.WEBP,
+            ]}
             onChange={(file) =>
               setPrizes((prev) =>
                 prev.map((prize) =>
@@ -446,26 +518,23 @@ const PrizeList = ({
       <>
         {prizes.map((item, index) => (
           <div key={item.id}>
-            {state.activeId === item.id ? (
-              <ActiveItem
-                item={item}
-                onChange={(updated) =>
-                  setPrizes((prev) =>
-                    prev.map((p) =>
-                      p.id === item.id ? { ...p, ...updated } : p,
+            {state.activeId === item.id
+              ? renderActiveItem({
+                  item,
+                  onChange: (updated) =>
+                    setPrizes((prev) =>
+                      prev.map((p) =>
+                        p.id === item.id ? { ...p, ...updated } : p,
+                      ),
                     ),
-                  )
-                }
-                onDelete={() => handleChange(item.id, "deleteId")}
-              />
-            ) : (
-              <InactiveItem
-                index={index}
-                item={item}
-                onEdit={() => handleChange(item.id, "activeId")}
-                onDelete={() => handleChange(item.id, "deleteId")}
-              />
-            )}
+                  onDelete: () => handleChange(item.id, "deleteId"),
+                })
+              : renderInactiveItem({
+                  index,
+                  item,
+                  onEdit: () => handleChange(item.id, "activeId"),
+                  onDelete: () => handleChange(item.id, "deleteId"),
+                })}
             {prizes && index !== prizes.length - 1 && <s-divider />}
           </div>
         ))}
@@ -485,10 +554,7 @@ const PrizeList = ({
           }`}
           onClick={() => {
             const newPrize: IPrize = {
-              id:
-                prizes.length > 0
-                  ? prizes[prizes.length - 1].id + 1
-                  : 0,
+              id: prizes.length > 0 ? prizes[prizes.length - 1].id + 1 : 0,
               name: "",
               type: 1,
               discountCode: "",

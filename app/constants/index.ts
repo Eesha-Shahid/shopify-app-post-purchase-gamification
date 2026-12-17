@@ -1,3 +1,4 @@
+import { ICouponAutoGenerateConfig } from "app/definitions/types";
 import {
   AcceptedFileType,
   FileUploadType,
@@ -225,3 +226,23 @@ export const SUPPORTED_PREVIEW_GAME_TYPES: Record<
   1: { boxSelector: '[data-testid="treasure-box"]', containerSelector: "#treasure-box-game-root" },
   2: { boxSelector: '[data-testid="blind-box"]', containerSelector: "#blind-box-game-root" },
 };
+
+export const createDefaultCouponAutoGenerateConfig = (): ICouponAutoGenerateConfig => ({
+  settingsType: "AMOUNT_OFF_PRODUCTS",
+  discountValueType: "PERCENTAGE",
+  discountValue: null,
+  appliesToType: "PRODUCTS",
+  appliesToResources: [],
+  countriesType: "ALL",
+  countries: [],
+  maximumShippingPrice: null,
+  appliesOncePerCustomer: true,
+  usageLimit: null,
+  minimumRequirement: { type: "NONE" },
+  purchaseType: "ONE_TIME",
+  recurringCycleLimit: null,
+  recurringPayments: "SET_NUMBER",
+  setEndDate: false,
+  startsAt: null,
+  endsAt: null,
+});
