@@ -221,9 +221,8 @@ export const GET_ORDERS_LIST = (
   if (startDate) filters.push(`created_at:>=${startDate}T00:00:00Z`);
   if (endDate) filters.push(`created_at:<=${endDate}T23:59:59Z`);
 
-  // Production analytics should reflect real customer orders only.
-  // Staging/dev stores only ever produce test orders
-  filters.push(process.env.NODE_ENV === "production" ? "-test:true" : "test:true");
+  // Leave out test orders, as Shopify's own sales reports do.
+  filters.push("-test:true");
 
   const query = filters.length ? `, query: "${filters.join(" AND ")}"` : "";
 
