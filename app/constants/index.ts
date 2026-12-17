@@ -263,7 +263,7 @@ export const createDefaultCouponAutoGenerateConfig = (): ICouponAutoGenerateConf
   minimumRequirement: { type: "NONE" },
   purchaseType: "ONE_TIME",
   recurringCycleLimit: null,
-  recurringPayments: "SET_NUMBER",
+  recurringPayments: "FIRST_PAYMENT_ONLY",
   setEndDate: false,
   startsAt: null,
   endsAt: null,

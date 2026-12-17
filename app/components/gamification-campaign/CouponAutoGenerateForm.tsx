@@ -3,7 +3,7 @@ import AmountOffProductsFields from "./AmountOffProductsFields";
 import FreeShippingFields from "./FreeShippingFields";
 import CouponEligibilityFields from "./CouponEligibilityFields";
 import { ICouponAutoGenerateConfig } from "app/definitions/types";
-import { useFieldSetter } from "app/hooks/useFieldSetter";
+import { createDefaultCouponAutoGenerateConfig } from "app/constants";
 
 interface Props {
   value: ICouponAutoGenerateConfig;
@@ -12,8 +12,6 @@ interface Props {
 }
 
 const CouponAutoGenerateForm = ({ value, onChange, hasSubscriptions }: Props) => {
-  const set = useFieldSetter(value, onChange);
-
   return (
     <s-stack rowGap="large-100">
       <s-text color="subdued">
@@ -28,9 +26,11 @@ const CouponAutoGenerateForm = ({ value, onChange, hasSubscriptions }: Props) =>
           { label: "Free shipping", value: "FREE_SHIPPING" },
         ]}
         currentValue={value.settingsType}
-        onChange={(v) =>
-          set("settingsType", v as ICouponAutoGenerateConfig["settingsType"])
-        }
+        onChange={(v) => {
+          const settingsType = v as ICouponAutoGenerateConfig["settingsType"];
+          if (settingsType === value.settingsType) return; // clicking the active tab shouldn't wipe anything
+          onChange({ ...createDefaultCouponAutoGenerateConfig(), settingsType });
+        }}
       />
 
       {value.settingsType === "AMOUNT_OFF_PRODUCTS" ? (
