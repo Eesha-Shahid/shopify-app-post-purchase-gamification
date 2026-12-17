@@ -214,12 +214,16 @@ export const GET_ORDERS_LIST = (
   endCursor?: string | null,
   startDate?: string,
   endDate?: string,
+  inUTC = false,
 ) => {
   const after = endCursor ? `, after: "${endCursor}"` : "";
 
   const filters: string[] = [];
-  if (startDate) filters.push(`created_at:>=${startDate}T00:00:00Z`);
-  if (endDate) filters.push(`created_at:<=${endDate}T23:59:59Z`);
+  // Without quotes, Shopify ignores the time and reads the date as a day in the
+  // store's own time zone. The merchant dashboard still relies on that.
+  const quote = inUTC ? "'" : "";
+  if (startDate) filters.push(`created_at:>=${quote}${startDate}T00:00:00Z${quote}`);
+  if (endDate) filters.push(`created_at:<=${quote}${endDate}T23:59:59Z${quote}`);
 
   // Leave out test orders, as Shopify's own sales reports do.
   filters.push("-test:true");
