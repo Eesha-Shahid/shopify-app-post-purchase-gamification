@@ -294,7 +294,8 @@ model Verification {
 model ShopAnalytics {
   id Int @id @default(autoincrement())
 
-  shop String
+  shop     String
+  shopName String? // the store's name in Shopify; null until the next sync
 
   aov                    Float?
   rcr                    Float?
