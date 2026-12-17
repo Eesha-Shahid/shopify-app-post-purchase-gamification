@@ -52,7 +52,7 @@ export const UNREACHABLE_ERROR_PREFIX = "Shop unreachable: ";
 // token, 402 frozen/unpaid store, 403 no access, 404 store gone, 423 locked.
 const UNREACHABLE_STATUS = /Received an error response \((401|402|403|404|423) [^)]*\)/;
 
-const describeError = async (err: unknown) => {
+export const describeError = async (err: unknown) => {
   if (err instanceof SessionNotFoundError) {
     return `${UNREACHABLE_ERROR_PREFIX}no offline session (app not installed)`;
   }

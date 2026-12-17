@@ -55,6 +55,9 @@ type Pages = {
   "/webhooks/shop/redact": {
     params: {};
   };
+  "/api/shop-conversion": {
+    params: {};
+  };
   "/api/game/claim": {
     params: {};
   };
@@ -117,7 +120,7 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/webhooks/customers/data_request" | "/webhooks/app/orders/cancelled" | "/api/mark-welcome-popup-seen" | "/webhooks/app/refunds/create" | "/api/cron/backfill-previews" | "/webhooks/app/orders/create" | "/webhooks/app/orders/edited" | "/webhooks/app/scopes_update" | "/webhooks/customers/redact" | "/webhooks/app/orders/paid" | "/webhooks/app/uninstalled" | "/api/cron/sync-analytics" | "/api/checkout-progress" | "/webhooks/shop/redact" | "/api/game/claim" | "/api/game/start" | "/api/game/play" | "/api/checkout" | "/auth/*" | "/health" | "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/gamification-staging" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy" | "/app/*";
+    page: "/" | "/webhooks/customers/data_request" | "/webhooks/app/orders/cancelled" | "/api/mark-welcome-popup-seen" | "/webhooks/app/refunds/create" | "/api/cron/backfill-previews" | "/webhooks/app/orders/create" | "/webhooks/app/orders/edited" | "/webhooks/app/scopes_update" | "/webhooks/customers/redact" | "/webhooks/app/orders/paid" | "/webhooks/app/uninstalled" | "/api/cron/sync-analytics" | "/api/checkout-progress" | "/webhooks/shop/redact" | "/api/shop-conversion" | "/api/game/claim" | "/api/game/start" | "/api/game/play" | "/api/checkout" | "/auth/*" | "/health" | "/app" | "/app/create-gamification-campaign" | "/app/gamification-campaign/:id" | "/app/gamification-campaigns" | "/app/gamification-staging" | "/app/dashboard" | "/app/settings" | "/app/support" | "/app/orders" | "/app/proxy" | "/app/*";
   };
   "routes/webhooks.customers.data_request.tsx": {
     id: "routes/webhooks.customers.data_request";
@@ -175,6 +178,10 @@ type RouteFiles = {
     id: "routes/webhooks.shop.redact";
     page: "/webhooks/shop/redact";
   };
+  "routes/api.shop-conversion.tsx": {
+    id: "routes/api.shop-conversion";
+    page: "/api/shop-conversion";
+  };
   "routes/api.game.claim.tsx": {
     id: "routes/api.game.claim";
     page: "/api/game/claim";
@@ -191,6 +198,10 @@ type RouteFiles = {
     id: "routes/api.checkout";
     page: "/api/checkout";
   };
+  "routes/_index/route.tsx": {
+    id: "routes/_index";
+    page: "/";
+  };
   "routes/auth.$/route.tsx": {
     id: "routes/auth.$";
     page: "/auth/*";
@@ -198,10 +209,6 @@ type RouteFiles = {
   "routes/health.tsx": {
     id: "routes/health";
     page: "/health";
-  };
-  "routes/_index/route.tsx": {
-    id: "routes/_index";
-    page: "/";
   };
   "routes/app.tsx": {
     id: "routes/app";
@@ -235,13 +242,13 @@ type RouteFiles = {
     id: "routes/app.support";
     page: "/app/support";
   };
-  "routes/app.orders/route.tsx": {
-    id: "routes/app.orders";
-    page: "/app/orders";
-  };
   "routes/app._index/route.tsx": {
     id: "routes/app._index";
     page: "/app";
+  };
+  "routes/app.orders/route.tsx": {
+    id: "routes/app.orders";
+    page: "/app/orders";
   };
   "routes/app.proxy/route.ts": {
     id: "routes/app.proxy";

@@ -425,3 +425,22 @@ export const GET_USAGE_RECORD_AMOUNTS = `#graphql
       }
     }
   }`;
+
+export const SHOPIFYQL_QUERY = `#graphql
+  query RunShopifyqlQuery($query: String!) {
+    shopifyqlQuery(query: $query) {
+      tableData {
+        rows
+      }
+      parseErrors
+    }
+  }`;
+
+export const GET_GRANTED_SCOPES = `#graphql
+  query GetGrantedScopes {
+    currentAppInstallation {
+      accessScopes {
+        handle
+      }
+    }
+  }`;
