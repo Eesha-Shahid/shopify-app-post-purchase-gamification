@@ -1,7 +1,7 @@
 import { getMonthDateRange } from "app/utils/date";
 import { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import { HttpError } from "app/utils/error";
-import { getAppUsageRecords } from "./shopify/shopify.server";
+import { getAppUsageRecords, getShopDetails } from "./shopify/shopify.server";
 import prisma from "app/db.server";
 import {
   prepareFailedResponse,
@@ -143,6 +143,11 @@ const insertShopAnalytics = async (
       0,
     );
 
+    // Only a label in the internal admin, so a failed lookup doesn't fail the
+    // sync: undefined keeps the name that's already saved.
+    const [shopDetails] = await resolveAll([getShopDetails(admin)]);
+    const shopName: string | undefined = shopDetails.data?.name;
+
     const aov = averageOrderValue ?? 0;
     const rcr = returningCustomerRate ?? 0;
     const averageClv = averageCustomerLifetimeValue ?? 0;
@@ -160,6 +165,7 @@ const insertShopAnalytics = async (
         },
       },
       update: {
+        shopName,
         aov,
         rcr,
         averageClv,
@@ -171,6 +177,7 @@ const insertShopAnalytics = async (
       },
       create: {
         shop,
+        shopName,
         year,
         month,
         aov,
