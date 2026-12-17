@@ -115,9 +115,10 @@ const insertShopAnalytics = async (
 
     const dateRange = { startDate, endDate };
 
-    // Fetch the period's orders first and their customers' history after, not
-    // side by side: the history lookup needs the period's customers, and both
-    // page through Shopify orders on the same API rate limit.
+    // Fetch the period's orders, their customers' history and our usage charges
+    // one after another, not side by side: the history lookup needs the
+    // period's customers, and each one pages through Shopify on the same API
+    // rate limit.
     const {
       orders,
       additionalRevenue,
@@ -127,10 +128,10 @@ const insertShopAnalytics = async (
       totalGameCreditsIssued,
     } = await getPeriodMetrics(admin, shop, dateRange);
 
-    const [customerHistory, records] = await resolveAll([
+    const [customerHistory] = await resolveAll([
       getCustomerHistoryMetrics(admin, orders, dateRange.startDate),
-      getAppUsageRecords(admin, dateRange),
     ]);
+    const [records] = await resolveAll([getAppUsageRecords(admin, dateRange)]);
     const errors = [customerHistory.error, records.error].filter(Boolean);
     if (errors.length > 0) throw new Error(errors[0]);
 
