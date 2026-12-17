@@ -426,9 +426,18 @@ export const GET_USAGE_RECORD_AMOUNTS = `#graphql
     }
   }`;
 
-export const SHOPIFYQL_QUERY = `#graphql
-  query RunShopifyqlQuery($query: String!) {
-    shopifyqlQuery(query: $query) {
+export const GET_STORE_REPORTS = `#graphql
+  query GetStoreReports($sessions: String!, $sales: String!) {
+    shop {
+      currencyCode
+    }
+    sessions: shopifyqlQuery(query: $sessions) {
+      tableData {
+        rows
+      }
+      parseErrors
+    }
+    sales: shopifyqlQuery(query: $sales) {
       tableData {
         rows
       }
