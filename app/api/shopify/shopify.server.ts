@@ -1,6 +1,7 @@
 import { FILE_TYPE_MAP } from "app/constants";
 import {
   GET_APP_USAGE_RECORDS,
+  GET_SUBSCRIPTION_USAGE_RECORDS,
   GET_FILE,
   GET_THEME_FONTS,
   GET_UPLOADED_FONT_FILES,
@@ -928,80 +929,97 @@ const createWebhookSubscription = async (
   }
 };
 
+type UsageLineItem = {
+  usageRecords: {
+    nodes: { createdAt: string; price: { amount: string } }[];
+    pageInfo: PageInfo;
+  };
+};
+
+type PageInfo = { hasNextPage: boolean; endCursor: string | null };
+
+type AppUsageRecordsPage = {
+  currentAppInstallation: {
+    allSubscriptions: {
+      nodes: { id: string; test: boolean; lineItems: UsageLineItem[] }[];
+      pageInfo: PageInfo;
+    };
+  };
+};
+
+// Every usage charge created in the date range (UTC, both days included).
 const getAppUsageRecords = async (
   admin: AdminApiContext,
   dateRange: { startDate: string; endDate: string },
 ) => {
   try {
-    const allUsageRecords = [];
+    const start = new Date(`${dateRange.startDate}T00:00:00Z`).getTime();
+    const end = new Date(`${dateRange.endDate}T23:59:59.999Z`).getTime();
+    const records: { createdAt: string; amount: number }[] = [];
 
-    let subscriptionsAfter = null;
-    const subscriptionsFirst = 250;
-    const usageRecordsFirst = 250;
-
-    while (true) {
-      const [records] = await resolveAll([
-        admin.graphql(GET_APP_USAGE_RECORDS, {
-          variables: {
-            subscriptionsFirst,
-            subscriptionsAfter,
-            usageRecordsFirst,
-          },
-        }),
-      ]);
-
-      if (records.error) throw new Error(records.error);
-
-      const { allSubscriptions } = records.data.currentAppInstallation;
-
-      for (const subEdge of allSubscriptions.edges) {
-        const subscription = subEdge.node;
-
-        // In production: skip test subscriptions
-        // In non-production: include everything
-        if (process.env.NODE_ENV === "production" && subscription.test) {
-          continue;
-        }
-
-        for (const lineItem of subscription.lineItems) {
-          const usageConnection = lineItem.usageRecords;
-
-          for (const usageEdge of usageConnection.edges) {
-            const record = usageEdge.node;
-
-            allUsageRecords.push({
-              subscriptionId: subscription.id,
-              subscriptionStatus: subscription.status,
-              lineItemId: lineItem.id,
-              usageRecordId: record.id,
-              description: record.description,
-              createdAt: record.createdAt,
-              amount: Number(record.price.amount),
-              currencyCode: record.price.currencyCode,
-            });
+    // Adds a page's records in range. Records come newest first, so this
+    // returns the cursor of the next page only while older ones can still be in
+    // range. A subscription has at most one line item with usage records.
+    const collect = (lineItems: UsageLineItem[]): string | null => {
+      let next: string | null = null;
+      for (const { usageRecords } of lineItems) {
+        for (const { createdAt, price } of usageRecords.nodes) {
+          const time = new Date(createdAt).getTime();
+          if (time >= start && time <= end) {
+            records.push({ createdAt, amount: Number(price.amount) });
           }
         }
+        const oldest = usageRecords.nodes.at(-1);
+        if (
+          usageRecords.pageInfo.hasNextPage &&
+          oldest &&
+          new Date(oldest.createdAt).getTime() >= start
+        ) {
+          next = usageRecords.pageInfo.endCursor;
+        }
+      }
+      return next;
+    };
+
+    let cooldownMs = 0;
+    let subscriptionsAfter: string | null = null;
+    do {
+      await sleep(cooldownMs);
+      const page: { data: AppUsageRecordsPage; cooldownMs: number } =
+        await graphqlWithThrottleRetry<AppUsageRecordsPage>(
+          admin,
+          GET_APP_USAGE_RECORDS,
+          { subscriptionsAfter },
+        );
+      cooldownMs = page.cooldownMs;
+      const { nodes, pageInfo } = page.data.currentAppInstallation.allSubscriptions;
+
+      for (const subscription of nodes) {
+        // Test subscriptions aren't real revenue, so production leaves them out.
+        if (process.env.NODE_ENV === "production" && subscription.test) continue;
+
+        let usageRecordsAfter = collect(subscription.lineItems);
+        while (usageRecordsAfter) {
+          await sleep(cooldownMs);
+          const older: {
+            data: { node: { lineItems: UsageLineItem[] } | null };
+            cooldownMs: number;
+          } = await graphqlWithThrottleRetry(
+            admin,
+            GET_SUBSCRIPTION_USAGE_RECORDS,
+            { id: subscription.id, usageRecordsAfter },
+          );
+          cooldownMs = older.cooldownMs;
+          if (!older.data.node) throw new Error("Subscription not found");
+          usageRecordsAfter = collect(older.data.node.lineItems);
+        }
       }
 
-      // Pagination for subscriptions
-      if (!allSubscriptions.pageInfo.hasNextPage) {
-        break;
-      }
-
-      subscriptionsAfter = allSubscriptions.pageInfo.endCursor;
-    }
-
-    // Filter by dateRange
-    const start = new Date(`${dateRange.startDate}T00:00:00Z`).getTime();
-    const end = new Date(`${dateRange.endDate}T23:59:59Z`).getTime();
-
-    const result = allUsageRecords.filter((record: { createdAt: Date }) => {
-      const createdAt = new Date(record.createdAt).getTime();
-      return createdAt >= start && createdAt <= end;
-    }) as {}[];
+      subscriptionsAfter = pageInfo.hasNextPage ? pageInfo.endCursor : null;
+    } while (subscriptionsAfter);
 
     return prepareSuccessResponse(
-      result,
+      records,
       "App Usage Records Fetched Successfully",
     );
   } catch (error) {
