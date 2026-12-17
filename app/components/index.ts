@@ -18,7 +18,7 @@ import {
   Typography,
   ExtensionNotice,
 } from "./common";
-import { StoreConversion, WelcomeMessage } from "./dashboard";
+import { WelcomeMessage } from "./dashboard";
 
 import {
   BoxMain,
@@ -78,7 +78,6 @@ export {
   ExtensionNotice,
 
   // Dashboard
-  StoreConversion,
   WelcomeMessage,
 
   // Gamification Campaign

@@ -17,14 +17,9 @@ import {
   DateRangePicker,
   ExtensionNotice,
   PageLayout,
-  StoreConversion,
   Typography,
   WelcomeMessage,
 } from "app/components";
-import {
-  getStoreConversion,
-  type StoreConversion as StoreConversionData,
-} from "app/api/conversion.server";
 import {
   ButtonVariant,
   PageSize,
@@ -113,26 +108,11 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       };
     }
 
-    const [[response], conversion] = await Promise.all([
-      resolveAll([
-        getDashboardMetrics(admin, session.shop, {
-          startDate,
-          endDate,
-        }),
-      ]),
-      // Off until Shopify approves the app for this data. The rest of the
-      // dashboard still loads if the report fails.
-      process.env.STORE_CONVERSION_ENABLED === "true"
-        ? getStoreConversion(admin, {
-            since: startDate,
-            until: endDate,
-            granularity: "day",
-            timezone: shop.data.ianaTimezone,
-          }).catch((error) => {
-            console.log({ storeConversionError: error });
-            return null;
-          })
-        : undefined,
+    const [response] = await resolveAll([
+      getDashboardMetrics(admin, session.shop, {
+        startDate,
+        endDate,
+      }),
     ]);
     if (response.error) throw new Error(response.error);
 
@@ -150,7 +130,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         totalGamePlays,
         averageCustomerLifetimeValue,
       },
-      conversion,
       isNewUser: false,
       themeEditorUrl,
       cartThemeEditorUrl,
@@ -189,7 +168,6 @@ export default function Dashboard() {
 
   const loaderData = useLoaderData<{
     metrics: Record<string, any> | null;
-    conversion?: StoreConversionData | null;
     isNewUser: boolean;
     themeEditorUrl: string;
     cartThemeEditorUrl: string;
@@ -203,7 +181,6 @@ export default function Dashboard() {
   }>();
   const {
     metrics = null,
-    conversion,
     isNewUser = false,
     themeEditorUrl = "",
     cartThemeEditorUrl = "",
@@ -469,13 +446,6 @@ export default function Dashboard() {
           </s-stack>
 
           {renderMetrics()}
-
-          {conversion !== undefined && (
-            <StoreConversion
-              conversion={conversion}
-              isLoading={isMetricsLoading}
-            />
-          )}
 
           <div className="mt-8">
             <WelcomeMessage

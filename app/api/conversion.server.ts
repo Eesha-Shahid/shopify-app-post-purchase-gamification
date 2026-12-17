@@ -6,7 +6,7 @@ import {
   SHOPIFYQL_QUERY,
 } from "./shopify/query";
 
-export const REPORTS_SCOPE = "read_reports";
+const REPORTS_SCOPE = "read_reports";
 
 export type ConversionGranularity = "hour" | "day" | "month";
 
