@@ -428,3 +428,32 @@ export const GET_USAGE_RECORD_AMOUNTS = `#graphql
       }
     }
   }`;
+
+export const COUNT_ORDERS = `#graphql
+  query CountOrders($query: String!, $limit: Int) {
+    shop {
+      currencyCode
+    }
+    ordersCount(query: $query, limit: $limit) {
+      count
+      precision
+    }
+  }`;
+
+export const GET_ORDER_TOTALS = `#graphql
+  query GetOrderTotals($query: String!, $first: Int!, $after: String) {
+    orders(first: $first, after: $after, query: $query) {
+      nodes {
+        createdAt
+        originalTotalPriceSet {
+          shopMoney {
+            amount
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }`;
