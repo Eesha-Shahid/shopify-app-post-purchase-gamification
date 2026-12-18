@@ -60,8 +60,11 @@ export const buildDiscountInput = (
   now = new Date(),
 ) => {
   const cfg = p.config;
+  // Shopify rejects these two fields on shops without subscriptions, even when
+  // they only restate the default (one-time only). Send them only when needed.
+  const includePurchaseType = cfg.purchaseType !== "ONE_TIME";
   const appliesOnOneTimePurchase = cfg.purchaseType !== "SUBSCRIPTION";
-  const appliesOnSubscription = cfg.purchaseType !== "ONE_TIME";
+  const appliesOnSubscription = true;
   const recurringCycleLimit = buildRecurringCycleLimit(cfg);
 
   const input: Record<string, unknown> = {
@@ -101,8 +104,10 @@ export const buildDiscountInput = (
     if (cfg.maximumShippingPrice != null && cfg.maximumShippingPrice > 0) {
       input.maximumShippingPrice = String(cfg.maximumShippingPrice);
     }
-    input.appliesOnOneTimePurchase = appliesOnOneTimePurchase;
-    input.appliesOnSubscription = appliesOnSubscription;
+    if (includePurchaseType) {
+      input.appliesOnOneTimePurchase = appliesOnOneTimePurchase;
+      input.appliesOnSubscription = appliesOnSubscription;
+    }
     return { kind: "FREE_SHIPPING" as const, input };
   }
 
@@ -131,8 +136,9 @@ export const buildDiscountInput = (
               ),
             },
           },
-    appliesOnOneTimePurchase,
-    appliesOnSubscription,
+    ...(includePurchaseType
+      ? { appliesOnOneTimePurchase, appliesOnSubscription }
+      : {}),
   };
   return { kind: "AMOUNT_OFF" as const, input };
 };
