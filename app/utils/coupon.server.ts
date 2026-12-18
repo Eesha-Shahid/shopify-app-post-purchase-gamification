@@ -30,8 +30,6 @@ const sanitizeTag = (value: string) =>
   value.replace(/[,\n\r]/g, " ").replace(/\s+/g, " ").trim().slice(0, 255);
 
 export const buildCouponTags = (campaignID: number, campaignName: string) => [
-  "shopxr",
-  `shopxr-campaign-${campaignID}`,
   sanitizeTag(`${campaignName} (#${campaignID})`),
 ];
 
