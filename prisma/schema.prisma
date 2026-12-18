@@ -74,6 +74,8 @@ model Prize {
   imageFileID             String?   @unique
   imageFile               File?     @relation("Prize", fields: [imageFileID], references: [id])
   discountCode            String?
+  couponMode              String?
+  couponAutoGenerate      Json?
   products                BigInt[]
   createdAt               DateTime  @default(now())
   deletedAt               DateTime?
@@ -113,20 +115,20 @@ model GameSession {
 }
 
 model GamificationCampaign {
-  id              Int             @id @default(autoincrement())
-  shop            String
-  name            String
-  status          Int
-  start           DateTime
-  end             DateTime?
-  gameType        Int
-  creditPerAmount Int
-  scopeType       CreditScopeType @default(ALL)
-  scopedResources Json? // [{ type: "COLLECTION" | "PRODUCT", id: "gid://shopify/...", title: "..." }]
-  playCount       Int             @default(0)
-  excludePosOrders Boolean        @default(false)
-  createdAt       DateTime        @default(now())
-  deletedAt       DateTime?
+  id               Int             @id @default(autoincrement())
+  shop             String
+  name             String
+  status           Int
+  start            DateTime
+  end              DateTime?
+  gameType         Int
+  creditPerAmount  Int
+  scopeType        CreditScopeType @default(ALL)
+  scopedResources  Json? // [{ type: "COLLECTION" | "PRODUCT", id: "gid://shopify/...", title: "..." }]
+  playCount        Int             @default(0)
+  excludePosOrders Boolean         @default(false)
+  createdAt        DateTime        @default(now())
+  deletedAt        DateTime?
 
   // --- Game Visuals Advanced Customisation ---
   gameVisualsEnabled Boolean @default(false)

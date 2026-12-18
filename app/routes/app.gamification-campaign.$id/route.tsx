@@ -323,8 +323,16 @@ export const action: ActionFunction = async ({
                 message:
                   prize.message === "" ? null : (prize.message as string),
                 discountCode:
-                  prize.type === 1
+                  prize.type === 1 &&
+                  (prize as ICouponPrize).couponMode !== "AUTO_GENERATE"
                     ? (prize as ICouponPrize).discountCode
+                    : null,
+                couponMode:
+                  prize.type === 1 ? (prize as ICouponPrize).couponMode : null,
+                couponAutoGenerate:
+                  prize.type === 1 &&
+                  (prize as ICouponPrize).couponMode === "AUTO_GENERATE"
+                    ? (prize as ICouponPrize).couponAutoGenerate
                     : null,
                 winningProbabilityMode: winningProbability.mode,
                 winningProbabilityValue: winningProbability.value,

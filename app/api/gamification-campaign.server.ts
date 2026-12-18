@@ -15,11 +15,15 @@ import {
 import { areOverlappingDates } from "app/utils/date";
 import {
   CustomFile,
+  ICouponAutoGenerateConfig,
   IGamificationCampaign,
   IPrize,
 } from "app/definitions/types";
 import { error, log } from "app/utils/logger";
 import { Prisma } from "@prisma/client";
+
+const toJsonInput = (value: unknown) =>
+  value == null ? Prisma.JsonNull : (value as Prisma.InputJsonValue);
 
 const getGamificationCampaigns = async (
   shop: string,
@@ -106,6 +110,8 @@ const getGamificationCampaignById = async (
       ),
       prizes: campaign?.prizes.map((prize) => ({
         ...prize,
+        couponMode: prize.couponMode ?? "MANUAL",
+        couponAutoGenerate: prize.couponAutoGenerate as ICouponAutoGenerateConfig | null,
         products: (prize.products ?? []).map((productID) => Number(productID)),
         winningProbability: {
           mode: prize.winningProbabilityMode,
@@ -239,6 +245,9 @@ const createGamificationCampaign = async (
 
         return {
           ...prize,
+          couponAutoGenerate: toJsonInput(
+            (prize as { couponAutoGenerate?: unknown }).couponAutoGenerate,
+          ),
           imageFile: uploadedImg ? { connect: uploadedImg } : undefined,
         };
       }),
@@ -423,7 +432,9 @@ const updateGamificationCampaign = async (
 
         return {
           ...prize,
-          // imageFileID: uploadedImg?.id ?? prize.imageFile?.id ?? null,
+          couponAutoGenerate: toJsonInput(
+            (prize as { couponAutoGenerate?: unknown }).couponAutoGenerate,
+          ),
           imageFileID: uploadedImg?.id ?? fileData.id ?? undefined,
         };
       }),

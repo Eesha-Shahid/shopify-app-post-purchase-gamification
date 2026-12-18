@@ -60,7 +60,7 @@ export interface IBasePrize {
   deletedAt?: Date | string | null;
 }
 
-export type CouponMode = "ENTER_CODE" | "AUTO_GENERATE";
+export type CouponMode = "MANUAL" | "AUTO_GENERATE";
 
 export interface ICountry {
   code: string;
@@ -86,9 +86,7 @@ export interface ICouponAutoGenerateConfig {
   countries: ICountry[];
   maximumShippingPrice: number | null;
 
-  // Shared — real DiscountCode*Input field names, confirmed against
-  // shopify.dev/docs/api/admin-graphql/*/input-objects/DiscountCodeBasicInput
-  appliesOncePerCustomer: boolean;
+  appliesOncePerOrder: boolean;
   usageLimit: number | null;
   minimumRequirement: IMinimumRequirement;
   purchaseType: "ONE_TIME" | "SUBSCRIPTION" | "BOTH";
@@ -103,7 +101,7 @@ export interface ICouponPrize extends IBasePrize {
   type: number;
   discountCode: string | null;
   couponMode?: CouponMode;
-  couponAutoGenerate?: ICouponAutoGenerateConfig;
+  couponAutoGenerate?: ICouponAutoGenerateConfig | null;
 }
 
 export interface IFreeProductPrize extends IBasePrize {
