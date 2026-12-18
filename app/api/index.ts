@@ -66,6 +66,7 @@ import { getPrizeByID, getPrizesByCampaignID } from "./prize.server";
 import { initializeWebhooks } from "./webhooks.server";
 import { calculateScopedCartProgress, getProductCollectionMap } from "./cart-progress.server";
 import { getThemeCompatibility, upsertThemeCompatibility } from "./theme-compatibility.server";
+import { generateWinnerCoupon } from "./coupon.server";
 
 export {
   // Product
@@ -109,6 +110,9 @@ export {
   getRevenueDistribution,
   getAverageOrderValue,
   addFreeProductsToOrder,
+
+  // Discount Code
+  generateWinnerCoupon,
 
   // Dashboard Analytics
   getDashboardMetrics,
