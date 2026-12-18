@@ -456,3 +456,21 @@ export const GET_GRANTED_SCOPES = `#graphql
       }
     }
   }`;
+
+
+export const HAS_SELLING_PLAN_GROUPS = `#graphql
+  query HasSellingPlanGroups {
+    sellingPlanGroups(first: 1, query: "app_id:ALL category:SUBSCRIPTION") {
+      nodes {
+        id
+      }
+    }
+  }`;
+
+export const DISCOUNT_CODE_BY_CODE = `#graphql
+  query discountCodeByCode($code: String!) {
+    codeDiscountNodeByCode(code: $code) {
+      id
+    }
+  }`
+;

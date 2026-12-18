@@ -18,6 +18,7 @@ import {
   PrizeSnapshot,
   IOrderAndPrize,
   ShopContext,
+  ICouponAutoGenerateConfig,
 } from "app/definitions/types";
 import {
   getOrderSummariesByIDs,
@@ -27,6 +28,7 @@ import {
   getCustomerDetails,
   sendKlaviyoEvent,
   getUsageRecordAmounts,
+  generateWinnerCoupon,
 } from "app/api";
 import { emailQueue, cartQueue, noteQueue } from "redis/queue";
 import { CartJobData, EmailJobData, NoteJobData } from "redis/types";
@@ -357,6 +359,7 @@ const getOrderAndPrizeByToken = async (shop: string, token: string) => {
         order: { orderNumber: Number(data.orderNumber) },
         customerID: Number(data.customerID),
         campaignID: data.campaignID,
+        customerID: Number(data.customerID),
         creditPerAmount: data.campaign?.creditPerAmount,
         scopeType: data.campaign?.scopeType ?? "ALL",
         scopedResources: data.campaign?.scopedResources ?? null,
@@ -466,6 +469,25 @@ const measure = async <T>(label: string, fn: () => Promise<T>): Promise<T> => {
     throw err;
   }
 };
+
+const isAutoGenerateCoupon = (
+  p:
+    | { type: number; couponMode?: string | null; couponAutoGenerate?: unknown }
+    | null
+    | undefined,
+) =>
+  !!p &&
+  p.type === 1 &&
+  p.couponMode === "AUTO_GENERATE" &&
+  !!p.couponAutoGenerate;
+
+type WonPrize = Pick<
+  Prize,
+  "name" | "message" | "type" | "discountCode" | "products"
+> &
+  Partial<
+    Pick<Prize, "id" | "imageFileID" | "couponMode" | "couponAutoGenerate">
+  > & { imageFile?: { id: string; url: string } | null };
 
 const claimGamePrize = async (
   context: Omit<ShopContext, "accessToken"> & {
@@ -597,6 +619,7 @@ const claimGamePrize = async (
             },
           },
           select: {
+            name: true,
             playCount: true,
           },
         });
@@ -626,7 +649,6 @@ const claimGamePrize = async (
           updatedSession,
         );
 
-        let wonPrize = null;
         const creditPrize = await tx.prize.findFirst({
           where: {
             campaignID: campaign.id,
@@ -636,36 +658,65 @@ const claimGamePrize = async (
           },
           include: { imageFile: true },
         });
-        wonPrize = creditPrize ?? null;
 
-        if (!wonPrize) {
-          const weightedPrizes = await tx.prize.findMany({
-            where: {
-              campaignID: campaign.id,
-              winningProbabilityMode: 1,
-              deletedAt: null,
-            },
-            include: { imageFile: true },
-          });
+        const weightedPrizes = await tx.prize.findMany({
+          where: {
+            campaignID: campaign.id,
+            winningProbabilityMode: 1,
+            deletedAt: null,
+          },
+          include: { imageFile: true },
+        });
 
-          const totalWeight = weightedPrizes.reduce(
+        const pickWeighted = (pool: typeof weightedPrizes) => {
+          const totalWeight = pool.reduce(
             (sum, p) => sum + (p.winningProbabilityValue || 0),
             0,
           );
-
           let random = Math.random() * totalWeight;
-          for (const prize of weightedPrizes) {
+          for (const prize of pool) {
             random -= prize.winningProbabilityValue || 0;
-            if (random <= 0) {
-              wonPrize = prize;
-              break;
-            }
+            if (random <= 0) return prize;
+          }
+          return null;
+        };
+
+        let wonPrize: WonPrize | null =
+          creditPrize ?? pickWeighted(weightedPrizes);
+
+        // Auto-generate coupons: create this winner's code now so the game
+        // screen, email and Klaviyo all receive the real code.
+        let generatedCode: string | null = null;
+        if (isAutoGenerateCoupon(wonPrize)) {
+          try {
+            const generated = await generateWinnerCoupon(
+              ctx,
+              { shop: context.shop!, accessToken: context.accessToken! },
+              {
+                config: wonPrize!.couponAutoGenerate as unknown as ICouponAutoGenerateConfig,
+                prizeID: wonPrize!.id!,
+                prizeName: wonPrize!.name,
+                campaignID: campaign.id,
+                campaignName: updatedCampaign.name,
+                sessionID: sessionResult.data.sessionID,
+                customerID: Number(orderAndPrize.customerID),
+              },
+            );
+            generatedCode = generated.code;
+          } catch (err) {
+            error(
+              ctx,
+              `Order [${orderAndPrize.order.orderNumber}] Coupon generation failed, assigning another prize`,
+              err,
+            );
+            wonPrize = pickWeighted(
+              weightedPrizes.filter((p) => !isAutoGenerateCoupon(p)),
+            );
           }
         }
 
-        // Fallback: campaign only has credit-based (mode 2) prizes and both have
-        // already been claimed at earlier playCounts — no credit prize matches this
-        // playCount, and there's nothing weighted to fall back to. Treat as "no prize".
+        // Fallback: nothing matched (or every remaining prize was unavailable)
+        // — treat as "no prize".
         if (!wonPrize) {
           log(
             ctx,
@@ -680,6 +731,11 @@ const claimGamePrize = async (
           };
         }
 
+        // The generated code replaces the (empty) discountCode of an auto prize
+        const finalPrize: WonPrize = generatedCode
+          ? { ...wonPrize, discountCode: generatedCode }
+          : wonPrize;
+
         log(
           ctx,
           `Order [${orderAndPrize.order.orderNumber}] Attempting to update session [2]...`,
@@ -691,11 +747,11 @@ const claimGamePrize = async (
           data: {
             prizeID: wonPrize?.id,
             prizeSnapshot: {
-              name: wonPrize?.name,
-              message: wonPrize?.message,
-              type: wonPrize?.type,
-              discountCode: wonPrize?.discountCode,
-              imageFileID: wonPrize?.imageFileID,
+              name: finalPrize?.name,
+              message: finalPrize?.message,
+              type: finalPrize?.type,
+              discountCode: finalPrize?.discountCode,
+              imageFileID: finalPrize?.imageFileID,
             },
           },
         });
@@ -713,7 +769,7 @@ const claimGamePrize = async (
           ctx,
           { shop: context.shop!, accessToken: context.accessToken! },
           orderID,
-          wonPrize!,
+          finalPrize,
         );
         log(
           ctx,
@@ -724,11 +780,11 @@ const claimGamePrize = async (
         return {
           gameDetails: {
             prize: {
-              name: wonPrize?.name,
-              message: wonPrize?.message,
-              type: wonPrize?.type,
-              discountCode: wonPrize?.discountCode,
-              imageUrl: getFileUrl((wonPrize as unknown as IPrize).imageFile),
+              name: finalPrize?.name,
+              message: finalPrize?.message,
+              type: finalPrize?.type,
+              discountCode: finalPrize?.discountCode,
+              imageUrl: getFileUrl((finalPrize as unknown as IPrize).imageFile),
             },
             remainingCredit: updatedOrder.remainingCredit,
           },

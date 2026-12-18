@@ -627,6 +627,10 @@ interface CustomTextfieldProps {
   size?: 'base' | 'small';
   icon?: string;
   required?: boolean;
+  /** Style override merged onto the field's own label Typography — e.g.
+   * to shrink a label a touch for a field nested under a parent section.
+   * Leave unset to keep the default label size everywhere else. */
+  labelStyle?: CSSProperties;
 
   // number-only props
   prefix?: string;

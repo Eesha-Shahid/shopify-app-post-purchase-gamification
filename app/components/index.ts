@@ -17,6 +17,7 @@ import {
   SegmentedControl,
   Typography,
   ExtensionNotice,
+  RadioRevealGroup,
 } from "./common";
 import { WelcomeMessage } from "./dashboard";
 
@@ -43,6 +44,7 @@ import {
   GamePreview,
   GamificationCampaignForm,
   PrizeList,
+  CouponAutoGenerateForm,
 } from "./gamification-campaign";
 import GameVisualsCustomization from "./gamification-campaign/GameVisualsCustomization";
 import { IntegrationCard } from "./integrations/IntegrationCard";
@@ -77,6 +79,7 @@ export {
   SectionLayout,
   Typography,
   ExtensionNotice,
+  RadioRevealGroup,
 
   // Dashboard
   WelcomeMessage,
@@ -88,6 +91,7 @@ export {
   PrizeList,
   GameVisualsCustomization,
   CampaignErrorState,
+  CouponAutoGenerateForm,
 
   // Orders and Prizes
   IndexTablePrizes,

@@ -16,6 +16,7 @@ import InlineBanner from "./InlineBanner";
 import SegmentedControl from "./SegmentedControl";
 import Typography from "./Typography";
 import { ExtensionNotice } from "./ExtensionNotice";
+import RadioRevealGroup from "./RadioRevealGroup";
 
 export {
   Accordion,
@@ -35,5 +36,6 @@ export {
   PopoverDateField,
   SectionLayout,
   Typography,
-  ExtensionNotice
+  ExtensionNotice,
+  RadioRevealGroup,
 }
