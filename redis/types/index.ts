@@ -139,6 +139,12 @@ export interface OrderLineItemNode {
   currentQuantity: number;
   originalTotalSet: OrderLineItemMoneySet;
   discountedTotalSet: OrderLineItemMoneySet;
+  discountAllocations?: {
+    allocatedAmountSet: {
+      shopMoney: { amount: string };
+      presentmentMoney: { amount: string };
+    };
+  }[];
 }
 
 export interface GetOrderLineItemsResponse {
