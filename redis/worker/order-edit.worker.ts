@@ -16,6 +16,7 @@ import { IScopedLineItemSnapshot } from "redis/utils/scoped-credit";
 import { settlePendingAdditionsForEdit } from "redis/utils/settle-edit-addition";
 import { Prisma } from "@prisma/client";
 import { resolveAll } from "app/utils";
+import { netLineTotal } from "redis/utils/order-line-items";
 
 function deltaAmount(
   item: OrderLineItemNode,
@@ -24,9 +25,10 @@ function deltaAmount(
   moneyField: "shopMoney" | "presentmentMoney" = "shopMoney",
 ): number {
   if (item.quantity <= 0) return 0;
-  const set =
-    totalSet === "original" ? item.originalTotalSet : item.discountedTotalSet;
-  const total = Number(set?.[moneyField]?.amount ?? 0);
+  const total =
+    totalSet === "original"
+      ? Number(item.originalTotalSet?.[moneyField]?.amount ?? 0)
+      : netLineTotal(item, moneyField);
   const unitPrice = total / item.quantity;
   return unitPrice * delta;
 }

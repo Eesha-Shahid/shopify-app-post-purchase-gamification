@@ -158,6 +158,12 @@ export const GET_ORDER_LINE_ITEMS = `#graphql
               shopMoney { amount currencyCode }
               presentmentMoney { amount currencyCode }
             }
+            discountAllocations {
+              allocatedAmountSet {
+                shopMoney { amount }
+                presentmentMoney { amount }
+              }
+            }
           }
         }
       }
