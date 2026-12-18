@@ -107,6 +107,9 @@ const PrizeList = ({
     })();
 
     const handlePrizeTypeTabChange = (tabValue: string) => {
+      // Clicking the tab that is already active shouldn't wipe anything.
+      if (tabValue === currentTabValue) return;
+
       setPrizes((prev) =>
         prev.map((p) => {
           if (p.id !== item.id) return p;
@@ -117,26 +120,31 @@ const PrizeList = ({
                 ...p,
                 type: 1,
                 couponMode: "MANUAL" as CouponMode,
-                discountCode: (p as ICouponPrize).discountCode ?? "",
+                discountCode: "",
                 products: [],
+                couponAutoGenerate: null,
               };
             case PRIZE_TYPE_TAB_VALUES.CouponAutoGenerate:
               return {
                 ...p,
                 type: 1,
                 couponMode: "AUTO_GENERATE" as CouponMode,
-                discountCode: (p as ICouponPrize).discountCode ?? "",
+                discountCode: null,
                 products: [],
-                couponAutoGenerate:
-                  (p as ICouponPrize).couponAutoGenerate ??
-                  createDefaultCouponAutoGenerateConfig(),
+                couponAutoGenerate: createDefaultCouponAutoGenerateConfig(),
               };
             case PRIZE_TYPE_TAB_VALUES.FreeProduct:
-              return { ...p, type: 2, discountCode: null, products: [] };
+              return {
+                ...p,
+                type: 2,
+                discountCode: null,
+                products: [],
+                couponAutoGenerate: null,
+              };
             case PRIZE_TYPE_TAB_VALUES.CustomPrize:
-              return { ...p, type: 3 };
+              return { ...p, type: 3, discountCode: null, couponAutoGenerate: null };
             default:
-              return { ...p, type: 4 };
+              return { ...p, type: 4, discountCode: null, couponAutoGenerate: null };
           }
         }),
       );

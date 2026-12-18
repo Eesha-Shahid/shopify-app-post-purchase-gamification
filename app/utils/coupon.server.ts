@@ -13,6 +13,8 @@ export interface CouponGenerationParams {
   sessionID: string;
   /** Numeric Shopify customer ID of the winner (the coupon is locked to them). */
   customerID: number;
+  orderID: number;
+  orderNumber: number;
 }
 
 /**
@@ -21,18 +23,22 @@ export interface CouponGenerationParams {
  */
 export const buildCouponCode = (sessionID: string, prizeID: number): string => {
   const digest = createHash("sha256").update(`${sessionID}:${prizeID}`).digest();
-  let raw = "";
-  for (let i = 0; i < 10; i++) raw += CODE_ALPHABET[digest[i] % 32];
-  return `SXR-${raw.slice(0, 5)}-${raw.slice(5)}`;
+  let code = "";
+  for (let i = 0; i < 12; i++) code += CODE_ALPHABET[digest[i] % 32];
+  return code;
 };
 
 const sanitizeTag = (value: string) =>
   value.replace(/[,\n\r]/g, " ").replace(/\s+/g, " ").trim().slice(0, 255);
 
-export const buildCouponTags = (campaignID: number, campaignName: string) => [
-  "shopxr",
-  `shopxr-campaign-${campaignID}`,
-  sanitizeTag(`${campaignName} (#${campaignID})`),
+export const buildCouponTags = (
+  campaignID: number,
+  campaignName: string,
+  orderNumber: number,
+  orderID: number,
+) => [
+  sanitizeTag(`${campaignName} (ID: ${campaignID})`),
+  sanitizeTag(`Order ${orderNumber} (ID: ${orderID})`),
 ];
 
 /** 1 = first payment, 0 = every payment, n = first n payments. */
@@ -64,7 +70,7 @@ export const buildDiscountInput = (
     startsAt: now.toISOString(),
     endsAt: cfg.setEndDate && cfg.endsAt ? cfg.endsAt : null,
     context: { customers: { add: [`gid://shopify/Customer/${p.customerID}`] } },
-    tags: buildCouponTags(p.campaignID, p.campaignName),
+    tags: buildCouponTags(p.campaignID, p.campaignName, p.orderNumber, p.orderID),
   };
 
   if (cfg.usageLimit != null) input.usageLimit = cfg.usageLimit;
