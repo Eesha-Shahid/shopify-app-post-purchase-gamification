@@ -21,9 +21,9 @@ export interface CouponGenerationParams {
  */
 export const buildCouponCode = (sessionID: string, prizeID: number): string => {
   const digest = createHash("sha256").update(`${sessionID}:${prizeID}`).digest();
-  let raw = "";
-  for (let i = 0; i < 10; i++) raw += CODE_ALPHABET[digest[i] % 32];
-  return `SXR-${raw.slice(0, 5)}-${raw.slice(5)}`;
+  let code = "";
+  for (let i = 0; i < 12; i++) code += CODE_ALPHABET[digest[i] % 32];
+  return code;
 };
 
 const sanitizeTag = (value: string) =>
