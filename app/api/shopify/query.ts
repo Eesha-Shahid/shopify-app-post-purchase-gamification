@@ -445,3 +445,32 @@ export const DISCOUNT_CODE_BY_CODE = `#graphql
     }
   }`
 ;
+
+export const COUNT_ORDERS = `#graphql
+  query CountOrders($query: String!, $limit: Int) {
+    shop {
+      currencyCode
+    }
+    ordersCount(query: $query, limit: $limit) {
+      count
+      precision
+    }
+  }`;
+
+export const GET_ORDER_TOTALS = `#graphql
+  query GetOrderTotals($query: String!, $first: Int!, $after: String) {
+    orders(first: $first, after: $after, query: $query) {
+      nodes {
+        createdAt
+        originalTotalPriceSet {
+          shopMoney {
+            amount
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }`;

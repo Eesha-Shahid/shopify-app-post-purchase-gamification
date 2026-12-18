@@ -126,6 +126,7 @@ const getOrdersList = async (
   admin: AdminApiContext,
   startDate?: string,
   endDate?: string,
+  inUTC = false,
 ): Promise<Response> => {
   try {
     let hasNextPage = true;
@@ -134,7 +135,7 @@ const getOrdersList = async (
 
     while (hasNextPage) {
       const [response] = await resolveAll([
-        admin.graphql(GET_ORDERS_LIST(endCursor, startDate, endDate)),
+        admin.graphql(GET_ORDERS_LIST(endCursor, startDate, endDate, inUTC)),
       ]);
       if (response.error) throw new Error(response.error);
 
