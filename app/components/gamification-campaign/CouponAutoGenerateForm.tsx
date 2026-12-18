@@ -9,9 +9,10 @@ interface Props {
   value: ICouponAutoGenerateConfig;
   onChange: (value: ICouponAutoGenerateConfig) => void;
   hasSubscriptions: boolean;
+  error?: { field?: string; message: string };
 }
 
-const CouponAutoGenerateForm = ({ value, onChange, hasSubscriptions }: Props) => {
+const CouponAutoGenerateForm = ({ value, onChange, hasSubscriptions, error }: Props) => {
   return (
     <s-stack rowGap="large-100">
       <s-text color="subdued">
@@ -34,15 +35,16 @@ const CouponAutoGenerateForm = ({ value, onChange, hasSubscriptions }: Props) =>
       />
 
       {value.settingsType === "AMOUNT_OFF_PRODUCTS" ? (
-        <AmountOffProductsFields value={value} onChange={onChange} />
+        <AmountOffProductsFields value={value} onChange={onChange} error={error} />
       ) : (
-        <FreeShippingFields value={value} onChange={onChange} />
+        <FreeShippingFields value={value} onChange={onChange} error={error} />
       )}
 
       <CouponEligibilityFields
         value={value}
         onChange={onChange}
         hasSubscriptions={hasSubscriptions}
+        error={error}
       />
     </s-stack>
   );

@@ -258,7 +258,7 @@ export const createDefaultCouponAutoGenerateConfig = (): ICouponAutoGenerateConf
   countriesType: "ALL",
   countries: [],
   maximumShippingPrice: null,
-  appliesOncePerCustomer: true,
+  appliesOncePerOrder: false,
   usageLimit: null,
   minimumRequirement: { type: "NONE" },
   purchaseType: "ONE_TIME",

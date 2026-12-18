@@ -7,9 +7,10 @@ import CountryPicker from "./CountryPicker";
 interface Props {
   value: ICouponAutoGenerateConfig;
   onChange: (value: ICouponAutoGenerateConfig) => void;
+  error?: { field?: string; message: string };
 }
 
-const FreeShippingFields = ({ value, onChange }: Props) => {
+const FreeShippingFields = ({ value, onChange,  error }: Props) => {
   const set = useFieldSetter(value, onChange);
 
   return (
@@ -26,10 +27,15 @@ const FreeShippingFields = ({ value, onChange }: Props) => {
         ]}
         reveal={{
           SELECTED: (
-            <CountryPicker
-              countries={value.countries}
-              onChange={(next) => set("countries", next)}
-            />
+            <div id="coupon-countries">
+              <CountryPicker
+                countries={value.countries}
+                onChange={(next) => set("countries", next)}
+              />
+              {error?.field === "countries" && (
+                <s-text tone="critical">{error.message}</s-text>
+              )}
+            </div>
           ),
         }}
       />
@@ -44,13 +50,19 @@ const FreeShippingFields = ({ value, onChange }: Props) => {
         />
         {value.maximumShippingPrice !== null && (
           <CustomTextfield
-            id="coupon-max-shipping-price"
+            id="coupon-maximumShippingPrice"
             labelStyle={NESTED_LABEL_STYLE}
             size="small"
             type="number"
             suffix="USD"
-            currentValue={value.maximumShippingPrice?.toString() ?? ""}
+            min={0}
+            currentValue={
+              value.maximumShippingPrice
+                ? value.maximumShippingPrice.toString()
+                : ""
+            }
             onChange={(v) => set("maximumShippingPrice", v === "" ? 0 : Number(v))}
+            error={error?.field === "maximumShippingPrice" ? error.message : undefined}
           />
         )}
       </s-stack>

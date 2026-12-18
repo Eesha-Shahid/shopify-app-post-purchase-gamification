@@ -10,6 +10,7 @@ import { createDefaultCouponAutoGenerateConfig } from "app/constants";
 interface Props {
   value: ICouponAutoGenerateConfig;
   onChange: (value: ICouponAutoGenerateConfig) => void;
+  error?: { field?: string; message: string };
 }
 
 interface ResourcePickerItem {
@@ -21,7 +22,7 @@ interface ResourcePickerItem {
   totalVariants?: number;
 }
 
-const AmountOffProductsFields = ({ value, onChange }: Props) => {
+const AmountOffProductsFields = ({ value, onChange, error }: Props) => {
   const set = useFieldSetter(value, onChange);
 
   const fixedAmountLabel = value.discountValue
@@ -97,30 +98,35 @@ const AmountOffProductsFields = ({ value, onChange }: Props) => {
         reveal={{
           PERCENTAGE: (
             <CustomTextfield
-              id="coupon-discount-value"
+              id="coupon-discountValue"
               label="Percentage"
               labelStyle={NESTED_LABEL_STYLE}
               size="small"
               type="number"
               suffix="%"
+              min={0}
+              max={100}
               currentValue={value.discountValue?.toString() ?? ""}
               onChange={(v) =>
                 set("discountValue", v === "" ? null : Number(v))
               }
+              error={error?.field === "discountValue" ? error.message : undefined}
             />
           ),
           FIXED_AMOUNT: (
             <CustomTextfield
-              id="coupon-discount-value"
+              id="coupon-discountValue"
               label="Fixed amount"
               labelStyle={NESTED_LABEL_STYLE}
               size="small"
               type="number"
-              suffix="USD"
+              prefix="$"
+              min={0}
               currentValue={value.discountValue?.toString() ?? ""}
               onChange={(v) =>
                 set("discountValue", v === "" ? null : Number(v))
               }
+              error={error?.field === "discountValue" ? error.message : undefined}
             />
           ),
         }}
@@ -145,6 +151,7 @@ const AmountOffProductsFields = ({ value, onChange }: Props) => {
               onAdd={pickAppliesTo}
               onRemove={removeResource}
               emptyLabel="products"
+              error={error?.field === "appliesToResources" ? error.message : undefined}
             />
           ),
           COLLECTIONS: (
@@ -153,6 +160,7 @@ const AmountOffProductsFields = ({ value, onChange }: Props) => {
               onAdd={pickAppliesTo}
               onRemove={removeResource}
               emptyLabel="collections"
+              error={error?.field === "appliesToResources" ? error.message : undefined}
             />
           ),
         }}
@@ -162,9 +170,9 @@ const AmountOffProductsFields = ({ value, onChange }: Props) => {
         <s-checkbox
           label="Only apply discount once per order"
           details={`If not selected, the ${fixedAmountLabel} will be taken off each eligible item in the order.`}
-          checked={value.appliesOncePerCustomer}
+          checked={value.appliesOncePerOrder}
           onInput={(e) =>
-            set("appliesOncePerCustomer", e.currentTarget.checked)
+            set("appliesOncePerOrder", e.currentTarget.checked)
           }
         />
       )}
@@ -177,76 +185,86 @@ const SelectedItemsPicker = ({
   onAdd,
   onRemove,
   emptyLabel,
+  error
 }: {
   resources: IScopedResource[];
   onAdd: () => void;
   onRemove: (id: string) => void;
   emptyLabel: string;
+  error?: string
 }) => (
-  <s-box padding="base" borderRadius="large" borderWidth="base">
-    <s-stack
-      direction="inline"
-      alignItems="center"
-      justifyContent="space-between"
+  <div id="coupon-appliesToResources">
+    <s-box
+      padding="base"
+      borderRadius="large"
+      borderWidth="base"
     >
-      <s-stack direction="inline" alignItems="center" gap="small-200">
-        <Typography
-          type="heading"
-          text="Selected items"
-          size="sm"
-          style={NESTED_LABEL_STYLE}
-        />
-        {resources.length > 0 && <s-badge>{resources.length}</s-badge>}
+      <s-stack
+        direction="inline"
+        alignItems="center"
+        justifyContent="space-between"
+      >
+        <s-stack direction="inline" alignItems="center" gap="small-200">
+          <Typography
+            type="heading"
+            text="Selected items"
+            size="sm"
+            style={NESTED_LABEL_STYLE}
+          />
+          {resources.length > 0 && <s-badge>{resources.length}</s-badge>}
+        </s-stack>
+        <s-button icon="plus" variant="tertiary" onClick={onAdd}>
+          Add
+        </s-button>
       </s-stack>
-      <s-button icon="plus" variant="tertiary" onClick={onAdd}>
-        Add
-      </s-button>
-    </s-stack>
 
-    {resources.length === 0 ? (
-      <s-text color="subdued">No {emptyLabel} added yet.</s-text>
-    ) : (
-      <s-stack rowGap="small-200">
-        {resources.map((resource) => (
-          <s-box
-            key={resource.id}
-            padding="small-300"
-            background="subdued"
-            borderRadius="base"
-          >
-            <s-stack
-              direction="inline"
-              alignItems="center"
-              justifyContent="space-between"
-              gap="base"
+      {resources.length === 0 ? (
+        <s-text color="subdued">No {emptyLabel} added yet.</s-text>
+      ) : (
+        <s-stack rowGap="small-200">
+          {resources.map((resource) => (
+            <s-box
+              key={resource.id}
+              padding="small-300"
+              background="subdued"
+              borderRadius="base"
             >
-              <s-stack direction="inline" alignItems="center" gap="small-200">
-                <s-thumbnail
-                  src={resource.image ?? undefined}
-                  alt={resource.title}
-                  size="small"
-                />
-                <s-stack direction="block" gap="none">
-                  <s-text>{resource.title}</s-text>
-                  {resource.variantTitles && (
-                    <s-text color="subdued">
-                      {resource.variantTitles.join(", ")}
-                    </s-text>
-                  )}
+              <s-stack
+                direction="inline"
+                alignItems="center"
+                justifyContent="space-between"
+                gap="base"
+              >
+                <s-stack direction="inline" alignItems="center" gap="small-200">
+                  <s-thumbnail
+                    src={resource.image ?? undefined}
+                    alt={resource.title}
+                    size="small"
+                  />
+                  <s-stack direction="block" gap="none">
+                    <s-text>{resource.title}</s-text>
+                    {resource.variantTitles && (
+                      <s-text color="subdued">
+                        {resource.variantTitles.join(", ")}
+                      </s-text>
+                    )}
+                  </s-stack>
                 </s-stack>
+                <s-button
+                  variant="tertiary"
+                  icon="x"
+                  accessibilityLabel={`Remove ${resource.title}`}
+                  onClick={() => onRemove(resource.id)}
+                />
               </s-stack>
-              <s-button
-                variant="tertiary"
-                icon="x"
-                accessibilityLabel={`Remove ${resource.title}`}
-                onClick={() => onRemove(resource.id)}
-              />
-            </s-stack>
-          </s-box>
-        ))}
-      </s-stack>
-    )}
-  </s-box>
+            </s-box>
+          ))}
+        </s-stack>
+      )}
+
+      {error && <s-text tone="critical">{error}</s-text>}
+    </s-box>
+  </div>
 );
 
 export default AmountOffProductsFields;

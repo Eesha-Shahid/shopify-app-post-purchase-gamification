@@ -20,6 +20,7 @@ import {
   WinningProbabilityMode,
 } from "app/constants/enums";
 import {
+  CouponMode,
   ICouponPrize,
   IFreeProductPrize,
   IPrize,
@@ -63,6 +64,7 @@ const PrizeList = ({
   enum PrizeKey {
     Name = "name",
     DiscountCode = "discountCode",
+    CouponAutoGenerate = "couponAutoGenerate",
     Products = "products",
     WinningProbability = "winningProbability",
   }
@@ -114,7 +116,7 @@ const PrizeList = ({
               return {
                 ...p,
                 type: 1,
-                couponMode: "ENTER_CODE" as const,
+                couponMode: "MANUAL" as CouponMode,
                 discountCode: (p as ICouponPrize).discountCode ?? "",
                 products: [],
               };
@@ -122,7 +124,7 @@ const PrizeList = ({
               return {
                 ...p,
                 type: 1,
-                couponMode: "AUTO_GENERATE" as const,
+                couponMode: "AUTO_GENERATE" as CouponMode,
                 discountCode: (p as ICouponPrize).discountCode ?? "",
                 products: [],
                 couponAutoGenerate:
@@ -162,8 +164,7 @@ const PrizeList = ({
         />
 
         {item.type === 1 ? (
-          ((item as ICouponPrize).couponMode ?? "ENTER_CODE") ===
-          "ENTER_CODE" ? (
+          ((item as ICouponPrize).couponMode ?? "MANUAL") === "MANUAL" ? (
             <CustomTextfield
               id={`prizes-${PrizeKey.DiscountCode}-${error?.index}`}
               required
@@ -189,17 +190,34 @@ const PrizeList = ({
               }
             />
           ) : (
-            <CouponAutoGenerateForm
-              value={(item as ICouponPrize).couponAutoGenerate!}
-              hasSubscriptions={hasSubscriptions}
-              onChange={(config) =>
-                setPrizes((prev) =>
-                  prev.map((p) =>
-                    p.id === item.id ? { ...p, couponAutoGenerate: config } : p,
-                  ),
-                )
-              }
-            />
+            <>
+              <CouponAutoGenerateForm
+                value={(item as ICouponPrize).couponAutoGenerate!}
+                hasSubscriptions={hasSubscriptions}
+                error={
+                  error &&
+                  error.field === PrizeKey.CouponAutoGenerate &&
+                  item.id === prizes[error.index].id
+                    ? { field: error.subField, message: error.error }
+                    : undefined
+                }
+                onChange={(config) =>
+                  setPrizes((prev) =>
+                    prev.map((p) =>
+                      p.id === item.id
+                        ? { ...p, couponAutoGenerate: config }
+                        : p,
+                    ),
+                  )
+                }
+              />
+              {error &&
+                error.field === PrizeKey.CouponAutoGenerate &&
+                !error.subField &&
+                item.id === prizes[error.index].id && (
+                  <s-text tone="critical">{error.error}</s-text>
+                )}
+            </>
           )
         ) : item.type === 2 ? (
           <s-stack>
@@ -556,7 +574,9 @@ const PrizeList = ({
               id: prizes.length > 0 ? prizes[prizes.length - 1].id + 1 : 0,
               name: "",
               type: 1,
+              couponMode: "MANUAL" as CouponMode,
               discountCode: "",
+              couponAutoGenerate: null,
               message: "",
               products: [],
               winningProbability: {

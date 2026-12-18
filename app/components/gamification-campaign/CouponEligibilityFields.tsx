@@ -18,9 +18,10 @@ interface Props {
   value: ICouponAutoGenerateConfig;
   onChange: (value: ICouponAutoGenerateConfig) => void;
   hasSubscriptions: boolean;
+  error?: { field?: string; message: string };
 }
 
-const CouponEligibilityFields = ({ value, onChange, hasSubscriptions }: Props) => {
+const CouponEligibilityFields = ({ value, onChange, hasSubscriptions, error }: Props) => {
   const set = useFieldSetter(value, onChange);
   const defaults = createDefaultCouponAutoGenerateConfig();
   const { ianaTimezone } = useRouteLoaderData("routes/app") as IRootData;
@@ -70,7 +71,7 @@ const CouponEligibilityFields = ({ value, onChange, hasSubscriptions }: Props) =
               onChange({
                 ...value,
                 recurringPayments: v,
-                recurringCycleLimit: defaults.recurringCycleLimit,
+                recurringCycleLimit: v === "SET_NUMBER" ? 2 : null,
               })
             }
             options={[
@@ -82,13 +83,15 @@ const CouponEligibilityFields = ({ value, onChange, hasSubscriptions }: Props) =
               SET_NUMBER: (
                 <>
                   <CustomTextfield
-                    id="coupon-recurring-count"
+                    id="coupon-recurringCycleLimit"
                     label="Number of payments"
                     labelStyle={NESTED_LABEL_STYLE}
                     size="small"
                     type="number"
                     currentValue={value.recurringCycleLimit?.toString() ?? ""}
+                    min={2}
                     onChange={(v) => set("recurringCycleLimit", v === "" ? null : Number(v))}
+                    error={error?.field === "recurringCycleLimit" ? error.message : undefined}
                   />
                   <s-text color="subdued">Includes payment on first order.</s-text>
                 </>
@@ -125,7 +128,7 @@ const CouponEligibilityFields = ({ value, onChange, hasSubscriptions }: Props) =
                 labelStyle={NESTED_LABEL_STYLE}
                 size="small"
                 type="number"
-                suffix="USD"
+                prefix="$"
                 currentValue={
                   value.minimumRequirement.type === "SUBTOTAL"
                     ? value.minimumRequirement.greaterThanOrEqualToSubtotal.toString()
@@ -176,13 +179,15 @@ const CouponEligibilityFields = ({ value, onChange, hasSubscriptions }: Props) =
         />
         {value.usageLimit !== null && (
           <CustomTextfield
-            id="coupon-usage-limit"
+            id="coupon-usageLimit"
             label="Maximum total uses"
             labelStyle={NESTED_LABEL_STYLE}
             size="small"
             type="number"
+            min={1}
             currentValue={value.usageLimit?.toString() ?? ""}
-            onChange={(v) => set("usageLimit", v === "" ? 1 : Number(v))}
+            onChange={(v) => set("usageLimit", v === "" ? 0 : Number(v))}
+            error={error?.field === "usageLimit" ? error.message : undefined}
           />
         )}
       </s-stack>
