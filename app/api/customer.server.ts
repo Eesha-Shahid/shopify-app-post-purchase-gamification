@@ -69,6 +69,10 @@ const getCustomerHistoryMetrics = async (
       }
     }
 
+    // Same test-order filter as the rest of the analytics queries.
+    const testFilter =
+      process.env.NODE_ENV === "production" ? "-test:true" : "test:true";
+
     const customerIDs = [...customers.keys()];
     let cooldownMs = 0;
 
@@ -77,8 +81,7 @@ const getCustomerHistoryMetrics = async (
         .slice(i, i + CUSTOMERS_PER_HISTORY_QUERY)
         .map((id) => `customer_id:${id.split("/").pop()}`)
         .join(" OR ");
-      // Same test-order filter as GET_ORDERS_LIST.
-      const query = `(${customerFilter}) AND -test:true`;
+      const query = `(${customerFilter}) AND ${testFilter}`;
 
       let cursor: string | null = null;
       let hasNextPage = true;

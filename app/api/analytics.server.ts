@@ -24,17 +24,10 @@ const getPeriodMetrics = async (
   admin: AdminApiContext,
   shop: string,
   dateRange: { startDate: string; endDate: string },
-  // Whether the orders' dates are UTC days, or days in the store's time zone.
-  ordersInUTC = false,
 ) => {
   const [ordersResponse, orderAndPrizeResponse, totalGamePlays] =
     await resolveAll([
-      getOrdersList(
-        admin,
-        dateRange.startDate,
-        dateRange.endDate,
-        ordersInUTC,
-      ),
+      getOrdersList(admin, dateRange.startDate, dateRange.endDate),
       getOrdersAndPrizes(shop, dateRange.startDate, dateRange.endDate),
       getTotalGamePlays(shop, dateRange.startDate, dateRange.endDate),
     ]);
@@ -133,7 +126,7 @@ const insertShopAnalytics = async (
       monthlyRevenue,
       totalGamePlays,
       totalGameCreditsIssued,
-    } = await getPeriodMetrics(admin, shop, dateRange, true);
+    } = await getPeriodMetrics(admin, shop, dateRange);
 
     const [customerHistory] = await resolveAll([
       getCustomerHistoryMetrics(admin, orders, dateRange.startDate),

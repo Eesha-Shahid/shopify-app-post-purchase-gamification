@@ -429,35 +429,6 @@ export const GET_USAGE_RECORD_AMOUNTS = `#graphql
     }
   }`;
 
-export const GET_STORE_REPORTS = `#graphql
-  query GetStoreReports($sessions: String!, $sales: String!) {
-    shop {
-      currencyCode
-    }
-    sessions: shopifyqlQuery(query: $sessions) {
-      tableData {
-        rows
-      }
-      parseErrors
-    }
-    sales: shopifyqlQuery(query: $sales) {
-      tableData {
-        rows
-      }
-      parseErrors
-    }
-  }`;
-
-export const GET_GRANTED_SCOPES = `#graphql
-  query GetGrantedScopes {
-    currentAppInstallation {
-      accessScopes {
-        handle
-      }
-    }
-  }`;
-
-
 export const HAS_SELLING_PLAN_GROUPS = `#graphql
   query HasSellingPlanGroups {
     sellingPlanGroups(first: 1, query: "app_id:ALL category:SUBSCRIPTION") {
