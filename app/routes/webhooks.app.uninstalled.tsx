@@ -1,5 +1,5 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
-import { authenticate } from "../shopify.server";
+import { verifyWebhookSignature } from "app/utils/verify-webhook.server";
 import db from "../db.server";
 import { methodNotAllowed } from "app/utils/method-not-allowed.server";
 import { removeContactFromSegment, sendResendEvent, setContactLifecycleStatus } from "redis/api/resend/resend-audience.server";
@@ -11,17 +11,14 @@ export const loader = ({ request }: LoaderFunctionArgs) =>
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks.app.uninstalled";
-  const { shop, session, topic, webhookId } = await authenticate.webhook(request);
+  const { shop, topic, webhookId } = await verifyWebhookSignature(request);
 
   console.log(`Received ${topic} webhook for ${shop} (webhookId: ${webhookId})`);
 
-  // Webhook requests can trigger multiple times and after an app has already
-  // been uninstalled. If this webhook already ran, the session may have
-  // been deleted previously.
-  if (session) {
-    log(ctx, `Deleting ${session.id} session for ${shop}`);
-    await db.session.deleteMany({ where: { shop } });
-  }
+  // Always clear the store's sessions: repeated deliveries are fine, and the
+  // saved session may already be gone or expired.
+  const deleted = await db.session.deleteMany({ where: { shop } });
+  log(ctx, `Deleted ${deleted.count} session(s) for ${shop}`);
 
   // Atomic claim: only the delivery that actually flips uninstalledAt
   // from null → now proceeds to send the goodbye email / audience add.
