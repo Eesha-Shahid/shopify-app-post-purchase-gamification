@@ -13,6 +13,8 @@ export interface CouponGenerationParams {
   sessionID: string;
   /** Numeric Shopify customer ID of the winner (the coupon is locked to them). */
   customerID: number;
+  orderID: number;
+  orderNumber: number;
 }
 
 /**
@@ -29,8 +31,14 @@ export const buildCouponCode = (sessionID: string, prizeID: number): string => {
 const sanitizeTag = (value: string) =>
   value.replace(/[,\n\r]/g, " ").replace(/\s+/g, " ").trim().slice(0, 255);
 
-export const buildCouponTags = (campaignID: number, campaignName: string) => [
-  sanitizeTag(`${campaignName} (#${campaignID})`),
+export const buildCouponTags = (
+  campaignID: number,
+  campaignName: string,
+  orderNumber: number,
+  orderID: number,
+) => [
+  sanitizeTag(`${campaignName} (ID: ${campaignID})`),
+  sanitizeTag(`Order ${orderNumber} (ID: ${orderID})`),
 ];
 
 /** 1 = first payment, 0 = every payment, n = first n payments. */
@@ -62,7 +70,7 @@ export const buildDiscountInput = (
     startsAt: now.toISOString(),
     endsAt: cfg.setEndDate && cfg.endsAt ? cfg.endsAt : null,
     context: { customers: { add: [`gid://shopify/Customer/${p.customerID}`] } },
-    tags: buildCouponTags(p.campaignID, p.campaignName),
+    tags: buildCouponTags(p.campaignID, p.campaignName, p.orderNumber, p.orderID),
   };
 
   if (cfg.usageLimit != null) input.usageLimit = cfg.usageLimit;

@@ -693,6 +693,8 @@ const claimGamePrize = async (
                 campaignName: updatedCampaign.name,
                 sessionID: sessionResult.data.sessionID,
                 customerID: Number(orderAndPrize.customerID),
+                orderID,
+                orderNumber: Number(orderAndPrize.order.orderNumber),
               },
             );
             generatedCode = generated.code;
