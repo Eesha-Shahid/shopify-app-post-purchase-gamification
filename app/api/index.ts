@@ -37,7 +37,9 @@ import {
   isDevelopmentStore,
   getUsageRecordAmounts,
   upsertShopOnInstall,
-  getHasSubscriptions
+  getHasSubscriptions,
+  getDiscountByCode,
+  createDiscountCode
 } from "./shopify/shopify.server";
 
 import {
@@ -131,6 +133,8 @@ export {
   getUsageRecordAmounts,
   upsertShopOnInstall,
   getHasSubscriptions,
+  createDiscountCode,
+  getDiscountByCode,
 
   // Widget
   getWidgetSettings,

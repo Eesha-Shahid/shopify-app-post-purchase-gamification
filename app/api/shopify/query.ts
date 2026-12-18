@@ -434,3 +434,11 @@ export const HAS_SELLING_PLAN_GROUPS = `#graphql
       }
     }
   }`;
+
+export const DISCOUNT_CODE_BY_CODE = `#graphql
+  query discountCodeByCode($code: String!) {
+    codeDiscountNodeByCode(code: $code) {
+      id
+    }
+  }`
+;
