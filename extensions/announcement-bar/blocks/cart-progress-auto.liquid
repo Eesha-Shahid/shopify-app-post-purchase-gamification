@@ -192,7 +192,7 @@
     };
 
     function buildMessage(progress) {
-      const { creditPerAmount, isScoped, scopeLabel } = progress;
+      const { creditPerAmount, maxCredit, isScoped, scopeLabel } = progress;
       const scopedSubtotal = i18n.toStoreCurrency(progress.scopedSubtotal);
 
       if (isScoped && scopedSubtotal === 0) {
@@ -200,6 +200,10 @@
       }
 
       const creditsEarned = Math.floor(scopedSubtotal / creditPerAmount);
+      if (maxCredit && creditsEarned >= maxCredit) {
+        return i18n.html('cartProgress.maxReached', { count: maxCredit }, MESSAGE_TAGS);
+      }
+
       const remainder = scopedSubtotal % creditPerAmount;
       const amountToNext = remainder === 0 ? creditPerAmount : creditPerAmount - remainder;
 
