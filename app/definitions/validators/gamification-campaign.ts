@@ -51,13 +51,21 @@ export const GamificationCampaignSchema = z
       (val) => (val === null || val === "" ? 0 : Number(val)),
       z.number().min(1, { message: "Game Credit is required" }),
     ),
+    maxCredit: z.preprocess(
+      (val) => (val === null || val === undefined ? null : Number(val)),
+      z
+        .number()
+        .int("Maximum credits must be a whole number")
+        .min(1, "Maximum credits must be at least 1")
+        .nullable(),
+    ),
     startDate: z.string().min(1, "Start Date is required"),
     startTime: z.string().min(1, "Start Time is required"),
     endDate: z.string().optional(),
     endTime: z.string().optional(),
     prizes: z.array(PrizeSchema),
     setEndDate: z.boolean().optional(),
-   excludePosOrders: z.boolean().optional(),
+    excludePosOrders: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
     if (data.prizes.length === 0) {
@@ -93,7 +101,7 @@ export const GamificationCampaignSchema = z
 
     const seenValues = new Set<number>();
 
-    creditPrizes.forEach(p => {
+    creditPrizes.forEach((p) => {
       const value = p.winningProbability.value;
 
       if (seenValues.has(value)) {
@@ -108,7 +116,7 @@ export const GamificationCampaignSchema = z
     });
 
     if (
-      data.setEndDate && 
+      data.setEndDate &&
       (data as IGamificationCampaign).endDate &&
       (data as IGamificationCampaign).endTime
     ) {

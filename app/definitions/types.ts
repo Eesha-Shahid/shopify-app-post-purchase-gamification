@@ -130,6 +130,7 @@ export interface IGamificationCampaign extends IGameVisuals {
   gameType: number;
   playCount: number;
   creditPerAmount: number | null;
+  maxCredit?: number | null;
   scopeType: "ALL" | "SPECIFIC";
   scopedResources?: IScopedResource[] | null;
   prizes: IPrize[];

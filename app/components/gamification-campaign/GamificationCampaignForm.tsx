@@ -51,6 +51,7 @@ const GamificationCampaignForm = ({
     Name = "name",
     GameType = "gameType",
     CreditPerAmount = "creditPerAmount",
+    MaxCredit = "maxCredit",
     Prizes = "prizes",
     DateScheduler = "dateScheduler",
     Status = "status",
@@ -173,6 +174,35 @@ const GamificationCampaignForm = ({
                 : undefined
             }
           />
+          <s-checkbox
+            label="Set a maximum number of credits per order"
+            checked={data.maxCredit != null}
+            onInput={(e) => {
+              const checked = e.currentTarget.checked;
+              setData((prev) => ({ ...prev, maxCredit: checked ? 0 : null }));
+            }}
+          />
+          {data.maxCredit != null && (
+            <CustomTextfield
+              id={ColumnKey.MaxCredit}
+              type="number"
+              size="small"
+              label="Maximum credits per order"
+              min={1}
+              currentValue={data.maxCredit ? data.maxCredit.toString() : ""}
+              onInput={(value) =>
+                setData((prev) => ({
+                  ...prev,
+                  maxCredit: value === "" ? 0 : Number(value),
+                }))
+              }
+              error={
+                errorPayload && errorPayload.key === ColumnKey.MaxCredit
+                  ? errorPayload.error
+                  : undefined
+              }
+            />
+          )}
           <CreditScopeSelector
             scopedResources={data.scopedResources}
             scopeType={data.scopeType}
