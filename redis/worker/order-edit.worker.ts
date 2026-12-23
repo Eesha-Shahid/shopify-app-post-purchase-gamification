@@ -12,7 +12,7 @@ import {
   OrderLineItemNode,
   PendingEditAddition,
 } from "redis/types";
-import { IScopedLineItemSnapshot } from "redis/utils/scoped-credit";
+import { getSnapshotMaxCredit, IScopedLineItemSnapshot } from "redis/utils/scoped-credit";
 import { settlePendingAdditionsForEdit } from "redis/utils/settle-edit-addition";
 import { Prisma } from "@prisma/client";
 import { resolveAll } from "app/utils";
@@ -132,7 +132,8 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
       campaign,
       originalCredit,
       creditUsage,
-      creditBasisAmount
+      creditBasisAmount,
+      campaignSnapshot
     } = orderAndPrizeResult.data;
 
     await prisma.orderAndPrize.update({
@@ -307,6 +308,7 @@ export const orderEditWorker = new Worker<OrderEditJobData>(
           existingEditCharges: updatedEditCharges,
           originalCredit: updatedOriginalCredit,
           creditUsage,
+          maxCredit: getSnapshotMaxCredit(campaignSnapshot),
           remainingPendingAdditions: updatedPendingEditAdditions,
         });
         updatedEditCharges = settled.updatedEditCharges;

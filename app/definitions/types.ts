@@ -199,6 +199,10 @@ export interface IOrderAndPrize {
   totalAmountCharged: number;
 }
 
+export interface ICampaignSnapshot {
+  maxCredit?: number | null;
+}
+
 export interface IShopifyPriceSet {
   shopMoney: {
     amount: string | null;

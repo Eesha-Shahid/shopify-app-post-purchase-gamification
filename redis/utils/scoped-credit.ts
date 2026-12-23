@@ -1,4 +1,10 @@
-import { IOrder, IOrderLineItem, IOrderRefundedLineItem, IScopedResource } from "app/definitions/types";
+import {
+  ICampaignSnapshot,
+  IOrder,
+  IOrderLineItem,
+  IOrderRefundedLineItem,
+  IScopedResource,
+} from "app/definitions/types";
 export interface IScopedLineItemSnapshot {
   lineItemID: string;
   productID: string;
@@ -13,6 +19,29 @@ export interface IScopedLineItemSnapshot {
 // real difference.
 export function roundToCents(amount: number): number {
   return Math.round(amount * 100) / 100;
+}
+
+/** Credits for an amount: 1 per creditPerAmount, never above maxCredit (null = no limit). */
+export function calculateCredit(
+  amount: number,
+  creditPerAmount: number,
+  maxCredit?: number | null,
+): number {
+  const credit = Math.max(Math.floor(amount / creditPerAmount), 0);
+  return maxCredit != null && maxCredit > 0
+    ? Math.min(credit, maxCredit)
+    : credit;
+}
+
+export function buildCampaignSnapshot(campaign: {
+  maxCredit?: number | null;
+}): ICampaignSnapshot {
+  return { maxCredit: campaign.maxCredit ?? null };
+}
+
+export function getSnapshotMaxCredit(snapshot: unknown): number | null {
+  const value = (snapshot as ICampaignSnapshot | null)?.maxCredit;
+  return typeof value === "number" && value > 0 ? value : null;
 }
 
 export function getScopedLineItems(
@@ -82,13 +111,18 @@ export function computeOrderLevelRefund(
   responseOrder: IOrder,
   creditPerAmount: number,
   creditUsage: number,
+  maxCredit?: number | null,
 ): { netProductAmount: number; newCredit: number; remainingCredit: number } {
   const { subtotalAmount, refundedProductAmount } = responseOrder;
 
   const netProductAmount = roundToCents(
     Math.max(subtotalAmount - refundedProductAmount, 0),
   );
-  const newCredit = Math.max(Math.floor(netProductAmount / creditPerAmount), 0);
+  const newCredit = calculateCredit(
+    netProductAmount,
+    creditPerAmount,
+    maxCredit,
+  );
   const remainingCredit = Math.max(newCredit - creditUsage, 0);
 
   return { netProductAmount, newCredit, remainingCredit };
@@ -99,7 +133,12 @@ export function computeScopedRefund(
   refundedLineItems: IOrderRefundedLineItem[],
   creditPerAmount: number,
   creditUsage: number,
-): { remainingScopedAmount: number; newCredit: number; remainingCredit: number } {
+  maxCredit?: number | null,
+): {
+  remainingScopedAmount: number;
+  newCredit: number;
+  remainingCredit: number;
+} {
   const refundedByLineItem = new Map<string, number>();
   for (const r of refundedLineItems ?? []) {
     refundedByLineItem.set(
@@ -115,9 +154,10 @@ export function computeScopedRefund(
     }, 0),
   );
 
-  const newCredit = Math.max(
-    Math.floor(remainingScopedAmount / creditPerAmount),
-    0,
+  const newCredit = calculateCredit(
+    remainingScopedAmount,
+    creditPerAmount,
+    maxCredit,
   );
   const remainingCredit = Math.max(newCredit - creditUsage, 0);
 
