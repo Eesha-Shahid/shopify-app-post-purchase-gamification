@@ -1,4 +1,5 @@
 import { LANGUAGES } from "i18n/languages";
+import { ICouponAutoGenerateConfig } from "app/definitions/types";
 import {
   AcceptedFileType,
   FileUploadType,
@@ -246,3 +247,24 @@ const languageLabel = (code: string) => {
 export const CUSTOMER_LANGUAGES: { value: string; label: string }[] = LANGUAGES.map(
   (code) => ({ value: code, label: languageLabel(code) }),
 );
+
+
+export const createDefaultCouponAutoGenerateConfig = (): ICouponAutoGenerateConfig => ({
+  settingsType: "AMOUNT_OFF_PRODUCTS",
+  discountValueType: "PERCENTAGE",
+  discountValue: null,
+  appliesToType: "PRODUCTS",
+  appliesToResources: [],
+  countriesType: "ALL",
+  countries: [],
+  maximumShippingPrice: null,
+  appliesOncePerOrder: false,
+  usageLimit: null,
+  minimumRequirement: { type: "NONE" },
+  purchaseType: "ONE_TIME",
+  recurringCycleLimit: null,
+  recurringPayments: "FIRST_PAYMENT_ONLY",
+  setEndDate: false,
+  startsAt: null,
+  endsAt: null,
+});

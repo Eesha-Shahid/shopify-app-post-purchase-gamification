@@ -286,3 +286,29 @@ export const CREATE_APP_BACKEND_URL_DEFINITION = `
     }
   }
 `;
+
+export const DISCOUNT_CODE_BASIC_CREATE = `mutation discountCodeBasicCreate($input: DiscountCodeBasicInput!) {
+  discountCodeBasicCreate(basicCodeDiscount: $input) {
+    codeDiscountNode {
+      id
+    }
+    userErrors {
+      field
+      code
+      message
+    }
+  }
+}`;
+
+export const DISCOUNT_CODE_FREE_SHIPPING_CREATE = `mutation discountCodeFreeShippingCreate($input: DiscountCodeFreeShippingInput!) {
+  discountCodeFreeShippingCreate(freeShippingCodeDiscount: $input) {
+    codeDiscountNode {
+      id
+    }
+    userErrors {
+      field
+      code
+      message
+    }
+  }
+}`;
