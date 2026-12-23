@@ -13,6 +13,7 @@ interface CartLineItemInput {
 
 export interface ScopedCartProgress {
   creditPerAmount: number;
+  maxCredit: number | null;
   scopedSubtotal: number; // dollars
   cartTotal: number; // dollars
   isScoped: boolean;
@@ -91,6 +92,7 @@ async function calculateScopedCartProgress(
   if (scopeType === "ALL") {
     return {
       creditPerAmount: campaign.creditPerAmount!,
+      maxCredit: campaign.maxCredit ?? null,
       scopedSubtotal: cartTotal,
       cartTotal,
       isScoped: false,
@@ -101,6 +103,7 @@ async function calculateScopedCartProgress(
   if (!scopedResources || scopedResources.length === 0) {
     return {
       creditPerAmount: campaign.creditPerAmount!,
+      maxCredit: campaign.maxCredit ?? null,
       scopedSubtotal: 0,
       cartTotal,
       isScoped: true,
@@ -154,6 +157,7 @@ async function calculateScopedCartProgress(
 
   return {
     creditPerAmount: campaign.creditPerAmount!,
+    maxCredit: campaign.maxCredit ?? null,
     scopedSubtotal,
     cartTotal,
     isScoped: true,

@@ -221,6 +221,8 @@ export const action: ActionFunction = async ({
       key === "scopeType"
     ) {
       campaign[key] = JSON.parse(value as string);
+    } else if (key === "maxCredit") {
+      campaign[key] = value === "null" ? null : Number(value);
     } else if (["id", "status", "gameType", "creditPerAmount"].includes(key)) {
       campaign[key] = Number(value);
     } else if (key === "setEndDate" || key === "excludePosOrders") {

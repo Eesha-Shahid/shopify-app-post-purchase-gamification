@@ -19,6 +19,7 @@ import db from "app/db.server";
 import {
   computeOrderLevelRefund,
   computeScopedRefund,
+  getSnapshotMaxCredit,
   IScopedLineItemSnapshot,
   roundToCents,
 } from "redis/utils/scoped-credit";
@@ -522,6 +523,7 @@ const updateOrderStatus = async (
       }
     } else if (status === OrderStatus.Refunded) {
       const { campaign, creditUsage, scopedLineItems } = result;
+      const maxCredit = getSnapshotMaxCredit(result.campaignSnapshot);
 
       if (!campaign) {
         // No campaign on this row at all (e.g. the campaign was deleted
@@ -681,6 +683,7 @@ const updateOrderStatus = async (
               responseOrder as IOrder,
               campaign.creditPerAmount,
               creditUsage,
+              maxCredit,
             );
             remainingCredit = orderLevel.remainingCredit;
 

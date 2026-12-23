@@ -281,6 +281,7 @@ const createGamificationCampaign = async (
         gameType: campaign.gameType,
         status: campaign.status,
         creditPerAmount: campaign.creditPerAmount as number,
+        maxCredit: (campaign.maxCredit as number | null | undefined) ?? null,
         excludePosOrders: campaign.excludePosOrders ?? false,
         prizes: { create: processedPrizes },
         ordersAndPrizes: { create: [] },
@@ -586,6 +587,7 @@ const updateGamificationCampaign = async (
         gameType: campaign.gameType,
         status: campaign.status,
         creditPerAmount: campaign.creditPerAmount as number,
+        maxCredit: (campaign.maxCredit as number | null | undefined) ?? null,
         excludePosOrders: campaign.excludePosOrders ?? false,
         scopeType: campaign.scopeType ?? "ALL",
         scopedResources:

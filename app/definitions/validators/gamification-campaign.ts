@@ -166,6 +166,14 @@ export const GamificationCampaignSchema = z
       (val) => (val === null || val === "" ? 0 : Number(val)),
       z.number().min(1, { message: "Game Credit is required" }),
     ),
+    maxCredit: z.preprocess(
+      (val) => (val === null || val === undefined ? null : Number(val)),
+      z
+        .number()
+        .int("Maximum credits must be a whole number")
+        .min(1, "Maximum credits must be at least 1")
+        .nullable(),
+    ),
     startDate: z.string().min(1, "Start Date is required"),
     startTime: z.string().min(1, "Start Time is required"),
     endDate: z.string().optional(),
