@@ -268,6 +268,7 @@ function formatHtml(message, params = {}, locale = "en", tags = {}) {
 /* global formatText, formatHtml, __FALLBACK_MESSAGES__ */
 var FALLBACK_MESSAGES = {
   "cartProgress.loading": "Checking your game credit progress...",
+  "cartProgress.maxReached": "{count, plural, one {You will earn <b>{count}</b> game credit. Checkout for your chance to <link>win amazing prizes</link>.} other {You will earn <b>{count}</b> game credits. Checkout for your chance to <link>win amazing prizes</link>.}}",
   "cartProgress.noEligibleItems": "None of the items in your cart currently count toward game credit. Add something from <b>{scope}</b> to start earning, for more chances to <link>win amazing prizes</link>.",
   "cartProgress.progress": "{count, plural, one {You will earn <b>{count}</b> game credit. Add <b>{amount}</b> more to get an additional credit, for more chances to <link>win amazing prizes</link>.} other {You will earn <b>{count}</b> game credits. Add <b>{amount}</b> more to get an additional credit, for more chances to <link>win amazing prizes</link>.}}",
   "cartProgress.progressScoped": "{count, plural, one {You will earn <b>{count}</b> game credit. Add <b>{amount}</b> more from <b>{scope}</b> to get an additional credit, for more chances to <link>win amazing prizes</link>.} other {You will earn <b>{count}</b> game credits. Add <b>{amount}</b> more from <b>{scope}</b> to get an additional credit, for more chances to <link>win amazing prizes</link>.}}",
