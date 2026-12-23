@@ -104,7 +104,6 @@
     let i18n = null; // set in init(): texts in the shop's language
     let lastKnownTotal = null;
     let isRendering = false;
-    let hasReportedCompatible = false;
 
     async function fetchCreditPerAmount() {
       try {
@@ -224,22 +223,6 @@
       if (wrapper) wrapper.remove();
     }
 
-    function reportCompatibility(found) {
-      if (hasReportedCompatible) return; // already confirmed compatible, stop pinging
-      try {
-        const params = new URLSearchParams({
-          block: 'theme_ping',
-          found: String(found),
-          themeId: window.Shopify?.theme?.id ?? '',
-          themeName: window.Shopify?.theme?.name ?? '',
-        });
-        fetch(`/apps/proxy?${params.toString()}`);
-      } catch (e) {
-        // best-effort — never block widget rendering on this
-      }
-      if (found) hasReportedCompatible = true;
-    }
-
     async function renderOrUpdate() {
       if (isRendering) return; // another render is already running — skip this one
       if (!creditPerAmount) return;
@@ -308,7 +291,6 @@
             </span>
           `;
         }
-        reportCompatibility(!!container);
         return;
       }
 
@@ -316,7 +298,6 @@
       const initialCart = await getCartData();
       lastKnownTotal = initialCart.total_price;
       await renderOrUpdate();
-      reportCompatibility(!!findSubtotalContainer());
 
       // CHANGED: polling instead of theme-specific events
       setInterval(async () => {
@@ -325,7 +306,6 @@
           lastKnownTotal = cart.total_price;
           await renderOrUpdate();
         }
-        reportCompatibility(!!findSubtotalContainer());
       }, 1500);
 
       let mutationDebounceTimer = null;

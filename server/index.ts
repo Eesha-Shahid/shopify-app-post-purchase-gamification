@@ -46,7 +46,7 @@ function routeTree(routes: ServerBuild["routes"]): RouteObject[] {
 }
 
 const routes = routeTree(build.routes);
-const PROXY_BLOCKS = ["game_bar", "icon_widget", "cart_progress", "theme_ping", "i18n"];
+const PROXY_BLOCKS = ["game_bar", "icon_widget", "cart_progress", "i18n"];
 
 function routeLabel(pathname: string, search: string): string {
   // React Router's lazy route discovery, answered by the framework itself.
