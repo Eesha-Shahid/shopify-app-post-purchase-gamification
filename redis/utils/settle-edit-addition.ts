@@ -1,6 +1,7 @@
 import { log } from "app/utils/logger";
 import { IOrderLineItem, IScopedResource } from "app/definitions/types";
 import {
+  calculateCredit,
   computeScopedRefund,
   getScopedLineItems,
   IScopedLineItemSnapshot,
@@ -31,6 +32,7 @@ interface SettlePendingAdditionsParams {
   }>;
   originalCredit: number;
   creditUsage: number;
+  maxCredit?: number | null;
   remainingPendingAdditions: PendingEditAddition[];
 }
 
@@ -50,6 +52,7 @@ export async function settlePendingAdditionsForEdit(
     existingEditCharges,
     originalCredit,
     creditUsage,
+    maxCredit,
     remainingPendingAdditions,
   } = params;
 
@@ -191,7 +194,11 @@ export async function settlePendingAdditionsForEdit(
       ? roundToCents(existingCreditBasisAmount + scopedShopAmount)
       : null;
   const combinedAmount = updatedCreditBasisAmount ?? legacyCombinedAmount;
-  const newCreditTotal = Math.floor(combinedAmount / campaign.creditPerAmount);
+  const newCreditTotal = calculateCredit(
+    combinedAmount,
+    campaign.creditPerAmount,
+    maxCredit,
+  );
   const creditDelta = newCreditTotal - originalCredit;
   const updatedOriginalCredit = Math.max(originalCredit + creditDelta, 0);
   // Same direct-basis-subtraction model as the refund recompute in
@@ -212,7 +219,11 @@ export async function settlePendingAdditionsForEdit(
     const remainingBasis = roundToCents(
       Math.max(updatedCreditBasisAmount - refundedToDate, 0),
     );
-    const newCredit = Math.floor(remainingBasis / campaign.creditPerAmount);
+    const newCredit = calculateCredit(
+      remainingBasis,
+      campaign.creditPerAmount,
+      maxCredit,
+    );
     updatedRemainingCredit = Math.max(newCredit - creditUsage, 0);
     remainingScopedAmountForLog = remainingBasis;
   } else {
@@ -221,6 +232,7 @@ export async function settlePendingAdditionsForEdit(
       orderForRefunds?.refundedLineItems ?? [],
       campaign.creditPerAmount,
       creditUsage,
+      maxCredit
     );
     updatedRemainingCredit = refundAware.remainingCredit;
     remainingScopedAmountForLog = refundAware.remainingScopedAmount;

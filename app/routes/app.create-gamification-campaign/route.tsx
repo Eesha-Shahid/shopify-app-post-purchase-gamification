@@ -129,6 +129,8 @@ export const action: ActionFunction = async ({
     for (const [key, value] of formData.entries()) {
       if (key === "prizes" || key === "gameVisuals" || key === "scopedResources" || key === "scopeType") {
         campaign[key] = JSON.parse(value as string);
+      } else if (key === "maxCredit") {
+      campaign[key] = value === "null" ? null : Number(value);
       } else if (["status", "gameType", "creditPerAmount"].includes(key)) {
         campaign[key] = Number(value);
       } else if (key === "setEndDate" || key === "excludePosOrders") {
@@ -308,6 +310,7 @@ export default function CreateGammifcationCampaign() {
     status: 2,
     gameType: 1,
     creditPerAmount: null,
+    maxCredit: null,
     startDate: now.dateStr,
     startTime: now.timeStr,
     endDate: now.dateStr,

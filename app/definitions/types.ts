@@ -169,6 +169,7 @@ export interface IGamificationCampaign extends IGameVisuals {
   gameType: number;
   playCount: number;
   creditPerAmount: number | null;
+  maxCredit?: number | null;
   scopeType: "ALL" | "SPECIFIC";
   scopedResources?: IScopedResource[] | null;
   prizes: IPrize[];
@@ -235,6 +236,10 @@ export interface IOrderAndPrize {
   status: number;
   createdAt: Date | string;
   totalAmountCharged: number;
+}
+
+export interface ICampaignSnapshot {
+  maxCredit?: number | null;
 }
 
 export interface IShopifyPriceSet {
