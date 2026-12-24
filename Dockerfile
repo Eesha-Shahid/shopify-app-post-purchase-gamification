@@ -51,7 +51,14 @@ RUN npx -y "playwright@$(cat /tmp/playwright-version)" install --with-deps chrom
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=builder /app ./
 
+# Put the generated Prisma client in the image. Otherwise it only exists after
+# the app or worker start command has run, and one-off scripts fail in a fresh
+# `fly console` machine.
+RUN npx prisma generate
+
 EXPOSE 3000
 ENV NODE_ENV=production
+# Lets `prisma` and `tsx` run by name in a console.
+ENV PATH="/app/node_modules/.bin:${PATH}"
 
 CMD ["npm", "run", "docker-start"]
