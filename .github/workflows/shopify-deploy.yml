@@ -1,0 +1,82 @@
+name: Deploy Shopify App Config
+
+# Pushes to staging deploy the staging app, pushes to main deploy production.
+# Only runs when the app config, extensions or files they depend on change. Can also be run by hand from the Actions tab.
+on:
+  push:
+    branches:
+      - staging
+      - main
+    paths:
+      - "shopify.app.toml"
+      - "shopify.app.staging.toml"
+      - "extensions/**"
+      - "i18n/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/shopify-deploy.yml"
+  workflow_dispatch:
+
+# A newer push waits for the running deploy instead of running at the same time
+concurrency:
+  group: shopify-deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  deploy-staging:
+    if: github.ref_name == 'staging'
+    runs-on: ubuntu-latest
+    env:
+      SHOPIFY_SERVICE_ACCOUNT_TOKEN: ${{ secrets.SHOPIFY_SERVICE_ACCOUNT_TOKEN_STAGING }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Install Shopify CLI
+        run: npm install -g @shopify/cli@latest
+
+      - name: Validate staging app config
+        run: shopify app config validate --config shopify.app.staging.toml
+
+      - name: Deploy staging app
+        env:
+          COMMIT_URL: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
+        run: shopify app deploy --config shopify.app.staging.toml --allow-updates --source-control-url "$COMMIT_URL"
+
+  deploy-production:
+    if: github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    env:
+      SHOPIFY_SERVICE_ACCOUNT_TOKEN: ${{ secrets.SHOPIFY_SERVICE_ACCOUNT_TOKEN_PRODUCTION }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Install Shopify CLI
+        run: npm install -g @shopify/cli@latest
+
+      - name: Validate production app config
+        run: shopify app config validate --config shopify.app.toml
+
+      - name: Deploy production app
+        env:
+          COMMIT_URL: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
+        run: shopify app deploy --config shopify.app.toml --allow-updates --source-control-url "$COMMIT_URL"
