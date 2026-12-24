@@ -14,7 +14,6 @@ import {
   getGamificationCampaignById,
   getActiveGamificationCampaign,
   calculateScopedCartProgress,
-  upsertThemeCompatibility,
 } from "app/api";
 import { BlockHandle } from "app/constants/enums";
 import { error, log } from "app/utils/logger";
@@ -172,22 +171,6 @@ export const loader: LoaderFunction = async ({
           { creditPerAmount: activeCampaign.data.creditPerAmount },
           "Cart Progress Data Fetched Successfully",
         );
-      }
-      case BlockHandle.ThemePing: {
-        const found = url.searchParams.get("found") === "true";
-        const themeId = url.searchParams.get("themeId") || null;
-        const themeName = url.searchParams.get("themeName") || null;
-
-        if (!themeId) {
-          return prepareFailedResponse("Missing themeId", null, 400);
-        }
-
-        await upsertThemeCompatibility(session.shop, themeId, {
-          status: found ? "COMPATIBLE" : "NOT_COMPATIBLE",
-          themeName,
-        });
-
-        return prepareSuccessResponse(null, "Theme Compatibility Recorded");
       }
       case BlockHandle.I18n: {
         // Storefront widget texts in the shop's language (Settings > Language).
