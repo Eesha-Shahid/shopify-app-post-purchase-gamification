@@ -23,6 +23,16 @@ import { getShopAreaMessages } from "app/utils/i18n.server";
 export const loader: LoaderFunction = async ({
   request,
 }: LoaderFunctionArgs) => {
+  // Store pages opened before the theme check was removed (#167) still ping every
+  // 1.5 seconds. They ignore the reply, so answer without an error and let the
+  // browser cache it. Remove once `block=theme_ping` requests stop.
+  if (new URL(request.url).searchParams.get("block") === "theme_ping") {
+    return new Response(null, {
+      status: 200,
+      headers: { "Cache-Control": "private, max-age=86400" },
+    });
+  }
+
   const baseCtx = "proxy.tsx ";
   const { admin, session, storefront } =
     await authenticate.public.appProxy(request);

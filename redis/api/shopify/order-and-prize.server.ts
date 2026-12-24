@@ -10,7 +10,12 @@ import { HttpError } from "app/utils/error";
 import { resolveAll, signGameToken } from "redis/utils";
 import db from "app/db.server";
 import { error, log } from "app/utils/logger";
-import { getScopedLineItems, roundToCents } from "redis/utils/scoped-credit";
+import {
+  buildCampaignSnapshot,
+  calculateCredit,
+  getScopedLineItems,
+  roundToCents,
+} from "redis/utils/scoped-credit";
 import { getGamificationCampaignById, getProductCollectionMap } from "app/api";
 import { unauthenticated } from "app/shopify.server";
 import { Prisma } from "@prisma/client";
@@ -244,8 +249,11 @@ const createOrderAndPrize = async (
       }
     }
 
-    const credit = Math.floor(
-      scopedSpentAmount / fullCampaign.creditPerAmount!,
+    const campaignSnapshot = buildCampaignSnapshot(fullCampaign);
+    const credit = calculateCredit(
+      scopedSpentAmount,
+      fullCampaign.creditPerAmount!,
+      campaignSnapshot.maxCredit,
     );
 
     log(ctx, "Computing scoped credit", {
@@ -254,6 +262,7 @@ const createOrderAndPrize = async (
       lineItemsForMatching,
       scopedSpentAmount,
       creditPerAmount: fullCampaign.creditPerAmount,
+      maxCredit: campaignSnapshot.maxCredit,
       credit,
     });
 
@@ -272,6 +281,7 @@ const createOrderAndPrize = async (
           ? (scopedLineItemsSnapshot as unknown as Prisma.InputJsonValue)
           : Prisma.JsonNull,
         creditBasisAmount: scopedSpentAmount,
+        campaignSnapshot: campaignSnapshot as unknown as Prisma.InputJsonValue,
         originalCredit: credit,
         remainingCredit: credit,
         creditUsage: 0,
@@ -495,7 +505,11 @@ const createInternalTestOrder = async (shop: string, campaignId: number) => {
   // always yields at least one credit regardless of the campaign's
   // actual settings.
   const fakeSpend = (campaignData.creditPerAmount ?? 1) * 5;
-  const credit = Math.floor(fakeSpend / campaignData.creditPerAmount);
+  const credit = calculateCredit(
+    fakeSpend,
+    campaignData.creditPerAmount,
+    campaignData.maxCredit,
+  );
 
   log(ctx, "Internal test order details", {
     fakeOrderID,
@@ -516,6 +530,9 @@ const createInternalTestOrder = async (shop: string, campaignId: number) => {
       originalCredit: credit,
       remainingCredit: credit,
       creditUsage: 0,
+      campaignSnapshot: buildCampaignSnapshot(
+        campaignData,
+      ) as unknown as Prisma.InputJsonValue,
       isInternalTest: true,
       campaign: { connect: { id: campaignData.id } },
     },

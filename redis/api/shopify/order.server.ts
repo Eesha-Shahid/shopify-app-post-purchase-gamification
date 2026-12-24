@@ -17,8 +17,10 @@ import { OrderStatus } from "redis/constants/enum";
 import { HttpError } from "app/utils/error";
 import db from "app/db.server";
 import {
+  calculateCredit,
   computeOrderLevelRefund,
   computeScopedRefund,
+  getSnapshotMaxCredit,
   IScopedLineItemSnapshot,
   roundToCents,
 } from "redis/utils/scoped-credit";
@@ -482,6 +484,7 @@ const updateOrderStatus = async (
       }
     } else if (status === OrderStatus.Refunded) {
       const { campaign, creditUsage, scopedLineItems } = result;
+      const maxCredit = getSnapshotMaxCredit(result.campaignSnapshot);
 
       if (!campaign) {
         // No campaign on this row at all (e.g. the campaign was deleted
@@ -629,6 +632,7 @@ const updateOrderStatus = async (
                 refundedLineItems,
                 campaign.creditPerAmount,
                 creditUsage,
+                maxCredit,
               );
 
               log(ctx, "Scoped refund recompute (legacy order)", {
@@ -650,6 +654,7 @@ const updateOrderStatus = async (
               responseOrder as IOrder,
               campaign.creditPerAmount,
               creditUsage,
+              maxCredit,
             );
             remainingCredit = orderLevel.remainingCredit;
 
@@ -679,9 +684,10 @@ const updateOrderStatus = async (
           const remainingBasis = roundToCents(
             Math.max(result.creditBasisAmount - refundedToDate, 0),
           );
-          const newCredit = Math.max(
-            Math.floor(remainingBasis / campaign.creditPerAmount),
-            0,
+          const newCredit = calculateCredit(
+            remainingBasis,
+            campaign.creditPerAmount,
+            maxCredit,
           );
 
           if (remainingBasis > 0) {

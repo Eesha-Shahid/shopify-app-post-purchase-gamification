@@ -51,7 +51,10 @@ RUN npx -y "playwright@$(cat /tmp/playwright-version)" install --with-deps chrom
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=builder /app ./
 
+RUN npx prisma generate
+
 EXPOSE 3000
 ENV NODE_ENV=production
+ENV PATH="/app/node_modules/.bin:${PATH}"
 
 CMD ["npm", "run", "docker-start"]
