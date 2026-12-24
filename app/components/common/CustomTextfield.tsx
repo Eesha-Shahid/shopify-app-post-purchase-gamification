@@ -29,6 +29,7 @@ const CustomTextfield: React.FC<CustomTextfieldProps> = ({
   inputMode,
   placeholder,
   includeNeg = false,
+  labelStyle,
 }: CustomTextfieldProps) => {
   useEffect(() => {
     if (type === "tel") {
@@ -74,7 +75,7 @@ const CustomTextfield: React.FC<CustomTextfieldProps> = ({
   const renderLabel = () =>
     label ? (
       <s-stack direction="inline">
-        <Typography type="heading" text={label} size="sm" />
+        <Typography type="heading" text={label} size="sm" style={labelStyle} />
         {required && (
           <Typography
             type="heading"

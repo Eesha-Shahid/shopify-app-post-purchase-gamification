@@ -10,6 +10,7 @@ import {
   getWidgetSettings,
   createGamificationCampaign,
   getShopFonts,
+  getHasSubscriptions,
 } from "app/api";
 
 import { resolveAll, prepareFailedResponse } from "app/utils";
@@ -67,10 +68,12 @@ export const loader: LoaderFunction = async ({
   }
 
   try {
-    const [products, widgetSettings, shopFonts] = await resolveAll([
-      getProductsList(admin),
-      getWidgetSettings(session.shop),
-      getShopFonts(admin),
+    const [products, widgetSettings, shopFonts, subscriptionPlans] =
+      await resolveAll([
+        getProductsList(admin),
+        getWidgetSettings(session.shop),
+        getShopFonts(admin),
+        getHasSubscriptions(admin),
     ]);
     if (products.error) throw new Error(products.error);
     if (widgetSettings.error) throw new Error(widgetSettings.error);
@@ -84,11 +87,17 @@ export const loader: LoaderFunction = async ({
       ]),
     );
 
-    return { products: products.data, settings, availableFonts };
+    return {
+      products: products.data,
+      settings,
+      availableFonts,
+      hasSubscriptions: subscriptionPlans.data ?? false,
+    };
   } catch (error) {
     return {
       products: [],
       settings: defaultSettings,
+      hasSubscriptions: false,
       error: error instanceof Error ? error.message : String(error),
     };
   }
@@ -208,7 +217,17 @@ export const action: ActionFunction = async ({
               message:
                 prize.message === "" ? undefined : (prize.message as string),
               discountCode:
-                prize.type === 1 ? (prize as ICouponPrize).discountCode : null,
+                prize.type === 1 &&
+                (prize as ICouponPrize).couponMode !== "AUTO_GENERATE"
+                  ? (prize as ICouponPrize).discountCode
+                  : null,
+              couponMode:
+                prize.type === 1 ? (prize as ICouponPrize).couponMode : null,
+              couponAutoGenerate:
+                prize.type === 1 &&
+                (prize as ICouponPrize).couponMode === "AUTO_GENERATE"
+                  ? (prize as ICouponPrize).couponAutoGenerate
+                  : null,
               winningProbabilityMode: winningProbability.mode,
               winningProbabilityValue: winningProbability.value,
               imageFile: {

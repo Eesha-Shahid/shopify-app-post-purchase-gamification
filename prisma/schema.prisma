@@ -74,6 +74,8 @@ model Prize {
   imageFileID             String?   @unique
   imageFile               File?     @relation("Prize", fields: [imageFileID], references: [id])
   discountCode            String?
+  couponMode              String?
+  couponAutoGenerate      Json?
   products                BigInt[]
   createdAt               DateTime  @default(now())
   deletedAt               DateTime?

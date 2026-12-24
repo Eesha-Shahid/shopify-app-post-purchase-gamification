@@ -86,7 +86,9 @@ const GamificationCampaignForm = ({
         if (errorPayload.key === ColumnKey.Prizes) {
           if (errorPayload.index !== undefined) {
             scrollToError(
-              `${ColumnKey.Prizes}-${errorPayload.field}-${errorPayload.index}`,
+              errorPayload.subField
+                ? `coupon-${errorPayload.subField}`
+                : `${ColumnKey.Prizes}-${errorPayload.field}-${errorPayload.index}`,
             );
           } else {
             scrollToError(ColumnKey.Prizes);

@@ -11,7 +11,6 @@ import {
   getDashboardMetrics,
   getGamificationCampaigns,
   getShopDetails,
-  getThemeCompatibility,
 } from "app/api";
 import {
   DateRangePicker,
@@ -70,9 +69,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     if (shop.error) throw new Error(shop.error);
 
     const currentThemeId = toNumericThemeId(await getCurrentThemeId(admin));
-    const themeCompatibility = currentThemeId
-      ? await getThemeCompatibility(session.shop, currentThemeId)
-      : null;
 
     const [campaigns] = await resolveAll([
       getGamificationCampaigns(session.shop),
@@ -88,7 +84,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         cartThemeEditorUrl,
         checkoutEditorUrl,
         currentThemeId,
-        themeCompatibility,
       };
     }
 
@@ -104,7 +99,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         cartThemeEditorUrl,
         checkoutEditorUrl,
         currentThemeId,
-        themeCompatibility,
       };
     }
 
@@ -135,7 +129,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       cartThemeEditorUrl,
       checkoutEditorUrl,
       currentThemeId,
-      themeCompatibility,
     };
   } catch (error) {
     console.log({ dashboardError: error });
@@ -147,7 +140,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       cartThemeEditorUrl: "",
       checkoutEditorUrl: "",
       currentThemeId: "",
-      themeCompatibility: null,
       error: error instanceof Error ? error.message : String(error),
     };
   }
@@ -173,11 +165,6 @@ export default function Dashboard() {
     cartThemeEditorUrl: string;
     checkoutEditorUrl: string;
     currentThemeId: string | null;
-    themeCompatibility: {
-      status: string;
-      themeId: string | null;
-      themeName: string | null;
-    } | null;
   }>();
   const {
     metrics = null,
@@ -186,7 +173,6 @@ export default function Dashboard() {
     cartThemeEditorUrl = "",
     checkoutEditorUrl = "",
     currentThemeId = null,
-    themeCompatibility = null,
   } = loaderData ?? {};
 
   const now = getShopLocalDateTimeStrings(ianaTimezone, new Date());
@@ -335,7 +321,6 @@ export default function Dashboard() {
               cartThemeEditorUrl={cartThemeEditorUrl}
               checkoutEditorUrl={checkoutEditorUrl}
               currentThemeId={currentThemeId}
-              themeCompatibility={themeCompatibility}
               hasExistingCampaign={false}
               onCampaignButtonClick={() =>
                 navigate("/app/create-gamification-campaign")
@@ -400,7 +385,6 @@ export default function Dashboard() {
             cartThemeEditorUrl={cartThemeEditorUrl}
             checkoutEditorUrl={checkoutEditorUrl}
             currentThemeId={currentThemeId}
-            themeCompatibility={themeCompatibility}
             hasExistingCampaign={true}
             onCampaignButtonClick={() => navigate("/app/gamification-campaigns")}
           />

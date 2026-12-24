@@ -13,6 +13,7 @@ export type ErrorPayload = {
   key: string;
   error: string;
   field?: string;
+  subField?: string;
   index?: number;
 };
 
@@ -26,14 +27,16 @@ export const parseError = <T>(
   const key = issue.path[0].toString();
 
   let field: string | undefined;
+  let subField: string | undefined;
   let index: number | undefined;
 
   if (issue.path[0] === "prizes" && typeof issue.path[1] === "number") {
     index = issue.path[1] as number;
     field = issue.path[2] as string;
+    subField = issue.path[3] as string | undefined;
   }
 
-  return { key, error, field, index };
+  return { key, error, field, subField, index };
 };
 
 export const extractPrismaError = (error: Error | string): string => {

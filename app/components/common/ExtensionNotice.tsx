@@ -64,7 +64,6 @@ export function ExtensionNotice({
   cartThemeEditorUrl,
   checkoutEditorUrl,
   currentThemeId,
-  themeCompatibility,
   hasExistingCampaign,
   onCampaignButtonClick,
 }: {
@@ -72,7 +71,6 @@ export function ExtensionNotice({
   cartThemeEditorUrl: string;
   checkoutEditorUrl: string;
   currentThemeId: string | null;
-  themeCompatibility?: { status: string; themeId: string | null; themeName: string | null } | null;
   hasExistingCampaign: boolean;
   onCampaignButtonClick: () => void;
 }) {

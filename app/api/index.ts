@@ -36,7 +36,10 @@ import {
   getCurrentThemeId,
   isDevelopmentStore,
   getUsageRecordAmounts,
-  upsertShopOnInstall
+  upsertShopOnInstall,
+  getHasSubscriptions,
+  getDiscountByCode,
+  createDiscountCode
 } from "./shopify/shopify.server";
 
 import {
@@ -62,7 +65,7 @@ import { deleteFiles, uploadFile } from "./file.server";
 import { getPrizeByID, getPrizesByCampaignID } from "./prize.server";
 import { initializeWebhooks } from "./webhooks.server";
 import { calculateScopedCartProgress, getProductCollectionMap } from "./cart-progress.server";
-import { getThemeCompatibility, upsertThemeCompatibility } from "./theme-compatibility.server";
+import { generateWinnerCoupon } from "./coupon.server";
 
 export {
   // Product
@@ -107,6 +110,9 @@ export {
   getAverageOrderValue,
   addFreeProductsToOrder,
 
+  // Discount Code
+  generateWinnerCoupon,
+
   // Dashboard Analytics
   getDashboardMetrics,
 
@@ -129,6 +135,9 @@ export {
   isDevelopmentStore,
   getUsageRecordAmounts,
   upsertShopOnInstall,
+  getHasSubscriptions,
+  createDiscountCode,
+  getDiscountByCode,
 
   // Widget
   getWidgetSettings,
@@ -138,8 +147,4 @@ export {
   // Cart Progress
   getProductCollectionMap,
   calculateScopedCartProgress,
-
-  // Theme
-  getThemeCompatibility,
-  upsertThemeCompatibility
 };

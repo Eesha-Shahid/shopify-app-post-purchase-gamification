@@ -1,4 +1,5 @@
 import CampaignErrorState from "./CampaignErrorState";
+import CouponAutoGenerateForm from "./CouponAutoGenerateForm";
 import DateScheduler from "./DateScheduler";
 import GamePreview from "./GamePreview";
 import GamificationCampaignForm from "./GamificationCampaignForm";
@@ -9,5 +10,6 @@ export {
   DateScheduler,
   GamePreview,
   PrizeList,
-  CampaignErrorState
+  CampaignErrorState,
+  CouponAutoGenerateForm,
 }

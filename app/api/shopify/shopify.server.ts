@@ -8,10 +8,14 @@ import {
   GET_USAGE_RECORD_AMOUNTS,
   GET_WEBHOOK_SUBSCRIPTIONS,
   SHOP_SHOW,
+  HAS_SELLING_PLAN_GROUPS,
+  DISCOUNT_CODE_BY_CODE,
 } from "./query";
 import { HttpError } from "app/utils/error";
 import {
   CREATE_APP_BACKEND_URL_DEFINITION,
+  DISCOUNT_CODE_BASIC_CREATE,
+  DISCOUNT_CODE_FREE_SHIPPING_CREATE,
   FILE_CREATE,
   FILE_DELETE,
   ORDER_EDIT_ADD_LINE_ITEM_DISCOUNT,
@@ -1368,6 +1372,122 @@ const upsertShopOnInstall = async (admin: AdminApiContext, shop: string) => {
   }
 };
 
+const getHasSubscriptions = async (
+  admin: AdminApiContext,
+): Promise<Response> => {
+  try {
+    const response = await admin.graphql(HAS_SELLING_PLAN_GROUPS);
+    const result = await response.json();
+    const hasSubscriptions =
+      (result.data?.sellingPlanGroups?.nodes?.length ?? 0) > 0;
+    return prepareSuccessResponse(
+      hasSubscriptions,
+      "Subscription Plans Checked Successfully",
+    );
+  } catch (error) {
+    return prepareFailedResponse(error, "Failed to Check Subscription Plans");
+  }
+};
+
+const createDiscountCode = async (
+  context: ShopContext,
+  kind: "AMOUNT_OFF" | "FREE_SHIPPING",
+  input: Record<string, unknown>,
+) => {
+  try {
+    const isFreeShipping = kind === "FREE_SHIPPING";
+    const response = await fetch(
+      `https://${context.shop}/admin/api/2026-04/graphql.json`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Shopify-Access-Token": context.accessToken,
+        },
+        body: JSON.stringify({
+          query: isFreeShipping
+            ? DISCOUNT_CODE_FREE_SHIPPING_CREATE
+            : DISCOUNT_CODE_BASIC_CREATE,
+          variables: { input },
+        }),
+      },
+    );
+
+    const body = await response.json();
+    if (!response.ok || body.errors) {
+      console.error("GraphQL error:", body.errors ?? body);
+      const busy =
+        response.status === 429 ||
+        response.status >= 500 ||
+        JSON.stringify(body.errors ?? "").includes("THROTTLED");
+      // 503 = worth retrying, 400 = will fail again
+      throw new HttpError(
+        "Failed to create discount code on Shopify",
+        busy ? 503 : 400,
+      );
+    }
+
+    const result =
+      body.data[
+        isFreeShipping
+          ? "discountCodeFreeShippingCreate"
+          : "discountCodeBasicCreate"
+      ];
+
+    if (result.userErrors.length > 0) {
+      const taken = result.userErrors.some(
+        (e: ShopifyMutationError & { code?: string }) => e.code === "TAKEN",
+      );
+      throw new HttpError(
+        result.userErrors
+          .map((e: ShopifyMutationError) => `${e.field}: ${e.message}`)
+          .join(", "),
+        taken ? 409 : 422,
+      );
+    }
+    return prepareSuccessResponse(
+      result.codeDiscountNode.id,
+      "Discount Code Created Successfully",
+    );
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return prepareFailedResponse(error.message, null, error.status);
+    }
+    return prepareFailedResponse(error, "Failed to Create Discount Code");
+  }
+};
+
+const getDiscountByCode = async (context: ShopContext, code: string) => {
+  try {
+    const response = await fetch(
+      `https://${context.shop}/admin/api/2026-04/graphql.json`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Shopify-Access-Token": context.accessToken,
+        },
+        body: JSON.stringify({
+          query: DISCOUNT_CODE_BY_CODE,
+          variables: { code },
+        }),
+      },
+    );
+
+    const body = await response.json();
+    if (!response.ok || body.errors) {
+      console.error("GraphQL error:", body.errors ?? body);
+      throw new Error("Failed to fetch discount code from Shopify");
+    }
+    return prepareSuccessResponse(
+      body.data.codeDiscountNodeByCode?.id ?? null,
+      "Discount Code Fetched Successfully",
+    );
+  } catch (error) {
+    return prepareFailedResponse(error, "Failed to Fetch Discount Code");
+  }
+};
+
 export {
   uploadToStorage,
   deleteFromStorage,
@@ -1382,4 +1502,7 @@ export {
   getCurrentThemeId,
   isDevelopmentStore,
   upsertShopOnInstall,
+  getHasSubscriptions,
+  createDiscountCode,
+  getDiscountByCode,
 };
