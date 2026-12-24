@@ -214,16 +214,19 @@ export const GET_ORDERS_LIST = (
   endCursor?: string | null,
   startDate?: string,
   endDate?: string,
+  inUTC = false,
 ) => {
   const after = endCursor ? `, after: "${endCursor}"` : "";
 
   const filters: string[] = [];
-  if (startDate) filters.push(`created_at:>=${startDate}T00:00:00Z`);
-  if (endDate) filters.push(`created_at:<=${endDate}T23:59:59Z`);
+  // Without quotes, Shopify ignores the time and reads the date as a day in the
+  // store's own time zone. The merchant dashboard still relies on that.
+  const quote = inUTC ? "'" : "";
+  if (startDate) filters.push(`created_at:>=${quote}${startDate}T00:00:00Z${quote}`);
+  if (endDate) filters.push(`created_at:<=${quote}${endDate}T23:59:59Z${quote}`);
 
-  // Production analytics should reflect real customer orders only.
-  // Staging/dev stores only ever produce test orders
-  filters.push(process.env.NODE_ENV === "production" ? "-test:true" : "test:true");
+  // Leave out test orders, as Shopify's own sales reports do.
+  filters.push("-test:true");
 
   const query = filters.length ? `, query: "${filters.join(" AND ")}"` : "";
 
@@ -422,6 +425,35 @@ export const GET_USAGE_RECORD_AMOUNTS = `#graphql
           amount
           currencyCode
         }
+      }
+    }
+  }`;
+
+export const COUNT_ORDERS = `#graphql
+  query CountOrders($query: String!, $limit: Int) {
+    shop {
+      currencyCode
+    }
+    ordersCount(query: $query, limit: $limit) {
+      count
+      precision
+    }
+  }`;
+
+export const GET_ORDER_TOTALS = `#graphql
+  query GetOrderTotals($query: String!, $first: Int!, $after: String) {
+    orders(first: $first, after: $after, query: $query) {
+      nodes {
+        createdAt
+        originalTotalPriceSet {
+          shopMoney {
+            amount
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
       }
     }
   }`;
