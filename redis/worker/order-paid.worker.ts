@@ -8,7 +8,7 @@ import { redis } from "redis/client";
 import { QUEUE_SUFFIX } from "redis/queue-env";
 import { getOrderLineItemsByID } from "redis/api";
 import { OrderPaidJobData, PendingEditAddition } from "redis/types";
-import { IScopedLineItemSnapshot } from "redis/utils/scoped-credit";
+import { getSnapshotMaxCredit, IScopedLineItemSnapshot } from "redis/utils/scoped-credit";
 import { settlePendingAdditionsForEdit } from "redis/utils/settle-edit-addition";
 import { Prisma } from "@prisma/client";
 import { resolveAll } from "app/utils";
@@ -48,6 +48,7 @@ export const orderPaidWorker = new Worker<OrderPaidJobData>(
       originalCredit,
       creditUsage,
       creditBasisAmount,
+      campaignSnapshot
     } = orderAndPrizeResult.data;
 
     const pendingAdditions: PendingEditAddition[] = Array.isArray(
@@ -116,6 +117,7 @@ export const orderPaidWorker = new Worker<OrderPaidJobData>(
         existingEditCharges: updatedEditCharges,
         originalCredit: updatedOriginalCredit,
         creditUsage,
+        maxCredit: getSnapshotMaxCredit(campaignSnapshot),
         remainingPendingAdditions: remaining,
       });
       updatedEditCharges = settled.updatedEditCharges;
