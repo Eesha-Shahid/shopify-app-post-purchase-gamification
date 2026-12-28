@@ -71,6 +71,8 @@ model Prize {
   type                    Int
   winningProbabilityMode  Int
   winningProbabilityValue Int
+  winnerLimit             Int?
+  winnerCount             Int       @default(0)
   imageFileID             String?   @unique
   imageFile               File?     @relation("Prize", fields: [imageFileID], references: [id])
   discountCode            String?
