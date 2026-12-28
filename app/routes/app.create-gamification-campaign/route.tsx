@@ -212,7 +212,7 @@ export const action: ActionFunction = async ({
             : null,
           prizes: (campaign.prizes as IPrize[]).map(
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            ({ id, winningProbability, ...prize }: IPrize, index: number) => ({
+            ({ id, winningProbability, winnerCount, ...prize }: IPrize, index: number) => ({
               ...prize,
               message:
                 prize.message === "" ? undefined : (prize.message as string),

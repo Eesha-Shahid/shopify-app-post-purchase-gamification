@@ -56,6 +56,8 @@ export interface IBasePrize {
   name: string;
   message?: string;
   winningProbability: IWinningProbability;
+  winnerLimit?: number | null;
+  winnerCount?: number;
   imageFile: CustomFile | null;
   deletedAt?: Date | string | null;
 }

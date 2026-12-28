@@ -67,6 +67,7 @@ const PrizeList = ({
     CouponAutoGenerate = "couponAutoGenerate",
     Products = "products",
     WinningProbability = "winningProbability",
+    WinnerLimit = "winnerLimit",
   }
 
   const handleChange = useCallback((value: unknown, fieldName: string) => {
@@ -144,7 +145,13 @@ const PrizeList = ({
             case PRIZE_TYPE_TAB_VALUES.CustomPrize:
               return { ...p, type: 3, discountCode: null, couponAutoGenerate: null };
             default:
-              return { ...p, type: 4, discountCode: null, couponAutoGenerate: null };
+              return {
+                ...p,
+                type: 4,
+                discountCode: null,
+                couponAutoGenerate: null,
+                winnerLimit: null,
+              };
           }
         }),
       );
@@ -327,6 +334,7 @@ const PrizeList = ({
               if (prize.id !== item.id) return prize;
               return {
                 ...prize,
+                winnerLimit: Number(value) === 2 ? null : prize.winnerLimit,
                 winningProbability: {
                   ...prize.winningProbability,
                   mode: Number(value),
@@ -373,6 +381,54 @@ const PrizeList = ({
           );
         }}
       />
+    </s-stack>
+  );
+
+  const renderWinnerLimit = (item: IPrize) => (
+    <s-stack rowGap="small">
+      <s-checkbox
+        label="Set a maximum number of prizes available to be won"
+        checked={item.winnerLimit != null}
+        onInput={(e) => {
+          const checked = e.currentTarget.checked;
+          setPrizes((prev) =>
+            prev.map((prize) =>
+              prize.id === item.id
+                ? { ...prize, winnerLimit: checked ? 1 : null }
+                : prize,
+            ),
+          );
+        }}
+      />
+      {item.winnerLimit != null && (
+        <CustomTextfield
+          id={`prizes-${PrizeKey.WinnerLimit}-${error?.index}`}
+          type="number"
+          size="small"
+          label="Maximum Allocated Prize Quantity"
+          detail={
+            '*If this number is exceeded, it will fall back to "no prize" for subsequent winners.'
+          }
+          min={1}
+          currentValue={item.winnerLimit ? item.winnerLimit.toString() : ""}
+          error={
+            error &&
+            error.field === PrizeKey.WinnerLimit &&
+            item.id === prizes[error.index].id
+              ? error.error
+              : undefined
+          }
+          onChange={(value) =>
+            setPrizes((prev) =>
+              prev.map((prize) =>
+                prize.id === item.id
+                  ? { ...prize, winnerLimit: value === "" ? 0 : Number(value) }
+                  : prize,
+              ),
+            )
+          }
+        />
+      )}
     </s-stack>
   );
 
@@ -498,6 +554,9 @@ const PrizeList = ({
           />
           {renderPrizeType(item)}
           {renderWinningProbability(item)}
+          {item.type !== 4 &&
+            item.winningProbability.mode === 1 &&
+            renderWinnerLimit(item)}
           <CustomTextfield
             type="textarea"
             label="Congratulatory Message (Optional)"
@@ -587,6 +646,7 @@ const PrizeList = ({
               couponAutoGenerate: null,
               message: "",
               products: [],
+              winnerLimit: null,
               winningProbability: {
                 mode: 1,
                 value: 0,
