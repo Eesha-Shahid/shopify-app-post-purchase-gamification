@@ -1,5 +1,5 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
-import { authenticate } from "../shopify.server";
+import { verifyWebhookSignature } from "app/utils/verify-webhook.server";
 import { log, error as logError } from "app/utils/logger";
 import { methodNotAllowed } from "app/utils/method-not-allowed.server";
 
@@ -10,7 +10,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const ctx = "webhooks/shop.redact";
 
   try {
-    const { payload, shop, webhookId } = await authenticate.webhook(request);
+    const { payload, shop, webhookId } = await verifyWebhookSignature(request);
 
     log(ctx, "Received shop/redact webhook", { shop, webhookId, payload });
 
