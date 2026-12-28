@@ -177,7 +177,7 @@ const GamificationCampaignForm = ({
             }
           />
           <s-checkbox
-            label="Set a maximum number of credits per order"
+            label="Set a maximum number of game credits each customer can win per order"
             checked={data.maxCredit != null}
             onInput={(e) => {
               const checked = e.currentTarget.checked;
