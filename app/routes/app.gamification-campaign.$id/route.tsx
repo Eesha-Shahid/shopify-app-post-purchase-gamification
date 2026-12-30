@@ -316,7 +316,7 @@ export const action: ActionFunction = async ({
             ).map(
               (
                 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                { winningProbability, campaignID,
+                { winningProbability, campaignID, winnerCount,
                   ...prize
                 }: IPrize & { campaignID: number },
                 index: number,

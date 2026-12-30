@@ -19,6 +19,15 @@ const WinningProbabilitySchema = z.discriminatedUnion("mode", [
   }),
 ]);
 
+const WinnerLimitSchema = z.preprocess(
+  (val) => (val === null || val === undefined ? null : Number(val)),
+  z
+    .number()
+    .int("Maximum prize quantity must be a whole number")
+    .min(1, "Maximum prize quantity must be at least 1")
+    .nullable(),
+);
+
 const PrizeSchema = z.discriminatedUnion("type", [
   z
     .object({
@@ -34,6 +43,7 @@ const PrizeSchema = z.discriminatedUnion("type", [
         .nullable()
         .optional(),
       winningProbability: WinningProbabilitySchema,
+      winnerLimit: WinnerLimitSchema.optional(),
     })
     .superRefine((prize, ctx) => {
       if (prize.couponMode === "MANUAL") {
@@ -146,11 +156,13 @@ const PrizeSchema = z.discriminatedUnion("type", [
     type: z.literal(2),
     products: z.array(z.number()).min(1, "At least one product is required"),
     winningProbability: WinningProbabilitySchema,
+    winnerLimit: WinnerLimitSchema.optional(),
   }),
   z.object({
     name: z.string().min(1, "Prize Name is required"),
     type: z.literal(3),
     winningProbability: WinningProbabilitySchema,
+    winnerLimit: WinnerLimitSchema.optional(),
   }),
   z.object({
     name: z.string().min(1, "Prize Name is required"),

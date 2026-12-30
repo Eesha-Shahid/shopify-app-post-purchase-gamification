@@ -668,6 +668,12 @@ const claimGamePrize = async (
           include: { imageFile: true },
         });
 
+        // A prize that reached its limit leaves the draw, so the remaining
+        // prizes share its chance in proportion to their percentages.
+        const availablePrizes = weightedPrizes.filter(
+          (p) => p.winnerLimit == null || p.winnerCount < p.winnerLimit,
+        );
+
         const pickWeighted = (pool: typeof weightedPrizes) => {
           const totalWeight = pool.reduce(
             (sum, p) => sum + (p.winningProbabilityValue || 0),
@@ -682,7 +688,7 @@ const claimGamePrize = async (
         };
 
         let wonPrize: WonPrize | null =
-          creditPrize ?? pickWeighted(weightedPrizes);
+          creditPrize ?? pickWeighted(availablePrizes);
 
         // Auto-generate coupons: create this winner's code now so the game
         // screen, email and Klaviyo all receive the real code.
@@ -712,7 +718,7 @@ const claimGamePrize = async (
               err,
             );
             wonPrize = pickWeighted(
-              weightedPrizes.filter((p) => !isAutoGenerateCoupon(p)),
+              availablePrizes.filter((p) => !isAutoGenerateCoupon(p)),
             );
           }
         }
@@ -731,6 +737,14 @@ const claimGamePrize = async (
             discountCode: null,
             products: [],
           };
+        }
+
+        // Count this win towards the prize's quantity limit
+        if (wonPrize.id != null) {
+          await tx.prize.update({
+            where: { id: wonPrize.id },
+            data: { winnerCount: { increment: 1 } },
+          });
         }
 
         // The generated code replaces the (empty) discountCode of an auto prize
